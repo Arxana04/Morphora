@@ -87,6 +87,13 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await page.getByTestId('btn-save-character').click();
     await expect(page.getByTestId('unsaved-indicator')).toHaveCount(0);
 
+    // Ensure the saved config can appear before its model without exporting an empty scene.
+    let releaseModel!: () => void;
+    const modelReady = new Promise<void>((resolve) => { releaseModel = resolve; });
+    await page.route('**/*.glb', async (route) => {
+      await modelReady;
+      await route.continue();
+    });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.getByTestId('start-open-library-btn').click();
     await expect(page.getByTestId('saved-library-modal')).toContainText('Aria Vanguard');
@@ -98,6 +105,10 @@ test.describe('Phase 1 Acceptance Verification', () => {
     const jsonPreview = await page.getByTestId('export-json-preview').textContent();
     expect(jsonPreview).toContain('"Aria Vanguard"');
 
+    await expect(page.getByTestId('download-glb-btn')).toBeDisabled();
+    await expect(page.getByTestId('bottom-export-glb-btn')).toBeDisabled();
+    releaseModel();
+    await expect(page.getByTestId('download-glb-btn')).toBeEnabled({timeout: 15000});
     const [glbDownload] = await Promise.all([
       page.waitForEvent('download'),
       page.getByTestId('download-glb-btn').click(),

@@ -258,6 +258,7 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [glbStatus, setGlbStatus] = useState<string | null>(null);
   const [glbError, setGlbError] = useState<string | null>(null);
   const [exportingGlb, setExportingGlb] = useState(false);
+  const readyForGlb = useCreatorStore((s) => Boolean(s.capabilities) && !s.isLoadingCharacter);
 
   const jsonString = exportCharacterConfigJson(config);
 
@@ -360,12 +361,12 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           <button
             type="button"
             data-testid="download-glb-btn"
-            disabled={exportingGlb}
+            disabled={exportingGlb || !readyForGlb}
             onClick={() => void handleDownloadGlb()}
             className="px-3 py-1.5 rounded bg-[#9275E8] hover:bg-[#B5A2F4] text-xs font-medium text-[#101116] flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            {exportingGlb ? 'Exporting & Validating GLB...' : 'Export & Download .glb'}
+            {!readyForGlb ? 'Loading character…' : exportingGlb ? 'Exporting & Validating GLB...' : 'Export & Download .glb'}
           </button>
 
           {glbStatus && (
