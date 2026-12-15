@@ -10,7 +10,7 @@ if (location.search === '?capture') {
         document.createElement('canvas'),
       )
       viewport.dispose()
-      return viewport.frames
+      return { frames: viewport.frames, isolated: viewport.isolated }
     },
   })
 } else createRoot(document.getElementById('root')!).render(<Dashboard />)

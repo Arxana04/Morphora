@@ -549,3 +549,133 @@ input {
   outline: 2px solid #fcfcff;
   outline-offset: 1px;
 }
+.style-review {
+  padding-bottom: 12px;
+}
+.style-review .metric {
+  text-transform: none;
+  font-size: 12px;
+}
+.style-review .metric b {
+  font-size: 12px;
+}
+.style-review h4 {
+  margin-top: 18px;
+  margin-bottom: 8px;
+}
+.style-state {
+  background: #252336;
+  border: 1px solid #423959;
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+.style-state b {
+  color: #c6b5ff;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+.style-views,
+.style-pair {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.style-views button {
+  padding: 0;
+  gap: 0;
+  flex-direction: column;
+  background: #1b2331;
+}
+.style-views small {
+  font-size: 10px;
+  padding-bottom: 3px;
+}
+.style-views button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #203b40;
+}
+.style-views img,
+.style-pair img {
+  width: 100%;
+  display: block;
+  object-fit: cover;
+  aspect-ratio: 1;
+}
+.style-count {
+  font-size: 12px;
+  display: grid;
+  grid-template-columns: 108px 1fr 24px;
+  gap: 12px;
+  align-items: center;
+  margin: 5px 0;
+}
+.style-count span {
+  height: 5px;
+  background: #2c3647;
+  border-radius: 4px;
+}
+.style-count i {
+  display: block;
+  background: var(--accent);
+  border-radius: 4px;
+  height: 100%;
+}
+.style-pair {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.style-pair a {
+  background: #1a2030;
+  border-radius: 8px;
+  text-align: center;
+  text-decoration: none;
+  overflow: hidden;
+}
+.style-pair a:hover small,
+.style-views button[aria-pressed='true'] small {
+  color: var(--accent);
+}
+.style-pair small {
+  padding: 0 0 6px;
+}
+.style-review p {
+  font-size: 13px;
+}
+.style-review .inline {
+  display: inline;
+  color: var(--accent);
+  border: none;
+  background: none;
+  margin: 0;
+  padding: 0;
+  text-decoration: underline;
+}
+.style-review form {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 12px;
+}
+.style-review form label {
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+}
+.style-review form input,
+.style-review form textarea {
+  color: #fff;
+  background: #0f141f;
+  border: 1px solid #384357;
+  border-radius: 6px;
+  min-width: 0;
+  padding: 8px;
+  font: inherit;
+}
+.style-review form textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+.style-review summary {
+  color: var(--accent);
+  font-size: 13px;
+}

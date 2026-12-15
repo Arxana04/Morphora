@@ -4,6 +4,36 @@ import type { Report } from './index.ts'
 export function reviewPayload(report: Report) {
   return Buffer.from('StyleGuard approval v1\n' + JSON.stringify(report))
 }
+export function requireReviewable(report: Report) {
+  const reference = report.renders[0]?.reference
+  const views = new Set(
+    report.renders
+      .filter(
+        (x) =>
+          x.assetHash === report.assetHash &&
+          x.reference === reference &&
+          x.file === x.mode + '-' + x.view.replace(' ', '-') + '.png' &&
+          /^[a-f0-9]{64}$/.test(x.sha256),
+      )
+      .map((x) => x.mode + '/' + x.view),
+  )
+  if (
+    report.maintainerReview !== 'pending' ||
+    report.outcome !== 'REVIEW_REQUIRED' ||
+    report.technicalOutcome !== 'PASS_TECHNICAL' ||
+    report.checks.some((x) => x.status === 'fail' && x.severity === 'error') ||
+    !report.checks.some((x) => x.ruleId === 'render.views' && x.status === 'pass') ||
+    !reference ||
+    !Object.hasOwn(report.references, reference) ||
+    report.renders.length !== 12 ||
+    !['Production', 'Geometry'].every((mode) =>
+      ['Front', 'Left', 'Right', 'Back', 'Front left', 'Front right'].every((view) =>
+        views.has(mode + '/' + view),
+      ),
+    )
+  )
+    throw Error('Expected a pending technical pass with twelve matching render views.')
+}
 export function verifyApproval(
   report: Report,
   reviewer: string,
@@ -11,26 +41,10 @@ export function verifyApproval(
   trusted: ReadonlyMap<string, KeyObject>,
 ): Report {
   const key = trusted.get(reviewer)
-  const set = new Set(
-    report.renders
-      .filter((x) => x.assetHash === report.assetHash && /^[a-f0-9]{64}$/.test(x.sha256))
-      .map((x) => x.mode + '/' + x.view),
-  )
-  const complete =
-    report.checks.some((x) => x.ruleId === 'render.views' && x.status === 'pass') &&
-    ['Production', 'Geometry'].every((mode) =>
-      ['Front', 'Left', 'Right', 'Back', 'Front left', 'Front right'].every((view) =>
-        set.has(mode + '/' + view),
-      ),
-    )
+  requireReviewable(report)
   if (
-    !complete ||
     !key ||
     key.asymmetricKeyType !== 'ed25519' ||
-    report.outcome !== 'REVIEW_REQUIRED' ||
-    report.technicalOutcome !== 'PASS_TECHNICAL' ||
-    report.renders.length !== 12 ||
-    report.checks.some((x) => x.status === 'fail' && x.severity === 'error') ||
     !verify(null, reviewPayload(report), key, signature)
   )
     throw Error('No valid maintainer approval for this evidence.')

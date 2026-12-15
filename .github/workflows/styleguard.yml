@@ -44,6 +44,7 @@ jobs:
         working-directory: styleguard
         run: |
           mkdir -p reports
+          cp "$RUNNER_TEMP/incoming/submission.json" reports/
           node bin.mjs validate "$RUNNER_TEMP/incoming" --recursive --render --report reports --json > reports/batch.json
       - uses: actions/upload-artifact@v4
         if: always() && steps.collect.outputs.count != '0'
@@ -59,4 +60,4 @@ jobs:
     environment: styleguard-review
     permissions: {}
     steps:
-      - run: echo "Review gate only. No publication credentials or publishing step."
+      - run: echo "Review the submission manifest and reports. Library signing and publication run separately."

@@ -1,3 +1,5 @@
+import { analyze } from '../visual-style-validator/local.ts'
+import { requestData, attachStyle, fileName, unavailable } from '../visual-style-validator/analysis.ts'
 import { fork } from 'node:child_process'
 import path from 'node:path'
 import fs from 'node:fs'
@@ -42,7 +44,7 @@ function run(input: { motion?: boolean; [k: string]: unknown }): Promise<Report>
     child.send(input)
   })
 }
-async function capture(input: object): Promise<Frame[]> {
+async function capture(input: object): Promise<{ frames: Frame[]; isolated: Frame[] }> {
   const dist = path.join(root, 'dist')
   if (!fs.existsSync(path.join(dist, 'index.html'))) throw Error('Run npm run build before rendering.')
   const browser = await chromium.launch({
@@ -91,12 +93,13 @@ export async function main(args: string[]) {
       metadata: { type: 'string' },
       render: { type: 'boolean' },
       motion: { type: 'boolean' },
+      style: { type: 'boolean' },
       'review-exit': { type: 'boolean' },
     },
   })
   if (!target || !['validate', 'render'].includes(cmd) || extra.length || (o.views && o.views !== 'six'))
     throw Error(
-      'Usage: styleguard validate|render <file.glb|dir> [--category hair] [--standard path] [--json] [--report dir] [--recursive] [--render] [--motion] [--review-exit]',
+      'Usage: styleguard validate|render <file.glb|dir> [--category hair] [--standard path] [--json] [--report dir] [--recursive] [--render] [--motion] [--style] [--review-exit]',
     )
   const files: string[] = []
   function collect(p: string, depth = 0) {
@@ -140,7 +143,7 @@ export async function main(args: string[]) {
         r.assetHash.slice(0, 12) +
         (files.length > 1 ? '-' + results.length : ''),
     )
-    if (o.report || cmd === 'render' || o.render) {
+    if (o.report || cmd === 'render' || o.render || o.style) {
       fs.mkdirSync(folder, { recursive: true })
       if (fs.lstatSync(folder).isSymbolicLink()) throw Error('Unsafe output folder')
     }
@@ -149,7 +152,7 @@ export async function main(args: string[]) {
       if (fs.existsSync(dest) && fs.lstatSync(dest).isSymbolicLink()) throw Error('Unsafe output link')
       fs.writeFileSync(dest, data)
     }
-    if ((cmd === 'render' || o.render) && r.technicalOutcome === 'PASS_TECHNICAL') {
+    if ((cmd === 'render' || o.render || o.style) && r.technicalOutcome === 'PASS_TECHNICAL') {
       const alias =
         o.reference === 'female_base_01'
           ? 'female_slim'
@@ -164,7 +167,8 @@ export async function main(args: string[]) {
         if ((await sha(reference)) !== r.references[id].sha256) throw Error('Reference changed.')
       }
       try {
-        const frames = await capture({
+        const { frames, isolated } = await capture({
+          isolate: o.style,
           bytes,
           meta: metadata,
           reference: reference?.toString('base64'),
@@ -172,6 +176,15 @@ export async function main(args: string[]) {
         })
         await attachEvidence(r, frames, id)
         frames.forEach((f, i) => write(r.renders[i].file, Buffer.from(f.data.split(',')[1], 'base64')))
+        if (o.style) {
+          try {
+            const result = await analyze(root, requestData(r, isolated))
+            await attachStyle(r, isolated, result)
+            for (const f of isolated) write(fileName(f), Buffer.from(f.data.split(',')[1], 'base64'))
+          } catch (e) {
+            unavailable(r, (e as Error).message)
+          }
+        }
       } catch (e) {
         r.checks = r.checks.filter((c) => c.ruleId !== 'render.views')
         r.checks.push(
@@ -187,7 +200,7 @@ export async function main(args: string[]) {
         summarize(r)
       }
     }
-    if (o.report || cmd === 'render' || o.render) {
+    if (o.report || cmd === 'render' || o.render || o.style) {
       write('report.json', JSON.stringify(r, null, 2))
       write('report.txt', human(r))
     }
@@ -200,7 +213,10 @@ export async function main(args: string[]) {
   )
   return results.some((r) => r.outcome === 'CHANGES_REQUIRED')
     ? 1
-    : o['review-exit'] && results.some((r) => r.outcome === 'REVIEW_REQUIRED')
-      ? 3
-      : 0
+    : o.style &&
+        results.some((r) => !r.checks.some((x) => x.ruleId === 'visual.features' && x.status === 'pass'))
+      ? 2
+      : o['review-exit'] && results.some((r) => r.outcome === 'REVIEW_REQUIRED')
+        ? 3
+        : 0
 }

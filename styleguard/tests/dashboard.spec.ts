@@ -117,3 +117,55 @@ test('animated mesh replay, evidence isolation and VRM springs', async ({ page }
   await page.screenshot({ path: info.outputPath('spring.png') })
   expect(errors).toEqual([])
 })
+
+test('local vision uses the isolated captures, exports a review and clears stale results on preset change', async ({
+  page,
+}, info) => {
+  test.skip(
+    !fs.existsSync('optional/vision/models/vision_model_quantized.onnx'),
+    'Run npm run setup:vision to enable local models',
+  )
+  const dir = info.outputPath('style')
+  const r: Report = JSON.parse(
+    execFileSync(
+      process.execPath,
+      ['bin.mjs', 'validate', 'fixtures/valid/crew.glb', '--style', '--report', dir, '--json'],
+      { encoding: 'utf8', timeout: 120000 },
+    ),
+  )
+  const features = r.checks.find((x) => x.ruleId === 'visual.features')!
+  expect(features.status).toBe('pass')
+  expect(features.evidence).toHaveLength(12)
+  const result =
+    features.measuredValue as import('../packages/visual-style-validator/analysis.ts').Analysis
+  expect(result.views).toHaveLength(6)
+  expect(result.models).toHaveLength(2)
+  for (const [i, file] of features.evidence!.entries()) {
+    const png = fs.readFileSync(dir + '/' + fs.readdirSync(dir)[0] + '/' + file)
+    expect(createHash('sha256').update(png).digest('hex')).toBe(result.hashes[i])
+  }
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Analyze style' }).click()
+  await expect(page.locator('.style-review')).toBeVisible()
+  await page.getByRole('button', { name: 'Inspect Left', exact: true }).click()
+  await expect(page.locator('.style-review h4').last()).toContainText('Left')
+  const dl = page.waitForEvent('download')
+  await page.getByText('Export JSON').click()
+  const browser: Report = JSON.parse(fs.readFileSync(await (await dl).path(), 'utf8'))
+  expect(browser.outcome).toBe('REVIEW_REQUIRED')
+  expect(browser.checks.find((x) => x.ruleId === 'visual.features')?.measuredValue).toEqual(result)
+  await page.locator('.style-review summary').click()
+  await page.getByLabel('Reviewer').fill('Automated test')
+  await page.getByLabel('Design family').fill('Download exercise')
+  await page.getByLabel('Style example').selectOption('rejected')
+  await page.getByLabel(/Observations/).fill('Temporary test record only')
+  const saved = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export review' }).click()
+  const record = JSON.parse(fs.readFileSync(await (await saved).path(), 'utf8'))
+  expect(record.frames).toHaveLength(12)
+  expect(record.hashes).toEqual(result.hashes)
+  expect(record.label).toBe('rejected')
+  await page.getByLabel('Reference preset').selectOption('male_heavy')
+  await expect(page.getByRole('button', { name: 'Analyze style' })).toBeEnabled()
+  await expect(page.locator('.style-review')).toHaveCount(0)
+})

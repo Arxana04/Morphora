@@ -1,3 +1,4 @@
+import { version as validatorVersion } from '../../package.json'
 import { limits } from '../anatomy-validator/spatial.ts'
 import { inspectVrm } from '../gltf-inspector/vrm.ts'
 import {
@@ -55,7 +56,7 @@ export async function validate(input: Input, registry = new Registry()): Promise
     metadataHash: await sha(new TextEncoder().encode(JSON.stringify(input.metadata ?? null))),
     category,
     standardVersion: spec.version,
-    validatorVersion: '0.3.0',
+    validatorVersion,
     ruleVersions: { anatomy: limits.version, file: '1.0.0', metadata: '1.0.0' },
     references: {},
     technicalOutcome: 'CHANGES_REQUIRED',

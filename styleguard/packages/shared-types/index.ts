@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import type { Document } from '@gltf-transform/core'
 import type { BufferGeometry } from 'three'
-import catalog from '../../reference-assets/base-bodies/catalog.json'
-import materials from '../../standards/material.standard.json'
-import rig from '../../standards/rig.standard.json'
+import catalog from '../../reference-assets/base-bodies/catalog.json' with { type: 'json' }
+import materials from '../../standards/material.standard.json' with { type: 'json' }
+import rig from '../../standards/rig.standard.json' with { type: 'json' }
 export { catalog, materials, rig }
 export const categories = [
   'body',

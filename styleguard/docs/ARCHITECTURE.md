@@ -26,4 +26,9 @@ The dashboard creates a fresh validation worker. The CLI launches a separate Nod
 
 The two body GLBs in the parent repository are the current technical baselines. The catalog pins SHA-256, version, morphs, proportions and nominal heights. For standalone use place identical male.glb and female.glb in reference-assets/base-bodies. Run npm run prepare:assets. Only matching binaries are staged. For a new baseline, verify its license, review geometry, document the new rig and landmarks, update the catalog digest and version in a policy-only PR, and run regression tests. Landmarks are recomputed from the loaded skeleton. Preset tests use bind-space metres and body proportions before uniform display-height scaling.
 
-The [motion validator](MOTION.md) uses a separate geometry-only Three.js scene with a VRM spring manager. VisualReviewer and the optional Python protocol are interfaces only. Future evaluation should split by design and contributor, calibrate against blinded reviewer labels per category and track errors on unseen silhouettes. Never interpret embedding similarity as a probability.
+The [motion validator](MOTION.md) uses a separate geometry-only Three.js scene with a VRM spring manager. The [visual analysis pipeline](STYLE.md) passes twelve isolated PNGs to a short-lived local Python process. Model installation and supervised calibration are separate offline operations. The CLI and local dashboard attach the same validated evidence to their reports.
+
+
+## Release boundary
+
+The Node-only library package reads Git blobs, launches the CLI, checks full motion coverage and binds the raw sidecar digest and source path and revision to the pending report. Signing adds the reviewer identifier to the signed payload. The publisher verifies the signature with an external policy and regenerates the entire bundle before installing a version. The dashboard has no access to signing or publication commands. See the [release guide](RELEASE.md).

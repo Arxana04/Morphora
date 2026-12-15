@@ -117,11 +117,12 @@ export function preflight(bytes: Uint8Array) {
   return g
 }
 export async function integrity(bytes: Uint8Array) {
-  const result = await validateBytes(bytes, { maxIssues: 300 })
+  const result = await validateBytes(bytes, { maxIssues: 300, writeTimestamp: false })
   // A flood of low-severity diagnostics must not hide subsequent errors.
   if (result.issues.truncated)
     result.errorScan = await validateBytes(bytes, {
       maxIssues: 300,
+      writeTimestamp: false,
       ignoredIssues: [
         ...new Set(result.issues.messages.filter((m: any) => m.severity !== 0).map((m: any) => m.code)),
       ],

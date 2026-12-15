@@ -1,3 +1,4 @@
+import { version, pendingStyle } from './analysis.ts'
 import { rule, issue, type Category } from '../shared-types/index.ts'
 export interface VisualReviewer {
   category: Category
@@ -31,4 +32,6 @@ export const visual = rule('visual', 'Human review', (c) => [
     'Compare only with reviewed examples in the same category.',
     'info',
   ),
+  ...pendingStyle(),
 ])
+visual.version = version

@@ -1,0 +1,26 @@
+{
+  "version": "4.0.0",
+  "pipeline": "isolated-rgba-v1",
+  "subjects": {
+    "body": "full body character",
+    "head": "character head",
+    "face": "character face",
+    "eyes": "character eyes",
+    "eyebrows": "eyebrows",
+    "hair": "hairstyle",
+    "upper-clothing": "shirt or top",
+    "lower-clothing": "lower body clothing",
+    "footwear": "footwear",
+    "accessory": "character accessory",
+    "weapon": "game prop"
+  },
+  "prompts": {
+    "Anime toon": "a clean cel shaded 3d anime {subject} with simplified forms",
+    "Photographic": "a realistic photograph of a detailed {subject}",
+    "Glossy plastic": "a shiny molded plastic toy {subject} with strong specular reflections",
+    "Cartoon": "an exaggerated cartoon {subject} with chunky rounded shapes"
+  },
+  "minimumPerClass": { "train": 6, "calibrate": 3, "test": 3 },
+  "minBalancedAccuracy": 0.75,
+  "minClassRecall": 0.66
+}

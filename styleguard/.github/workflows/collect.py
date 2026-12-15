@@ -1,6 +1,8 @@
 """Read only ordinary Git blobs. Never check out or execute the contribution."""
 from pathlib import Path
 from subprocess import check_output
+import hashlib
+import json
 import os
 import re
 
@@ -39,8 +41,8 @@ if models and any(p.startswith((b"styleguard/", b".github/")) for p in changes):
 staging = Path(os.environ["RUNNER_TEMP"]) / "incoming"
 staging.mkdir()
 total = 0
+manifest = {"commit": head, "validatorCommit": git("rev-parse", "HEAD").decode().strip(), "files": []}
 for i, name in enumerate(sorted(models)):
-    print(i, repr(name))
     for p in (name, name.rsplit(b".", 1)[0] + b".json"):
         if p not in tree:
             continue  # Missing metadata produces a blocking validation report.
@@ -52,6 +54,11 @@ for i, name in enumerate(sorted(models)):
         total += size
         if size > (65536 if ext == "json" else 32 * 1024**2) or total > 128 * 1024**2:
             raise ValueError("Contribution size limit exceeded")
-        (staging / f"asset-{i:03}.{ext}").write_bytes(git("cat-file", "blob", oid))
+        data = git("cat-file", "blob", oid)
+        staged = f"asset-{i:03}.{ext}"
+        (staging / staged).write_bytes(data)
+        manifest["files"].append({"source": p.decode("utf-8"), "staged": staged,
+                                  "sha256": hashlib.sha256(data).hexdigest()})
+(staging / "submission.json").write_text(json.dumps(manifest, indent=2))
 with open(os.environ["GITHUB_OUTPUT"], "a") as out:
     print(f"count={len(models)}", file=out)

@@ -1,3 +1,4 @@
+import { version as validatorVersion } from '../../package.json'
 import { useEffect, useRef, useState } from 'react'
 import {
   Box,
@@ -18,6 +19,7 @@ import {
   Orbit,
   Focus,
   Activity,
+  Palette,
 } from 'lucide-react'
 import {
   categories,
@@ -30,6 +32,14 @@ import { render, attachEvidence, views, type Frame } from '../../packages/standa
 import { summarize, type Report } from '../../packages/report-generator/index.ts'
 import { fitData, fitChecks, FitSummary } from './fit.tsx'
 import { Motion } from './Motion.tsx'
+import { StyleReview } from './StyleReview.tsx'
+import {
+  requestData,
+  attachStyle,
+  clearStyle,
+  unavailable,
+  type Analysis,
+} from '../../packages/visual-style-validator/analysis.ts'
 import './style.css'
 type Source = { bytes: Uint8Array; filename: string; metadata: any; category: Category }
 type View = keyof typeof views
@@ -108,6 +118,7 @@ export function Dashboard() {
     [rig, setRig] = useState(false),
     [base, setBase] = useState(true),
     [selected, setSelected] = useState(''),
+    [analysis, setAnalysis] = useState<Analysis>(),
     [guides, setGuides] = useState(false),
     [frames, setFrames] = useState<Frame[]>([])
   const viewport = useRef<Viewer | null>(null),
@@ -122,6 +133,7 @@ export function Dashboard() {
     viewport.current?.dispose()
     viewport.current = null
     references.current = {}
+    setAnalysis(undefined)
     setSelected('')
     setGuides(false)
     setInput(source)
@@ -173,6 +185,7 @@ export function Dashboard() {
     w.postMessage({ ...source, motion })
   }
   async function preview(source: Source, r: Report, selectedId: string, id: number) {
+    setAnalysis(undefined)
     setSelected(selectedId)
     setFrames([])
     setView('Front')
@@ -185,10 +198,12 @@ export function Dashboard() {
     viewport.current?.dispose()
     viewport.current = null
     const snapshot = { ...r, renders: [], checks: [...r.checks] }
+    clearStyle(snapshot)
     try {
       const viewer = await render(
         {
           ...source,
+          isolate: true,
           meta: source.metadata,
           reference: references.current[selectedId.split('_')[0]],
           referenceId: selectedId,
@@ -214,6 +229,41 @@ export function Dashboard() {
     }
     setReport(snapshot)
     setProgress('')
+  }
+  async function analyzeStyle() {
+    if (!report || !viewport.current || progress) return
+    choose('visual')
+    if (analysis) return
+    const id = seq.current
+    const snapshot = { ...report, checks: [...report.checks] }
+    const isolated = viewport.current.isolated
+    setProgress('Analyzing six isolated views')
+    setError('')
+    try {
+      const payload = requestData(snapshot, isolated)
+      const response = await fetch('/api/styleguard/vision', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(65000),
+      })
+      if (!response.headers.get('content-type')?.includes('application/json'))
+        throw Error('Run the local StyleGuard server for vision analysis.')
+      const result = await response.json()
+      if (!response.ok) throw Error(result.error || 'Local analysis unavailable.')
+      await attachStyle(snapshot, isolated, result)
+      if (seq.current === id) setAnalysis(result)
+    } catch (e) {
+      if (id !== seq.current) return
+      const message = (e as Error).message
+      unavailable(snapshot, message)
+      setError(message)
+    } finally {
+      if (id === seq.current) {
+        setReport(snapshot)
+        setProgress('')
+      }
+    }
   }
   function resize() {
     const c = canvas.current!
@@ -291,7 +341,7 @@ export function Dashboard() {
   )
   const choose = (next: string) => {
     if (motionOpen && next !== filter) viewport.current?.pose()
-    if (next === 'physics') {
+    if (next === 'physics' || next === 'visual') {
       setGuides(false)
       if (!motionOpen) viewport.current?.showFit()
     }
@@ -318,7 +368,7 @@ export function Dashboard() {
         </div>
         <span className="divider" />
         Asset inspector <span className="spacer" />
-        <small>VALIDATOR 0.3.0</small>
+        <small>VALIDATOR {validatorVersion}</small>
         <button
           disabled={!report || !!progress}
           className="primary"
@@ -398,6 +448,15 @@ export function Dashboard() {
           </div>
           <div className="block">
             <h4>Inspection</h4>
+            <button
+              className={filter === 'visual' ? 'active' : ''}
+              disabled={!ready || !!progress}
+              onClick={() => void analyzeStyle()}
+            >
+              <Palette size={16} />
+              {analysis ? 'Style results' : 'Analyze style'}
+              <ChevronRight size={14} />
+            </button>
             <button
               className={motionOpen ? 'active' : ''}
               disabled={!ready || !!progress}
@@ -604,9 +663,25 @@ export function Dashboard() {
           <div className="rows" key={filter + selected}>
             {!filters.some((f) => f === filter) && (
               <h4>
-                {fitOpen ? 'Reference fit · ' + selected : motionOpen ? 'Motion · ' + selected : filter}
+                {filter === 'visual'
+                  ? 'Visual style · ' + selected
+                  : fitOpen
+                    ? 'Reference fit · ' + selected
+                    : motionOpen
+                      ? 'Motion · ' + selected
+                      : filter}
               </h4>
             )}
+            {filter === 'visual' && analysis && ready && viewport.current && (
+              <StyleReview
+                result={analysis}
+                frames={viewport.current.isolated}
+                contributor={input!.metadata.contributor}
+                view={view}
+                focus={focus}
+              />
+            )}
+            {filter === 'visual' && error && <p role="status">{error}</p>}
             {motionOpen && ready && (
               <Motion
                 checks={[...motionChecks, ...fit]}

@@ -12,7 +12,7 @@ The asset hash is SHA-256 over submitted bytes. The metadata hash covers reseria
 |compatibility|Per-preset reference digest, matrix comparison and triangle-level BVH contacts with available skin, reference shorts and non-adjacent asset triangles|
 |anatomy|[Preset measurements, garment sections and openings, head, face, foot and socket fit](ANATOMY.md). Missing skin limits clearance checks.|
 |physics|Spring declarations, collider references and parameter bounds. [Motion tests](MOTION.md) add animated contacts, deformation, attachment and VRM simulation with `--motion`.|
-|visual|Category-specific human review rubric. No numerical style score.|
+|visual|Human review rubric and optional [six-view visual analysis](STYLE.md). The classifier needs a reviewed category model.|
 |render|Six production views and six neutral geometry views when requested and structurally eligible|
 
 Vertices are counted once per referenced index per draw. Seams can create multiple vertices at one point. Disconnected components can be intentional. A contact warning requires inspection, since contact can be deliberate. Surfaces absent from a base mesh cannot be tested. Different drivers may produce different PNG hashes.

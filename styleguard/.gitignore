@@ -4,3 +4,12 @@ public/
 reports/
 test-results/
 playwright-report/
+
+.vision-env/
+optional/vision/models/
+__pycache__/
+optional/vision/calibrated/
+
+release/
+registry/
+*.pem

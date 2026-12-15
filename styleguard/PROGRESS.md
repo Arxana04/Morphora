@@ -1,4 +1,12 @@
-# Phase 3 status
+# Phase 5 status
+
+Version 0.5 adds a [standalone release and signed library workflow](docs/RELEASE.md). The contribution artifact maps staged blobs to source paths and commits. Publication rebuilds motion and render evidence from Git, requires an authorized review and installs a new version atomically. The local release command tests a clean installation. GitHub workflows still need a hosted run.
+
+## Phase 4 foundation
+
+Version 0.4 adds [local style analysis](docs/STYLE.md), isolated render pairs, CLIP prompt retrieval, DINOv2 view selection, signal measurements and downloadable review bundles. The supervised classifier trains per category with separate calibration and test splits. The repository currently lacks a human-labeled corpus. Classification abstains and artistic approval stays with maintainers.
+
+## Phase 3 foundation
 
 Version 0.3 adds [animated geometry and VRM spring testing](docs/MOTION.md). Select **Run motion tests** in the inspector or use the CLI with `--motion`. Each preset receives five source clips and five scripted tests. Reports and frame replay include triangle contacts, stretch, area collapse, attachment drift and spring evidence.
 
@@ -16,6 +24,6 @@ Local verification includes type checking, a Vite production build, Vitest accep
 
 - Measurements use available skin primitives. Alex omits the torso beneath the garment. Missing surfaces cannot establish clearance. Contact may be intentional. Anya also lacks separate foot skin. Scalp and hairline checks are geometric estimates.
 - No full VRM conformance claim. The v1 contract needs canonical joint names and hierarchy. Retargeting, arbitrary shader pipelines, compressed models and glTF packages are outside this release.
-- Motion sampling can miss brief contacts. No cloth simulation or long-duration physics certification. No calibrated style model, visual scores or reviewed reference corpus.
+- Motion sampling can miss brief contacts. No cloth simulation or long-duration physics certification. Model prompt choices and image metrics cannot certify art direction.
 - The standalone inspector uses fixed Three.js lighting and submitted materials including supported MToon features. It does not reproduce every creator runtime effect. Standard views use one selected reference per capture.
-- Deployment, key provisioning, branch protection and licensing decisions remain with maintainers. No publishing code or artist approval is enabled by default.
+- Deployment, key provisioning, branch protection and licensing decisions remain with maintainers. No public deployment or automatic artistic approval is enabled.

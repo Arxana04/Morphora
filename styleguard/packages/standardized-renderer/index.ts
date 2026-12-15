@@ -19,6 +19,7 @@ export interface FitGuides {
 export interface RenderInput {
   bytes: Uint8Array
   reference?: Uint8Array
+  isolate?: boolean
   referenceId?: string
   meta: unknown
 }
@@ -109,7 +110,7 @@ export async function render(
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
-    alpha: false,
+    alpha: true,
     preserveDrawingBuffer: true,
   })
   renderer.setSize(512, 512, false)
@@ -170,7 +171,8 @@ export async function render(
     }
     overlays.clear()
   }
-  const frames: Frame[] = []
+  const frames: Frame[] = [],
+    isolated: Frame[] = []
   resize(512, 512)
   for (const m of ['Production', 'Geometry'] as const) {
     mode(m)
@@ -178,6 +180,15 @@ export async function render(
       progress?.(m + ' · ' + view)
       angle(view)
       frames.push({ mode: m, view, data: canvas.toDataURL('image/png') })
+      if (input.isolate) {
+        const bg: T.Scene['background'] = scene.background
+        scene.background = null
+        if (base) base.visible = false
+        draw()
+        isolated.push({ mode: m, view, data: canvas.toDataURL('image/png') })
+        if (base) base.visible = true
+        scene.background = bg
+      }
       await new Promise<void>((resolve) => setTimeout(resolve, 0))
     }
   }
@@ -187,6 +198,7 @@ export async function render(
   scene.add(overlays)
   return {
     frames,
+    isolated,
     angle,
     mode,
     resize,
