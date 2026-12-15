@@ -71,6 +71,7 @@ export interface ValidationIssue {
   affectedObject?: string
   suggestedFix?: string
   evidence?: string[]
+  instruction?: string
 }
 export interface Surface {
   geometry: BufferGeometry

@@ -1,3 +1,5 @@
+import os from 'node:os'
+import { dependencies } from '../../package.json'
 import { analyze } from '../visual-style-validator/local.ts'
 import { requestData, attachStyle, fileName, unavailable } from '../visual-style-validator/analysis.ts'
 import { fork } from 'node:child_process'
@@ -44,16 +46,26 @@ function run(input: { motion?: boolean; [k: string]: unknown }): Promise<Report>
     child.send(input)
   })
 }
-async function capture(input: object): Promise<{ frames: Frame[]; isolated: Frame[] }> {
+async function capture(input: object, report: Report): Promise<{ frames: Frame[]; isolated: Frame[] }> {
   const dist = path.join(root, 'dist')
   if (!fs.existsSync(path.join(dist, 'index.html'))) throw Error('Run npm run build before rendering.')
   const browser = await chromium.launch({
     env: { PATH: process.env.PATH, HOME: process.env.HOME ?? '' },
-    args: ['--enable-unsafe-swiftshader'],
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     timeout: 20000,
   })
   const timer = setTimeout(() => void browser.close(), 60000)
   try {
+    report.toolchain = {
+      node: process.version,
+      platform: process.platform,
+      arch: process.arch,
+      osRelease: os.release(),
+      chromium: browser.version(),
+      backend: 'ANGLE SwiftShader (requested)',
+      dependencies,
+      lockHash: await sha(fs.readFileSync(path.join(root, 'package-lock.json'))),
+    }
     const page = await browser.newPage({ serviceWorkers: 'block' })
     await page.route('**/*', (route) => {
       const u = new URL(route.request().url()),
@@ -167,13 +179,16 @@ export async function main(args: string[]) {
         if ((await sha(reference)) !== r.references[id].sha256) throw Error('Reference changed.')
       }
       try {
-        const { frames, isolated } = await capture({
-          isolate: o.style,
-          bytes,
-          meta: metadata,
-          reference: reference?.toString('base64'),
-          referenceId: id,
-        })
+        const { frames, isolated } = await capture(
+          {
+            isolate: o.style,
+            bytes,
+            meta: metadata,
+            reference: reference?.toString('base64'),
+            referenceId: id,
+          },
+          r,
+        )
         await attachEvidence(r, frames, id)
         frames.forEach((f, i) => write(r.renders[i].file, Buffer.from(f.data.split(',')[1], 'base64')))
         if (o.style) {

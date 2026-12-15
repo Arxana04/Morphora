@@ -101,6 +101,7 @@ function Row({ x, report }: { x: ValidationIssue; report: Report }) {
           </>
         )}
         {x.status !== 'pass' && x.suggestedFix && <p>{x.suggestedFix}</p>}
+        {x.instruction && <small>{x.instruction}</small>}
         {x.ruleId === 'file.khronos' && <pre>{JSON.stringify(report.khronos, null, 2)}</pre>}
       </article>
     </details>

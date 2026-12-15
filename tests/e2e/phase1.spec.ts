@@ -160,3 +160,16 @@ test.describe('Phase 1 Acceptance Verification', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test('production previews serve the pinned legacy inventory only', async ({request}) => {
+  for (const server of [CREATOR_URL, PLAYGROUND_URL]) {
+    const source = await (await request.get(server+'/assets/library-provenance.json')).json();
+    expect(source.channel).toBe('legacy');
+    const registry = await (await request.get(server+'/assets/registry.json')).json();
+    expect(registry.assets).toHaveLength(4);
+    for (const asset of registry.assets) {
+      expect(source.files[asset.modelUrl]).toMatch(/^[a-f0-9]{64}$/);
+      expect(asset.assetQuality).not.toBe('temporary_dev');
+    }
+  }
+});

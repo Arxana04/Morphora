@@ -26,7 +26,7 @@ test('same decision and geometry in dashboard and CLI, 12 distinct renders, inva
   const { publicKey, privateKey } = generateKeyPairSync('ed25519'),
     keys = new Map([['test-reviewer', publicKey]])
   const sig = sign(null, reviewPayload(cli), privateKey)
-  expect(verifyApproval(cli, 'test-reviewer', sig, keys).outcome).toBe('APPROVED')
+  expect(() => verifyApproval(cli, 'test-reviewer', sig, keys)).toThrow()
   expect(() => verifyApproval({ ...cli, assetVersion: '2.0.0' }, 'test-reviewer', sig, keys)).toThrow()
   await page.goto('/')
   await expect(page.locator('.gallery img')).toHaveCount(6)
@@ -43,6 +43,7 @@ test('same decision and geometry in dashboard and CLI, 12 distinct renders, inva
     'technicalOutcome',
     'assetHash',
     'ruleVersions',
+    'profile',
     'standardVersion',
     'references',
     'checks',

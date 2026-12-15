@@ -12,8 +12,8 @@ test('local registry revalidates the signed Git snapshot and rejects stale or al
   try {
     const git = (...args: string[]) => execFileSync('git', args, { cwd: tmp, encoding: 'utf8' })
     git('init', '-q')
-    fs.copyFileSync('fixtures/valid/humanoid.vrm', path.join(tmp, 'sample.vrm'))
-    fs.copyFileSync('fixtures/valid/humanoid.json', path.join(tmp, 'sample.json'))
+    fs.copyFileSync('fixtures/motion/strand.vrm', path.join(tmp, 'sample.vrm'))
+    fs.copyFileSync('fixtures/motion/strand.json', path.join(tmp, 'sample.json'))
     fs.symlinkSync('sample.vrm', path.join(tmp, 'unsafe.vrm'))
     git('add', '.')
     git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'test')
@@ -75,6 +75,14 @@ test('local registry revalidates the signed Git snapshot and rejects stale or al
     const raw = fs.readFileSync(reportFile)
     const report = JSON.parse(raw.toString())
     for (const mutate of [
+      (r: typeof report) => (r.profile.id = 'custom'),
+      (r: typeof report) => (r.profile.sha256 = '0'.repeat(64)),
+      (r: typeof report) => (r.references.male_lean.version = '0.0.0'),
+      (r: typeof report) =>
+        (r.checks.find(
+          (c: { ruleId: string }) => c.ruleId === 'compatibility.surface',
+        ).measuredValue.complete = false),
+
       (r: typeof report) => (r.renders[0].file = '../test.png'),
       (r: typeof report) => (r.renders[0].reference = 'female_slim'),
       (r: typeof report) => r.checks.pop(),
@@ -85,7 +93,7 @@ test('local registry revalidates the signed Git snapshot and rejects stale or al
       const copy = structuredClone(report)
       mutate(copy)
       fs.writeFileSync(reportFile, JSON.stringify(copy))
-      expect(() => approve(digest)).toThrow()
+      expect(() => approve(createHash('sha256').update(reviewPayload(copy)).digest('hex'))).toThrow()
     }
     fs.writeFileSync(reportFile, raw)
     approve(digest)
@@ -112,12 +120,12 @@ test('local registry revalidates the signed Git snapshot and rejects stale or al
     expect(() => publish()).toThrow(/Fresh validation differs/)
     fs.writeFileSync(reportFile, raw)
     fs.writeFileSync(receipt, saved)
-    const dest = path.join(registry, 'test_vrm', '1.0.0')
+    const dest = path.join(registry, 'spring_test', '1.0.0')
     expect(fs.existsSync(dest)).toBe(false)
     expect(publish()).toContain(dest)
     expect(() => publish()).toThrow(/already exists/)
     const verify = () => run('verify', '--dir', dest, '--commit', commit, '--policy', policy)
-    expect(verify()).toContain('APPROVED test_vrm 1.0.0')
+    expect(verify()).toContain('APPROVED spring_test 1.0.0')
     fs.writeFileSync(path.join(dest, 'approved.json'), '{}')
     expect(verify).toThrow(/differ/)
   } finally {

@@ -1,0 +1,13 @@
+{
+  "source": "e13ab4eda04b0c4157d908c1eabe9b4ee8b77dcf",
+  "channel": "legacy",
+  "manifest": "06a5d3d26898d9becd727e49f5f164ff2173a638044f2d773622fbd7e89afe50",
+  "files": {
+    "/assets/bodies/male/alex_body.glb": "5ef142680d4a3085b182e2996fb19767035a79c9ce681cf0ecd4f1eedd882266",
+    "/assets/clothing/male/crew_tee.glb": "dcc7fd33c2dece0052a415ae7a72e978e7d7078c34832e057329fe210ae5f2c3",
+    "/assets/clothing/male/crew_tee.png": "a9ed1795eba3f80c5043474e84d3fdbb35d1899167fcc77c1c70e78cba6f4866",
+    "/assets/clothing/male/academy_shirt.glb": "37e35511c9bdf69b4c28bb553f547e41bb5824bfb694c1bef54d06b066983338",
+    "/assets/clothing/male/academy_shirt.png": "1f9c44f13e6bb6f91ad5fe1f4183f7c7dc052be8a33505131a272db225b94035",
+    "/assets/bodies/female/anya_body.glb": "175dcc7c4ca74b3f7b8cfc74283a2d880eeac5d16a47c4c6cd553606919c79cf"
+  }
+}

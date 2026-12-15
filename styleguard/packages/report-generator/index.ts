@@ -5,6 +5,17 @@ export interface Report {
   assetHash: string
   metadataHash: string
   category: Category
+  profile: { id: string; version: string; sha256: string }
+  toolchain?: {
+    node: string
+    chromium: string
+    platform: string
+    arch: string
+    osRelease: string
+    dependencies: Record<string, string>
+    lockHash: string
+    backend: string
+  }
   standardVersion: string
   validatorVersion: string
   ruleVersions: Record<string, string>
@@ -41,6 +52,7 @@ export function human(r: Report) {
     r.technicalOutcome + ' / ' + r.outcome,
     'SHA-256 ' + r.assetHash,
     'Standard ' + r.standardVersion + ' • validator ' + r.validatorVersion,
+    'Profile ' + r.profile.id + ' ' + r.profile.version + ' ' + r.profile.sha256,
     'Review ' + r.maintainerReview,
     ...r.checks.map((x) =>
       [
@@ -49,6 +61,7 @@ export function human(r: Report) {
         x.ruleId,
         x.affectedObject,
         x.message,
+        x.instruction,
         JSON.stringify(x.measuredValue),
         x.status === 'fail' ? x.suggestedFix : '',
       ]

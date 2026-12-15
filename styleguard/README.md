@@ -2,6 +2,8 @@
 
 A local developer tool for inspecting community GLB and VRM submissions. The TypeScript rule engine runs without React. The browser inspector and CLI share rules, pinned reference data and a six-camera renderer. Maintainers can review and publish signed assets to a local library.
 
+Start with the [asset authoring guide](instructions.md), [baseline audit](STYLEGUARD_AUDIT.md) and [current milestone status](PROGRESS.md). Version 0.6 signs evidence against the versioned anime profile. Missing required skin or truncated contact scans block signing even when inspection returns a technical pass.
+
 ## Run from the repository root
 
 Use Node 24 and npm. The independent project uses its own lockfile. The tests and release tools also use Git and Python 3. If you unpacked the standalone archive, start inside its directory and skip the first line.

@@ -7,7 +7,7 @@ permissions:
 jobs:
   assets:
     outputs:
-      count: ${{ steps.collect.outputs.count }}
+      review: ${{ steps.collect.outputs.review }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -27,7 +27,11 @@ jobs:
       - id: collect
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python3 -I styleguard/.github/workflows/collect.py
+        run: |
+          ulimit -v 1048576
+          python3 -I styleguard/.github/workflows/collect.py
+          mkdir -p styleguard/reports
+          cp "$RUNNER_TEMP/incoming/submission.json" styleguard/reports/
       - uses: actions/setup-node@v4
         if: steps.collect.outputs.count != '0'
         with:
@@ -43,11 +47,9 @@ jobs:
         if: steps.collect.outputs.count != '0'
         working-directory: styleguard
         run: |
-          mkdir -p reports
-          cp "$RUNNER_TEMP/incoming/submission.json" reports/
           node bin.mjs validate "$RUNNER_TEMP/incoming" --recursive --render --report reports --json > reports/batch.json
       - uses: actions/upload-artifact@v4
-        if: always() && steps.collect.outputs.count != '0'
+        if: always() && steps.collect.outputs.review == 'true'
         with:
           name: styleguard-${{ github.event.pull_request.head.sha }}
           path: styleguard/reports/
@@ -55,9 +57,24 @@ jobs:
           retention-days: 14
   maintainer-review:
     needs: assets
-    if: needs.assets.outputs.count != '0'
+    if: needs.assets.outputs.review == 'true'
     runs-on: ubuntu-latest
     environment: styleguard-review
     permissions: {}
     steps:
       - run: echo "Review the submission manifest and reports. Library signing and publication run separately."
+
+  required:
+    if: always()
+    needs: [assets, maintainer-review]
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check technical validation and any required review
+        env:
+          VALIDATION: ${{ needs.assets.result }}
+          REVIEW: ${{ needs.maintainer-review.result }}
+          REQUIRED: ${{ needs.assets.outputs.review }}
+        run: |
+          test "$VALIDATION" = success
+          test "$REQUIRED" = false || test "$REVIEW" = success
