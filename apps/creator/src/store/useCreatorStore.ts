@@ -1,0 +1,489 @@
+import { create } from 'zustand';
+import {
+  AssetCapabilities,
+  AssetCategory,
+  BodyMorphKey,
+  BodyPresetId,
+  BodyProportionKey,
+  CharacterConfig,
+  CharacterRenderStats,
+  createDefaultCharacterConfig,
+  Gender,
+  getPresetById,
+  SavedCharacterRecord,
+  sanitizeDisplayText,
+} from '@character-studio/shared-types';
+import {
+  deleteCharacterRecord,
+  duplicateCharacterRecord,
+  listSavedCharacters,
+  renameCharacterRecord,
+  saveCharacterRecord,
+} from '../storage/characterDb';
+
+export type CameraViewPreset =
+  | 'front'
+  | 'left'
+  | 'right'
+  | 'back'
+  | 'threeQuarterLeft'
+  | 'threeQuarterRight'
+  | 'top'
+  | 'face'
+  | 'upperBody'
+  | 'fullBody'
+  | 'fit'
+  | 'reset';
+
+export type LightingPreset =
+  | 'neutralStudio'
+  | 'outdoorDaylight'
+  | 'warmIndoor'
+  | 'nighttime';
+
+export type CameraProjection = 'perspective' | 'orthographic';
+
+export interface CameraRequest {
+  preset: CameraViewPreset;
+  nonce: number;
+}
+
+interface CreatorState {
+  // First-page archetype selection vs active studio workspace
+  hasEnteredStudio: boolean;
+
+  // Character configuration & history (pure serializable data)
+  config: CharacterConfig;
+  undoStack: CharacterConfig[];
+  redoStack: CharacterConfig[];
+  hasUnsavedChanges: boolean;
+  lastActionKey: string | null;
+  lastActionTime: number;
+
+  // UI navigation & inspection state
+  selectedCategory: AssetCategory;
+  cameraProjection: CameraProjection;
+  cameraRequest: CameraRequest;
+  lightingPreset: LightingPreset;
+  wireframe: boolean;
+  showSkeleton: boolean;
+  showGrid: boolean;
+  showShadows: boolean;
+  viewportBackground: string;
+  dpr: number;
+  showStats: boolean;
+
+  // Runtime status & discovered asset capabilities
+  isLoadingCharacter: boolean;
+  loadingProgress: number;
+  errorMessage: string | null;
+  capabilities: AssetCapabilities | null;
+  renderStats: CharacterRenderStats;
+
+  // Local saved library
+  savedCharacters: SavedCharacterRecord[];
+  activeExportSignal: number;
+
+  // Actions
+  setSelectedCategory: (category: AssetCategory) => void;
+  setName: (name: string) => void;
+  setGender: (gender: Gender, bodyAssetId?: string, bodyAssetVersion?: string) => void;
+  setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string) => void;
+  setHeight: (height: number) => void;
+  setMorph: (key: BodyMorphKey, value: number) => void;
+  resetMorph: (key: BodyMorphKey) => void;
+  setProportion: (key: BodyProportionKey, value: number) => void;
+  resetProportion: (key: BodyProportionKey) => void;
+  setSkinTone: (hexColor: string) => void;
+  loadNewConfig: (config: CharacterConfig, options?: { markSaved?: boolean; clearHistory?: boolean }) => void;
+  createNewCharacter: (gender?: Gender) => void;
+  enterStudioWithGender: (gender: Gender, bodyAssetId?: string, bodyAssetVersion?: string) => void;
+  returnToStartScreen: () => void;
+
+  // Undo / Redo
+  undo: () => void;
+  redo: () => void;
+
+  // Viewport & settings
+  setCameraProjection: (projection: CameraProjection) => void;
+  triggerCameraPreset: (preset: CameraViewPreset) => void;
+  setLightingPreset: (preset: LightingPreset) => void;
+  setWireframe: (enabled: boolean) => void;
+  setShowSkeleton: (enabled: boolean) => void;
+  setShowGrid: (enabled: boolean) => void;
+  setShowShadows: (enabled: boolean) => void;
+  setViewportBackground: (hex: string) => void;
+  setDpr: (dpr: number) => void;
+  setShowStats: (show: boolean) => void;
+
+  // Runtime telemetry callbacks
+  setLoadingState: (isLoading: boolean, progress?: number) => void;
+  setErrorMessage: (msg: string | null) => void;
+  setCapabilities: (capabilities: AssetCapabilities | null) => void;
+  setRenderStats: (stats: Partial<CharacterRenderStats>) => void;
+
+  // Persistence
+  refreshSavedCharacters: () => Promise<void>;
+  saveCurrentCharacter: () => Promise<SavedCharacterRecord>;
+  openSavedCharacter: (record: SavedCharacterRecord) => void;
+  renameSavedCharacter: (id: string, name: string) => Promise<void>;
+  duplicateSavedCharacter: (id: string) => Promise<void>;
+  deleteSavedCharacter: (id: string) => Promise<void>;
+}
+
+const MAX_UNDO_HISTORY = 50;
+const COALESCE_MS = 350;
+
+function applyWithHistory(
+  state: CreatorState,
+  actionKey: string,
+  updater: (prev: CharacterConfig) => CharacterConfig,
+): Partial<CreatorState> {
+  const now = Date.now();
+  const shouldCoalesce =
+    state.lastActionKey === actionKey &&
+    now - state.lastActionTime < COALESCE_MS &&
+    state.undoStack.length > 0;
+
+  const nextConfig = updater(structuredClone(state.config));
+  const nextUndo = shouldCoalesce
+    ? state.undoStack
+    : [...state.undoStack.slice(-(MAX_UNDO_HISTORY - 1)), structuredClone(state.config)];
+
+  return {
+    config: nextConfig,
+    undoStack: nextUndo,
+    redoStack: [],
+    hasUnsavedChanges: true,
+    lastActionKey: actionKey,
+    lastActionTime: now,
+    errorMessage: null,
+  };
+}
+
+export const useCreatorStore = create<CreatorState>((set, get) => ({
+  hasEnteredStudio: false,
+  config: createDefaultCharacterConfig('male', 'male_lean'),
+  undoStack: [],
+  redoStack: [],
+  hasUnsavedChanges: false,
+  lastActionKey: null,
+  lastActionTime: 0,
+
+  selectedCategory: 'body',
+  cameraProjection: 'perspective',
+  cameraRequest: { preset: 'front', nonce: 1 },
+  lightingPreset: 'neutralStudio',
+  wireframe: false,
+  showSkeleton: false,
+  showGrid: true,
+  showShadows: true,
+  viewportBackground: '#101116',
+  dpr: typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1,
+  showStats: true,
+
+  isLoadingCharacter: false,
+  loadingProgress: 0,
+  errorMessage: null,
+  capabilities: null,
+  renderStats: {
+    fps: 0,
+    triangles: 0,
+    drawCalls: 0,
+    meshes: 0,
+    materials: 0,
+    bones: 0,
+    estimatedTextureBytes: 0,
+  },
+
+  savedCharacters: [],
+  activeExportSignal: 0,
+
+  setSelectedCategory: (category) => set({ selectedCategory: category }),
+
+  setName: (name) =>
+    set((state) =>
+      applyWithHistory(state, 'name', (prev) => ({
+        ...prev,
+        name: sanitizeDisplayText(name) || prev.name,
+      })),
+    ),
+
+  setGender: (gender, bodyAssetId, bodyAssetVersion) =>
+    set((state) => {
+      if (state.config.gender === gender) return {};
+      return applyWithHistory(state, `gender:${gender}`, (prev) => {
+        const fresh = createDefaultCharacterConfig(gender);
+        return {
+          ...fresh,
+          characterId: prev.characterId,
+          name: prev.name,
+          appearance: {
+            ...prev.appearance, // Preserve compatible global settings like skinTone
+          },
+          body: {
+            ...fresh.body,
+            assetId: bodyAssetId ?? fresh.body.assetId,
+            assetVersion: bodyAssetVersion ?? fresh.body.assetVersion,
+          },
+          // Incompatible slots are filtered/cleared cleanly for Phase 1
+          slots: {
+            face: null,
+            hair: null,
+            eyes: null,
+            upperClothing: null,
+            lowerClothing: null,
+            footwear: null,
+            accessories: [],
+            weapon: null,
+          },
+        };
+      });
+    }),
+
+  setBodyPreset: (presetId, bodyAssetId, bodyAssetVersion) =>
+    set((state) =>
+      applyWithHistory(state, `preset:${presetId}`, (prev) => {
+        const preset = getPresetById(presetId);
+        if (!preset) return prev;
+        const morphs: Record<string, number> = {};
+        for (const [k, v] of Object.entries(preset.morphs)) {
+          if (typeof v === 'number') morphs[k] = v;
+        }
+        return {
+          ...prev,
+          gender: preset.gender,
+          body: {
+            assetId: bodyAssetId ?? preset.defaultAssetId,
+            assetVersion: bodyAssetVersion ?? prev.body.assetVersion,
+            preset: preset.id,
+            height: preset.defaultHeight,
+            morphs,
+            proportions: { ...preset.proportions },
+          },
+        };
+      }),
+    ),
+
+  setHeight: (height) =>
+    set((state) =>
+      applyWithHistory(state, 'height', (prev) => ({
+        ...prev,
+        body: {
+          ...prev.body,
+          height: Math.min(2.2, Math.max(1.3, Number(height.toFixed(2)))),
+        },
+      })),
+    ),
+
+  setMorph: (key, value) =>
+    set((state) =>
+      applyWithHistory(state, `morph:${key}`, (prev) => ({
+        ...prev,
+        body: {
+          ...prev.body,
+          morphs: {
+            ...prev.body.morphs,
+            [key]: Math.min(1, Math.max(0, Number(value.toFixed(3)))),
+          },
+        },
+      })),
+    ),
+
+  resetMorph: (key) =>
+    set((state) =>
+      applyWithHistory(state, `resetMorph:${key}`, (prev) => {
+        const preset = getPresetById(prev.body.preset);
+        const defaultVal = preset?.morphs[key] ?? 0.5;
+        return {
+          ...prev,
+          body: {
+            ...prev.body,
+            morphs: {
+              ...prev.body.morphs,
+              [key]: defaultVal,
+            },
+          },
+        };
+      }),
+    ),
+
+  setProportion: (key, value) =>
+    set((state) =>
+      applyWithHistory(state, `proportion:${key}`, (prev) => ({
+        ...prev,
+        body: {
+          ...prev.body,
+          proportions: {
+            ...prev.body.proportions,
+            [key]: Math.min(1.3, Math.max(0.75, Number(value.toFixed(3)))),
+          },
+        },
+      })),
+    ),
+
+  resetProportion: (key) =>
+    set((state) =>
+      applyWithHistory(state, `resetProp:${key}`, (prev) => {
+        const preset = getPresetById(prev.body.preset);
+        const defaultVal = preset?.proportions[key] ?? 1.0;
+        return {
+          ...prev,
+          body: {
+            ...prev.body,
+            proportions: {
+              ...prev.body.proportions,
+              [key]: defaultVal,
+            },
+          },
+        };
+      }),
+    ),
+
+  setSkinTone: (hexColor) =>
+    set((state) =>
+      applyWithHistory(state, 'skinTone', (prev) => ({
+        ...prev,
+        appearance: {
+          ...prev.appearance,
+          skinTone: hexColor,
+        },
+      })),
+    ),
+
+  loadNewConfig: (nextConfig, options) =>
+    set((state) => ({
+      hasEnteredStudio: true,
+      config: structuredClone(nextConfig),
+      undoStack: options?.clearHistory
+        ? []
+        : [...state.undoStack.slice(-(MAX_UNDO_HISTORY - 1)), structuredClone(state.config)],
+      redoStack: [],
+      hasUnsavedChanges: !options?.markSaved,
+      lastActionKey: null,
+      errorMessage: null,
+    })),
+
+  createNewCharacter: (gender = 'male') => {
+    const fresh = createDefaultCharacterConfig(gender);
+    set({
+      config: fresh,
+      undoStack: [],
+      redoStack: [],
+      hasUnsavedChanges: false,
+      lastActionKey: null,
+      errorMessage: null,
+    });
+  },
+
+  enterStudioWithGender: (gender, bodyAssetId, bodyAssetVersion) => {
+    const fresh = createDefaultCharacterConfig(gender);
+    if (bodyAssetId) fresh.body.assetId = bodyAssetId;
+    if (bodyAssetVersion) fresh.body.assetVersion = bodyAssetVersion;
+    set({
+      hasEnteredStudio: true,
+      selectedCategory: 'body',
+      config: fresh,
+      undoStack: [],
+      redoStack: [],
+      hasUnsavedChanges: false,
+      lastActionKey: null,
+      errorMessage: null,
+    });
+  },
+
+  returnToStartScreen: () => set({ hasEnteredStudio: false }),
+
+  undo: () =>
+    set((state) => {
+      if (state.undoStack.length === 0) return {};
+      const previous = state.undoStack[state.undoStack.length - 1]!;
+      return {
+        config: structuredClone(previous),
+        undoStack: state.undoStack.slice(0, -1),
+        redoStack: [...state.redoStack, structuredClone(state.config)],
+        hasUnsavedChanges: true,
+        lastActionKey: null,
+      };
+    }),
+
+  redo: () =>
+    set((state) => {
+      if (state.redoStack.length === 0) return {};
+      const next = state.redoStack[state.redoStack.length - 1]!;
+      return {
+        config: structuredClone(next),
+        undoStack: [...state.undoStack, structuredClone(state.config)],
+        redoStack: state.redoStack.slice(0, -1),
+        hasUnsavedChanges: true,
+        lastActionKey: null,
+      };
+    }),
+
+  setCameraProjection: (projection) => set({ cameraProjection: projection }),
+  triggerCameraPreset: (preset) =>
+    set((state) => ({
+      cameraRequest: { preset, nonce: state.cameraRequest.nonce + 1 },
+    })),
+  setLightingPreset: (preset) => set({ lightingPreset: preset }),
+  setWireframe: (enabled) => set({ wireframe: enabled }),
+  setShowSkeleton: (enabled) => set({ showSkeleton: enabled }),
+  setShowGrid: (enabled) => set({ showGrid: enabled }),
+  setShowShadows: (enabled) => set({ showShadows: enabled }),
+  setViewportBackground: (hex) => set({ viewportBackground: hex }),
+  setDpr: (dpr) => set({ dpr: Math.min(2, Math.max(0.75, dpr)) }),
+  setShowStats: (show) => set({ showStats: show }),
+
+  setLoadingState: (isLoading, progress = 0) =>
+    set({ isLoadingCharacter: isLoading, loadingProgress: progress }),
+  setErrorMessage: (msg) => set({ errorMessage: msg }),
+  setCapabilities: (capabilities) => set({ capabilities }),
+  setRenderStats: (stats) =>
+    set((state) => ({
+      renderStats: { ...state.renderStats, ...stats },
+    })),
+
+  refreshSavedCharacters: async () => {
+    const records = await listSavedCharacters();
+    set({ savedCharacters: records });
+  },
+
+  saveCurrentCharacter: async () => {
+    const record = await saveCharacterRecord(get().config);
+    set({ hasUnsavedChanges: false });
+    await get().refreshSavedCharacters();
+    return record;
+  },
+
+  openSavedCharacter: (record) => {
+    set({
+      hasEnteredStudio: true,
+      config: structuredClone(record.config),
+      undoStack: [],
+      redoStack: [],
+      hasUnsavedChanges: false,
+      lastActionKey: null,
+      errorMessage: null,
+    });
+  },
+
+  renameSavedCharacter: async (id, name) => {
+    const updated = await renameCharacterRecord(id, name);
+    if (updated && get().config.characterId === id) {
+      set((state) => ({
+        config: { ...state.config, name: updated.config.name },
+      }));
+    }
+    await get().refreshSavedCharacters();
+  },
+
+  duplicateSavedCharacter: async (id) => {
+    await duplicateCharacterRecord(id);
+    await get().refreshSavedCharacters();
+  },
+
+  deleteSavedCharacter: async (id) => {
+    await deleteCharacterRecord(id);
+    await get().refreshSavedCharacters();
+  },
+}));

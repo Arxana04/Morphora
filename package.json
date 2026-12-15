@@ -1,0 +1,25 @@
+{
+  "name": "character-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev:creator": "pnpm --filter @character-studio/creator dev",
+    "dev:playground": "pnpm --filter @character-studio/playground dev",
+    "build": "pnpm -r --filter './packages/*' build && pnpm --filter @character-studio/creator build && pnpm --filter @character-studio/playground build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "generate:dev-assets": "node scripts/generate-dev-assets.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24.0.0",
+    "@types/three": "^0.187.0",
+    "jsdom": "^31.3.0",
+    "three": "^0.187.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

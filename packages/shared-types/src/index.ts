@@ -1,0 +1,691 @@
+import { z } from 'zod';
+
+export const SCHEMA_VERSION = 1 as const;
+export const ASSET_LIBRARY_VERSION = '1.0.0' as const;
+export const RIG_VERSION = 'humanoid_v1' as const;
+
+export const SECURITY_LIMITS = {
+  maxJsonBytes: 1024 * 1024, // 1 MB
+  maxGlbBytes: 50 * 1024 * 1024, // 50 MB
+  maxTriangles: 250_000,
+  maxTextureDimension: 4096,
+  maxCharacterNameLength: 64,
+  minHeightMeters: 1.3,
+  maxHeightMeters: 2.2,
+  minMorphValue: 0,
+  maxMorphValue: 1,
+  minProportionMultiplier: 0.75,
+  maxProportionMultiplier: 1.3,
+} as const;
+
+export const GenderSchema = z.enum(['male', 'female']);
+export type Gender = z.infer<typeof GenderSchema>;
+
+export const AssetCategorySchema = z.enum([
+  'body',
+  'face',
+  'hair',
+  'eyes',
+  'skin',
+  'upperClothing',
+  'lowerClothing',
+  'footwear',
+  'accessories',
+  'weapons',
+  'animations',
+  'physics',
+  'materials',
+]);
+export type AssetCategory = z.infer<typeof AssetCategorySchema>;
+
+export const AssetSlotSchema = z.enum([
+  'body',
+  'face',
+  'hair',
+  'eyes',
+  'upperClothing',
+  'lowerClothing',
+  'footwear',
+  'accessories',
+  'weapon',
+]);
+export type AssetSlot = z.infer<typeof AssetSlotSchema>;
+
+export const BodyMorphKeySchema = z.enum([
+  'bodyMass',
+  'muscularity',
+  'shoulderWidth',
+  'chestWidth',
+  'waistWidth',
+  'hipWidth',
+  'neckThickness',
+]);
+export type BodyMorphKey = z.infer<typeof BodyMorphKeySchema>;
+
+export const BODY_MORPH_DEFINITIONS: ReadonlyArray<{
+  key: BodyMorphKey;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  defaultValue: number;
+  description: string;
+}> = [
+  {
+    key: 'bodyMass',
+    label: 'Body Mass',
+    min: 0,
+    max: 1,
+    step: 0.01,
+    defaultValue: 0.35,
+    description: 'Overall anatomical soft-tissue and frame fullness.',
+  },
+  {
+    key: 'muscularity',
+    label: 'Muscularity',
+    min: 0,
+    max: 1,
+    step: 0.01,
+    defaultValue: 0.35,
+    description: 'Defined pectoral, deltoid, arm, and thigh muscle volume.',
+  },
+  {
+    key: 'shoulderWidth',
+    label: 'Shoulder Width',
+    min: 0,
+    max: 1,
+    step: 0.01,
+    defaultValue: 0.5,
+    description: 'Lateral clavicle and deltoid span.',
+  },
+  {
+    key: 'chestWidth',
+    label: 'Chest Width',
+    min: 0,
+    max: 1,
+    step: 0.01,
+    defaultValue: 0.5,
+    description: 'Upper ribcage breadth and depth.',
+  },
+  {
+    key: 'waistWidth',
+    label: 'Waist Width',
+    min: 0,
+    max: 1,
+    step: 0.01,
+    defaultValue: 0.45,
+    description: 'Midsection taper and core breadth.',
+  },
+  {
+    key: 'hipWidth',
+    label: 'Hip Width',
+    min: 0,
+    max: 1,
+    step: 0.01,
+    defaultValue: 0.45,
+    description: 'Pelvic breadth and upper-thigh contour.',
+  },
+  {
+    key: 'neckThickness',
+    label: 'Neck Thickness',
+    min: 0,
+    max: 1,
+    step: 0.01,
+    defaultValue: 0.4,
+    description: 'Radial sternocleidomastoid and trapezius volume (requires asset morph target).',
+  },
+];
+
+export const BodyProportionKeySchema = z.enum([
+  'torsoProportion',
+  'armProportion',
+  'legProportion',
+  'neckProportion',
+  'handSize',
+  'footSize',
+]);
+export type BodyProportionKey = z.infer<typeof BodyProportionKeySchema>;
+
+export const BODY_PROPORTION_DEFINITIONS: ReadonlyArray<{
+  key: BodyProportionKey;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  defaultValue: number;
+  description: string;
+}> = [
+  {
+    key: 'torsoProportion',
+    label: 'Torso Length',
+    min: 0.85,
+    max: 1.15,
+    step: 0.01,
+    defaultValue: 1.0,
+    description: 'Skeletal spine and chest segment scale.',
+  },
+  {
+    key: 'armProportion',
+    label: 'Arm Length',
+    min: 0.85,
+    max: 1.15,
+    step: 0.01,
+    defaultValue: 1.0,
+    description: 'Upper and lower arm skeletal segment scale.',
+  },
+  {
+    key: 'legProportion',
+    label: 'Leg Length',
+    min: 0.85,
+    max: 1.15,
+    step: 0.01,
+    defaultValue: 1.0,
+    description: 'Thigh and shin skeletal segment scale.',
+  },
+  {
+    key: 'neckProportion',
+    label: 'Neck Length',
+    min: 0.85,
+    max: 1.2,
+    step: 0.01,
+    defaultValue: 1.0,
+    description: 'Cervical spine segment scale.',
+  },
+  {
+    key: 'handSize',
+    label: 'Hand Size',
+    min: 0.8,
+    max: 1.25,
+    step: 0.01,
+    defaultValue: 1.0,
+    description: 'Uniform wrist/hand bone scale.',
+  },
+  {
+    key: 'footSize',
+    label: 'Foot Size',
+    min: 0.8,
+    max: 1.25,
+    step: 0.01,
+    defaultValue: 1.0,
+    description: 'Uniform ankle/foot bone scale.',
+  },
+];
+
+export const BodyPresetIdSchema = z.enum([
+  'male_slim',
+  'male_lean',
+  'male_athletic',
+  'male_muscular',
+  'male_heavy',
+  'female_petite',
+  'female_slim',
+  'female_athletic',
+  'female_strong',
+  'female_full_bodied',
+]);
+export type BodyPresetId = z.infer<typeof BodyPresetIdSchema>;
+
+export interface BodyPresetDefinition {
+  id: BodyPresetId;
+  gender: Gender;
+  name: string;
+  description: string;
+  defaultAssetId: string;
+  defaultHeight: number;
+  morphs: Partial<Record<BodyMorphKey, number>>;
+  proportions: Record<BodyProportionKey, number>;
+}
+
+const DEFAULT_PROPORTIONS: Record<BodyProportionKey, number> = {
+  torsoProportion: 1.0,
+  armProportion: 1.0,
+  legProportion: 1.0,
+  neckProportion: 1.0,
+  handSize: 1.0,
+  footSize: 1.0,
+};
+
+export const BODY_PRESETS: ReadonlyArray<BodyPresetDefinition> = [
+  // Male presets (male_lean uses Alex's exact 1.70m base proportions with 0 morph offset)
+  {
+    id: 'male_slim',
+    gender: 'male',
+    name: 'Slim',
+    description: 'Narrow frame, minimal muscular definition.',
+    defaultAssetId: 'body_male_alex',
+    defaultHeight: 1.67,
+    morphs: {
+      bodyMass: 0,
+      muscularity: 0,
+      shoulderWidth: 0,
+      chestWidth: 0,
+      waistWidth: 0,
+      hipWidth: 0,
+    },
+    proportions: { ...DEFAULT_PROPORTIONS, torsoProportion: 0.98, armProportion: 0.98, legProportion: 0.98 },
+  },
+  {
+    id: 'male_lean',
+    gender: 'male',
+    name: 'Lean',
+    description: 'Base Alex proportions — balanced youthful frame (170 cm).',
+    defaultAssetId: 'body_male_alex',
+    defaultHeight: 1.7,
+    morphs: {
+      bodyMass: 0,
+      muscularity: 0,
+      shoulderWidth: 0,
+      chestWidth: 0,
+      waistWidth: 0,
+      hipWidth: 0,
+    },
+    proportions: { ...DEFAULT_PROPORTIONS },
+  },
+  {
+    id: 'male_athletic',
+    gender: 'male',
+    name: 'Athletic',
+    description: 'Defined physique and moderately broad shoulders.',
+    defaultAssetId: 'body_male_alex',
+    defaultHeight: 1.75,
+    morphs: {
+      bodyMass: 0.18,
+      muscularity: 0.48,
+      shoulderWidth: 0.38,
+      chestWidth: 0.35,
+      waistWidth: 0.1,
+      hipWidth: 0.15,
+    },
+    proportions: { ...DEFAULT_PROPORTIONS },
+  },
+  {
+    id: 'male_muscular',
+    gender: 'male',
+    name: 'Muscular',
+    description: 'Stronger physique and larger muscle volume.',
+    defaultAssetId: 'body_male_alex',
+    defaultHeight: 1.8,
+    morphs: {
+      bodyMass: 0.45,
+      muscularity: 0.92,
+      shoulderWidth: 0.78,
+      chestWidth: 0.72,
+      waistWidth: 0.25,
+      hipWidth: 0.32,
+    },
+    proportions: { ...DEFAULT_PROPORTIONS, torsoProportion: 1.02 },
+  },
+  {
+    id: 'male_heavy',
+    gender: 'male',
+    name: 'Heavy',
+    description: 'Broader frame and greater body mass.',
+    defaultAssetId: 'body_male_alex',
+    defaultHeight: 1.78,
+    morphs: {
+      bodyMass: 0.88,
+      muscularity: 0.35,
+      shoulderWidth: 0.65,
+      chestWidth: 0.75,
+      waistWidth: 0.85,
+      hipWidth: 0.75,
+    },
+    proportions: { ...DEFAULT_PROPORTIONS },
+  },
+  // Female presets
+  {
+    id: 'female_petite',
+    gender: 'female',
+    name: 'Petite',
+    description: 'Compact frame and smaller overall proportions.',
+    defaultAssetId: 'body_female_anya',
+    defaultHeight: 1.56,
+    morphs: {
+      bodyMass: 0.14,
+      muscularity: 0.15,
+      shoulderWidth: 0.24,
+      chestWidth: 0.26,
+      waistWidth: 0.2,
+      hipWidth: 0.28,
+    },
+    proportions: { ...DEFAULT_PROPORTIONS, handSize: 0.95, footSize: 0.94 },
+  },
+  {
+    id: 'female_slim',
+    gender: 'female',
+    name: 'Slim',
+    description: 'Lean silhouette and moderate proportions.',
+    defaultAssetId: 'body_female_anya',
+    defaultHeight: 1.64,
+    morphs: {
+      bodyMass: 0.24,
+      muscularity: 0.26,
+      shoulderWidth: 0.36,
+      chestWidth: 0.38,
+      waistWidth: 0.28,
+      hipWidth: 0.42,
+    },
+    proportions: { ...DEFAULT_PROPORTIONS },
+  },
+  {
+    id: 'female_athletic',
+    gender: 'female',
+    name: 'Athletic',
+    description: 'Balanced, physically active physique.',
+    defaultAssetId: 'body_female_anya',
+    defaultHeight: 1.68,
+    morphs: {
+      bodyMass: 0.38,
+      muscularity: 0.62,
+      shoulderWidth: 0.56,
+      chestWidth: 0.54,
+      waistWidth: 0.38,
+      hipWidth: 0.52,
+    },
+    proportions: { ...DEFAULT_PROPORTIONS },
+  },
+  {
+    id: 'female_strong',
+    gender: 'female',
+    name: 'Strong',
+    description: 'Developed muscularity and broader frame.',
+    defaultAssetId: 'body_female_anya',
+    defaultHeight: 1.72,
+    morphs: {
+      bodyMass: 0.55,
+      muscularity: 0.88,
+      shoulderWidth: 0.74,
+      chestWidth: 0.68,
+      waistWidth: 0.48,
+      hipWidth: 0.62,
+    },
+    proportions: { ...DEFAULT_PROPORTIONS },
+  },
+  {
+    id: 'female_full_bodied',
+    gender: 'female',
+    name: 'Full-bodied',
+    description: 'Fuller natural body proportions.',
+    defaultAssetId: 'body_female_anya',
+    defaultHeight: 1.66,
+    morphs: {
+      bodyMass: 0.86,
+      muscularity: 0.3,
+      shoulderWidth: 0.64,
+      chestWidth: 0.78,
+      waistWidth: 0.72,
+      hipWidth: 0.9,
+    },
+    proportions: { ...DEFAULT_PROPORTIONS },
+  },
+];
+
+export const HexColorSchema = z
+  .string()
+  .regex(/^#[0-9A-Fa-f]{6}$/, 'Color must be a 6-digit hex string like #D8BCAB');
+
+export const RigidTransformSchema = z.object({
+  position: z.tuple([z.number().finite(), z.number().finite(), z.number().finite()]),
+  rotation: z.tuple([z.number().finite(), z.number().finite(), z.number().finite()]),
+  scale: z.tuple([z.number().finite(), z.number().finite(), z.number().finite()]),
+});
+export type RigidTransform = z.infer<typeof RigidTransformSchema>;
+
+export const EquippedSlotRefSchema = z.object({
+  assetId: z.string().min(1).max(128),
+  assetVersion: z.string().min(1).max(32),
+  socket: z.string().min(1).max(64).optional(),
+  transform: RigidTransformSchema.optional(),
+});
+export type EquippedSlotRef = z.infer<typeof EquippedSlotRefSchema>;
+
+export const CharacterConfigV1Schema = z.object({
+  schemaVersion: z.literal(1),
+  assetLibraryVersion: z.string().min(1).max(32),
+  characterId: z.string().min(1).max(64),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Character name is required')
+    .max(SECURITY_LIMITS.maxCharacterNameLength),
+  gender: GenderSchema,
+  body: z.object({
+    assetId: z.string().min(1).max(128),
+    assetVersion: z.string().min(1).max(32),
+    preset: BodyPresetIdSchema,
+    height: z
+      .number()
+      .finite()
+      .min(SECURITY_LIMITS.minHeightMeters)
+      .max(SECURITY_LIMITS.maxHeightMeters),
+    morphs: z.record(
+      z.string().min(1).max(64),
+      z.number().finite().min(SECURITY_LIMITS.minMorphValue).max(SECURITY_LIMITS.maxMorphValue),
+    ),
+    proportions: z
+      .object({
+        torsoProportion: z.number().finite().min(0.75).max(1.3),
+        armProportion: z.number().finite().min(0.75).max(1.3),
+        legProportion: z.number().finite().min(0.75).max(1.3),
+        neckProportion: z.number().finite().min(0.75).max(1.3),
+        handSize: z.number().finite().min(0.75).max(1.3),
+        footSize: z.number().finite().min(0.75).max(1.3),
+      })
+      .default(DEFAULT_PROPORTIONS),
+  }),
+  rig: z.object({
+    version: z.literal(RIG_VERSION),
+  }),
+  appearance: z.object({
+    skinTone: HexColorSchema,
+  }),
+  slots: z.object({
+    face: EquippedSlotRefSchema.nullable(),
+    hair: EquippedSlotRefSchema.nullable(),
+    eyes: EquippedSlotRefSchema.nullable(),
+    upperClothing: EquippedSlotRefSchema.nullable(),
+    lowerClothing: EquippedSlotRefSchema.nullable(),
+    footwear: EquippedSlotRefSchema.nullable(),
+    accessories: z.array(EquippedSlotRefSchema).max(16),
+    weapon: EquippedSlotRefSchema.nullable(),
+  }),
+  physics: z.object({
+    profile: z.string().nullable(),
+  }),
+  animation: z.object({
+    profile: z.string().nullable(),
+  }),
+});
+
+export type CharacterConfig = z.infer<typeof CharacterConfigV1Schema>;
+export const CharacterConfigSchema = CharacterConfigV1Schema;
+
+export const AssetMetadataSchema = z.object({
+  id: z.string().min(1).max(128),
+  version: z.string().min(1).max(32),
+  name: z.string().min(1).max(128),
+  category: AssetCategorySchema,
+  gender: z.array(GenderSchema).min(1),
+  modelUrl: z.string().min(1).max(512),
+  thumbnailUrl: z.string().max(512).optional(),
+  rigVersion: z.literal(RIG_VERSION),
+  attachmentType: z.enum(['skinned', 'rigid']),
+  defaultSocket: z.string().max(64).optional(),
+  compatibleBodyPresets: z.array(BodyPresetIdSchema),
+  supportedMorphs: z.array(z.string().max(64)),
+  defaultMorphs: z.record(z.string(), z.number().finite().min(0).max(1)),
+  supportedProportions: z.array(BodyProportionKeySchema).default([
+    'torsoProportion',
+    'armProportion',
+    'legProportion',
+    'neckProportion',
+    'handSize',
+    'footSize',
+  ]),
+  boneMapping: z.record(z.string(), z.string()).optional(),
+  assetQuality: z.enum(['production', 'temporary_dev']),
+  limitations: z.array(z.string()).default([]),
+  license: z.object({
+    type: z.string().min(1).max(64),
+    source: z.string().min(1).max(128),
+  }),
+  status: z.enum(['available', 'missing', 'deprecated']),
+});
+export type AssetMetadata = z.infer<typeof AssetMetadataSchema>;
+
+export const AssetRegistryManifestSchema = z.object({
+  libraryVersion: z.string().min(1),
+  rigVersion: z.literal(RIG_VERSION),
+  assets: z.array(AssetMetadataSchema),
+});
+export type AssetRegistryManifest = z.infer<typeof AssetRegistryManifestSchema>;
+
+export interface SavedCharacterRecord {
+  id: string;
+  updatedAt: string;
+  config: CharacterConfig;
+}
+
+export interface CharacterRenderStats {
+  fps: number;
+  triangles: number;
+  drawCalls: number;
+  meshes: number;
+  materials: number;
+  bones: number;
+  estimatedTextureBytes: number;
+}
+
+export interface AssetCapabilities {
+  assetId: string;
+  assetVersion: string;
+  assetQuality: 'production' | 'temporary_dev';
+  limitations: string[];
+  rigValid: boolean;
+  rigErrors: string[];
+  rigWarnings: string[];
+  discoveredMorphs: string[];
+  supportedMorphs: string[];
+  unsupportedMorphs: string[];
+  supportedProportions: BodyProportionKey[];
+  triangleCount: number;
+  meshCount: number;
+  materialCount: number;
+  boneCount: number;
+}
+
+export const SKIN_TONE_SWATCHES: ReadonlyArray<{ name: string; hex: string }> = [
+  { name: 'Anime Peach', hex: '#FFD1B6' },
+  { name: 'Porcelain', hex: '#F4DFD4' },
+  { name: 'Fair Warm', hex: '#EAD0C0' },
+  { name: 'Natural Peach', hex: '#D8BCAB' },
+  { name: 'Light Olive', hex: '#CEAF95' },
+  { name: 'Golden Tan', hex: '#BC9374' },
+  { name: 'Warm Bronze', hex: '#9D6E51' },
+  { name: 'Rich Umber', hex: '#7A503B' },
+  { name: 'Deep Espresso', hex: '#543527' },
+];
+
+export function sanitizeDisplayText(input: string): string {
+  return input
+    .replace(/[<>]/g, '')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim();
+}
+
+export function isSafeAssetUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  // Allow safe relative paths inside /assets/ or presets/
+  if (trimmed.startsWith('/assets/') || trimmed.startsWith('assets/')) {
+    return !trimmed.includes('..');
+  }
+  return false;
+}
+
+export function getPresetsForGender(gender: Gender): BodyPresetDefinition[] {
+  return BODY_PRESETS.filter((preset) => preset.gender === gender);
+}
+
+export function getPresetById(id: BodyPresetId): BodyPresetDefinition | undefined {
+  return BODY_PRESETS.find((preset) => preset.id === id);
+}
+
+export function createDefaultCharacterConfig(
+  gender: Gender = 'male',
+  presetId?: BodyPresetId,
+): CharacterConfig {
+  const presets = getPresetsForGender(gender);
+  const chosenPreset =
+    (presetId ? presets.find((p) => p.id === presetId) : undefined) ??
+    presets.find((p) => p.id === (gender === 'male' ? 'male_lean' : 'female_slim')) ??
+    presets[0]!;
+
+  const morphs: Record<string, number> = {};
+  for (const [k, v] of Object.entries(chosenPreset.morphs)) {
+    if (typeof v === 'number') {
+      morphs[k] = v;
+    }
+  }
+
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    assetLibraryVersion: ASSET_LIBRARY_VERSION,
+    characterId: `char_${Date.now().toString(36)}`,
+    name: gender === 'male' ? 'Protagonist (Male)' : 'Protagonist (Female)',
+    gender,
+    body: {
+      assetId: chosenPreset.defaultAssetId,
+      assetVersion: ASSET_LIBRARY_VERSION,
+      preset: chosenPreset.id,
+      height: chosenPreset.defaultHeight,
+      morphs,
+      proportions: { ...chosenPreset.proportions },
+    },
+    rig: {
+      version: RIG_VERSION,
+    },
+    appearance: {
+      skinTone: '#FFD1B6',
+    },
+    slots: {
+      face: null,
+      hair: null,
+      eyes: null,
+      upperClothing: null,
+      lowerClothing: null,
+      footwear: null,
+      accessories: [],
+      weapon: null,
+    },
+    physics: {
+      profile: null,
+    },
+    animation: {
+      profile: null,
+    },
+  };
+}
+
+export function migrateCharacterConfig(raw: unknown): CharacterConfig {
+  if (!raw || typeof raw !== 'object') {
+    throw new Error('Character configuration must be a JSON object.');
+  }
+  const obj = raw as Record<string, unknown>;
+  if (obj.schemaVersion !== 1) {
+    throw new Error(
+      `Unsupported character schemaVersion: ${String(obj.schemaVersion)}. Expected version 1.`,
+    );
+  }
+  const parsed = CharacterConfigV1Schema.safeParse(raw);
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || 'root'}: ${issue.message}`)
+      .join('; ');
+    throw new Error(`Invalid character configuration: ${details}`);
+  }
+  return {
+    ...parsed.data,
+    name: sanitizeDisplayText(parsed.data.name) || 'Unnamed Character',
+  };
+}

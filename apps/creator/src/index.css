@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --cs-bg-main: #101116;
+  --cs-bg-secondary: #171920;
+  --cs-bg-panel: #1d2029;
+  --cs-border: #30333e;
+  --cs-accent: #9275e8;
+  --cs-accent-light: #b5a2f4;
+  --cs-text-primary: #f1f1f5;
+  --cs-text-secondary: #9296a5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--cs-bg-main);
+  color: var(--cs-text-primary);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Custom sleek studio range slider */
+input[type="range"].studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  background: #30333e;
+  border-radius: 2px;
+  outline: none;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: #9275e8;
+  border: 1px solid #b5a2f4;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+input[type="range"].studio-slider:disabled::-webkit-slider-thumb {
+  background: #4b4f5e;
+  border-color: #5c6070;
+  cursor: not-allowed;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #171920;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #30333e;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #454959;
+}

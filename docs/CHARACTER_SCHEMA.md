@@ -1,0 +1,71 @@
+# Canonical Character Configuration Schema (`schemaVersion: 1`)
+
+## 1. Purpose
+
+`CharacterConfig` is the single immutable, JSON-serializable source of truth used by both `apps/creator` (editor) and `@character-studio/character-runtime` (reconstruction & external game spawning).
+
+## 2. Schema Structure
+
+```json
+{
+  "schemaVersion": 1,
+  "assetLibraryVersion": "1.0.0",
+  "characterId": "MC_001",
+  "name": "Protagonist",
+  "gender": "male",
+  "body": {
+    "assetId": "body_male_master_dev",
+    "assetVersion": "1.0.0",
+    "preset": "male_lean",
+    "height": 1.75,
+    "morphs": {
+      "bodyMass": 0.35,
+      "muscularity": 0.35,
+      "shoulderWidth": 0.5,
+      "chestWidth": 0.5,
+      "waistWidth": 0.45,
+      "hipWidth": 0.45
+    },
+    "proportions": {
+      "torsoProportion": 1.0,
+      "armProportion": 1.0,
+      "legProportion": 1.0,
+      "neckProportion": 1.0,
+      "handSize": 1.0,
+      "footSize": 1.0
+    }
+  },
+  "rig": {
+    "version": "humanoid_v1"
+  },
+  "appearance": {
+    "skinTone": "#D8BCAB"
+  },
+  "slots": {
+    "face": null,
+    "hair": null,
+    "eyes": null,
+    "upperClothing": null,
+    "lowerClothing": null,
+    "footwear": null,
+    "accessories": [],
+    "weapon": null
+  },
+  "physics": {
+    "profile": null
+  },
+  "animation": {
+    "profile": null
+  }
+}
+```
+
+## 3. Validation & Deterministic Reconstruction
+
+- Validated at runtime with Zod (`CharacterConfigSchema`).
+- `height` is clamped to `[1.30, 2.20]` meters.
+- `morphs` values are finite numbers clamped to `[0.0, 1.0]`.
+- `proportions` multipliers are finite numbers clamped to `[0.75, 1.30]`.
+- `skinTone` must match `#RRGGBB`.
+- Missing or incompatible `assetId` / `assetVersion` triggers an explicit reconstruction error rather than silent substitution.
+- Schema migrations use `migrateCharacterConfig(raw)` keyed by `schemaVersion`.

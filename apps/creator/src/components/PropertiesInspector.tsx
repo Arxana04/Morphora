@@ -1,0 +1,476 @@
+import React from 'react';
+import {
+  BODY_MORPH_DEFINITIONS,
+  BODY_PROPORTION_DEFINITIONS,
+  getPresetById,
+  getPresetsForGender,
+  SECURITY_LIMITS,
+  SKIN_TONE_SWATCHES,
+} from '@character-studio/shared-types';
+import { AlertTriangle, CheckCircle2, Info, Lock, RotateCcw } from 'lucide-react';
+import { CUSTOMIZATION_CATEGORIES } from './CategorySidebar';
+import { getCreatorRuntime } from '../runtime/runtimeBridge';
+import { useCreatorStore } from '../store/useCreatorStore';
+
+interface SliderRowProps {
+  testId: string;
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  unit?: string;
+  disabled?: boolean;
+  disabledReason?: string;
+  description?: string;
+  onChange: (value: number) => void;
+  onReset: () => void;
+}
+
+const SliderRow: React.FC<SliderRowProps> = ({
+  testId,
+  label,
+  value,
+  min,
+  max,
+  step,
+  unit = '',
+  disabled = false,
+  disabledReason,
+  description,
+  onChange,
+  onReset,
+}) => {
+  return (
+    <div
+      className={`space-y-1 py-1 ${disabled ? 'opacity-55' : ''}`}
+      title={disabled ? disabledReason : description}
+    >
+      <div className="flex items-center justify-between gap-2 text-[11px]">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="text-[#F1F1F5] truncate">{label}</span>
+          {disabled && (
+            <span
+              data-testid={`${testId}-disabled-badge`}
+              className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-[#101116] border border-[#30333E] text-[9px] text-[#9296A5] shrink-0"
+            >
+              <Lock className="w-2.5 h-2.5" /> Missing in asset
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          <input
+            aria-label={`${label} numeric value`}
+            data-testid={`${testId}-number`}
+            type="number"
+            min={min}
+            max={max}
+            step={step}
+            disabled={disabled}
+            value={Number(value.toFixed(2))}
+            onChange={(e) => {
+              const num = parseFloat(e.target.value);
+              if (Number.isFinite(num)) {
+                onChange(Math.min(max, Math.max(min, num)));
+              }
+            }}
+            className="w-14 bg-[#101116] border border-[#30333E] rounded px-1.5 py-0.5 text-right font-mono text-[11px] text-[#F1F1F5] focus:outline-none focus:border-[#9275E8] disabled:cursor-not-allowed"
+          />
+          {unit && <span className="text-[10px] text-[#9296A5] w-3">{unit}</span>}
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={onReset}
+            title={`Reset ${label}`}
+            className="p-0.5 rounded text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#30333E] disabled:cursor-not-allowed cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" />
+          </button>
+        </div>
+      </div>
+
+      <input
+        aria-label={label}
+        data-testid={`${testId}-slider`}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        disabled={disabled}
+        value={value}
+        onChange={(e) => onChange(parseFloat(e.target.value))}
+        className="w-full studio-slider disabled:cursor-not-allowed"
+      />
+    </div>
+  );
+};
+
+interface PropertiesInspectorProps {
+  width: number;
+}
+
+export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width }) => {
+  const selectedCategory = useCreatorStore((s) => s.selectedCategory);
+  const config = useCreatorStore((s) => s.config);
+  const capabilities = useCreatorStore((s) => s.capabilities);
+
+  const setGender = useCreatorStore((s) => s.setGender);
+  const setBodyPreset = useCreatorStore((s) => s.setBodyPreset);
+  const setHeight = useCreatorStore((s) => s.setHeight);
+  const setMorph = useCreatorStore((s) => s.setMorph);
+  const resetMorph = useCreatorStore((s) => s.resetMorph);
+  const setProportion = useCreatorStore((s) => s.setProportion);
+  const resetProportion = useCreatorStore((s) => s.resetProportion);
+  const setSkinTone = useCreatorStore((s) => s.setSkinTone);
+
+  const categoryMeta = CUSTOMIZATION_CATEGORIES.find((c) => c.id === selectedCategory);
+
+  const handleGenderChange = async (gender: 'male' | 'female') => {
+    try {
+      const runtime = await getCreatorRuntime();
+      const bodies = runtime.registry.listAvailableByCategory('body', gender);
+      const firstBody = bodies[0];
+      setGender(gender, firstBody?.id, firstBody?.version);
+    } catch {
+      setGender(gender);
+    }
+  };
+
+  const handlePresetChange = async (presetId: (typeof config.body.preset)) => {
+    try {
+      const runtime = await getCreatorRuntime();
+      const body = runtime.registry.getBodyAssetForPreset(config.gender, presetId);
+      setBodyPreset(presetId, body?.id, body?.version);
+    } catch {
+      setBodyPreset(presetId);
+    }
+  };
+
+  if (selectedCategory !== 'body') {
+    return (
+      <aside
+        style={{ width }}
+        className="shrink-0 h-full border-l border-[#30333E] bg-[#171920] flex flex-col overflow-hidden"
+      >
+        <div className="px-3 py-2 border-b border-[#30333E] flex items-center justify-between">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
+            Inspector — {categoryMeta?.label ?? selectedCategory}
+          </span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1D2029] border border-[#30333E] text-[#9296A5]">
+            Phase {categoryMeta?.phase ?? 2}
+          </span>
+        </div>
+
+        <div
+          data-testid="future-category-empty-state"
+          className="p-4 flex-1 flex flex-col justify-center items-center text-center gap-3"
+        >
+          <div className="w-10 h-10 rounded border border-[#30333E] bg-[#1D2029] flex items-center justify-center">
+            <Lock className="w-4 h-4 text-[#9275E8]" />
+          </div>
+          <div className="space-y-1 max-w-[240px]">
+            <h3 className="text-xs font-semibold text-[#F1F1F5]">
+              {categoryMeta?.label} Library Pending (Phase {categoryMeta?.phase})
+            </h3>
+            <p className="text-[11px] leading-relaxed text-[#9296A5]">
+              {categoryMeta?.summary}
+            </p>
+          </div>
+          <div className="w-full rounded border border-[#30333E] bg-[#1D2029] p-3 text-left space-y-1.5 text-[11px] text-[#9296A5]">
+            <div className="font-medium text-[#F1F1F5] flex items-center gap-1.5">
+              <Info className="w-3.5 h-3.5 text-[#9275E8]" /> Architecture Ready
+            </div>
+            <p>
+              No registered <code className="text-[#B5A2F4]">{selectedCategory}</code> GLB assets
+              are available in <code className="text-[#B5A2F4]">assets/registry.json</code> yet.
+            </p>
+            <p>
+              Controls remain disabled until compatible <code className="text-[#B5A2F4]">humanoid_v1</code>{' '}
+              assets are added.
+            </p>
+          </div>
+        </div>
+      </aside>
+    );
+  }
+
+  const presets = getPresetsForGender(config.gender);
+  const currentPreset = getPresetById(config.body.preset);
+  const discoveredMorphs = capabilities?.discoveredMorphs ?? [];
+
+  return (
+    <aside
+      style={{ width }}
+      className="shrink-0 h-full border-l border-[#30333E] bg-[#171920] flex flex-col overflow-hidden"
+    >
+      <div className="px-3 py-2.5 border-b border-[#30333E] flex items-center justify-between">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
+          Base Body
+        </span>
+        <span className="text-[10px] font-mono text-[#B5A2F4]">
+          {config.rig.version}
+        </span>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-3 space-y-4">
+        {/* Gender Selection */}
+        <section className="space-y-1.5">
+          <div className="grid grid-cols-2 gap-1.5 bg-[#101116] p-1 rounded border border-[#30333E]">
+            {(['male', 'female'] as const).map((g) => (
+              <button
+                key={g}
+                type="button"
+                data-testid={`gender-${g}`}
+                onClick={() => handleGenderChange(g)}
+                className={`py-1.5 rounded text-xs font-medium transition-colors cursor-pointer capitalize ${
+                  config.gender === g
+                    ? 'bg-[#9275E8]/28 text-[#F1F1F5] border border-[#9275E8]/70'
+                    : 'text-[#9296A5] hover:text-[#F1F1F5] border border-transparent'
+                }`}
+              >
+                {g}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Body Type Presets (single-column vertical pills matching studio reference) */}
+        <section className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
+            {presets.map((preset) => {
+              const active = config.body.preset === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  data-testid={`preset-${preset.id}`}
+                  onClick={() => handlePresetChange(preset.id)}
+                  title={preset.description}
+                  className={`w-full px-3 py-2 rounded text-left border transition-colors cursor-pointer flex items-center justify-between ${
+                    active
+                      ? 'bg-[#9275E8]/22 border-[#9275E8] text-[#F1F1F5]'
+                      : 'bg-[#1D2029] border-[#30333E] text-[#F1F1F5]/90 hover:border-[#9275E8]/50'
+                  }`}
+                >
+                  <span className="text-xs font-medium">{preset.name}</span>
+                  {active && (
+                    <span className="text-[10px] text-[#B5A2F4] font-normal">Active</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {currentPreset && (
+            <p className="text-[11px] text-[#9296A5] leading-snug pt-0.5">
+              {currentPreset.description}
+            </p>
+          )}
+        </section>
+
+        {/* Height (shown in cm and m directly below presets) */}
+        <section className="space-y-1.5 border-t border-[#30333E] pt-3">
+          <SliderRow
+            testId="height"
+            label={`Height (${Math.round(config.body.height * 100)} cm)`}
+            value={config.body.height}
+            min={SECURITY_LIMITS.minHeightMeters}
+            max={SECURITY_LIMITS.maxHeightMeters}
+            step={0.01}
+            unit="m"
+            description="Canonical world height in meters."
+            onChange={setHeight}
+            onReset={() => setHeight(currentPreset?.defaultHeight ?? 1.75)}
+          />
+        </section>
+
+        {/* Morph Targets */}
+        <section className="space-y-1.5 border-t border-[#30333E] pt-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
+              Body Morphs
+            </h3>
+            <span className="text-[10px] text-[#9296A5]">
+              {capabilities ? `${capabilities.supportedMorphs.length}/${BODY_MORPH_DEFINITIONS.length} supported` : 'Inspecting...'}
+            </span>
+          </div>
+
+          <div className="space-y-1">
+            {BODY_MORPH_DEFINITIONS.map((def) => {
+              const supported = capabilities ? discoveredMorphs.includes(def.key) : true;
+              const value = config.body.morphs[def.key] ?? def.defaultValue;
+              return (
+                <SliderRow
+                  key={def.key}
+                  testId={`morph-${def.key}`}
+                  label={def.label}
+                  value={value}
+                  min={def.min}
+                  max={def.max}
+                  step={def.step}
+                  disabled={!supported}
+                  disabledReason="Current GLB asset does not contain this morph target."
+                  description={def.description}
+                  onChange={(v) => setMorph(def.key, v)}
+                  onReset={() => resetMorph(def.key)}
+                />
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Skeletal Proportions */}
+        <section className="space-y-1.5 border-t border-[#30333E] pt-3">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
+            Skeletal Proportions
+          </h3>
+          <div className="space-y-1">
+            {BODY_PROPORTION_DEFINITIONS.map((def) => {
+              const supported = capabilities
+                ? capabilities.supportedProportions.includes(def.key)
+                : true;
+              const value = config.body.proportions[def.key] ?? def.defaultValue;
+              return (
+                <SliderRow
+                  key={def.key}
+                  testId={`proportion-${def.key}`}
+                  label={def.label}
+                  value={value}
+                  min={def.min}
+                  max={def.max}
+                  step={def.step}
+                  unit="x"
+                  disabled={!supported}
+                  disabledReason="Current rig does not support this skeletal proportion."
+                  description={def.description}
+                  onChange={(v) => setProportion(def.key, v)}
+                  onReset={() => resetProportion(def.key)}
+                />
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Skin Tone */}
+        <section className="space-y-2 border-t border-[#30333E] pt-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
+              Skin Tone
+            </h3>
+            <span className="font-mono text-[10px] text-[#9296A5]">
+              {config.appearance.skinTone}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {SKIN_TONE_SWATCHES.map((swatch) => {
+              const active =
+                config.appearance.skinTone.toLowerCase() === swatch.hex.toLowerCase();
+              return (
+                <button
+                  key={swatch.hex}
+                  type="button"
+                  data-testid={`skin-swatch-${swatch.hex.slice(1)}`}
+                  onClick={() => setSkinTone(swatch.hex)}
+                  title={swatch.name}
+                  className={`w-6 h-6 rounded border cursor-pointer transition-transform ${
+                    active
+                      ? 'border-[#9275E8] scale-110'
+                      : 'border-[#30333E] hover:border-[#9296A5]'
+                  }`}
+                  style={{ backgroundColor: swatch.hex }}
+                />
+              );
+            })}
+            <input
+              aria-label="Custom skin tone"
+              data-testid="skin-color-picker"
+              type="color"
+              value={config.appearance.skinTone}
+              onChange={(e) => setSkinTone(e.target.value.toUpperCase())}
+              className="w-7 h-6 bg-transparent border border-[#30333E] rounded cursor-pointer"
+            />
+          </div>
+        </section>
+
+        {/* Technical Asset Info */}
+        <section
+          data-testid="technical-asset-info"
+          className="space-y-2 border-t border-[#30333E] pt-3 pb-2"
+        >
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
+            Technical Asset Info
+          </h3>
+
+          {capabilities ? (
+            <div className="rounded border border-[#30333E] bg-[#1D2029] p-2.5 space-y-2 text-[11px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[#F1F1F5] truncate">
+                  {capabilities.assetId}
+                </span>
+                <span className="font-mono text-[10px] text-[#9296A5]">
+                  v{capabilities.assetVersion}
+                </span>
+              </div>
+
+              {capabilities.assetQuality === 'temporary_dev' ? (
+                <div className="flex items-start gap-1.5 rounded bg-amber-500/10 border border-amber-500/30 px-2 py-1.5 text-[10px] text-amber-200">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
+                  <div>
+                    <div className="font-medium">Temporary Development Asset</div>
+                    {capabilities.limitations.map((lim, i) => (
+                      <div key={i} className="text-amber-200/80 mt-0.5">
+                        • {lim}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5 text-[10px] text-emerald-300">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Production Asset Verified
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-[#9296A5]">
+                <div>
+                  Rig: <span className="text-[#F1F1F5] font-mono">{config.rig.version}</span>
+                </div>
+                <div>
+                  Bones: <span className="text-[#F1F1F5] font-mono">{capabilities.boneCount}</span>
+                </div>
+                <div>
+                  Tris:{' '}
+                  <span className="text-[#F1F1F5] font-mono">
+                    {capabilities.triangleCount.toLocaleString()}
+                  </span>
+                </div>
+                <div>
+                  Meshes: <span className="text-[#F1F1F5] font-mono">{capabilities.meshCount}</span>
+                </div>
+              </div>
+
+              <div className="text-[10px] text-[#9296A5]">
+                <div>
+                  Discovered Morphs:{' '}
+                  <span className="text-[#B5A2F4] font-mono">
+                    {capabilities.discoveredMorphs.join(', ') || 'None'}
+                  </span>
+                </div>
+                {capabilities.unsupportedMorphs.length > 0 && (
+                  <div className="mt-1">
+                    Unsupported Morphs:{' '}
+                    <span className="text-amber-300/90 font-mono">
+                      {capabilities.unsupportedMorphs.join(', ')}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="text-[11px] text-[#9296A5]">Inspecting loaded asset...</div>
+          )}
+        </section>
+      </div>
+    </aside>
+  );
+};

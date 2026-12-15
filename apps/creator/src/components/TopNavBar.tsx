@@ -1,0 +1,265 @@
+import React, { useState } from 'react';
+import {
+  Download,
+  FilePlus2,
+  FolderOpen,
+  Redo2,
+  Save,
+  Settings,
+  Sparkles,
+  Undo2,
+  Upload,
+} from 'lucide-react';
+import { useCreatorStore } from '../store/useCreatorStore';
+
+interface TopNavBarProps {
+  onOpenLibrary: () => void;
+  onOpenImport: () => void;
+  onOpenExport: () => void;
+}
+
+export const TopNavBar: React.FC<TopNavBarProps> = ({
+  onOpenLibrary,
+  onOpenImport,
+  onOpenExport,
+}) => {
+  const config = useCreatorStore((s) => s.config);
+  const hasUnsavedChanges = useCreatorStore((s) => s.hasUnsavedChanges);
+  const undoCount = useCreatorStore((s) => s.undoStack.length);
+  const redoCount = useCreatorStore((s) => s.redoStack.length);
+  const dpr = useCreatorStore((s) => s.dpr);
+  const viewportBackground = useCreatorStore((s) => s.viewportBackground);
+  const showStats = useCreatorStore((s) => s.showStats);
+
+  const setName = useCreatorStore((s) => s.setName);
+  const returnToStartScreen = useCreatorStore((s) => s.returnToStartScreen);
+  const saveCurrentCharacter = useCreatorStore((s) => s.saveCurrentCharacter);
+  const undo = useCreatorStore((s) => s.undo);
+  const redo = useCreatorStore((s) => s.redo);
+  const setDpr = useCreatorStore((s) => s.setDpr);
+  const setViewportBackground = useCreatorStore((s) => s.setViewportBackground);
+  const setShowStats = useCreatorStore((s) => s.setShowStats);
+
+  const [showSettings, setShowSettings] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
+
+  const handleSave = async () => {
+    try {
+      await saveCurrentCharacter();
+      setSaveFeedback('Saved');
+      setTimeout(() => setSaveFeedback(null), 1600);
+    } catch (err) {
+      useCreatorStore
+        .getState()
+        .setErrorMessage(err instanceof Error ? err.message : 'Failed to save character.');
+    }
+  };
+
+  return (
+    <header className="h-11 shrink-0 border-b border-[#30333E] bg-[#171920] px-3 flex items-center justify-between gap-3">
+      {/* Left: Logo + Character Name */}
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="w-6 h-6 rounded bg-[#9275E8]/20 border border-[#9275E8]/50 flex items-center justify-center">
+            <Sparkles className="w-3.5 h-3.5 text-[#B5A2F4]" />
+          </div>
+          <span className="text-xs font-semibold tracking-wide text-[#F1F1F5]">
+            CHARACTER STUDIO
+          </span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1D2029] border border-[#30333E] text-[#9296A5]">
+            PHASE 1
+          </span>
+        </div>
+
+        <span className="h-4 w-px bg-[#30333E]" />
+
+        <div className="flex items-center gap-2 min-w-0">
+          <label htmlFor="char-name-input" className="text-[11px] text-[#9296A5] shrink-0">
+            Name
+          </label>
+          <input
+            id="char-name-input"
+            data-testid="character-name-input"
+            type="text"
+            value={config.name}
+            maxLength={64}
+            onChange={(e) => setName(e.target.value)}
+            className="w-44 bg-[#101116] border border-[#30333E] rounded px-2 py-1 text-xs text-[#F1F1F5] focus:outline-none focus:border-[#9275E8]"
+          />
+          {hasUnsavedChanges && (
+            <span
+              data-testid="unsaved-indicator"
+              className="text-[10px] text-[#B5A2F4] shrink-0"
+              title="Unsaved changes"
+            >
+              • Unsaved
+            </span>
+          )}
+          {saveFeedback && (
+            <span className="text-[10px] text-emerald-400 shrink-0">{saveFeedback}</span>
+          )}
+        </div>
+      </div>
+
+      {/* Right: Studio Actions */}
+      <div className="flex items-center gap-1.5 relative">
+        <button
+          type="button"
+          data-testid="btn-new-character"
+          onClick={returnToStartScreen}
+          className="px-2 py-1 rounded text-xs text-[#F1F1F5] hover:bg-[#1D2029] border border-transparent hover:border-[#30333E] flex items-center gap-1.5 cursor-pointer"
+          title="Select Base Archetype (Male / Female / Non-Human)"
+        >
+          <FilePlus2 className="w-3.5 h-3.5 text-[#9296A5]" /> New
+        </button>
+
+        <button
+          type="button"
+          data-testid="btn-open-character"
+          onClick={onOpenLibrary}
+          className="px-2 py-1 rounded text-xs text-[#F1F1F5] hover:bg-[#1D2029] border border-transparent hover:border-[#30333E] flex items-center gap-1.5 cursor-pointer"
+          title="Open Saved Character"
+        >
+          <FolderOpen className="w-3.5 h-3.5 text-[#9296A5]" /> Open
+        </button>
+
+        <button
+          type="button"
+          data-testid="btn-save-character"
+          onClick={handleSave}
+          className="px-2.5 py-1 rounded text-xs bg-[#1D2029] border border-[#30333E] hover:border-[#9275E8] text-[#F1F1F5] flex items-center gap-1.5 cursor-pointer"
+          title="Save Character to Local Library"
+        >
+          <Save className="w-3.5 h-3.5 text-[#9275E8]" /> Save
+        </button>
+
+        <span className="h-4 w-px bg-[#30333E] mx-0.5" />
+
+        <button
+          type="button"
+          data-testid="btn-undo"
+          disabled={undoCount === 0}
+          onClick={undo}
+          className="p-1.5 rounded text-[#F1F1F5] hover:bg-[#1D2029] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+          title={`Undo (${undoCount})`}
+        >
+          <Undo2 className="w-3.5 h-3.5" />
+        </button>
+
+        <button
+          type="button"
+          data-testid="btn-redo"
+          disabled={redoCount === 0}
+          onClick={redo}
+          className="p-1.5 rounded text-[#F1F1F5] hover:bg-[#1D2029] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+          title={`Redo (${redoCount})`}
+        >
+          <Redo2 className="w-3.5 h-3.5" />
+        </button>
+
+        <span className="h-4 w-px bg-[#30333E] mx-0.5" />
+
+        <button
+          type="button"
+          data-testid="btn-import"
+          onClick={onOpenImport}
+          className="px-2 py-1 rounded text-xs text-[#F1F1F5] hover:bg-[#1D2029] border border-[#30333E] flex items-center gap-1.5 cursor-pointer"
+        >
+          <Upload className="w-3.5 h-3.5 text-[#9296A5]" /> Import
+        </button>
+
+        <button
+          type="button"
+          data-testid="btn-export"
+          onClick={onOpenExport}
+          className="px-2.5 py-1 rounded text-xs bg-[#9275E8] hover:bg-[#B5A2F4] text-[#101116] font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+        >
+          <Download className="w-3.5 h-3.5" /> Export
+        </button>
+
+        <button
+          type="button"
+          data-testid="btn-settings"
+          onClick={() => setShowSettings((v) => !v)}
+          className={`p-1.5 rounded border cursor-pointer ${
+            showSettings
+              ? 'border-[#9275E8] bg-[#1D2029] text-[#B5A2F4]'
+              : 'border-transparent text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#1D2029]'
+          }`}
+          title="Viewport & Performance Settings"
+        >
+          <Settings className="w-3.5 h-3.5" />
+        </button>
+
+        {showSettings && (
+          <div
+            data-testid="settings-popover"
+            className="absolute right-0 top-10 z-40 w-64 rounded border border-[#30333E] bg-[#171920] p-3 shadow-xl space-y-3"
+          >
+            <div className="flex items-center justify-between border-b border-[#30333E] pb-1.5">
+              <span className="text-xs font-medium text-[#F1F1F5]">Viewport Settings</span>
+              <button
+                type="button"
+                onClick={() => setShowSettings(false)}
+                className="text-[11px] text-[#9296A5] hover:text-[#F1F1F5] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex justify-between text-[11px]">
+                <span className="text-[#9296A5]">Device Pixel Ratio</span>
+                <span className="font-mono text-[#F1F1F5]">{dpr.toFixed(2)}x</span>
+              </div>
+              <input
+                type="range"
+                min={0.75}
+                max={2}
+                step={0.25}
+                value={dpr}
+                onChange={(e) => setDpr(Number(e.target.value))}
+                className="w-full studio-slider"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-[11px] text-[#9296A5] block">Background Color</span>
+              <div className="flex items-center gap-1.5">
+                {['#101116', '#171920', '#232733', '#0a0b0e', '#2d313d'].map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => setViewportBackground(hex)}
+                    className={`w-5 h-5 rounded border cursor-pointer ${
+                      viewportBackground === hex ? 'border-[#9275E8]' : 'border-[#30333E]'
+                    }`}
+                    style={{ backgroundColor: hex }}
+                    title={hex}
+                  />
+                ))}
+                <input
+                  aria-label="Custom viewport background"
+                  type="color"
+                  value={viewportBackground}
+                  onChange={(e) => setViewportBackground(e.target.value)}
+                  className="w-6 h-5 bg-transparent border border-[#30333E] rounded cursor-pointer"
+                />
+              </div>
+            </div>
+
+            <label className="flex items-center justify-between text-[11px] text-[#F1F1F5] cursor-pointer">
+              <span>Show Render Statistics</span>
+              <input
+                type="checkbox"
+                checked={showStats}
+                onChange={(e) => setShowStats(e.target.checked)}
+                className="accent-[#9275E8]"
+              />
+            </label>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+};

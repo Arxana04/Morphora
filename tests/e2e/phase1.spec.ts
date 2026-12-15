@@ -1,0 +1,162 @@
+import { expect, test } from '@playwright/test';
+
+const CREATOR_URL = 'http://localhost:4173';
+const PLAYGROUND_URL = 'http://localhost:4174';
+
+test.describe('Phase 1 Acceptance Verification', () => {
+  test('Creator Studio loads 3D character, supports camera/gender/morphs/undo/save/export/import', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto(CREATOR_URL, { waitUntil: 'networkidle' });
+
+    // First page must show Male, Female, Non-Human selection
+    await expect(page.getByTestId('start-screen')).toBeVisible();
+    await expect(page.getByTestId('choose-archetype-male')).toBeEnabled();
+    await expect(page.getByTestId('choose-archetype-female')).toBeEnabled();
+    await expect(page.getByTestId('choose-archetype-nonhuman')).toBeDisabled();
+
+    // Selecting Male opens the Base Body studio preface
+    await page.getByTestId('choose-archetype-male').click();
+
+    // Wait for character load & render stats to populate
+    const statsBar = page.getByTestId('render-stats-bar');
+    await expect(statsBar).toBeVisible();
+    await expect(statsBar).toContainText('Bones 62', { timeout: 15_000 });
+    await expect(statsBar).toContainText('Tris 148,968');
+
+    // Verify genuine WebGL canvas is rendered
+    const canvas = page.locator('canvas');
+    await expect(canvas).toBeVisible();
+    const box = await canvas.boundingBox();
+    expect(box?.width).toBeGreaterThan(300);
+    expect(box?.height).toBeGreaterThan(300);
+
+    // Camera presets & projection toggle
+    await page.getByTestId('cam-preset-left').click();
+    await page.getByTestId('cam-preset-right').click();
+    await page.getByTestId('cam-preset-back').click();
+    await page.getByTestId('cam-focus-face').click();
+    await page.getByTestId('cam-preset-front').click();
+
+    await page.getByTestId('toggle-projection').click();
+    await expect(page.getByTestId('toggle-projection')).toHaveText('Ortho');
+    await page.getByTestId('toggle-projection').click();
+    await expect(page.getByTestId('toggle-projection')).toHaveText('Persp');
+
+    // Wireframe & Skeleton toggles
+    await page.getByTestId('toggle-wireframe').click();
+    await page.getByTestId('toggle-skeleton').click();
+    await page.getByTestId('toggle-wireframe').click();
+    await page.getByTestId('toggle-skeleton').click();
+
+    // Unsupported morph control must be clearly disabled
+    const unsupportedSlider = page.getByTestId('morph-neckThickness-slider');
+    await expect(unsupportedSlider).toBeDisabled();
+    await expect(page.getByTestId('morph-neckThickness-disabled-badge')).toBeVisible();
+
+    // Supported morph slider alters value and enables Undo
+    const muscularSlider = page.getByTestId('morph-muscularity-number');
+    await muscularSlider.fill('0.91');
+    await expect(page.getByTestId('btn-undo')).toBeEnabled();
+
+    // Gender switch to Female loads female asset and updates 5 female presets
+    await page.getByTestId('gender-female').click();
+    await expect(page.getByTestId('preset-female_petite')).toBeVisible();
+    await expect(page.getByTestId('technical-asset-info')).toContainText('body_female_anya', {
+      timeout: 10_000,
+    });
+
+    // Undo restores male configuration, Redo restores female configuration
+    await page.getByTestId('btn-undo').click();
+    await expect(page.getByTestId('technical-asset-info')).toContainText('body_male_alex', {
+      timeout: 10_000,
+    });
+    await page.getByTestId('btn-redo').click();
+    await expect(page.getByTestId('technical-asset-info')).toContainText('body_female_anya', {
+      timeout: 10_000,
+    });
+
+    // Name, Save, Reload, and Open from IndexedDB
+    await page.getByTestId('character-name-input').fill('Aria Vanguard');
+    await page.getByTestId('btn-save-character').click();
+    await expect(page.getByTestId('unsaved-indicator')).toHaveCount(0);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByTestId('start-open-library-btn').click();
+    await expect(page.getByTestId('saved-library-modal')).toContainText('Aria Vanguard');
+    await page.locator('[data-testid^="load-saved-"]').first().click();
+    await expect(page.getByTestId('character-name-input')).toHaveValue('Aria Vanguard');
+
+    // Export Modal: JSON preview + GLB export validation
+    await page.getByTestId('btn-export').click();
+    const jsonPreview = await page.getByTestId('export-json-preview').textContent();
+    expect(jsonPreview).toContain('"Aria Vanguard"');
+
+    const [glbDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('download-glb-btn').click(),
+    ]);
+    expect(glbDownload.suggestedFilename()).toContain('.glb');
+    await expect(page.getByTestId('glb-export-status')).toContainText('62 bones', {
+      timeout: 15_000,
+    });
+    await page.getByTestId('export-modal').locator('button').first().click();
+
+    // Import Modal: rejects invalid JSON, accepts valid JSON
+    await page.getByTestId('btn-import').click();
+    await page.getByTestId('import-json-textarea').fill('{invalid');
+    await page.getByTestId('confirm-import-btn').click();
+    await expect(page.getByTestId('import-error-message')).toContainText('Malformed JSON');
+
+    await page.getByTestId('import-json-textarea').fill(jsonPreview!);
+    await page.getByTestId('confirm-import-btn').click();
+    await expect(page.getByTestId('import-modal')).toHaveCount(0);
+
+    // Future category empty state
+    await page.getByTestId('category-hair').click();
+    await expect(page.getByTestId('future-category-empty-state')).toContainText('Phase 2');
+
+    // Bottom quick export bar: Copy code disabled, Export GLB triggers valid download
+    await expect(page.getByTestId('bottom-copy-code-btn')).toBeDisabled();
+    const [bottomGlbDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('bottom-export-glb-btn').click(),
+    ]);
+    expect(bottomGlbDownload.suggestedFilename()).toContain('.glb');
+
+    // Clicking New returns to the Male / Female / Non-Human first page
+    await page.getByTestId('btn-new-character').click();
+    await expect(page.getByTestId('start-screen')).toBeVisible();
+
+    expect(errors).toEqual([]);
+  });
+
+  test('Testing Playground spawns runtime character and verifies exported GLB side-by-side', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto(PLAYGROUND_URL, { waitUntil: 'networkidle' });
+
+    await expect(page.getByTestId('pg-status')).toContainText('Verified: Runtime vs Exported GLB', {
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId('pg-runtime-metrics')).toContainText('Bones: 62');
+    await expect(page.getByTestId('pg-exported-metrics')).toContainText('Bones: 62');
+
+    await page.getByTestId('pg-turntable-btn').click();
+    await page.waitForTimeout(300);
+
+    expect(errors).toEqual([]);
+  });
+});

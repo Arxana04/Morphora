@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "assetLibraryVersion": "1.0.0",
+  "characterId": "MC_001",
+  "name": "Protagonist",
+  "gender": "male",
+  "body": {
+    "assetId": "body_male_alex",
+    "assetVersion": "1.0.0",
+    "preset": "male_lean",
+    "height": 1.7,
+    "morphs": {
+      "bodyMass": 0,
+      "muscularity": 0,
+      "shoulderWidth": 0,
+      "chestWidth": 0,
+      "waistWidth": 0,
+      "hipWidth": 0
+    },
+    "proportions": {
+      "torsoProportion": 1,
+      "armProportion": 1,
+      "legProportion": 1,
+      "neckProportion": 1,
+      "handSize": 1,
+      "footSize": 1
+    }
+  },
+  "rig": {
+    "version": "humanoid_v1"
+  },
+  "appearance": {
+    "skinTone": "#FFD1B6"
+  },
+  "slots": {
+    "face": null,
+    "hair": null,
+    "eyes": null,
+    "upperClothing": null,
+    "lowerClothing": null,
+    "footwear": null,
+    "accessories": [],
+    "weapon": null
+  },
+  "physics": {
+    "profile": null
+  },
+  "animation": {
+    "profile": null
+  }
+}

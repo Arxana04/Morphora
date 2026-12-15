@@ -1,0 +1,629 @@
+import * as THREE from 'three';
+import {
+  AcquiredAssetInstance,
+  AssetLoader,
+} from '@character-studio/asset-loader';
+import { AssetRegistry } from '@character-studio/asset-registry';
+import {
+  applySkinTone,
+  estimateTextureMemoryBytes,
+  setMaterialProperty as applyMaterialProp,
+  setWireframeMode,
+} from '@character-studio/material-system';
+import {
+  applySkeletalProportions,
+  captureRestBoneTransforms,
+  HumanoidBoneName,
+  resolveCanonicalBoneName,
+  resolveSocketParent,
+  RestPoseMap,
+  validateHumanoidRig,
+} from '@character-studio/rigging';
+import {
+  AssetCapabilities,
+  AssetMetadata,
+  AssetSlot,
+  BODY_MORPH_DEFINITIONS,
+  BodyPresetId,
+  BodyProportionKey,
+  CharacterConfig,
+  CharacterConfigSchema,
+  getPresetById,
+  RigidTransform,
+  SECURITY_LIMITS,
+} from '@character-studio/shared-types';
+
+export interface CharacterInstance {
+  readonly object3D: THREE.Group;
+  readonly config: CharacterConfig;
+  readonly capabilities: AssetCapabilities;
+  readonly animations: THREE.AnimationClip[];
+  readonly boneMap: Partial<Record<HumanoidBoneName, THREE.Bone>>;
+  readonly allBones: THREE.Bone[];
+  getStats(): {
+    triangles: number;
+    meshes: number;
+    materials: number;
+    bones: number;
+    estimatedTextureBytes: number;
+  };
+  getBoundingBox(): THREE.Box3;
+  setWireframe(enabled: boolean): void;
+  dispose(): void;
+}
+
+export interface CharacterAssembler {
+  loadCharacter(config: CharacterConfig): Promise<CharacterInstance>;
+  setBody(presetId: string): Promise<void>;
+  setAsset(
+    slot: AssetSlot,
+    assetId: string,
+    options?: { socket?: string; transform?: RigidTransform },
+  ): Promise<void>;
+  removeAsset(slot: AssetSlot): void;
+  setMorph(name: string, value: number): void;
+  setProportions(proportions: Record<BodyProportionKey, number>): void;
+  setHeight(heightMeters: number): void;
+  setSkinTone(hexColor: string): void;
+  setMaterialProperty(slot: AssetSlot, property: string, value: unknown): void;
+  getConfiguration(): CharacterConfig;
+  getInstance(): CharacterInstance | null;
+  dispose(): void;
+}
+
+function clamp(val: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, val));
+}
+
+function measureUnscaledHeight(object: THREE.Object3D): number {
+  object.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(object);
+  if (box.isEmpty()) return 1.75;
+  const h = box.max.y - box.min.y;
+  return h > 0.1 ? h : 1.75;
+}
+
+export class ModularCharacterAssembler implements CharacterAssembler {
+  private readonly registry: AssetRegistry;
+  private readonly loader: AssetLoader;
+
+  private config: CharacterConfig | null = null;
+  private rootGroup: THREE.Group | null = null;
+  private bodyInstance: AcquiredAssetInstance | null = null;
+  private slotInstances = new Map<string, AcquiredAssetInstance>();
+  private boneMap: Partial<Record<HumanoidBoneName, THREE.Bone>> = {};
+  private allBones: THREE.Bone[] = [];
+  private restPoseMap: RestPoseMap = new Map();
+  private baseUnscaledHeight = 1.75;
+  private capabilities: AssetCapabilities | null = null;
+  private currentInstance: CharacterInstance | null = null;
+  private activeController: AbortController | null = null;
+  private generation = 0;
+
+  constructor(registry: AssetRegistry, loader: AssetLoader) {
+    this.registry = registry;
+    this.loader = loader;
+  }
+
+  async loadCharacter(rawConfig: CharacterConfig): Promise<CharacterInstance> {
+    const parsed = CharacterConfigSchema.safeParse(rawConfig);
+    if (!parsed.success) {
+      const details = parsed.error.issues
+        .map((i) => `${i.path.join('.') || 'root'}: ${i.message}`)
+        .join('; ');
+      throw new Error(`Cannot load invalid CharacterConfig: ${details}`);
+    }
+    const config = structuredClone(parsed.data);
+
+    // Cancel any previous in-flight character assembly
+    this.activeController?.abort();
+    const controller = new AbortController();
+    this.activeController = controller;
+    const myGen = ++this.generation;
+
+    // Resolve body asset
+    const bodyMeta = this.registry.getById(config.body.assetId, config.body.assetVersion);
+    if (!bodyMeta) {
+      throw new Error(
+        `Missing body asset "${config.body.assetId}" (version ${config.body.assetVersion}). ` +
+          `Cannot deterministically reconstruct character without silent substitution.`,
+      );
+    }
+    if (bodyMeta.category !== 'body') {
+      throw new Error(`Asset "${bodyMeta.id}" is not a body asset (category: ${bodyMeta.category}).`);
+    }
+    if (!bodyMeta.gender.includes(config.gender)) {
+      throw new Error(
+        `Body asset "${bodyMeta.id}" is incompatible with gender "${config.gender}".`,
+      );
+    }
+
+    const acquiredBody = await this.loader.acquire(bodyMeta, { signal: controller.signal });
+
+    try {
+      if (myGen !== this.generation || controller.signal.aborted) {
+        acquiredBody.release();
+        throw new DOMException('Character load superseded', 'AbortError');
+      }
+
+      // Validate rig before mutating active scene state
+      const rigCheck = validateHumanoidRig(acquiredBody.scene, bodyMeta.boneMapping);
+      if (!rigCheck.valid) {
+        acquiredBody.release();
+        throw new Error(
+          `Asset "${bodyMeta.id}" failed humanoid_v1 rig validation: ${rigCheck.errors.join(' | ')}`,
+        );
+      }
+
+      // Acquire any equipped slot assets before swapping
+      const pendingSlots = new Map<string, { acquired: AcquiredAssetInstance; meta: AssetMetadata; socket?: string; transform?: RigidTransform }>();
+
+      const slotEntries: Array<{ key: string; ref: { assetId: string; assetVersion: string; socket?: string; transform?: RigidTransform } | null }> = [
+        { key: 'face', ref: config.slots.face },
+        { key: 'hair', ref: config.slots.hair },
+        { key: 'eyes', ref: config.slots.eyes },
+        { key: 'upperClothing', ref: config.slots.upperClothing },
+        { key: 'lowerClothing', ref: config.slots.lowerClothing },
+        { key: 'footwear', ref: config.slots.footwear },
+        { key: 'weapon', ref: config.slots.weapon },
+        ...config.slots.accessories.map((acc, idx) => ({ key: `accessories:${idx}`, ref: acc })),
+      ];
+
+      for (const entry of slotEntries) {
+        if (!entry.ref) continue;
+        const slotMeta = this.registry.getById(entry.ref.assetId, entry.ref.assetVersion);
+        if (!slotMeta) {
+          throw new Error(
+            `Missing slot asset "${entry.ref.assetId}" (version ${entry.ref.assetVersion}) for slot "${entry.key}".`,
+          );
+        }
+        if (!slotMeta.gender.includes(config.gender)) {
+          throw new Error(
+            `Asset "${slotMeta.id}" in slot "${entry.key}" is incompatible with gender "${config.gender}".`,
+          );
+        }
+        const acquiredSlot = await this.loader.acquire(slotMeta, { signal: controller.signal });
+        pendingSlots.set(entry.key, {
+          acquired: acquiredSlot,
+          meta: slotMeta,
+          socket: entry.ref.socket,
+          transform: entry.ref.transform,
+        });
+      }
+
+      if (myGen !== this.generation || controller.signal.aborted) {
+        acquiredBody.release();
+        for (const p of pendingSlots.values()) p.acquired.release();
+        throw new DOMException('Character load superseded', 'AbortError');
+      }
+
+      // Safe swap: dispose previous character instance now that new assets are validated & ready
+      this.releaseCurrentResources();
+
+      const rootGroup = new THREE.Group();
+      rootGroup.name = `Character_${config.characterId}`;
+      rootGroup.add(acquiredBody.scene);
+
+      this.config = config;
+      this.rootGroup = rootGroup;
+      this.bodyInstance = acquiredBody;
+      this.boneMap = rigCheck.boneMap;
+      this.allBones = rigCheck.allBones;
+      this.restPoseMap = captureRestBoneTransforms(rigCheck.boneMap);
+
+      // Measure unscaled height in neutral rest pose before applying proportions/height
+      this.baseUnscaledHeight = measureUnscaledHeight(acquiredBody.scene);
+
+      // Attach any equipped modular slots
+      for (const [slotKey, pending] of pendingSlots.entries()) {
+        this.attachSlotObject(slotKey, pending.acquired, pending.meta, pending.socket, pending.transform);
+      }
+
+      // Compute authentic asset capabilities from the actual loaded GLB
+      const discoveredMorphs = acquiredBody.discoveredMorphs;
+      const supportedMorphs = BODY_MORPH_DEFINITIONS.map((m) => m.key).filter((k) =>
+        discoveredMorphs.includes(k),
+      );
+      const unsupportedMorphs = BODY_MORPH_DEFINITIONS.map((m) => m.key).filter(
+        (k) => !discoveredMorphs.includes(k),
+      );
+
+      this.capabilities = {
+        assetId: bodyMeta.id,
+        assetVersion: bodyMeta.version,
+        assetQuality: bodyMeta.assetQuality,
+        limitations: [...bodyMeta.limitations],
+        rigValid: rigCheck.valid,
+        rigErrors: rigCheck.errors,
+        rigWarnings: rigCheck.warnings,
+        discoveredMorphs,
+        supportedMorphs,
+        unsupportedMorphs,
+        supportedProportions: [...bodyMeta.supportedProportions],
+        triangleCount: acquiredBody.triangleCount,
+        meshCount: acquiredBody.meshCount,
+        materialCount: acquiredBody.materialCount,
+        boneCount: rigCheck.allBones.length,
+      };
+
+      // Apply morphs, proportions, height, and skin tone
+      for (const [morphName, morphValue] of Object.entries(config.body.morphs)) {
+        this.applyMorphToScene(morphName, morphValue);
+      }
+      this.applyProportionsAndHeight();
+      applySkinTone(rootGroup, config.appearance.skinTone);
+
+      const instance = this.buildInstanceHandle();
+      this.currentInstance = instance;
+      return instance;
+    } catch (error) {
+      if ((error as Error)?.name !== 'AbortError') {
+        acquiredBody.release();
+      }
+      throw error;
+    }
+  }
+
+  private attachSlotObject(
+    slotKey: string,
+    acquired: AcquiredAssetInstance,
+    meta: AssetMetadata,
+    socketOverride?: string,
+    transform?: RigidTransform,
+  ): void {
+    if (!this.rootGroup) return;
+
+    if (meta.attachmentType === 'skinned') {
+      // Rebind SkinnedMesh bones to the master character skeleton
+      acquired.scene.traverse((obj) => {
+        const skinned = obj as THREE.SkinnedMesh;
+        if (!skinned.isSkinnedMesh || !skinned.skeleton) return;
+        const reboundBones: THREE.Bone[] = skinned.skeleton.bones.map((srcBone) => {
+          const canonical = resolveCanonicalBoneName(srcBone.name, meta.boneMapping);
+          if (canonical && this.boneMap[canonical]) {
+            return this.boneMap[canonical]!;
+          }
+          return srcBone;
+        });
+        skinned.bind(
+          new THREE.Skeleton(reboundBones, skinned.skeleton.boneInverses),
+          skinned.bindMatrix,
+        );
+      });
+      this.rootGroup.add(acquired.scene);
+    } else {
+      const socketName = socketOverride ?? meta.defaultSocket ?? 'socket_hand_r';
+      const resolved = resolveSocketParent(this.boneMap, socketName);
+      if (resolved) {
+        const container = new THREE.Group();
+        container.name = `Attachment_${slotKey}`;
+        container.position.copy(resolved.offset);
+        if (transform) {
+          container.position.add(new THREE.Vector3(...transform.position));
+          container.rotation.set(...transform.rotation);
+          container.scale.set(...transform.scale);
+        }
+        container.add(acquired.scene);
+        resolved.bone.add(container);
+      } else {
+        this.rootGroup.add(acquired.scene);
+      }
+    }
+
+    this.slotInstances.set(slotKey, acquired);
+  }
+
+  async setBody(presetId: string): Promise<void> {
+    if (!this.config) {
+      throw new Error('No character loaded.');
+    }
+    const preset = getPresetById(presetId as BodyPresetId);
+    if (!preset) {
+      throw new Error(`Unknown body preset "${presetId}".`);
+    }
+
+    const bodyMeta =
+      this.registry.getBodyAssetForPreset(preset.gender, preset.id) ??
+      this.registry.getById(preset.defaultAssetId);
+    if (!bodyMeta) {
+      throw new Error(`No registered body asset found for preset "${presetId}".`);
+    }
+
+    const nextConfig: CharacterConfig = {
+      ...this.config,
+      gender: preset.gender,
+      body: {
+        assetId: bodyMeta.id,
+        assetVersion: bodyMeta.version,
+        preset: preset.id,
+        height: preset.defaultHeight,
+        morphs: Object.fromEntries(
+          Object.entries(preset.morphs).filter((e): e is [string, number] => typeof e[1] === 'number'),
+        ),
+        proportions: { ...preset.proportions },
+      },
+    };
+
+    // If same body asset is already loaded, update in-place without reloading GLB
+    if (
+      this.bodyInstance &&
+      this.bodyInstance.metadata.id === bodyMeta.id &&
+      this.bodyInstance.metadata.version === bodyMeta.version
+    ) {
+      this.config = nextConfig;
+      // Reset all discovered morphs to 0 first, then apply preset morphs
+      for (const morph of this.bodyInstance.discoveredMorphs) {
+        this.applyMorphToScene(morph, nextConfig.body.morphs[morph] ?? 0);
+      }
+      this.applyProportionsAndHeight();
+      return;
+    }
+
+    await this.loadCharacter(nextConfig);
+  }
+
+  async setAsset(
+    slot: AssetSlot,
+    assetId: string,
+    options?: { socket?: string; transform?: RigidTransform },
+  ): Promise<void> {
+    if (!this.config || !this.rootGroup) {
+      throw new Error('Cannot set asset before loading a base character.');
+    }
+    const meta = this.registry.getById(assetId);
+    if (!meta) {
+      throw new Error(`Asset "${assetId}" is not registered.`);
+    }
+    if (!meta.gender.includes(this.config.gender)) {
+      throw new Error(`Asset "${assetId}" is incompatible with gender "${this.config.gender}".`);
+    }
+
+    if (slot === 'body') {
+      const next: CharacterConfig = {
+        ...this.config,
+        body: {
+          ...this.config.body,
+          assetId: meta.id,
+          assetVersion: meta.version,
+        },
+      };
+      await this.loadCharacter(next);
+      return;
+    }
+
+    const ref = {
+      assetId: meta.id,
+      assetVersion: meta.version,
+      socket: options?.socket,
+      transform: options?.transform,
+    };
+
+    if (slot === 'accessories') {
+      this.config.slots.accessories.push(ref);
+      const acquired = await this.loader.acquire(meta);
+      const key = `accessories:${this.config.slots.accessories.length - 1}`;
+      this.attachSlotObject(key, acquired, meta, ref.socket, ref.transform);
+    } else {
+      this.removeAsset(slot);
+      this.config.slots[slot] = ref;
+      const acquired = await this.loader.acquire(meta);
+      this.attachSlotObject(slot, acquired, meta, ref.socket, ref.transform);
+    }
+  }
+
+  removeAsset(slot: AssetSlot): void {
+    if (!this.config) return;
+    if (slot === 'body') {
+      throw new Error('Cannot remove base body slot; use setBody or loadCharacter instead.');
+    }
+    if (slot === 'accessories') {
+      for (const [key, inst] of this.slotInstances.entries()) {
+        if (key.startsWith('accessories:')) {
+          inst.scene.parent?.remove(inst.scene);
+          inst.release();
+          this.slotInstances.delete(key);
+        }
+      }
+      this.config.slots.accessories = [];
+      return;
+    }
+    const existing = this.slotInstances.get(slot);
+    if (existing) {
+      existing.scene.parent?.remove(existing.scene);
+      existing.release();
+      this.slotInstances.delete(slot);
+    }
+    this.config.slots[slot] = null;
+  }
+
+  setMorph(name: string, value: number): void {
+    if (!this.config || !this.bodyInstance || !this.capabilities) return;
+    if (!this.bodyInstance.discoveredMorphs.includes(name)) {
+      // Do not simulate unsupported morph targets
+      return;
+    }
+    const clamped = clamp(value, SECURITY_LIMITS.minMorphValue, SECURITY_LIMITS.maxMorphValue);
+    this.config.body.morphs[name] = clamped;
+    this.applyMorphToScene(name, clamped);
+  }
+
+  setProportions(proportions: Record<BodyProportionKey, number>): void {
+    if (!this.config) return;
+    const clamped: Record<BodyProportionKey, number> = {
+      torsoProportion: clamp(proportions.torsoProportion, 0.75, 1.3),
+      armProportion: clamp(proportions.armProportion, 0.75, 1.3),
+      legProportion: clamp(proportions.legProportion, 0.75, 1.3),
+      neckProportion: clamp(proportions.neckProportion, 0.75, 1.3),
+      handSize: clamp(proportions.handSize, 0.75, 1.3),
+      footSize: clamp(proportions.footSize, 0.75, 1.3),
+    };
+    this.config.body.proportions = clamped;
+    this.applyProportionsAndHeight();
+  }
+
+  setHeight(heightMeters: number): void {
+    if (!this.config) return;
+    this.config.body.height = clamp(
+      heightMeters,
+      SECURITY_LIMITS.minHeightMeters,
+      SECURITY_LIMITS.maxHeightMeters,
+    );
+    this.applyProportionsAndHeight();
+  }
+
+  setSkinTone(hexColor: string): void {
+    if (!this.config || !this.rootGroup) return;
+    applySkinTone(this.rootGroup, hexColor);
+    this.config.appearance.skinTone = hexColor;
+  }
+
+  setMaterialProperty(slot: AssetSlot, property: string, value: unknown): void {
+    const target =
+      slot === 'body' ? this.bodyInstance?.scene : this.slotInstances.get(slot)?.scene;
+    if (!target) return;
+    applyMaterialProp(target, property, value);
+  }
+
+  getConfiguration(): CharacterConfig {
+    if (!this.config) {
+      throw new Error('No character is currently loaded.');
+    }
+    return structuredClone(this.config);
+  }
+
+  getInstance(): CharacterInstance | null {
+    return this.currentInstance;
+  }
+
+  private applyMorphToScene(name: string, value: number): void {
+    const applyOn = (obj: THREE.Object3D) => {
+      obj.traverse((child) => {
+        const mesh = child as THREE.Mesh;
+        if (!mesh.isMesh || !mesh.morphTargetDictionary || !mesh.morphTargetInfluences) return;
+        const idx = mesh.morphTargetDictionary[name];
+        if (typeof idx === 'number') {
+          mesh.morphTargetInfluences[idx] = value;
+        }
+      });
+    };
+    if (this.bodyInstance) applyOn(this.bodyInstance.scene);
+    for (const slotInst of this.slotInstances.values()) {
+      applyOn(slotInst.scene);
+    }
+  }
+
+  private applyProportionsAndHeight(): void {
+    if (!this.config || !this.rootGroup || !this.bodyInstance) return;
+
+    applySkeletalProportions(this.boneMap, this.restPoseMap, this.config.body.proportions);
+
+    // Compute exact world-space bounding height after proportions so targetHeight (m) is exact
+    this.rootGroup.scale.setScalar(1);
+    this.rootGroup.position.set(0, 0, 0);
+    this.rootGroup.updateMatrixWorld(true);
+
+    const restBox = new THREE.Box3().setFromObject(this.rootGroup);
+    const currentNominalHeight =
+      !restBox.isEmpty() && restBox.max.y - restBox.min.y > 0.2
+        ? restBox.max.y - restBox.min.y
+        : this.baseUnscaledHeight;
+
+    const scaleFactor = this.config.body.height / currentNominalHeight;
+    this.rootGroup.scale.setScalar(scaleFactor);
+    this.rootGroup.updateMatrixWorld(true);
+
+    // Ground feet cleanly at Y = 0
+    const box = new THREE.Box3().setFromObject(this.rootGroup);
+    if (!box.isEmpty() && Number.isFinite(box.min.y)) {
+      this.rootGroup.position.y = -box.min.y;
+      this.rootGroup.updateMatrixWorld(true);
+    }
+  }
+
+  private buildInstanceHandle(): CharacterInstance {
+    const rootGroup = this.rootGroup!;
+    const config = this.config!;
+    const capabilities = this.capabilities!;
+    const bodyInst = this.bodyInstance!;
+    const boneMap = this.boneMap;
+    const allBones = this.allBones;
+
+    return {
+      object3D: rootGroup,
+      config,
+      capabilities,
+      animations: bodyInst.animations,
+      boneMap,
+      allBones,
+      getStats: () => {
+        let triangles = 0;
+        let meshes = 0;
+        const mats = new Set<THREE.Material>();
+        rootGroup.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          meshes++;
+          if (mesh.geometry) {
+            if (mesh.geometry.index) {
+              triangles += Math.floor(mesh.geometry.index.count / 3);
+            } else {
+              const pos = mesh.geometry.getAttribute('position');
+              if (pos) triangles += Math.floor(pos.count / 3);
+            }
+          }
+          const meshMats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          for (const m of meshMats) {
+            if (m) mats.add(m);
+          }
+        });
+
+        return {
+          triangles,
+          meshes,
+          materials: mats.size,
+          bones: allBones.length,
+          estimatedTextureBytes: estimateTextureMemoryBytes(rootGroup),
+        };
+      },
+      getBoundingBox: () => {
+        rootGroup.updateMatrixWorld(true);
+        return new THREE.Box3().setFromObject(rootGroup);
+      },
+      setWireframe: (enabled: boolean) => {
+        setWireframeMode(rootGroup, enabled);
+      },
+      dispose: () => {
+        this.dispose();
+      },
+    };
+  }
+
+  private releaseCurrentResources(): void {
+    if (this.bodyInstance) {
+      this.bodyInstance.scene.parent?.remove(this.bodyInstance.scene);
+      this.bodyInstance.release();
+      this.bodyInstance = null;
+    }
+    for (const inst of this.slotInstances.values()) {
+      inst.scene.parent?.remove(inst.scene);
+      inst.release();
+    }
+    this.slotInstances.clear();
+    if (this.rootGroup) {
+      this.rootGroup.parent?.remove(this.rootGroup);
+      this.rootGroup = null;
+    }
+    this.currentInstance = null;
+  }
+
+  dispose(): void {
+    this.activeController?.abort();
+    this.generation++;
+    this.releaseCurrentResources();
+    this.config = null;
+    this.capabilities = null;
+    this.boneMap = {};
+    this.allBones = [];
+    this.restPoseMap.clear();
+  }
+}
