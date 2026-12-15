@@ -32,3 +32,9 @@ const result = await validate(input, registry)
 ```
 
 Use one shared registry factory when adding project defaults. Change the relevant standards JSON, bump its version and add tests. The severity mapping uses issue IDs. It may promote warnings to errors. Blocking checks cannot be demoted. Register new category files in shared-types/standards.ts, update the category enum and visual rubric, and provide attachment rules. Production budgets require profiling first.
+
+## Community upgrade 0.6
+
+The default report carries a policy fingerprint over the official profile, anatomy, motion, visual, animation, material, rig and reference data and the selected category rule set. Supplying an alternate standard marks the profile custom. A current publication requires the designated official profile. Core warnings and review findings include an instruction path.
+
+`anatomy.coverage` now emits a separate finding for each missing required region. See [anatomical measurements](ANATOMY.md) for the sleeve connectivity heuristic and the shoulder probe protocol. Missing required skin and incomplete required contact scans block signed release. The engine still returns partial diagnostic evidence to the artist. Human review of an intentional contact or unusual silhouette cannot resolve absent evidence.

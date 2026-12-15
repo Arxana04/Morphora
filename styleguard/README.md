@@ -24,6 +24,10 @@ Open [the inspector](http://127.0.0.1:5180). It validates a real sample on start
 
 Run `npm run release` inside StyleGuard to test and package a standalone source archive in `release/`. The [release guide](docs/RELEASE.md) covers checksum verification, preparation from Git, signed maintainer review, publication and verification of versioned local assets. These commands leave public distribution under owner control.
 
+## Reference coverage
+
+Run `npm run --silent audit:references` for the ten-preset inventory. It reports shoulder ray samples, torso, pelvis and foot presence, named morph coverage and finite joint transforms. These measurements do not establish continuity. See the [garment standard](docs/GARMENT_STANDARD.md) and [distribution inventory](docs/LICENSING.md).
+
 ## Anatomy and clipping
 
 Choose **Reference fit** to see measurements for each declared preset. Turn on **Fit inspection** for landmarks and contact markers. The demo tests five male presets. Upload the GLB and JSON in [fixtures/fit](fixtures/fit) for a deliberately intersecting test. See [Anatomy and clipping](docs/ANATOMY.md) for coverage, thresholds and missing reference surfaces.

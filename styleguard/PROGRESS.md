@@ -26,6 +26,10 @@ Rims now report circumference, orientation and component identity. Separate slee
 
 Local builds, type checks, 11 runtime unit tests, 3 preview tests, 42 validator tests, 4 StyleGuard browser tests and 7 Python tests passed. The baseline and first upgraded runs exposed an intermittent export timeout. A [hosted rerun](https://github.com/Arxana04/Morphora/actions/runs/49648460803) completed the download and timed out at import. Hosted checks use separate jobs for the runtime and standalone candidate. The optional model inference test runs locally. Protected PR event behavior remains unverified.
 
+The [hosted verification of 95fadba](https://github.com/Arxana04/Morphora/actions/runs/49649289474) passed both jobs after the delayed-load fix and a CI-only 240-second budget for the full Creator sequence, with individual actions capped at 30 seconds. GitHub ran 11 runtime unit tests, 3 preview tests, 42 validator tests and 3 browser tests. One optional browser inference test skipped. It also confirmed clean installation, twelve previews and an identical archive checksum after repacking. The branch run did not distribute artifacts. GitHub warned that checkout and setup-node v4 target an older action runtime. Review action upgrades before the next release.
+
+The measured software-rendered browser baselines and probe protocol are recorded in the [audit](STYLEGUARD_AUDIT.md). A direct CLI run and a second independent preparation of the Git fixture agreed on every check and render hash. Missing surface evidence blocked eligibility. The [maintainer procedure](docs/MAINTAINER_WORKFLOW.md), [licensing inventory](docs/LICENSING.md) and [administrator checklist](docs/PUBLICATION_SECURITY.md) identify the remaining operational decisions.
+
 ## Earlier Phase 5 release
 
 Version 0.5 adds a [standalone release and signed library workflow](docs/RELEASE.md). The contribution artifact maps staged blobs to source paths and commits. Publication rebuilds motion and render evidence from Git, requires an authorized review and installs a new version atomically. The local release command tests a clean installation.

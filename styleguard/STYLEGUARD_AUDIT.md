@@ -48,3 +48,20 @@ Use a clean checkout. Run `pnpm install --frozen-lockfile`, `pnpm test`, `pnpm b
 
 - Root build and post-build type check passed. 9/9 unit tests passed. On concurrent browser runs the Creator timed out waiting for a GLB download at 90 seconds. The playground passed. Both passed on isolated rerun. Treat the timeout as intermittent until explained.
 - StyleGuard passed 37 Vitest, 4 Playwright (including installed vision) and 7 Python tests locally. The [baseline release workflow](https://github.com/Arxana04/Morphora/actions/runs/49645137124) completed on GitHub. It exercises packaging and omits local vision weights. It does not exercise the PR event or configure protection.
+
+## Follow-up evidence · 95fadba
+
+The [coverage inventory](docs/ANATOMY.md) now measures the shoulders. All ten catalog presets returned zero labeled-skin hits out of nine probes on each side. Every preset contained its expected morph names and 26 finite canonical transforms. The original character-library `Alex/character/design/actor.py` and `anya/character/design/actor.py` describe shirt and shoe lofts in the missing regions. Reclassifying these garment surfaces would invalidate a clearance test. Shoulder continuity and skin thickness are still unknown.
+
+The lean crew fixture had a 228 mm perimeter at each cuff with 8.4° tilt to the nearest limb segment. In the front view the upper sleeve transitions remain visibly rounded and the underarm narrows abruptly. The matched measurements establish symmetry in these two quantities only. Rebuilding the pinned Git blobs reproduced the direct CLI checks and all twelve image hashes. Signing was blocked by the missing fitting surface. No character or garment geometry changed in this milestone.
+
+### Browser baseline
+
+One local observation per default character on macOS arm64, Chromium 160.0.8195.19, headless with ANGLE SwiftShader requested. Each used a fresh 1280 × 800 browser context at DPR 1 with a 716 × 633 canvas. These numbers represent the application as a whole under software rendering. They are neither GPU timings nor a performance guarantee.
+
+| Default scene | Time to 62-bone indicator | Median frame interval | 95th percentile | Triangles | Draws | Meshes / materials | Estimated textures |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Alex | 2,145 ms | 133.35 ms | 250.1 ms | 148,968 | 10 | 4 / 4 | 5.32 MB |
+| Anya | 1,220 ms | 133.35 ms | 200.0 ms | 123,372 | 6 | 2 / 2 | 10.64 MB |
+
+To repeat, build the root workspace, preview the Creator and use the root Playwright Chromium launch arguments. Wait for network idle before starting the timer, select the archetype and stop timing when the live stats bar shows 62 bones. Discard 12 animation callbacks. Take the differences of 61 successive requestAnimationFrame timestamps. Sort the 60 intervals, average entries 30 and 31 for the median and use entry 57 for p95, counting from one. Read scene counts from the stats bar. The initial timer includes interaction and UI work. It does not isolate decoding. Multi-character scenes, long-duration dynamics, real-device GPU profiling, memory peaks and other browsers remain unmeasured. Preserve the existing advisory budgets.
