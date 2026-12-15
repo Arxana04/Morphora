@@ -101,6 +101,12 @@ export function FitSummary({ checks }: { checks: ValidationIssue[] }) {
       return [
         ['Open rims', d.count],
         ...d.rims
+          .filter((r: any) => r.type.endsWith(' sleeve'))
+          .map((r: any) => [
+            r.type + ' rim',
+            r.perimeterMm + ' mm · ' + (r.tiltDeg == null ? 'unknown tilt' : r.tiltDeg + '°'),
+          ]),
+        ...d.rims
           .filter((r: any) => r.skinOffsetMm != null)
           .map((r: any) => [r.type + ' offset', r.skinOffsetMm + ' mm']),
       ]
@@ -125,7 +131,7 @@ export function FitSummary({ checks }: { checks: ValidationIssue[] }) {
       {checks
         .filter((x) => x.ruleId === 'anatomy.coverage')
         .map((x) => (
-          <small className="Warnings" key={x.ruleId}>
+          <small className="Warnings" key={x.ruleId + x.message}>
             {x.message}
           </small>
         ))}

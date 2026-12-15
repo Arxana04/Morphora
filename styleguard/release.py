@@ -21,7 +21,7 @@ def collect():
     .gitignore .prettierrc package.json package-lock.json tsconfig.json index.html
     README.md SECURITY.md CONTRIBUTING.md PROGRESS.md STYLEGUARD_AUDIT.md
     instructions.md instructions/*.md instructions/clothing/*.md
-    bin.mjs scripts.mjs release.py vite.config.ts vitest.config.ts playwright.config.ts
+    bin.mjs audit-references.mjs scripts.mjs release.py vite.config.ts vitest.config.ts playwright.config.ts
     apps/validator-dashboard/*.ts apps/validator-dashboard/*.tsx apps/validator-dashboard/*.css
     packages/*/*.ts tests/*.ts docs/*.md standards/*.standard.json standards/*.md
     reference-assets/README.md reference-assets/CHARACTER-LIBRARY-LICENSE.txt

@@ -34,3 +34,20 @@ it('keeps real incomplete shirt coverage reviewable but blocks publication', asy
   )
   expect(() => requireCoverage(r)).toThrow(/torso/)
 })
+
+it('reports the actual shoulder, torso, pelvis and foot gaps on the ten pinned presets', async () => {
+  const { auditReferences } = await import('../packages/anatomy-validator/audit.ts')
+  const rows = await auditReferences()
+  expect(rows).toHaveLength(10)
+  for (const r of rows) {
+    expect(r.missingNamedMorphs).toEqual([])
+    expect(r.checkedJoints).toBe(26)
+    expect(r.available).toEqual({
+      torso: false,
+      pelvis: false,
+      shoulders: false,
+      feet: r.id.startsWith('male_'),
+    })
+    expect(r.measurements.shoulders.map((s) => s.hits)).toEqual([0, 0])
+  }
+})

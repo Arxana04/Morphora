@@ -1,6 +1,34 @@
-# Phase 5 status
+# Community readiness upgrade · 16 December 2026
 
-Version 0.5 adds a [standalone release and signed library workflow](docs/RELEASE.md). The contribution artifact maps staged blobs to source paths and commits. Publication rebuilds motion and render evidence from Git, requires an authorized review and installs a new version atomically. The local release command tests a clean installation. GitHub workflows still need a hosted run.
+The [baseline audit](STYLEGUARD_AUDIT.md) records evidence on e13ab4e. The six upgrade milestones are distinct from the original five implementation phases. Community release remains on hold.
+
+## Milestone 1 · Foundation and security
+
+- Added [inherited instructions](instructions.md), the morphora_anime_v1 profile, a digest of shared and category rules, human review criteria and instruction references on core findings. The preset, parent and socket parity tests check the standalone snapshot against the runtime definitions.
+- A pinned inventory limits production previews to the four recorded legacy entries. Development-only work remains local. The PR collector checks both sides of renames, sidecar changes, sensitive paths, deletions and mixed code submissions. The protected reviewer settings and head-check enforcement require [administrator verification](docs/PUBLICATION_SECURITY.md).
+- Approval requires present mandatory skin, complete required scans, current reference versions and the official policy. CLI captures record the dependencies, toolchain and requested backend. Browser approval remains unavailable.
+- The Creator now waits for assembly before offering either GLB download. A delayed model regression exercises both controls. No character proportions, animation clips or lighting were changed.
+
+## Milestone 2 · Initial measurements
+
+The new [coverage audit](docs/ANATOMY.md) found all 26 required transforms and expected morph names on ten presets. All 180 shoulder rays missed labeled skin. Both bodies lack torso and pelvic coverage, and Anya lacks foot coverage. The source authoring files construct clothing in those regions. No inferred collision shell was substituted. Continuous licensed fittings, layer handling, masks, fit correction, armpit and fold analysis remain open.
+
+Rims now report circumference, orientation and component identity. Separate sleeves are flagged for contextual inspection. Motion samples identify the maximum-stretch triangle and first collapsed triangle. The crew fixture produced 12 images and 525 samples with 30 of 50 runs flagged. Both lean cuffs measured 228 mm around and 8.4 degrees from the limb axis. This is diagnostic evidence only. The shirt remains ineligible for signing.
+
+## Milestones 3–6 · Pending
+
+- Visual intelligence requires a licensed and independently reviewed corpus, contextual captures and held-out calibration. No real-world classifier accuracy has been established.
+- Physics requires calibrated fabrics, corrective poses, selective cloth, adaptive tests and timing measurements. Read [fabric evidence](docs/FABRIC_PHYSICS.md).
+- Product integration requires the contributor and authorized maintainer workspaces and a signed import path to promote library versions. The legacy freeze does not implement promotion.
+- Production release requires independent security and browser checks, documented rights for each source, performance baselines, operational protection and verified release packaging.
+
+## Verification record
+
+Local builds, type checks, 11 runtime unit tests, 3 preview tests, 42 validator tests, 4 StyleGuard browser tests and 7 Python tests passed. The baseline and first upgraded runs exposed an intermittent export timeout. A [hosted rerun](https://github.com/Arxana04/Morphora/actions/runs/49648460803) completed the download and timed out at import. Hosted checks use separate jobs for the runtime and standalone candidate. The optional model inference test runs locally. Protected PR event behavior remains unverified.
+
+## Earlier Phase 5 release
+
+Version 0.5 adds a [standalone release and signed library workflow](docs/RELEASE.md). The contribution artifact maps staged blobs to source paths and commits. Publication rebuilds motion and render evidence from Git, requires an authorized review and installs a new version atomically. The local release command tests a clean installation.
 
 ## Phase 4 foundation
 

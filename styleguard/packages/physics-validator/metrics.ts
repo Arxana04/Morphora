@@ -34,7 +34,8 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
     const p = new Vector3().fromBufferAttribute(items[draw].geometry.attributes.position, index)
     return { bone, draw, index, local: bone.worldToLocal(p) }
   })
-  const rest = items.map(({ geometry: g }) => {
+  type Location = { draw: number; triangle: number; vertices: number[]; positionMm: Point }
+  const rest = items.map(({ geometry: g }, draw) => {
     const positions = g.attributes.position
     const idx = g.index?.array
     const indices = idx ?? Uint32Array.from({ length: positions.count }, (_, i) => i)
@@ -66,7 +67,17 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
       stretched: number
       displacement: number
       worst?: Point
+      worstTriangle?: Location
+      firstCollapse?: Location
     }) => {
+      function location(i: number): Location {
+        return {
+          draw,
+          triangle: i / 3,
+          vertices: [indices[i], indices[i + 1], indices[i + 2]],
+          positionMm: coords(v[0]),
+        }
+      }
       for (let i = 0; i < indices.length; i += 3) {
         at(i)
         let high = 0
@@ -77,10 +88,14 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
           }
         if (high > stats.ratio) {
           stats.ratio = high
-          stats.worst = coords(v[0])
+          stats.worstTriangle = location(i)
+          stats.worst = stats.worstTriangle.positionMm
         }
         if (high > limits.stretchRatio ** 2) stats.stretched++
-        if (area[i / 3] > 1e-14 && size() < area[i / 3] * limits.collapseRatio ** 2) stats.collapsed++
+        if (area[i / 3] > 1e-14 && size() < area[i / 3] * limits.collapseRatio ** 2) {
+          stats.collapsed++
+          stats.firstCollapse ??= location(i)
+        }
       }
       for (const { index, local } of hair)
         stats.displacement = Math.max(
@@ -98,6 +113,8 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
       stretched: 0,
       displacement: 0,
       worst: undefined as Point | undefined,
+      worstTriangle: undefined as Location | undefined,
+      firstCollapse: undefined as Location | undefined,
     }
     rest.forEach((f) => f(stats))
     const gaps = anchors.map(({ bone, draw, index, local }) => {
@@ -112,6 +129,8 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
       collapsed: stats.collapsed,
       stretched: stats.stretched,
       worst: stats.worst,
+      worstTriangle: stats.worstTriangle,
+      firstCollapse: stats.firstCollapse,
       driftMm: Math.max(...gaps.map((g) => g.driftMm)),
       anchors: gaps,
       hairDisplacementMm: category === 'hair' ? mm(stats.displacement) : undefined,

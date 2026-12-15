@@ -1,3 +1,4 @@
+import { profile } from '../shared-types/profile.ts'
 import { Box3, Vector3 } from 'three'
 import { issue, type Category, type Model, type ValidationIssue } from '../shared-types/index.ts'
 import {
@@ -209,15 +210,10 @@ export function fit(
       id,
     ),
   ]
-  const missing =
-    category === 'upper-clothing' && !ref.available.torso
-      ? 'torso'
-      : category === 'lower-clothing' && !ref.available.pelvis
-        ? 'pelvis'
-        : category === 'footwear' && !ref.available.feet
-          ? 'foot'
-          : null
-  if (missing)
+  const required: Partial<Record<Category, (keyof typeof ref.available)[]>> =
+    profile.requiredSkin as Partial<Record<Category, (keyof typeof ref.available)[]>>
+  for (const missing of required[category] ?? []) {
+    if (ref.available[missing]) continue
     out.push(
       issue(
         'anatomy.coverage',
@@ -230,6 +226,7 @@ export function fit(
         id,
       ),
     )
+  }
   if (category === 'body') {
     const dimensions = (m: Model) => ({
       height: mm(m.bounds.dimensions[1]),

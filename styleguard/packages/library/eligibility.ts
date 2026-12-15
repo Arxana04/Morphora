@@ -28,19 +28,18 @@ export function requireCurrentEvidence(report: Report, meta: Metadata) {
 }
 
 export function requireCoverage(report: Report) {
-  const required: Record<string, string> = profile.requiredSkin
+  const required: Record<string, string[]> = profile.requiredSkin
   for (const id of Object.keys(report.references)) {
     const check = (ruleId: string) =>
       report.checks.find((x) => x.ruleId === ruleId && x.affectedObject === id)
-    const region = required[report.category]
     const ref = check('anatomy.reference')
-    if (
-      check('compatibility.reference')?.status !== 'pass' ||
-      ref?.status !== 'pass' ||
-      (region &&
-        !(ref.measuredValue as { availableSkin: Record<string, boolean> }).availableSkin?.[region])
-    )
-      throw Error('Missing mandatory fitting coverage for ' + id + ' ' + (region ?? ''))
+    if (check('compatibility.reference')?.status !== 'pass' || ref?.status !== 'pass')
+      throw Error('Missing reference for ' + id)
+    const skin = (ref.measuredValue as { availableSkin: Record<string, boolean> }).availableSkin
+    for (const region of required[report.category] ?? []) {
+      if (skin?.[region] !== true)
+        throw Error('Missing mandatory fitting coverage for ' + id + ' ' + region)
+    }
     if (report.category === 'body') continue
     const requiredScans = ['surface', 'self']
     if (report.category === 'upper-clothing') requiredScans.push('layer')

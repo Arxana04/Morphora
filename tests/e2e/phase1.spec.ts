@@ -7,6 +7,12 @@ test.describe('Phase 1 Acceptance Verification', () => {
   test('Creator Studio loads 3D character, supports camera/gender/morphs/undo/save/export/import', async ({
     page,
   }) => {
+    // Hosted SwiftShader renders two character loads, a reload and two GLB exports.
+    // Bound individual actions separately from the whole end-to-end sequence.
+    if (process.env.CI) {
+      test.setTimeout(240_000);
+      page.setDefaultTimeout(30_000);
+    }
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
     page.on('console', (msg) => {

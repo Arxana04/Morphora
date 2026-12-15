@@ -48,6 +48,21 @@ export function loops(asset: Indexed) {
       }
     }
   }
+  // Connect triangles by position-welded edges, including across UV seams.
+  const parents = points.map((_, i) => i)
+  function find(i: number) {
+    while (parents[i] !== i) {
+      parents[i] = parents[parents[i]]
+      i = parents[i]
+    }
+    return i
+  }
+  for (const key of edges.keys()) {
+    const a = find(Math.floor(key / base)),
+      b = find(key % base)
+    if (a !== b) parents[a] = b
+  }
+  const components: number[] = []
   const graph = new Map<number, number[]>()
   for (const [key, n] of edges)
     if (n === 1) {
@@ -82,9 +97,12 @@ export function loops(asset: Indexed) {
       branched++
       continue
     }
-    if (ring.length >= 4) rings.push(ring)
+    if (ring.length >= 4) {
+      rings.push(ring)
+      components.push(find(start))
+    }
   }
-  return { rings, branched }
+  return { rings, branched, components }
 }
 
 // Body morphs move the limb surface independently of its joint. Intersect each
@@ -126,7 +144,7 @@ export function openingCheck(asset: Indexed, body: Model, id: string, upper: boo
   const hip = joint(body, 'Hips'),
     neck = joint(body, 'Neck')
   const rings = result?.rings
-    .map((ring) => {
+    .map((ring, ringIndex) => {
       const center = new Vector3()
       for (const p of ring) center.add(p)
       center.divideScalar(ring.length)
@@ -134,6 +152,7 @@ export function openingCheck(asset: Indexed, body: Model, id: string, upper: boo
       const nearest = axes
         .map((a) => ({
           side: a.side,
+          line: a.line,
           offset: a.line.closestPointToPoint(center, true, new Vector3()).distanceTo(center),
         }))
         .sort((a, b) => a.offset - b.offset)[0]
@@ -143,8 +162,31 @@ export function openingCheck(asset: Indexed, body: Model, id: string, upper: boo
           ? 'collar'
           : 'waist'
         : nearest.side + (upper ? ' sleeve' : ' leg')
-      const offset = central ? Math.hypot(center.x - hip.x, center.z - hip.z) : nearest.offset
-      return { type, center, radiusMm: mm(radius), axisOffsetMm: mm(offset), central }
+      const origin = type === 'collar' ? neck : hip
+      const offset = central ? Math.hypot(center.x - origin.x, center.z - origin.z) : nearest.offset
+      const normal = new Vector3(),
+        edge = new Vector3()
+      let length = 0
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i],
+          b = ring[(i + 1) % ring.length]
+        normal.add(edge.crossVectors(a, b))
+        length += a.distanceTo(b)
+      }
+      const axis = central ? new Vector3(0, 1, 0) : nearest.line.delta(new Vector3()).normalize()
+      const cosine = Math.min(1, Math.abs(normal.clone().normalize().dot(axis)))
+      const tiltDeg =
+        normal.lengthSq() > 1e-18 ? Math.round((Math.acos(cosine) * 1800) / Math.PI) / 10 : null
+      return {
+        type,
+        center,
+        radiusMm: mm(radius),
+        perimeterMm: mm(length),
+        tiltDeg,
+        component: result.components[ringIndex],
+        axisOffsetMm: mm(offset),
+        central,
+      }
     })
     .filter((r) => r.radiusMm > 10)
     .sort((a, b) => b.radiusMm - a.radiusMm)
@@ -160,6 +202,19 @@ export function openingCheck(asset: Indexed, body: Model, id: string, upper: boo
           (skinOffsetMm ?? rim.axisOffsetMm) > Math.max(limits.openingsOffset, rim.radiusMm * 0.85),
       }
     })
+  const torso = new Set(
+    rings?.filter((r) => r.type === 'waist' || r.type === 'collar').map((r) => r.component),
+  )
+  const separated =
+    upper && torso.size
+      ? [
+          ...new Set(
+            rings
+              ?.filter((r) => r.type.endsWith(' sleeve') && !torso.has(r.component))
+              .map((r) => r.type),
+          ),
+        ]
+      : undefined
   const outside = rings?.filter((r) => r.outside).length
   return issue(
     'anatomy.openings',
@@ -167,15 +222,24 @@ export function openingCheck(asset: Indexed, body: Model, id: string, upper: boo
       ? 'skipped'
       : outside
         ? 'fail'
-        : rings.length > 16 || result?.branched
+        : rings.length > 16 || result?.branched || separated?.length
           ? 'review_required'
           : 'pass',
     !result
       ? 'Boundary scan exceeded its safety budget.'
       : !rings?.length
         ? 'No usable open rims. Closed hems need visual inspection.'
-        : 'Openings relative to limb skin or fallback joint axes',
-    { preset: id, branched: result?.branched, count: rings?.length, outside, rims: rings?.slice(0, 16) },
+        : separated?.length
+          ? 'Sleeve rims on a separate component from the torso. Check attachment or document a detached cut.'
+          : 'Openings relative to limb skin or fallback joint axes',
+    {
+      preset: id,
+      branched: result?.branched,
+      count: rings?.length,
+      outside,
+      separated,
+      rims: rings?.slice(0, 16),
+    },
     'Rim center within 85% of radius or 30 mm of section center or axis',
     'Check displaced openings and intentional cut-outs in the selected preset.',
     'warning',
