@@ -611,6 +611,13 @@ export function getPresetById(id: BodyPresetId): BodyPresetDefinition | undefine
   return BODY_PRESETS.find((preset) => preset.id === id);
 }
 
+// Alex has no hidden torso under the garment. Resolve empty legacy slots on load.
+export function defaultUpperClothing(bodyId: string) {
+  return bodyId === 'body_male_alex'
+    ? { assetId: 'alex_crew_tee', assetVersion: '1.0.0' }
+    : null;
+}
+
 export function createDefaultCharacterConfig(
   gender: Gender = 'male',
   presetId?: BodyPresetId,
@@ -652,7 +659,7 @@ export function createDefaultCharacterConfig(
       face: null,
       hair: null,
       eyes: null,
-      upperClothing: null,
+      upperClothing: defaultUpperClothing(chosenPreset.defaultAssetId),
       lowerClothing: null,
       footwear: null,
       accessories: [],

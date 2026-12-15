@@ -1,3 +1,5 @@
+import { tailorAcademyShirt } from './academy-shirt.mjs';
+import { buildCrewTee } from './crew-tee.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -600,7 +602,7 @@ function packGlbWithHair({
   }));
 
   const ibmAcc = addAcc(fullIbm, 'MAT4', 5126, false);
-  const texBufferView = appendData(portraitPng);
+  const texBufferView = portraitPng ? appendData(portraitPng) : undefined;
 
   const meshNodeIdx = boneNodes.length;
   boneNodes.push({ name: nodeName, mesh: 0, skin: 0 });
@@ -660,9 +662,11 @@ function packGlbWithHair({
       },
     ],
     meshes,
-    images: [{ bufferView: texBufferView, mimeType: 'image/png' }],
-    samplers: [{ minFilter: 9729, magFilter: 9729, wrapS: 33071, wrapT: 33071 }],
-    textures: [{ source: 0, sampler: 0 }],
+    ...(portraitPng && {
+      images: [{ bufferView: texBufferView, mimeType: 'image/png' }],
+      samplers: [{ minFilter: 9729, magFilter: 9729, wrapS: 33071, wrapT: 33071 }],
+      textures: [{ source: 0, sampler: 0 }],
+    }),
     materials,
     buffers: [{ byteLength: byteOffset }],
     bufferViews,
@@ -744,7 +748,6 @@ async function buildMaleBodyWithBasicTshirtAndShorts(outPath) {
   const J = [];
   const W = [];
   const skinTris = [];
-  const tshirtTris = [];
   const shortsTris = [];
 
   const ARM_ELBOW_DX = 0.012;
@@ -918,427 +921,15 @@ async function buildMaleBodyWithBasicTshirtAndShorts(outPath) {
     skinTris,
   );
 
-  // 1. Unified Manifold White Crew-Neck T-Shirt (clear Gaussian cloth folds & sculpted cotton AO)
-  const tshirtWhite = srgbToLinearHex(0xe5e8f0);
-  const tshirtInner = srgbToLinearHex(0xbcc2cf);
+  const lerp = (a, b, t) => a + (b - a) * t;
   const smooth01 = (a, b, x) => {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
     return t * t * (3 - 2 * t);
   };
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const gFold = (d, w) => Math.exp(-((d / w) ** 2));
-  const shadeShirt = (shade) => {
-    const s = Math.max(0.56, Math.min(1.06, shade));
-    return [tshirtWhite[0] * s, tshirtWhite[1] * s, tshirtWhite[2] * (s * 0.992 + 0.008)];
-  };
-
-  const shirtBoneFn = (_px, py) => {
-    if (py < 1.07) return blendBones(1, 2, (py - 1.01) / 0.08);
-    if (py < 1.24) return blendBones(2, 3, (py - 1.10) / 0.14);
-    return blendBones(3, 4, (py - 1.36) / 0.10);
-  };
-
-  const pinnedShirtVerts = new Set();
-  const SEGS = 64;
-  const trunkYs = [
-    0.985, 1.005, 1.030, 1.058, 1.088, 1.120, 1.150, 1.182, 1.214, 1.242, 1.268,
-  ];
-  const trunkRxs = [
-    0.130, 0.131, 0.131, 0.130, 0.128, 0.129, 0.133, 0.138, 0.143, 0.147, 0.149,
-  ];
-  const trunkRzs = [
-    0.092, 0.093, 0.093, 0.092, 0.091, 0.091, 0.094, 0.096, 0.098, 0.099, 0.100,
-  ];
-  const trunkPos = []; // [r][s] = [x,y,z]
-  const trunkVert = []; // [r][s] = vertIdx
-
-  for (let r = 0; r < trunkYs.length; r++) {
-    const y = trunkYs[r];
-    const rx = trunkRxs[r];
-    const rz = trunkRzs[r];
-    const rowPos = [];
-    const rowVert = [];
-    for (let s = 0; s < SEGS; s++) {
-      const th = (2 * Math.PI * s) / SEGS;
-      const cos = Math.cos(th);
-      const sin = Math.sin(th);
-      const px0 = rx * cos;
-      const pz0 = -0.002 + rz * sin;
-      const absX = Math.abs(px0);
-
-      // Smooth anatomical cotton drape (no horizontal chest bar; curved armpit & waist folds only)
-      let valley = 0;
-      if (sin > 0.05) {
-        const diag1 = gFold((y - 1.275) + 1.15 * (absX - 0.130), 0.025) * smooth01(1.12, 1.23, y);
-        const diag2 = gFold((y - 1.215) + 0.92 * (absX - 0.126), 0.026) * smooth01(1.06, 1.18, y);
-        const waistFoldR = gFold(px0 - 0.038 - 0.14 * (1.16 - y), 0.021) * smooth01(0.99, 1.07, y) * (1 - smooth01(1.15, 1.23, y));
-        const waistFoldL = gFold(px0 + 0.052 + 0.12 * (1.16 - y), 0.022) * smooth01(0.99, 1.07, y) * (1 - smooth01(1.15, 1.23, y));
-        valley = Math.min(1, diag1 * 0.80 + diag2 * 0.65 + waistFoldR * 0.85 + waistFoldL * 0.78);
-      } else if (sin < -0.05) {
-        const backDiag = gFold((y - 1.275) + 1.05 * (absX - 0.122), 0.026) * smooth01(1.12, 1.24, y);
-        const backWaist = gFold(absX - 0.042 + 0.10 * (1.12 - y), 0.024) * smooth01(0.99, 1.06, y) * (1 - smooth01(1.12, 1.20, y));
-        valley = Math.min(1, backDiag * 0.80 + backWaist * 0.70);
-      }
-      const gentleBillow = Math.sin(3 * th - 10 * y) * 0.0012 * smooth01(0.985, 1.05, y) * (1 - smooth01(1.22, 1.268, y));
-      const foldOffset = -0.0028 * valley + gentleBillow;
-
-      const px = px0 + cos * foldOffset;
-      const pz = pz0 + sin * foldOffset;
-
-      const sideAO = 0.12 * Math.pow(Math.abs(cos), 1.8) * smooth01(1.12, 1.268, y);
-      const hemAO = 0.075 * (1 - smooth01(0.985, 1.028, y));
-      const backSpineAO = sin < 0 ? 0.08 * Math.exp(-((px / 0.050) ** 2)) * smooth01(1.06, 1.268, y) : 0;
-      const foldDark = 0.19 * valley;
-      const col = shadeShirt(1.01 - foldDark - sideAO - hemAO - backSpineAO);
-
-      const { j, w } = shirtBoneFn(px, y, pz);
-      const vIdx = pushVert(px, y, pz, col, j, w);
-      if (r === 0) pinnedShirtVerts.add(vIdx);
-      rowPos.push([px, y, pz]);
-      rowVert.push(vIdx);
-    }
-    trunkPos.push(rowPos);
-    trunkVert.push(rowVert);
-  }
-
-  for (let r = 0; r < trunkYs.length - 1; r++) {
-    for (let s = 0; s < SEGS; s++) {
-      const sN = (s + 1) % SEGS;
-      const a = trunkVert[r][s];
-      const b = trunkVert[r][sN];
-      const c = trunkVert[r + 1][s];
-      const d = trunkVert[r + 1][sN];
-      tshirtTris.push(a, d, b, a, c, d);
-    }
-  }
-
-  // T-shirt bottom hem cap tucking smoothly into shorts waistband
-  const bottomCapStart = P.length / 3;
-  addLoft(
-    [
-      { cx: 0, y: 0.985, cz: -0.002, rx: 0.130, rz: 0.092 },
-      { cx: 0, y: 0.975, cz: -0.002, rx: 0.122, rz: 0.086 },
-    ],
-    SEGS,
-    () => shadeShirt(0.84),
-    () => blendBones(1, 2, 0),
-    tshirtTris,
-  );
-  for (let v = bottomCapStart; v < P.length / 3; v++) pinnedShirtVerts.add(v);
-
-  // Upper Torso Front (s=8..24 -> j=0..16) & Back (s=40..56 -> j=0..16) from low armpit split up to shoulder ridge
-  const splitIdx = trunkYs.length - 1;
-  const splitPos = trunkPos[splitIdx];
-  const splitVert = trunkVert[splitIdx];
-  const TOP_U = 10;
-  const QCOLS = 17;
-  const QLAST = QCOLS - 1;
-  const HALF_Q = QLAST / 2;
-
-  function topShoulderTarget(p, isFront) {
-    const absP = Math.abs(p);
-    const sgnP = p >= 0 ? 1 : -1;
-    if (absP >= 0.5) {
-      const q = (absP - 0.5) / 0.5;
-      const x = sgnP * lerp(0.072, 0.145, q);
-      const y = lerp(1.434, 1.406, Math.pow(q, 1.15));
-      const z = -0.002;
-      return [x, y, z, true];
-    }
-    const u = absP / 0.5;
-    const x = sgnP * 0.072 * Math.sin((u * Math.PI) / 2);
-    const cosNeck = Math.cos((u * Math.PI) / 2);
-    const y = isFront ? 1.392 + 0.042 * Math.pow(u, 1.65) : 1.426 + 0.008 * Math.pow(u, 1.4);
-    const z = -0.005 + (isFront ? 0.062 : -0.058) * Math.pow(cosNeck, 0.70);
-    return [x, y, z, false];
-  }
-
-  const frontRows = [Array.from({ length: QCOLS }, (_, j) => splitVert[8 + j])];
-  const frontPosRows = [Array.from({ length: QCOLS }, (_, j) => splitPos[8 + j])];
-  const backRows = [Array.from({ length: QCOLS }, (_, j) => splitVert[40 + j])];
-  const backPosRows = [Array.from({ length: QCOLS }, (_, j) => splitPos[40 + j])];
-  const sharedRidgeVert = new Map();
-
-  for (let u = 1; u <= TOP_U; u++) {
-    const t = u / TOP_U;
-    const fRow = [];
-    const fPos = [];
-    const bRow = [];
-    const bPos = [];
-
-    for (let j = 0; j < QCOLS; j++) {
-      // Front j=0..16 maps right (+1) -> left (-1)
-      const fp = 1 - j / HALF_Q;
-      const [ftx, fty, ftz, fShared] = topShoulderTarget(fp, true);
-      const fs = splitPos[8 + j];
-      const fArmFill =
-        Math.abs(fp) > 0.45 ? 0.015 * Math.sin(Math.PI * t) * Math.min(1, (Math.abs(fp) - 0.45) / 0.55) : 0;
-      const fChestVol = Math.sin(Math.PI * t) * (1 - fp * fp) * 0.013;
-      const fCrest =
-        gFold((t - 0.14) - 0.55 * (1 - Math.abs(fp)), 0.16) * smooth01(0.45, 0.95, Math.abs(fp)) * (1 - smooth01(0.55, 0.9, t));
-      const fFold = -0.0026 * fCrest;
-      const fx = lerp(fs[0], ftx, Math.pow(t, 0.88)) + (fp >= 0 ? fArmFill : -fArmFill);
-      const fy = lerp(fs[1], fty, t);
-      const fz = lerp(fs[2], ftz, Math.pow(t, 1.15)) + fChestVol + fFold;
-      const fPitAO = 0.14 * smooth01(0.55, 1.0, Math.abs(fp)) * (1 - smooth01(0.15, 0.72, t));
-      const fSternumAO = 0.070 * Math.exp(-((fp / 0.22) ** 2)) * smooth01(0.15, 0.75, t);
-      const fCollarAO = t > 0.75 && Math.abs(fp) < 0.55 ? 0.08 * ((t - 0.75) / 0.25) : 0;
-      const fCol = shadeShirt(1.01 - 0.19 * fCrest - fPitAO - fSternumAO - fCollarAO);
-
-      if (u === TOP_U && fShared) {
-        const key = Math.round(fp * 100);
-        if (!sharedRidgeVert.has(key)) {
-          const { j: bj, w: bw } = shirtBoneFn(fx, fy, fz);
-          sharedRidgeVert.set(key, { idx: pushVert(fx, fy, fz, fCol, bj, bw), pos: [fx, fy, fz] });
-        }
-        const entry = sharedRidgeVert.get(key);
-        fRow.push(entry.idx);
-        fPos.push(entry.pos);
-      } else {
-        const { j: bj, w: bw } = shirtBoneFn(fx, fy, fz);
-        fRow.push(pushVert(fx, fy, fz, fCol, bj, bw));
-        fPos.push([fx, fy, fz]);
-      }
-
-      // Back j=0..16 maps left (-1) -> right (+1)
-      const bp = (j - HALF_Q) / HALF_Q;
-      const [btx, bty, btz, bShared] = topShoulderTarget(bp, false);
-      const bs = splitPos[40 + j];
-      const bArmFill =
-        Math.abs(bp) > 0.45 ? 0.015 * Math.sin(Math.PI * t) * Math.min(1, (Math.abs(bp) - 0.45) / 0.55) : 0;
-      const bBackVol = Math.sin(Math.PI * t) * (1 - bp * bp) * -0.010;
-      const bCrest =
-        gFold((t - 0.12) - 0.52 * (1 - Math.abs(bp)), 0.18) * smooth01(0.40, 0.95, Math.abs(bp)) * (1 - smooth01(0.60, 0.95, t));
-      const bFold = 0.0024 * bCrest;
-      const bx = lerp(bs[0], btx, Math.pow(t, 0.88)) + (bp >= 0 ? bArmFill : -bArmFill);
-      const by = lerp(bs[1], bty, t);
-      const bz = lerp(bs[2], btz, Math.pow(t, 1.15)) + bBackVol + bFold;
-      const bSpineAO = 0.090 * Math.exp(-((bp / 0.25) ** 2)) * Math.sin(Math.PI * t);
-      const bPitAO = 0.13 * smooth01(0.55, 1.0, Math.abs(bp)) * (1 - smooth01(0.15, 0.72, t));
-      const bCol = shadeShirt(0.99 - 0.18 * bCrest - bSpineAO - bPitAO);
-
-      if (u === TOP_U && bShared) {
-        const key = Math.round(bp * 100);
-        if (!sharedRidgeVert.has(key)) {
-          const { j: bj, w: bw } = shirtBoneFn(bx, by, bz);
-          sharedRidgeVert.set(key, { idx: pushVert(bx, by, bz, bCol, bj, bw), pos: [bx, by, bz] });
-        }
-        const entry = sharedRidgeVert.get(key);
-        bRow.push(entry.idx);
-        bPos.push(entry.pos);
-      } else {
-        const { j: bj, w: bw } = shirtBoneFn(bx, by, bz);
-        bRow.push(pushVert(bx, by, bz, bCol, bj, bw));
-        bPos.push([bx, by, bz]);
-      }
-    }
-    frontRows.push(fRow);
-    frontPosRows.push(fPos);
-    backRows.push(bRow);
-    backPosRows.push(bPos);
-  }
-
-  for (let u = 0; u < TOP_U; u++) {
-    for (let j = 0; j < QLAST; j++) {
-      const fa = frontRows[u][j];
-      const fb = frontRows[u][j + 1];
-      const fc = frontRows[u + 1][j];
-      const fd = frontRows[u + 1][j + 1];
-      tshirtTris.push(fa, fd, fb, fa, fc, fd);
-
-      const ba = backRows[u][j];
-      const bb = backRows[u][j + 1];
-      const bc = backRows[u + 1][j];
-      const bd = backRows[u + 1][j + 1];
-      tshirtTris.push(ba, bd, bb, ba, bc, bd);
-    }
-  }
-
-  // Smooth 16-vertex Crew-neck collar rim & inner hem (welded to Front j=4..12 and Back j=4..12)
-  const collarLoopVerts = [];
-  const collarLoopPos = [];
-  for (let j = 4; j <= 12; j++) {
-    collarLoopVerts.push(frontRows[TOP_U][j]);
-    collarLoopPos.push(frontPosRows[TOP_U][j]);
-    pinnedShirtVerts.add(frontRows[TOP_U][j]);
-  }
-  for (let j = 5; j <= 11; j++) {
-    collarLoopVerts.push(backRows[TOP_U][j]);
-    collarLoopPos.push(backPosRows[TOP_U][j]);
-    pinnedShirtVerts.add(backRows[TOP_U][j]);
-  }
-  const cN = collarLoopVerts.length;
-  const collarRim = [];
-  const collarInner = [];
-  for (let k = 0; k < cN; k++) {
-    const [cx, cy, cz] = collarLoopPos[k];
-    const rx = cx * 0.89;
-    const rz = -0.002 + (cz + 0.002) * 0.89;
-    const ry = cy + 0.003;
-    const { j: bj, w: bw } = shirtBoneFn(rx, ry, rz);
-    const rv = pushVert(rx, ry, rz, shadeShirt(0.95), bj, bw);
-    collarRim.push(rv);
-    pinnedShirtVerts.add(rv);
-
-    const ix = cx * 0.80;
-    const iz = -0.004 + (cz + 0.002) * 0.80;
-    const iy = cy - 0.014;
-    const iv = pushVert(ix, iy, iz, tshirtInner, bj, bw);
-    collarInner.push(iv);
-    pinnedShirtVerts.add(iv);
-  }
-  for (let k = 0; k < cN; k++) {
-    const kN = (k + 1) % cN;
-    tshirtTris.push(
-      collarLoopVerts[k], collarRim[kN], collarLoopVerts[kN],
-      collarLoopVerts[k], collarRim[k], collarRim[kN],
-      collarRim[k], collarInner[kN], collarRim[kN],
-      collarRim[k], collarInner[k], collarInner[kN],
-    );
-  }
-
-  // 2. Welded Deltoid Shoulders & Fitted Short Sleeves (tucked armpit saddle, zero triangle tent wing) + Bare Arms
   for (const [side, upperArmBone, lowerArmBone, handBone] of [
     [1, 17, 18, 19],
     [-1, 40, 41, 42],
   ]) {
-    const shoulderBone = side === 1 ? 16 : 39;
-    const armholeVerts = [];
-    const armholePos = [];
-    if (side === 1) {
-      for (let s = 0; s <= 8; s++) {
-        armholeVerts.push(splitVert[s]);
-        armholePos.push(splitPos[s]);
-      }
-      for (let u = 1; u <= TOP_U; u++) {
-        armholeVerts.push(frontRows[u][0]);
-        armholePos.push(frontPosRows[u][0]);
-      }
-      for (let u = TOP_U - 1; u >= 1; u--) {
-        armholeVerts.push(backRows[u][QLAST]);
-        armholePos.push(backPosRows[u][QLAST]);
-      }
-      for (let s = 56; s <= 63; s++) {
-        armholeVerts.push(splitVert[s]);
-        armholePos.push(splitPos[s]);
-      }
-    } else {
-      for (let s = 32; s <= 40; s++) {
-        armholeVerts.push(splitVert[s]);
-        armholePos.push(splitPos[s]);
-      }
-      for (let u = 1; u <= TOP_U; u++) {
-        armholeVerts.push(backRows[u][0]);
-        armholePos.push(backPosRows[u][0]);
-      }
-      for (let u = TOP_U - 1; u >= 1; u--) {
-        armholeVerts.push(frontRows[u][QLAST]);
-        armholePos.push(frontPosRows[u][QLAST]);
-      }
-      for (let s = 24; s <= 31; s++) {
-        armholeVerts.push(splitVert[s]);
-        armholePos.push(splitPos[s]);
-      }
-    }
-
-    const L = armholeVerts.length; // 36 welded vertices around armhole
-    const M = 16;
-    const sleeveRings = [armholeVerts];
-    const cuffCenterX = side * (0.192 + ELBOW_WORLD_SHIFT_X * 0.25);
-    const cuffY = 1.236;
-    const cuffCenterZ = -0.002;
-    const cuffRx = 0.043;
-    const cuffRz = 0.046;
-
-    const sleeveBoneFn = (u) => {
-      if (u < 0.28) return blendBones(3, shoulderBone, u / 0.28);
-      if (u < 0.65) return blendBones(shoulderBone, upperArmBone, (u - 0.28) / 0.37);
-      return blendBones(upperArmBone, lowerArmBone, 0);
-    };
-
-    for (let m = 1; m <= M; m++) {
-      const u = m / M;
-      const ring = [];
-      const foldEnv = Math.sin(Math.PI * Math.min(1, u * 0.94));
-      const cuffFlare = u > 0.88 ? 0.0010 * ((u - 0.88) / 0.12) : 0;
-
-      for (let k = 0; k < L; k++) {
-        const phi = (side === 1 ? Math.PI : 0) - (2 * Math.PI * k) / L;
-        const cosP = Math.cos(phi);
-        const sinP = Math.sin(phi);
-        const [ax, ay, az] = armholePos[k];
-        const tx = cuffCenterX + cuffRx * cosP;
-        const ty = cuffY;
-        const tz = cuffCenterZ + cuffRz * sinP;
-
-        // Tucked underarm drape (drops steeply & hugs chest cleanly — zero horizontal triangle tent)
-        // + monotonically convex top shoulder slope
-        const outerW = Math.max(0, cosP * side);
-        const innerW = Math.max(0, -cosP * side);
-        const topW = 0.5 + 0.5 * cosP * side;
-        const wx = Math.pow(u, lerp(0.95, 0.72, topW));
-        const wy = lerp(Math.pow(u, 0.76), u * (0.28 + 0.72 * u), topW);
-        const wz = Math.pow(u, 0.82);
-
-        const deltoidArch = Math.sin(Math.PI * Math.min(1, u * 1.12));
-        const deltoidOut = 0.004 * outerW * deltoidArch;
-
-        // Soft diagonal sleeve drape folds + subtle bicep creases
-        const angDiff1 = Math.atan2(Math.sin(phi - (side === 1 ? 2.2 : 0.9) - side * 1.1 * u), Math.cos(phi - (side === 1 ? 2.2 : 0.9) - side * 1.1 * u));
-        const angDiff2 = Math.atan2(Math.sin(phi - (side === 1 ? -2.1 : -1.0) + side * 0.9 * u), Math.cos(phi - (side === 1 ? -2.1 : -1.0) + side * 0.9 * u));
-        const sleeveValley = Math.min(1, gFold(angDiff1, 0.42) * 0.75 + gFold(angDiff2, 0.44) * 0.70);
-        const softWave = 0.0012 * Math.sin(3 * phi + side * 4.2 * u);
-        const radialDisp = (-0.0024 * sleeveValley + softWave) * foldEnv + cuffFlare;
-
-        const vx = lerp(ax, tx, wx) + cosP * (deltoidOut + radialDisp);
-        const vy = lerp(ay, ty, wy);
-        const vz = lerp(az, tz, wz) + sinP * radialDisp;
-
-        // Softly shaded underarm cavity & diagonal drape shading (smoothed cleanly across armhole)
-        const underArmAO = 0.22 * innerW * (1 - 0.35 * u);
-        const foldShade = 0.17 * sleeveValley * foldEnv;
-        const cuffAO = u > 0.88 ? 0.06 * ((u - 0.88) / 0.12) : 0;
-        const col = shadeShirt(1.00 - foldShade - underArmAO - cuffAO);
-
-        const { j, w } = sleeveBoneFn(u);
-        const vIdx = pushVert(vx, vy, vz, col, j, w);
-        if (m === M) pinnedShirtVerts.add(vIdx);
-        ring.push(vIdx);
-      }
-      sleeveRings.push(ring);
-    }
-
-    // Inner sleeve cuff return rings tucked cleanly up inside sleeve hem
-    for (const [ry, rScale, col] of [
-      [cuffY + 0.001, 0.95, shadeShirt(0.90)],
-      [cuffY + 0.020, 0.78, tshirtInner],
-    ]) {
-      const ring = [];
-      for (let k = 0; k < L; k++) {
-        const phi = (side === 1 ? Math.PI : 0) - (2 * Math.PI * k) / L;
-        const cosP = Math.cos(phi);
-        const sinP = Math.sin(phi);
-        const vx = cuffCenterX + cuffRx * rScale * cosP;
-        const vz = cuffCenterZ + cuffRz * rScale * sinP;
-        const { j, w } = sleeveBoneFn(1.0);
-        const iv = pushVert(vx, ry, vz, col, j, w);
-        pinnedShirtVerts.add(iv);
-        ring.push(iv);
-      }
-      sleeveRings.push(ring);
-    }
-
-    for (let m = 0; m < sleeveRings.length - 1; m++) {
-      for (let k = 0; k < L; k++) {
-        const kN = (k + 1) % L;
-        const a = sleeveRings[m][k];
-        const b = sleeveRings[m][kN];
-        const c = sleeveRings[m + 1][k];
-        const d = sleeveRings[m + 1][kN];
-        tshirtTris.push(a, d, b, a, c, d);
-      }
-    }
-
     // Bare anatomical arm tapering gracefully into relaxed A-hang & seamless wrist alignment
     const armYs = [0.790, 0.84, 0.90, 0.97, 1.03, 1.08, 1.14, 1.20, 1.265];
     const armRx = [0.017, 0.020, 0.026, 0.032, 0.034, 0.032, 0.034, 0.032, 0.031];
@@ -1375,62 +966,6 @@ async function buildMaleBodyWithBasicTshirtAndShorts(outPath) {
       },
       skinTris,
     );
-  }
-
-  // Laplacian blur across interior T-shirt geometry & shading (eliminates armpit triangle creases & hard lines)
-  {
-    const adj = new Map();
-    const addEdge = (u, v) => {
-      if (!adj.has(u)) adj.set(u, new Set());
-      adj.get(u).add(v);
-    };
-    for (let t = 0; t < tshirtTris.length; t += 3) {
-      const a = tshirtTris[t];
-      const b = tshirtTris[t + 1];
-      const c = tshirtTris[t + 2];
-      addEdge(a, b); addEdge(b, a);
-      addEdge(b, c); addEdge(c, b);
-      addEdge(c, a); addEdge(a, c);
-    }
-    const verts = [...adj.keys()].filter((v) => !pinnedShirtVerts.has(v));
-    for (let pass = 0; pass < 5; pass++) {
-      const nextP = verts.map((v) => {
-        const nbs = [...adj.get(v)];
-        let sx = 0, sy = 0, sz = 0;
-        for (const nb of nbs) { sx += P[nb * 3]; sy += P[nb * 3 + 1]; sz += P[nb * 3 + 2]; }
-        const n = nbs.length || 1;
-        return [
-          P[v * 3] * 0.65 + (sx / n) * 0.35,
-          P[v * 3 + 1] * 0.65 + (sy / n) * 0.35,
-          P[v * 3 + 2] * 0.65 + (sz / n) * 0.35,
-        ];
-      });
-      for (let i = 0; i < verts.length; i++) {
-        const v = verts[i];
-        P[v * 3] = nextP[i][0];
-        P[v * 3 + 1] = nextP[i][1];
-        P[v * 3 + 2] = nextP[i][2];
-      }
-    }
-    for (let pass = 0; pass < 4; pass++) {
-      const nextC = verts.map((v) => {
-        const nbs = [...adj.get(v)];
-        let sr = 0, sg = 0, sb = 0;
-        for (const nb of nbs) { sr += C[nb * 4]; sg += C[nb * 4 + 1]; sb += C[nb * 4 + 2]; }
-        const n = nbs.length || 1;
-        return [
-          C[v * 4] * 0.55 + (sr / n) * 0.45,
-          C[v * 4 + 1] * 0.55 + (sg / n) * 0.45,
-          C[v * 4 + 2] * 0.55 + (sb / n) * 0.45,
-        ];
-      });
-      for (let i = 0; i < verts.length; i++) {
-        const v = verts[i];
-        C[v * 4] = nextC[i][0];
-        C[v * 4 + 1] = nextC[i][1];
-        C[v * 4 + 2] = nextC[i][2];
-      }
-    }
   }
 
   // 3. Basic Black Shorts (matte charcoal studio fabric matching reference)
@@ -1537,12 +1072,19 @@ async function buildMaleBodyWithBasicTshirtAndShorts(outPath) {
   const finalJnt = new Uint16Array(J);
   const finalWgt = new Float32Array(W);
 
-  const allTris = [...skinTris, ...tshirtTris, ...shortsTris];
+  const allTris = [...skinTris, ...shortsTris];
   const finalNorm = computeSmoothNormals(finalPos, allTris);
   applyAnimeFaceNormals(finalPos, finalNorm, headFaceCount, NECK_DROP);
   applySoftHandNormals(finalPos, finalNorm, handNormalEntries);
 
   const { morphKeys, targets } = buildBodyMorphTargets(finalPos, finalJnt);
+  // The exposed neck has no chest or shoulder vertices. Keep the bottom neck
+  // rings out of torso morphs just like the rest of the neck.
+  for (let i = 0; i < finalPos.length; i += 3) {
+    if (finalPos[i + 1] >= 1.39) {
+      for (const delta of Object.values(targets)) delta.fill(0, i, i + 3);
+    }
+  }
   const portraitPng = await renderPortraitPng('Alex', false); // 1024x1024 crisp anime face
   const { nodes: boneNodes } = upgradeSkeletonToHumanoidV1(g.nodes);
 
@@ -1594,6 +1136,47 @@ async function buildMaleBodyWithBasicTshirtAndShorts(outPath) {
     hRgba[i * 4 + 3] = 1.0;
   }
 
+  const tee = buildCrewTee(srgbToLinearHex(0xf1f0f5));
+  function writeShirt(tee, name, filename) {
+    const teeMorphs = buildBodyMorphTargets(tee.positions, tee.joints);
+    // Fade torso deltas before the neckline instead of abruptly cutting them at y = 1.415.
+    for (let i = 0; i < tee.positions.length; i += 3) {
+      const y = tee.positions[i + 1];
+      const fade = 1 - smooth01(1.32, 1.415, y);
+      // Leave room for the front of the thigh in a crouch on broad presets.
+      const front = smooth01(.01, .08, tee.positions[i + 2]) * (1 - smooth01(.99, 1.055, y));
+      teeMorphs.targets.bodyMass[i + 1] += .021 * front;
+      teeMorphs.targets.muscularity[i + 1] += .012 * front;
+      teeMorphs.targets.bodyMass[i + 2] += .012 * front;
+      teeMorphs.targets.muscularity[i + 2] += .008 * front;
+      for (const delta of Object.values(teeMorphs.targets)) {
+        delta[i] *= fade;
+        delta[i + 2] *= fade;
+      }
+    }
+    for (const [key, target] of Object.entries(tee.fitTargets ?? {})) {
+      teeMorphs.morphKeys.push(key);
+      teeMorphs.targets[key] = target;
+    }
+    const shirtBuffer = packGlbWithHair({
+      boneNodes: structuredClone(boneNodes), origIbms,
+      ...tee, ...teeMorphs,
+      normals: computeSmoothNormals(tee.positions, tee.indices),
+      primSpecs: [{ indices: tee.indices, materialIdx: 0 }],
+      materials: [{
+        name: 'mat_outfit_tshirt', doubleSided: true,
+        pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], roughnessFactor: 0.90, metallicFactor: 0 },
+      }],
+      meshName: name + 'Mesh', nodeName: name,
+    });
+    const shirtDir = path.join(ROOT_DIR, 'assets/clothing/male');
+    fs.mkdirSync(shirtDir, { recursive: true });
+    fs.writeFileSync(path.join(shirtDir, filename), shirtBuffer);
+  }
+  writeShirt(buildCrewTee(srgbToLinearHex(0xf1f0f5), tailorAcademyShirt), 'AcademyShirt', 'academy_shirt.glb');
+  if (process.argv.includes('--academy-only')) return;
+  writeShirt(tee, 'CrewTee', 'crew_tee.glb');
+
   const glbBuffer = packGlbWithHair({
     boneNodes,
     origIbms,
@@ -1605,8 +1188,7 @@ async function buildMaleBodyWithBasicTshirtAndShorts(outPath) {
     weights: finalWgt,
     primSpecs: [
       { indices: skinTris, materialIdx: 0 },
-      { indices: tshirtTris, materialIdx: 1 },
-      { indices: shortsTris, materialIdx: 2 },
+      { indices: shortsTris, materialIdx: 1 },
     ],
     morphKeys,
     targets,
@@ -1619,15 +1201,6 @@ async function buildMaleBodyWithBasicTshirtAndShorts(outPath) {
           baseColorTexture: { index: 0 },
           baseColorFactor: [1, 1, 1, 1],
           roughnessFactor: 0.80,
-          metallicFactor: 0.0,
-        },
-      },
-      {
-        name: 'mat_outfit_tshirt',
-        doubleSided: true,
-        pbrMetallicRoughness: {
-          baseColorFactor: [1, 1, 1, 1],
-          roughnessFactor: 0.90,
           metallicFactor: 0.0,
         },
       },
@@ -1658,7 +1231,7 @@ async function buildMaleBodyWithBasicTshirtAndShorts(outPath) {
       uvs: hUv,
       rgbaColors: hRgba,
       indices: new Uint32Array(hIdx),
-      materialIdx: 3,
+      materialIdx: 2,
       parentNodeIdx: 5, // Head bone
     },
   });
@@ -1668,7 +1241,7 @@ async function buildMaleBodyWithBasicTshirtAndShorts(outPath) {
   console.log(
     `Built Male Body (White T-Shirt + Black Shorts) -> ${outPath} ` +
       `(${(glbBuffer.length / 1024 / 1024).toFixed(2)} MB, ` +
-      `${skinTris.length / 3} skin + ${tshirtTris.length / 3} tshirt + ${shortsTris.length / 3} shorts tris, 62 bones, 6 morphs)`,
+      `${skinTris.length / 3} skin + ${tee.indices.length / 3} tshirt + ${shortsTris.length / 3} shorts tris, 62 bones, 6 morphs)`,
   );
 }
 
@@ -1807,4 +1380,4 @@ async function buildFemaleBody(outPath) {
 }
 
 await buildMaleBodyWithBasicTshirtAndShorts(path.join(ROOT_DIR, 'assets/bodies/male/alex_body.glb'));
-await buildFemaleBody(path.join(ROOT_DIR, 'assets/bodies/female/anya_body.glb'));
+if (!process.argv.includes('--male-only') && !process.argv.includes('--academy-only')) await buildFemaleBody(path.join(ROOT_DIR, 'assets/bodies/female/anya_body.glb'));

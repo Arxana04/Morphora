@@ -1,0 +1,29 @@
+# Architecture
+
+The validator-core package owns the registry and policy. The inspector screens resources, calls Khronos, decodes with glTF Transform WebIO and applies skinning, world transforms and morphs. Geometry, material, rig, anatomy, compatibility and physics modules inspect that context. Visual review and reporting are independent modules. All imports are local TypeScript source. Applications do not depend on the creator runtime.
+
+## Integrate with an external TypeScript app
+
+Use a bundler that resolves TypeScript and JSON imports. Run validation in a disposable worker with a deadline for untrusted files.
+
+```ts
+import { validate } from './styleguard/packages/validator-core/index.ts'
+const result = await validate({
+  bytes: new Uint8Array(await model.arrayBuffer()),
+  filename: model.name,
+  category: 'hair',
+  metadata: JSON.parse(await sidecar.text()),
+  loadReference: async gender => {
+    const response = await fetch('/references/' + gender + '.glb')
+    if (response.ok) return new Uint8Array(await response.arrayBuffer())
+  }
+})
+```
+
+The dashboard creates a fresh validation worker. The CLI launches a separate Node process per file, then optionally serves the built renderer to a private Playwright page via request interception. Both use standardized-renderer on one loaded scene. World transforms and material overrides remain separate. Orbit, visibility and wireframe controls run after capture. Camera views use azimuths 0, +90, −90, 180, +45 and −45 degrees, orthographic framing, 512 px square output, fixed light rig, fixed sRGB background and neutral pose. The optional three-vrm loader handles VRM materials. Ordinary GLBs retain their submitted Three.js materials.
+
+## Reference updates
+
+The two body GLBs in the parent repository are the current technical baselines. The catalog pins SHA-256, version, morphs, proportions and nominal heights. For standalone use place identical male.glb and female.glb in reference-assets/base-bodies. Run npm run prepare:assets. Only matching binaries are staged. For a new baseline, verify its license, review geometry, document the new rig and landmarks, update the catalog digest and version in a policy-only PR, and run regression tests. Landmarks are recomputed from the loaded skeleton. Preset tests use bind-space metres and body proportions before uniform display-height scaling.
+
+The [motion validator](MOTION.md) uses a separate geometry-only Three.js scene with a VRM spring manager. VisualReviewer and the optional Python protocol are interfaces only. Future evaluation should split by design and contributor, calibrate against blinded reviewer labels per category and track errors on unseen silhouettes. Never interpret embedding similarity as a probability.

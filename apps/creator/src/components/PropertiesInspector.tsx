@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  type AssetMetadata,
   BODY_MORPH_DEFINITIONS,
   BODY_PROPORTION_DEFINITIONS,
   getPresetById,
@@ -110,6 +111,50 @@ interface PropertiesInspectorProps {
   width: number;
 }
 
+function ShirtPicker() {
+  const { body, gender, slots } = useCreatorStore((s) => s.config);
+  const setShirt = useCreatorStore((s) => s.setShirt);
+  const [items, setItems] = React.useState<AssetMetadata[]>([]);
+  React.useEffect(() => {
+    void getCreatorRuntime().then(({ registry }) => {
+      setItems(registry.listAvailableByCategory('upperClothing', gender)
+        .filter((item) => registry.isCompatibleWithPreset(item, body.preset)));
+    });
+  }, [gender, body.preset]);
+
+  return (
+    <section className="p-3 space-y-2">
+      <h2 className="text-xs font-semibold text-[#9296A5] uppercase">Male shirts</h2>
+      <div className="grid grid-cols-3 gap-2">
+        {items.map((item) => {
+          const active = slots.upperClothing?.assetId === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              title={item.name}
+              aria-label={item.name}
+              aria-pressed={active}
+              data-testid={item.id}
+              onClick={() => !active && setShirt(item.id, item.version)}
+              className="relative flex aspect-square min-w-0 items-center justify-center rounded-lg border border-[#30333E] bg-[#1D2029] p-1.5 text-xs text-[#F1F1F5] transition-colors hover:border-[#9275E8] focus-visible:outline-2 focus-visible:outline-[#B5A2F4] aria-pressed:bg-[#9275E8]/20 aria-pressed:border-[#9275E8] cursor-pointer"
+            >
+              {item.thumbnailUrl ? (
+                <img src={item.thumbnailUrl} alt="" draggable={false} className="size-full object-contain" />
+              ) : (
+                item.name
+              )}
+              {active && (
+                <CheckCircle2 aria-hidden className="absolute right-1 top-1 size-4 rounded-full bg-[#302A48] text-[#C5B5FF]" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width }) => {
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const config = useCreatorStore((s) => s.config);
@@ -146,6 +191,14 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
       setBodyPreset(presetId);
     }
   };
+
+  if (selectedCategory === 'upperClothing' && config.gender === 'male') {
+    return (
+      <aside style={{ width }} className="shrink-0 h-full overflow-y-auto border-l border-[#30333E] bg-[#171920]">
+        <ShirtPicker />
+      </aside>
+    );
+  }
 
   if (selectedCategory !== 'body') {
     return (

@@ -1,0 +1,120 @@
+import { Vector3, type Object3D } from 'three'
+import { coords, mm, vertices, type Indexed, type Point } from '../anatomy-validator/spatial.ts'
+import type { Category } from '../shared-types/index.ts'
+import { limits } from './clips.ts'
+
+// Keep the same vertex IDs for the full run, including attachment probes.
+export function metrics(items: Indexed, body: Object3D, category: Category, socket?: Object3D) {
+  const names =
+    category === 'upper-clothing'
+      ? ['Chest', 'LeftUpperArm', 'RightUpperArm']
+      : category === 'lower-clothing'
+        ? ['Hips']
+        : category === 'footwear'
+          ? ['LeftFoot', 'RightFoot']
+          : category === 'body'
+            ? ['Hips', 'Head']
+            : ['Head']
+  const anchors = (socket ? [socket] : names.map((n) => body.getObjectByName(n)!)).map((bone) => {
+    const target = bone.getWorldPosition(new Vector3())
+    if (category === 'hair' && !socket) target.y += 0.19
+    let best = Infinity,
+      draw = 0,
+      index = 0
+    items.forEach(({ geometry }, k) =>
+      vertices(geometry, (v, i) => {
+        const d = target.distanceToSquared(v)
+        if (d < best) {
+          best = d
+          draw = k
+          index = i
+        }
+      }),
+    )
+    const p = new Vector3().fromBufferAttribute(items[draw].geometry.attributes.position, index)
+    return { bone, draw, index, local: bone.worldToLocal(p) }
+  })
+  const rest = items.map(({ geometry: g }) => {
+    const positions = g.attributes.position
+    const idx = g.index?.array
+    const indices = idx ?? Uint32Array.from({ length: positions.count }, (_, i) => i)
+    const edge = new Float64Array(indices.length),
+      area = new Float64Array(indices.length / 3)
+    const v = [new Vector3(), new Vector3(), new Vector3()],
+      ab = new Vector3(),
+      ac = new Vector3()
+    const at = (i: number) => {
+      for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(positions, indices[i + k])
+    }
+    const size = () => ab.subVectors(v[1], v[0]).cross(ac.subVectors(v[2], v[0])).lengthSq()
+    for (let i = 0; i < indices.length; i += 3) {
+      at(i)
+      area[i / 3] = size()
+      for (let k = 0; k < 3; k++) edge[i + k] = v[k].distanceToSquared(v[(k + 1) % 3])
+    }
+    const head = body.getObjectByName('Head')!
+    const hair =
+      category === 'hair'
+        ? Array.from(new Set(indices)).map((index) => ({
+            index,
+            local: head.worldToLocal(new Vector3().fromBufferAttribute(positions, index)),
+          }))
+        : []
+    return (stats: {
+      ratio: number
+      collapsed: number
+      stretched: number
+      displacement: number
+      worst?: Point
+    }) => {
+      for (let i = 0; i < indices.length; i += 3) {
+        at(i)
+        let high = 0
+        for (let k = 0; k < 3; k++)
+          if (edge[i + k] >= (limits.minEdgeMm / 1000) ** 2) {
+            const ratio = v[k].distanceToSquared(v[(k + 1) % 3]) / edge[i + k]
+            high = Math.max(high, ratio)
+          }
+        if (high > stats.ratio) {
+          stats.ratio = high
+          stats.worst = coords(v[0])
+        }
+        if (high > limits.stretchRatio ** 2) stats.stretched++
+        if (area[i / 3] > 1e-14 && size() < area[i / 3] * limits.collapseRatio ** 2) stats.collapsed++
+      }
+      for (const { index, local } of hair)
+        stats.displacement = Math.max(
+          stats.displacement,
+          v[0]
+            .fromBufferAttribute(positions, index)
+            .distanceTo(ab.copy(local).applyMatrix4(head.matrixWorld)),
+        )
+    }
+  })
+  return () => {
+    const stats = {
+      ratio: 0,
+      collapsed: 0,
+      stretched: 0,
+      displacement: 0,
+      worst: undefined as Point | undefined,
+    }
+    rest.forEach((f) => f(stats))
+    const gaps = anchors.map(({ bone, draw, index, local }) => {
+      const p = new Vector3().fromBufferAttribute(items[draw].geometry.attributes.position, index)
+      return {
+        joint: bone.name || 'socket',
+        driftMm: mm(p.distanceTo(local.clone().applyMatrix4(bone.matrixWorld))),
+      }
+    })
+    return {
+      maxStretch: Math.round(Math.sqrt(stats.ratio) * 1000) / 1000,
+      collapsed: stats.collapsed,
+      stretched: stats.stretched,
+      worst: stats.worst,
+      driftMm: Math.max(...gaps.map((g) => g.driftMm)),
+      anchors: gaps,
+      hairDisplacementMm: category === 'hair' ? mm(stats.displacement) : undefined,
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "version": "3.0.0",
+  "clipSamples": 12,
+  "poseSamples": 9,
+  "hairSamples": 256,
+  "maxTriangles": 75000,
+  "maxSpringJoints": 128,
+  "minEdgeMm": 1,
+  "stretchRatio": 1.65,
+  "collapseRatio": 0.2,
+  "anchorDriftMm": 45,
+  "hairDisplacementMm": 180,
+  "maxSpringAngleDeg": 55,
+  "maxStepSeconds": 0.016666666666666666
+}

@@ -202,7 +202,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = ({ instanceRef, controlsRe
     let cancelled = false;
 
     async function syncCharacter() {
-      const bodyKey = `${config.gender}:${config.body.assetId}@${config.body.assetVersion}`;
+      const bodyKey = `${config.gender}:${config.body.assetId}@${config.body.assetVersion}:${JSON.stringify(config.slots)}`;
       try {
         const assembler = await getCreatorAssembler();
         const existing = assembler.getInstance();

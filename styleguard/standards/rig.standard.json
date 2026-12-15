@@ -1,0 +1,114 @@
+{
+  "version": "humanoid_v1",
+  "hierarchy": {
+    "Root": null,
+    "Hips": "Root",
+    "Spine": "Hips",
+    "Chest": "Spine",
+    "UpperChest": "Chest",
+    "Neck": "UpperChest",
+    "Head": "Neck",
+    "LeftEye": "Head",
+    "RightEye": "Head",
+    "Jaw": "Head",
+    "LeftShoulder": "UpperChest",
+    "LeftUpperArm": "LeftShoulder",
+    "LeftLowerArm": "LeftUpperArm",
+    "LeftHand": "LeftLowerArm",
+    "RightShoulder": "UpperChest",
+    "RightUpperArm": "RightShoulder",
+    "RightLowerArm": "RightUpperArm",
+    "RightHand": "RightLowerArm",
+    "LeftUpperLeg": "Hips",
+    "LeftLowerLeg": "LeftUpperLeg",
+    "LeftFoot": "LeftLowerLeg",
+    "LeftToes": "LeftFoot",
+    "RightUpperLeg": "Hips",
+    "RightLowerLeg": "RightUpperLeg",
+    "RightFoot": "RightLowerLeg",
+    "RightToes": "RightFoot"
+  },
+  "sockets": [
+    {
+      "name": "socket_head_top",
+      "parentBone": "Head",
+      "localOffset": [
+        0,
+        0.2,
+        0
+      ]
+    },
+    {
+      "name": "socket_face_eyes",
+      "parentBone": "Head",
+      "localOffset": [
+        0,
+        0.06,
+        0.09
+      ]
+    },
+    {
+      "name": "socket_left_ear",
+      "parentBone": "Head",
+      "localOffset": [
+        0.08,
+        0.04,
+        0
+      ]
+    },
+    {
+      "name": "socket_right_ear",
+      "parentBone": "Head",
+      "localOffset": [
+        -0.08,
+        0.04,
+        0
+      ]
+    },
+    {
+      "name": "socket_back",
+      "parentBone": "UpperChest",
+      "localOffset": [
+        0,
+        0.05,
+        -0.14
+      ]
+    },
+    {
+      "name": "socket_hand_l",
+      "parentBone": "LeftHand",
+      "localOffset": [
+        0.04,
+        -0.02,
+        0.02
+      ]
+    },
+    {
+      "name": "socket_hand_r",
+      "parentBone": "RightHand",
+      "localOffset": [
+        -0.04,
+        -0.02,
+        0.02
+      ]
+    },
+    {
+      "name": "socket_hips_l",
+      "parentBone": "Hips",
+      "localOffset": [
+        0.15,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "socket_hips_r",
+      "parentBone": "Hips",
+      "localOffset": [
+        -0.15,
+        0,
+        0
+      ]
+    }
+  ]
+}

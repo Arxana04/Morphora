@@ -1,0 +1,14 @@
+{
+  "category": "upper-clothing",
+  "version": "1.0.0",
+  "maxTriangles": 6000,
+  "maxMaterials": 4,
+  "skinned": true,
+  "profiles": [
+    "fabric",
+    "leather",
+    "mixed"
+  ],
+  "allowedSockets": [],
+  "severity": {}
+}

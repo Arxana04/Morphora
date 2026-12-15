@@ -88,6 +88,7 @@ interface CreatorState {
   setSelectedCategory: (category: AssetCategory) => void;
   setName: (name: string) => void;
   setGender: (gender: Gender, bodyAssetId?: string, bodyAssetVersion?: string) => void;
+  setShirt: (assetId: string, assetVersion: string) => void;
   setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string) => void;
   setHeight: (height: number) => void;
   setMorph: (key: BodyMorphKey, value: number) => void;
@@ -231,7 +232,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
             face: null,
             hair: null,
             eyes: null,
-            upperClothing: null,
+            upperClothing: fresh.slots.upperClothing,
             lowerClothing: null,
             footwear: null,
             accessories: [],
@@ -240,6 +241,14 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         };
       });
     }),
+
+  setShirt: (assetId, assetVersion) =>
+    set((state) =>
+      applyWithHistory(state, 'shirt:' + assetId, (prev) => ({
+        ...prev,
+        slots: { ...prev.slots, upperClothing: { assetId, assetVersion } },
+      })),
+    ),
 
   setBodyPreset: (presetId, bodyAssetId, bodyAssetVersion) =>
     set((state) =>

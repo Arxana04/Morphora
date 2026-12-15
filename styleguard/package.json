@@ -1,0 +1,42 @@
+{
+  "name": "@morphora/styleguard",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "styleguard": "./bin.mjs"
+  },
+  "scripts": {
+    "prepare:assets": "node scripts.mjs",
+    "dev": "node scripts.mjs && vite --port 5180",
+    "build": "node scripts.mjs && tsc --noEmit && vite build",
+    "test": "node scripts.mjs && vitest run",
+    "test:browser": "playwright test",
+    "styleguard": "node bin.mjs"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@pixiv/three-vrm": "3.6.1",
+    "@pixiv/three-vrm-springbone": "3.6.1",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "lucide-react": "1.92.0",
+    "playwright": "1.66.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0",
+    "three-mesh-bvh": "0.9.8",
+    "tsx": "4.23.16",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "vite": "8.4.3",
+    "vitest": "5.1.2"
+  }
+}

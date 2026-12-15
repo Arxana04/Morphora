@@ -36,7 +36,7 @@
     "face": null,
     "hair": null,
     "eyes": null,
-    "upperClothing": null,
+    "upperClothing": { "assetId": "alex_crew_tee", "assetVersion": "1.0.0" },
     "lowerClothing": null,
     "footwear": null,
     "accessories": [],

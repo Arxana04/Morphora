@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "spring_test",
+  "name": "Spring strand",
+  "category": "hair",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "hair",
+  "physicsProfile": "spring-bone",
+  "requiredMorphs": [],
+  "contributor": "Morphora",
+  "source": "Morphora • Alex rig from Arxana04/character-library",
+  "license": "MIT"
+}

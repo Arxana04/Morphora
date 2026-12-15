@@ -71,7 +71,7 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
     id: 'upperClothing',
     label: 'Upper Clothing',
     phase: 3,
-    implemented: false,
+    implemented: true,
     icon: Shirt,
     summary: 'Skinned shirts, jackets, coats, and upper torso armor.',
   },
@@ -150,7 +150,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
         <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
           Customization
         </span>
-        <span className="text-[10px] text-[#9296A5]">1 / 13</span>
+        <span className="text-[10px] text-[#9296A5]">{CUSTOMIZATION_CATEGORIES.filter((cat) => cat.implemented).length} / {CUSTOMIZATION_CATEGORIES.length}</span>
       </div>
 
       <nav className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
@@ -184,7 +184,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
 
               {cat.implemented ? (
                 <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-[#9275E8]/20 text-[#B5A2F4] shrink-0">
-                  P1
+                  {cat.id === 'upperClothing' ? 'Shirts' : 'P1'}
                 </span>
               ) : (
                 <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#101116] text-[#9296A5]/70 border border-[#30333E]/60 shrink-0">

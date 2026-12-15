@@ -1,0 +1,14 @@
+{
+  "category": "lower-clothing",
+  "version": "1.0.0",
+  "maxTriangles": 5000,
+  "maxMaterials": 4,
+  "skinned": true,
+  "profiles": [
+    "fabric",
+    "leather",
+    "mixed"
+  ],
+  "allowedSockets": [],
+  "severity": {}
+}

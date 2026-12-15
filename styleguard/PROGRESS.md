@@ -1,0 +1,21 @@
+# Phase 3 status
+
+Version 0.3 adds [animated geometry and VRM spring testing](docs/MOTION.md). Select **Run motion tests** in the inspector or use the CLI with `--motion`. Each preset receives five source clips and five scripted tests. Reports and frame replay include triangle contacts, stretch, area collapse, attachment drift and spring evidence.
+
+## Phase 2 foundation
+
+Version 0.2 adds [static anatomical fit and clipping checks](docs/ANATOMY.md), per-preset evidence, a dashboard preset selector and a contact overlay. The CLI and browser report the same measurements. Tests exercise ten preset references, the five-preset shirt, intentionally intersecting geometry, hair and facial probes, hip and foot measurements, and incomplete scans.
+
+## Phase 1 foundation
+
+Implemented the TypeScript engine, 11 category policies, Node CLI, static reference checks, interactive dashboard, six-angle rendering, a maintainer signature verifier and a GitHub Actions gate. The sample shirt derives from Morphora's crew tee with unused zero-weight joint indices normalized. A synthetic VRM container exercises humanoid mapping and loading. Neither fixture represents artistic approval.
+
+Local verification includes type checking, a Vite production build, Vitest acceptance cases, Playwright CLI/browser parity, GLB and VRM rendering, recursive mixed-result validation and a local Git collector smoke test. The workflow has not run on a hosted pull request. Repository rules and the review environment still require administrator setup.
+
+## Limits
+
+- Measurements use available skin primitives. Alex omits the torso beneath the garment. Missing surfaces cannot establish clearance. Contact may be intentional. Anya also lacks separate foot skin. Scalp and hairline checks are geometric estimates.
+- No full VRM conformance claim. The v1 contract needs canonical joint names and hierarchy. Retargeting, arbitrary shader pipelines, compressed models and glTF packages are outside this release.
+- Motion sampling can miss brief contacts. No cloth simulation or long-duration physics certification. No calibrated style model, visual scores or reviewed reference corpus.
+- The standalone inspector uses fixed Three.js lighting and submitted materials including supported MToon features. It does not reproduce every creator runtime effect. Standard views use one selected reference per capture.
+- Deployment, key provisioning, branch protection and licensing decisions remain with maintainers. No publishing code or artist approval is enabled by default.

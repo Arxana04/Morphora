@@ -29,6 +29,7 @@ import {
   CharacterConfig,
   CharacterConfigSchema,
   getPresetById,
+  defaultUpperClothing,
   RigidTransform,
   SECURITY_LIMITS,
 } from '@character-studio/shared-types';
@@ -155,6 +156,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         );
       }
 
+      config.slots.upperClothing ??= defaultUpperClothing(bodyMeta.id);
+
       // Acquire any equipped slot assets before swapping
       const pendingSlots = new Map<string, { acquired: AcquiredAssetInstance; meta: AssetMetadata; socket?: string; transform?: RigidTransform }>();
 
@@ -274,22 +277,38 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     if (!this.rootGroup) return;
 
     if (meta.attachmentType === 'skinned') {
-      // Rebind SkinnedMesh bones to the master character skeleton
+      // Remap helper bones by name too. Remove the source rig only after every
+      // joint has a master counterpart, so export and animation see one rig.
+      const byName = new Map(this.allBones.map(bone => [bone.name, bone]));
+      const replaced = new Set<THREE.Bone>();
+      const retained = new Set<THREE.Bone>();
       acquired.scene.traverse((obj) => {
         const skinned = obj as THREE.SkinnedMesh;
         if (!skinned.isSkinnedMesh || !skinned.skeleton) return;
+        // Apply garment-specific fit targets before syncing shared body sliders.
+        for (const [name, value] of Object.entries(meta.defaultMorphs)) {
+          const index = skinned.morphTargetDictionary?.[name];
+          if (typeof index === 'number' && skinned.morphTargetInfluences) {
+            skinned.morphTargetInfluences[index] = value;
+          }
+        }
         const reboundBones: THREE.Bone[] = skinned.skeleton.bones.map((srcBone) => {
           const canonical = resolveCanonicalBoneName(srcBone.name, meta.boneMapping);
-          if (canonical && this.boneMap[canonical]) {
-            return this.boneMap[canonical]!;
-          }
-          return srcBone;
+          const master = (canonical && this.boneMap[canonical]) || byName.get(srcBone.name);
+          if (master) replaced.add(srcBone);
+          else retained.add(srcBone);
+          return master ?? srcBone;
         });
         skinned.bind(
           new THREE.Skeleton(reboundBones, skinned.skeleton.boneInverses),
           skinned.bindMatrix,
         );
       });
+      if (!retained.size) {
+        for (const bone of replaced) {
+          if (bone.parent === acquired.scene) bone.removeFromParent();
+        }
+      }
       this.rootGroup.add(acquired.scene);
     } else {
       const socketName = socketOverride ?? meta.defaultSocket ?? 'socket_hand_r';
@@ -332,6 +351,9 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     const nextConfig: CharacterConfig = {
       ...this.config,
       gender: preset.gender,
+      slots: preset.gender === this.config.gender ? this.config.slots : {
+        ...this.config.slots, upperClothing: defaultUpperClothing(bodyMeta.id),
+      },
       body: {
         assetId: bodyMeta.id,
         assetVersion: bodyMeta.version,
@@ -404,10 +426,13 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       const key = `accessories:${this.config.slots.accessories.length - 1}`;
       this.attachSlotObject(key, acquired, meta, ref.socket, ref.transform);
     } else {
+      const acquired = await this.loader.acquire(meta);
       this.removeAsset(slot);
       this.config.slots[slot] = ref;
-      const acquired = await this.loader.acquire(meta);
       this.attachSlotObject(slot, acquired, meta, ref.socket, ref.transform);
+      for (const [name, value] of Object.entries(this.config.body.morphs)) {
+        this.applyMorphToScene(name, value);
+      }
     }
   }
 

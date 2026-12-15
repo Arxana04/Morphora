@@ -1,0 +1,14 @@
+{
+  "category": "footwear",
+  "version": "1.0.0",
+  "maxTriangles": 4000,
+  "maxMaterials": 4,
+  "skinned": true,
+  "profiles": [
+    "leather",
+    "fabric",
+    "mixed"
+  ],
+  "allowedSockets": [],
+  "severity": {}
+}

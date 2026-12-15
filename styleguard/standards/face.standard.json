@@ -1,0 +1,15 @@
+{
+  "category": "face",
+  "version": "1.0.0",
+  "maxTriangles": 5000,
+  "maxMaterials": 4,
+  "skinned": false,
+  "profiles": [
+    "skin",
+    "mixed"
+  ],
+  "allowedSockets": [
+    "socket_face_eyes"
+  ],
+  "severity": {}
+}

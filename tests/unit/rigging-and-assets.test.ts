@@ -54,6 +54,52 @@ describe('AssetLoader & Humanoid Rig Validation', () => {
     expect(loader.getCacheStats()).toHaveLength(0);
   });
 
+  it('keeps the standalone shirt welded with four open rims and normalized skin weights', async () => {
+    const registry = new AssetRegistry(JSON.parse(
+      fs.readFileSync(path.join(ROOT_DIR, 'assets/registry.json'), 'utf8'),
+    ));
+    const loader = new AssetLoader({ fetchImpl: createDiskFetch() });
+    const inst = await loader.acquire(registry.getById('alex_crew_tee')!);
+    const rig = validateHumanoidRig(inst.scene);
+    expect(rig.errors).toEqual([]);
+    expect(rig.skinnedMeshes).toHaveLength(1);
+    const geometry = rig.skinnedMeshes[0]!.geometry;
+    const weights = geometry.getAttribute('skinWeight');
+    for (let i = 0; i < weights.count; i++) {
+      const w = [weights.getX(i), weights.getY(i), weights.getZ(i), weights.getW(i)];
+      expect(Math.min(...w)).toBeGreaterThanOrEqual(0);
+      expect(w.reduce((a, b) => a + b)).toBeCloseTo(1, 5);
+    }
+
+    // Opposite directed edges cancel at welded seams. Trace the remaining rims.
+    const edges = new Map<number, number>();
+    const n = weights.count;
+    const idx = geometry.index!.array;
+    for (let i = 0; i < idx.length; i++) {
+      const a = idx[i]!;
+      const b = idx[i % 3 === 2 ? i - 2 : i + 1]!;
+      if (!edges.delete(b * n + a)) edges.set(a * n + b, b);
+    }
+    const boundary = new Map([...edges].map(([edge, b]) => [Math.floor(edge / n), b]));
+    expect(boundary.size).toBe(edges.size);
+    const rims = [];
+    while (boundary.size) {
+      const start = boundary.keys().next().value!;
+      let v = start;
+      let count = 0;
+      do {
+        const next = boundary.get(v)!;
+        expect(boundary.delete(v)).toBe(true);
+        v = next;
+        count++;
+      } while (v !== start);
+      rims.push(count);
+    }
+    expect(rims.sort((a, b) => a - b)).toEqual([16, 36, 36, 64]);
+    inst.release();
+    loader.disposeAll();
+  });
+
   it('tracks reference counts safely and handles aborted requests', async () => {
     const rawManifest = JSON.parse(
       fs.readFileSync(path.join(ROOT_DIR, 'assets/registry.json'), 'utf8'),

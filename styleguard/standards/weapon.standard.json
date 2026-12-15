@@ -1,0 +1,17 @@
+{
+  "category": "weapon",
+  "version": "1.0.0",
+  "maxTriangles": 8000,
+  "maxMaterials": 4,
+  "skinned": false,
+  "profiles": [
+    "metal",
+    "emissive",
+    "mixed"
+  ],
+  "allowedSockets": [
+    "socket_hand_l",
+    "socket_hand_r"
+  ],
+  "severity": {}
+}

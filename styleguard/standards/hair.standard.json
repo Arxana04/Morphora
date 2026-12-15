@@ -1,0 +1,14 @@
+{
+  "category": "hair",
+  "version": "1.0.0",
+  "maxTriangles": 12000,
+  "maxMaterials": 4,
+  "skinned": false,
+  "profiles": [
+    "hair"
+  ],
+  "allowedSockets": [
+    "socket_head_top"
+  ],
+  "severity": {}
+}

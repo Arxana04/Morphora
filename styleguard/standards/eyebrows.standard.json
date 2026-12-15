@@ -1,0 +1,14 @@
+{
+  "category": "eyebrows",
+  "version": "1.0.0",
+  "maxTriangles": 1000,
+  "maxMaterials": 4,
+  "skinned": false,
+  "profiles": [
+    "hair"
+  ],
+  "allowedSockets": [
+    "socket_face_eyes"
+  ],
+  "severity": {}
+}

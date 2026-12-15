@@ -1,0 +1,27 @@
+{
+  "category": "accessory",
+  "version": "1.0.0",
+  "maxTriangles": 3000,
+  "maxMaterials": 4,
+  "skinned": false,
+  "profiles": [
+    "metal",
+    "transparent",
+    "leather",
+    "emissive",
+    "fabric",
+    "mixed"
+  ],
+  "allowedSockets": [
+    "socket_head_top",
+    "socket_face_eyes",
+    "socket_left_ear",
+    "socket_right_ear",
+    "socket_back",
+    "socket_hand_l",
+    "socket_hand_r",
+    "socket_hips_l",
+    "socket_hips_r"
+  ],
+  "severity": {}
+}

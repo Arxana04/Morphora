@@ -1,0 +1,43 @@
+{
+  "version": "1.0.0",
+  "maxTextures": 8,
+  "recommendedSize": 2048,
+  "profiles": {
+    "skin": [
+      0,
+      0.5
+    ],
+    "hair": [
+      0.12,
+      0.38
+    ],
+    "eyes": [
+      0.1,
+      0.1
+    ],
+    "fabric": [
+      0.1,
+      0.5
+    ],
+    "leather": [
+      0.2,
+      0.28
+    ],
+    "metal": [
+      1,
+      0
+    ],
+    "transparent": [
+      1,
+      0
+    ],
+    "emissive": [
+      1,
+      0
+    ],
+    "mixed": [
+      1,
+      0
+    ]
+  }
+}

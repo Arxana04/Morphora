@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "alex_crew_tee",
+  "name": "Studio crew tee",
+  "category": "upper-clothing",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "fabric",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth"
+  ],
+  "contributor": "Morphora",
+  "source": "Morphora • Alex rig from Arxana04/character-library",
+  "license": "MIT"
+}

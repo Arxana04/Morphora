@@ -1,0 +1,14 @@
+{
+  "category": "eyes",
+  "version": "1.0.0",
+  "maxTriangles": 2000,
+  "maxMaterials": 4,
+  "skinned": false,
+  "profiles": [
+    "eyes"
+  ],
+  "allowedSockets": [
+    "socket_face_eyes"
+  ],
+  "severity": {}
+}

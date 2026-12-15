@@ -40,6 +40,12 @@ describe('CharacterAssembler, Runtime & GLB Export Round-Trip', () => {
       loader,
     });
 
+    const shirt = spawned.object3D.getObjectByName('CrewTee') as THREE.SkinnedMesh;
+    expect(shirt.isSkinnedMesh).toBe(true);
+    expect(shirt.skeleton.bones.every(bone => spawned.allBones.includes(bone))).toBe(true);
+    expect(shirt.skeleton.bones).toContain(spawned.boneMap.LeftUpperArm);
+    expect(shirt.skeleton.bones).toContain(spawned.boneMap.RightUpperArm);
+
     // Supported vs unsupported morphs
     expect(spawned.capabilities.supportedMorphs).toContain('muscularity');
     expect(spawned.capabilities.unsupportedMorphs).toContain('neckThickness');
@@ -55,20 +61,36 @@ describe('CharacterAssembler, Runtime & GLB Export Round-Trip', () => {
     expect(measuredHeight).toBeGreaterThan(1.75);
     expect(Math.abs(box.min.y)).toBeLessThan(0.05);
 
+    await spawned.assembler.setAsset('upperClothing', 'alex_academy_shirt');
+    const academy = spawned.object3D.getObjectByName('AcademyShirt') as THREE.SkinnedMesh;
+    expect(spawned.object3D.getObjectByName('CrewTee')).toBeUndefined();
+    expect(academy.morphTargetInfluences![academy.morphTargetDictionary!.armFit!]).toBe(1);
+    expect(academy.skeleton.bones.every(bone => spawned.allBones.includes(bone))).toBe(true);
+    expect(academy.morphTargetInfluences![academy.morphTargetDictionary!.muscularity!]).toBeCloseTo(0.88);
+    expect(spawned.assembler.getConfiguration().slots.upperClothing?.assetId).toBe('alex_academy_shirt');
+
     // GLB Export + round-trip import verification
     const exported = await exportCharacterGlb(spawned);
     expect(exported.byteLength).toBeGreaterThan(10_000);
 
     const report = await validateExportedGlb(exported.buffer);
     expect(report.valid).toBe(true);
-    expect(report.skinnedMeshCount).toBeGreaterThanOrEqual(1);
-    expect(report.boneCount).toBeGreaterThanOrEqual(26);
+    expect(report.skinnedMeshCount).toBe(3); // skin, shorts, modular shirt
+    expect(report.boneCount).toBe(spawned.allBones.length);
     expect(report.morphTargetNames).toContain('muscularity');
+    expect(report.morphInfluences.armFit).toBe(1);
     expect(report.morphInfluences.muscularity).toBeCloseTo(0.88, 2);
+
+    // Re-equipping a top must preserve the current body morphs.
+    await spawned.assembler.setAsset('upperClothing', 'alex_crew_tee');
+    const equipped = spawned.object3D.getObjectByName('CrewTee') as THREE.SkinnedMesh;
+    expect(equipped).not.toBe(shirt);
+    expect(equipped.morphTargetInfluences![equipped.morphTargetDictionary!.muscularity!]).toBeCloseTo(0.88);
 
     // Preset switch to female
     await spawned.assembler.setBody('female_petite');
     expect(spawned.assembler.getConfiguration().gender).toBe('female');
+    expect(spawned.assembler.getConfiguration().slots.upperClothing).toBeNull();
 
     spawned.dispose();
     loader.disposeAll();

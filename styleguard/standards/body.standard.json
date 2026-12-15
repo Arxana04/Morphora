@@ -1,0 +1,13 @@
+{
+  "category": "body",
+  "version": "1.0.0",
+  "maxTriangles": 20000,
+  "maxMaterials": 12,
+  "skinned": true,
+  "profiles": [
+    "skin",
+    "mixed"
+  ],
+  "allowedSockets": [],
+  "severity": {}
+}

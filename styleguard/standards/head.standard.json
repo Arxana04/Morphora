@@ -1,0 +1,16 @@
+{
+  "category": "head",
+  "version": "1.0.0",
+  "maxTriangles": 8000,
+  "maxMaterials": 4,
+  "skinned": false,
+  "profiles": [
+    "skin",
+    "mixed"
+  ],
+  "allowedSockets": [
+    "socket_head_top",
+    "socket_face_eyes"
+  ],
+  "severity": {}
+}

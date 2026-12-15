@@ -1,0 +1,216 @@
+{
+  "male": {
+    "body": "bodies/male/alex_body.glb",
+    "version": "1.0.0",
+    "sha256": "5ef142680d4a3085b182e2996fb19767035a79c9ce681cf0ecd4f1eedd882266",
+    "presets": [
+      {
+        "id": "male_slim",
+        "morphs": {
+          "bodyMass": 0,
+          "muscularity": 0,
+          "shoulderWidth": 0,
+          "chestWidth": 0,
+          "waistWidth": 0,
+          "hipWidth": 0
+        },
+        "proportions": {
+          "torsoProportion": 0.98,
+          "armProportion": 0.98,
+          "legProportion": 0.98,
+          "neckProportion": 1,
+          "handSize": 1,
+          "footSize": 1
+        },
+        "defaultHeight": 1.67
+      },
+      {
+        "id": "male_lean",
+        "morphs": {
+          "bodyMass": 0,
+          "muscularity": 0,
+          "shoulderWidth": 0,
+          "chestWidth": 0,
+          "waistWidth": 0,
+          "hipWidth": 0
+        },
+        "proportions": {
+          "torsoProportion": 1,
+          "armProportion": 1,
+          "legProportion": 1,
+          "neckProportion": 1,
+          "handSize": 1,
+          "footSize": 1
+        },
+        "defaultHeight": 1.7
+      },
+      {
+        "id": "male_athletic",
+        "morphs": {
+          "bodyMass": 0.18,
+          "muscularity": 0.48,
+          "shoulderWidth": 0.38,
+          "chestWidth": 0.35,
+          "waistWidth": 0.1,
+          "hipWidth": 0.15
+        },
+        "proportions": {
+          "torsoProportion": 1,
+          "armProportion": 1,
+          "legProportion": 1,
+          "neckProportion": 1,
+          "handSize": 1,
+          "footSize": 1
+        },
+        "defaultHeight": 1.75
+      },
+      {
+        "id": "male_muscular",
+        "morphs": {
+          "bodyMass": 0.45,
+          "muscularity": 0.92,
+          "shoulderWidth": 0.78,
+          "chestWidth": 0.72,
+          "waistWidth": 0.25,
+          "hipWidth": 0.32
+        },
+        "proportions": {
+          "torsoProportion": 1.02,
+          "armProportion": 1,
+          "legProportion": 1,
+          "neckProportion": 1,
+          "handSize": 1,
+          "footSize": 1
+        },
+        "defaultHeight": 1.8
+      },
+      {
+        "id": "male_heavy",
+        "morphs": {
+          "bodyMass": 0.88,
+          "muscularity": 0.35,
+          "shoulderWidth": 0.65,
+          "chestWidth": 0.75,
+          "waistWidth": 0.85,
+          "hipWidth": 0.75
+        },
+        "proportions": {
+          "torsoProportion": 1,
+          "armProportion": 1,
+          "legProportion": 1,
+          "neckProportion": 1,
+          "handSize": 1,
+          "footSize": 1
+        },
+        "defaultHeight": 1.78
+      }
+    ]
+  },
+  "female": {
+    "body": "bodies/female/anya_body.glb",
+    "version": "1.0.0",
+    "sha256": "175dcc7c4ca74b3f7b8cfc74283a2d880eeac5d16a47c4c6cd553606919c79cf",
+    "presets": [
+      {
+        "id": "female_petite",
+        "morphs": {
+          "bodyMass": 0.14,
+          "muscularity": 0.15,
+          "shoulderWidth": 0.24,
+          "chestWidth": 0.26,
+          "waistWidth": 0.2,
+          "hipWidth": 0.28
+        },
+        "proportions": {
+          "torsoProportion": 1,
+          "armProportion": 1,
+          "legProportion": 1,
+          "neckProportion": 1,
+          "handSize": 0.95,
+          "footSize": 0.94
+        },
+        "defaultHeight": 1.56
+      },
+      {
+        "id": "female_slim",
+        "morphs": {
+          "bodyMass": 0.24,
+          "muscularity": 0.26,
+          "shoulderWidth": 0.36,
+          "chestWidth": 0.38,
+          "waistWidth": 0.28,
+          "hipWidth": 0.42
+        },
+        "proportions": {
+          "torsoProportion": 1,
+          "armProportion": 1,
+          "legProportion": 1,
+          "neckProportion": 1,
+          "handSize": 1,
+          "footSize": 1
+        },
+        "defaultHeight": 1.64
+      },
+      {
+        "id": "female_athletic",
+        "morphs": {
+          "bodyMass": 0.38,
+          "muscularity": 0.62,
+          "shoulderWidth": 0.56,
+          "chestWidth": 0.54,
+          "waistWidth": 0.38,
+          "hipWidth": 0.52
+        },
+        "proportions": {
+          "torsoProportion": 1,
+          "armProportion": 1,
+          "legProportion": 1,
+          "neckProportion": 1,
+          "handSize": 1,
+          "footSize": 1
+        },
+        "defaultHeight": 1.68
+      },
+      {
+        "id": "female_strong",
+        "morphs": {
+          "bodyMass": 0.55,
+          "muscularity": 0.88,
+          "shoulderWidth": 0.74,
+          "chestWidth": 0.68,
+          "waistWidth": 0.48,
+          "hipWidth": 0.62
+        },
+        "proportions": {
+          "torsoProportion": 1,
+          "armProportion": 1,
+          "legProportion": 1,
+          "neckProportion": 1,
+          "handSize": 1,
+          "footSize": 1
+        },
+        "defaultHeight": 1.72
+      },
+      {
+        "id": "female_full_bodied",
+        "morphs": {
+          "bodyMass": 0.86,
+          "muscularity": 0.3,
+          "shoulderWidth": 0.64,
+          "chestWidth": 0.78,
+          "waistWidth": 0.72,
+          "hipWidth": 0.9
+        },
+        "proportions": {
+          "torsoProportion": 1,
+          "armProportion": 1,
+          "legProportion": 1,
+          "neckProportion": 1,
+          "handSize": 1,
+          "footSize": 1
+        },
+        "defaultHeight": 1.66
+      }
+    ]
+  }
+}
