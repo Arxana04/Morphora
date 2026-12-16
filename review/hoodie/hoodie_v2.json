@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "alex_hoodie_v2",
+  "name": "Black pullover hoodie",
+  "category": "upper-clothing",
+  "version": "2.0.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "fabric",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "neckThickness"
+  ],
+  "contributor": "Morphora",
+  "source": "Original geometry from supplied design, Alex rig from Arxana04/character-library",
+  "license": "MIT"
+}

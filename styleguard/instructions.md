@@ -19,7 +19,7 @@ node bin.mjs render path/to/asset.glb --motion --report reports
 | Area | Detailed instructions |
 |---|---|
 | Anatomy | [Body](instructions/body.md) · [Face](instructions/face.md) · [Eyes and brows](instructions/eyes.md) · [Hair](instructions/hair.md) |
-| Torso | [Shirt](instructions/clothing/shirt.md) · [Jacket](instructions/clothing/jacket.md) · [Hoodie](instructions/clothing/hoodie.md) · [Sweater](instructions/clothing/sweater.md) · [Vest](instructions/clothing/vest.md) |
+| Torso | [Female upper-body design and physics](instructions/clothing/female-upper-body.md) · [Shirt](instructions/clothing/shirt.md) · [Jacket](instructions/clothing/jacket.md) · [Hoodie](instructions/clothing/hoodie.md) · [Sweater](instructions/clothing/sweater.md) · [Vest](instructions/clothing/vest.md) |
 | Lower and flowing | [Trousers](instructions/clothing/trousers.md) · [Skirt](instructions/clothing/skirt.md) · [Dress](instructions/clothing/dress.md) · [Cloak](instructions/clothing/cloak.md) |
 | Details | [Footwear](instructions/footwear.md) · [Accessories](instructions/accessories.md) · [Stylized prop review](instructions/weapons.md) |
 | Shared | [Materials](instructions/materials.md) · [Animation](instructions/animation.md) · [Physics](instructions/physics.md) |

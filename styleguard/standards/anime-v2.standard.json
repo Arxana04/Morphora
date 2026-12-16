@@ -1,0 +1,7 @@
+{
+ "id":"morphora-anime-v2","version":"2.0.0","status":"review_required",
+ "scope":"Alex v2","inheritApprovals":false,
+ "views":[0,45,90,180,-90,-45],
+ "review":["Crisp silhouette and selective contours at near and far zoom","Two or three distinct skin tones without facial flicker","Defined lids, bridge, chin and jaw in profile","Readable limb planes and joints","Layered tapered locks and stable highlights","Garment ease, seams and folds through motion","Material-specific shading without plastic shine","Six matching camera views","Continuous motion and collision review","Browser frame intervals and draw calls"],
+ "approved":[],"rejected":[]
+}

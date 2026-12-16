@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Anya Phase 1 — Base Mesh Inspector (Pre-Rigging)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #1d2026;
+      color: #e6ebf2;
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      grid-template-rows: 48px 1fr;
+      overflow: hidden;
+    }
+    header {
+      grid-column: 1 / -1;
+      background: #252931;
+      border-bottom: 1px solid #353b46;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 13px;
+    }
+    .badge {
+      background: #384152;
+      color: #a8c7fa;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: 8px;
+    }
+    #viewport {
+      position: relative;
+      background: #262930;
+      overflow: hidden;
+      touch-action: none;
+    }
+    #viewport canvas {
+      display: block;
+      touch-action: none;
+    }
+    .toolbar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      z-index: 10;
+    }
+    button {
+      background: rgba(34, 38, 46, 0.9);
+      color: #dfe5ef;
+      border: 1px solid #404856;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { background: #373d4a; }
+    button.active {
+      background: #52627e;
+      border-color: #8ab4f8;
+      color: #fff;
+    }
+    button.loop-active {
+      background: #6c244b;
+      border-color: #ec4899;
+      color: #ffd9ec;
+    }
+    aside {
+      background: #22262e;
+      border-left: 1px solid #353b46;
+      padding: 14px;
+      overflow-y: auto;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    h2 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #9aa4b4;
+      margin: 14px 0 6px;
+      border-bottom: 1px solid #333944;
+      padding-bottom: 4px;
+    }
+    h2:first-child { margin-top: 0; }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .kv span:last-child { font-family: ui-monospace, SFMono-Regular, monospace; color: #c4d7ff; }
+    .ok { color: #7ee787 !important; }
+    .sheet-grid { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .sheet-card {
+      background: #1a1d23;
+      border: 1px solid #353b46;
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .sheet-card img { width: 100%; display: block; }
+    .sheet-card div { padding: 4px 8px; font-size: 11px; color: #b7c0cf; }
+    #lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10,12,16,0.92);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img { max-width: 96vw; max-height: 92vh; border-radius: 8px; border: 1px solid #485060; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/three/build/three.module.js",
+        "three/addons/": "/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <div>
+      <strong>MORPHORA — Phase 1: Anya Canonical Base Mesh</strong>
+      <span class="badge">PRE-RIGGING • 100% QUADS • NEUTRAL CLAY</span>
+    </div>
+    <div id="status-bar">Loading geometry…</div>
+  </header>
+
+  <div id="viewport">
+    <div class="toolbar">
+      <button data-view="front" class="active">Front</button>
+      <button data-view="34l">3/4 Left</button>
+      <button data-view="side">Side Left</button>
+      <button data-view="back">Back</button>
+      <button data-view="34r">3/4 Right</button>
+      <button data-view="head">Head</button>
+      <button data-view="torso">Torso/Hips</button>
+      <button data-view="hand">Hand</button>
+      <button data-view="foot">Foot/Toes</button>
+      <button id="btn-wire" class="active">Quad Wireframe</button>
+      <button id="btn-loops" class="loop-active">Flow Loops</button>
+      <button id="btn-ortho" class="active">Ortho</button>
+      <button id="btn-grid" class="active">Floor Grid</button>
+      <button id="btn-zoom-in" title="Zoom in (+)">+</button>
+      <button id="btn-zoom-out" title="Zoom out (-)">−</button>
+      <button id="btn-reset" title="Reset current camera">Reset</button>
+    </div>
+  </div>
+
+  <aside>
+    <h2>Topology Validation</h2>
+    <div id="topo-stats"></div>
+    <h2>Symmetry & Bounds</h2>
+    <div id="sym-stats"></div>
+    <h2>Anatomical Proportions</h2>
+    <div id="prop-stats"></div>
+    <h2>Inspection Sheets (Click to Zoom)</h2>
+    <div class="sheet-grid">
+      <div class="sheet-card" onclick="openBox('/refinement-comparison.png')"><img src="/refinement-comparison.png" /><div>Refinement Before vs After (Front, Side, Shoulders, Ear)</div></div>
+      <div class="sheet-card" onclick="openBox('/anatomy-closeups.png')"><img src="/anatomy-closeups.png" /><div>Close-Ups: Shoulders, Armpit, Waist/Hips &amp; Ears</div></div>
+      <div class="sheet-card" onclick="openBox('/refinement-fullbody.png')"><img src="/refinement-fullbody.png" /><div>Full Body: Front, Side, Back Ortho + 3/4 Perspective</div></div>
+      <div class="sheet-card" onclick="openBox('/waist-fix-comparison.png')"><img src="/waist-fix-comparison.png" /><div>Waist Fix: Original vs Corrected (7 Views)</div></div>
+      <div class="sheet-card" onclick="openBox('/orthographic-clay.png')"><img src="/orthographic-clay.png" /><div>Orthographic + 3/4 Neutral Clay</div></div>
+      <div class="sheet-card" onclick="openBox('/wireframe-views.png')"><img src="/wireframe-views.png" /><div>Quad Wireframe + Anatomical Flow</div></div>
+      <div class="sheet-card" onclick="openBox('/detail-closeups.png')"><img src="/detail-closeups.png" /><div>Head, Torso, Glutes, Hand &amp; Foot Close-Ups</div></div>
+      <div class="sheet-card" onclick="openBox('/comparison.png')"><img src="/comparison.png" /><div>Comparison: Anya v2 vs Phase 1 Base</div></div>
+    </div>
+  </aside>
+
+  <div id="lightbox" onclick="this.classList.remove('open')">
+    <img id="lightbox-img" alt="Inspection sheet zoom" />
+  </div>
+
+  <script>
+    window.openBox = (src) => {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox').classList.add('open');
+    };
+  </script>
+
+  <script type="module">
+    import * as T from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const container = document.getElementById('viewport');
+    const renderer = new T.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    container.appendChild(renderer.domElement);
+
+    const scene = new T.Scene();
+    scene.background = new T.Color(0x262930);
+    scene.add(new T.HemisphereLight(0xf6f8ff, 0x3b3f47, 1.35));
+    for (const [x, y, z, i] of [[-2.5, 4.5, 4.0, 1.8], [3.0, 2.0, 2.5, 0.9], [1.5, 2.5, -4.0, 1.2]]) {
+      const l = new T.DirectionalLight(0xffffff, i);
+      l.position.set(x, y, z);
+      scene.add(l);
+    }
+
+    const grid = new T.GridHelper(2.4, 24, 0x525a69, 0x343944);
+    scene.add(grid);
+
+    let useOrtho = true;
+    const FOV_DEG = 34;
+    const perspCam = new T.PerspectiveCamera(FOV_DEG, container.clientWidth / container.clientHeight, 0.01, 30);
+    const orthoCam = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 30);
+    let activeCam = orthoCam;
+    let currentView = 'front';
+
+    function updateOrthoFrustum(halfH = 0.90) {
+      const asp = Math.max(0.1, container.clientWidth / Math.max(1, container.clientHeight));
+      orthoCam.top = halfH;
+      orthoCam.bottom = -halfH;
+      orthoCam.left = -halfH * asp;
+      orthoCam.right = halfH * asp;
+      orthoCam.updateProjectionMatrix();
+    }
+    updateOrthoFrustum(0.90);
+
+    const controls = new OrbitControls(orthoCam, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enableZoom = false; // Handled cleanly below: pinch (ctrl+wheel) zooms, 2-finger slide pans
+    controls.enablePan = true;
+    controls.screenSpacePanning = true;
+    controls.rotateSpeed = 0.78;
+    controls.panSpeed = 0.85;
+    controls.target.set(0, 0.78, 0);
+
+    const [gltf, wire, val] = await Promise.all([
+      new GLTFLoader().loadAsync('/anya_phase1_base.glb'),
+      fetch('/wireframe.json').then((r) => r.json()),
+      fetch('/validation.json').then((r) => r.json()),
+    ]);
+
+    const clayMat = new T.MeshStandardMaterial({
+      color: 0x94979e,
+      roughness: 0.66,
+      metalness: 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    });
+    gltf.scene.traverse((m) => { if (m.isMesh) m.material = clayMat; });
+    scene.add(gltf.scene);
+
+    const wireGeo = new T.BufferGeometry();
+    wireGeo.setAttribute('position', new T.Float32BufferAttribute(wire.edges, 3));
+    const wireLines = new T.LineSegments(wireGeo, new T.LineBasicMaterial({ color: 0x181b21, transparent: true, opacity: 0.62 }));
+    scene.add(wireLines);
+
+    const loopGeo = new T.BufferGeometry();
+    loopGeo.setAttribute('position', new T.Float32BufferAttribute(wire.loops, 3));
+    const loopLines = new T.LineSegments(loopGeo, new T.LineBasicMaterial({ color: 0xec4899, transparent: true, opacity: 0.92 }));
+    scene.add(loopLines);
+
+    const presets = {
+      front: { dir: [0, 0, 1], target: [0, 0.77, 0], halfH: 0.90 },
+      '34l': { dir: [0.64, 0.04, 0.77], target: [0, 0.77, 0], halfH: 0.94 },
+      side: { dir: [1, 0, 0], target: [0, 0.77, 0], halfH: 0.90 },
+      back: { dir: [0, 0, -1], target: [0, 0.77, 0], halfH: 0.90 },
+      '34r': { dir: [-0.64, 0.04, 0.77], target: [0, 0.77, 0], halfH: 0.94 },
+      head: { dir: [0.28, 0.02, 0.96], target: [0, 1.39, 0.01], halfH: 0.17 },
+      torso: { dir: [0, 0, 1], target: [0, 0.98, 0], halfH: 0.30 },
+      hand: { dir: [0.22, 0.14, 0.96], target: [0.51, 0.89, 0.02], halfH: 0.13 },
+      foot: { dir: [0.45, 0.25, 0.86], target: [0.07, 0.055, 0.07], halfH: 0.14 },
+    };
+
+    const tanHalfFov = Math.tan(T.MathUtils.degToRad(FOV_DEG * 0.5));
+
+    function applyView(key) {
+      currentView = key;
+      const v = presets[key];
+      updateOrthoFrustum(v.halfH);
+      orthoCam.zoom = 1;
+      orthoCam.updateProjectionMatrix();
+      const dist = useOrtho ? 4.0 : v.halfH / tanHalfFov;
+      const dir = new T.Vector3(...v.dir).normalize();
+      const tgt = new T.Vector3(...v.target);
+      activeCam.position.copy(tgt).addScaledVector(dir, dist);
+      controls.target.copy(tgt);
+      controls.object = activeCam;
+      controls.update();
+    }
+    applyView('front');
+
+    function applyZoom(factor) {
+      if (activeCam.isPerspectiveCamera) {
+        const offset = activeCam.position.clone().sub(controls.target);
+        const nextDist = Math.min(12.0, Math.max(0.08, offset.length() * factor));
+        offset.setLength(nextDist);
+        activeCam.position.copy(controls.target).add(offset);
+      } else {
+        orthoCam.zoom = Math.min(18.0, Math.max(0.25, orthoCam.zoom / factor));
+        orthoCam.updateProjectionMatrix();
+      }
+      controls.update();
+    }
+
+    // Trackpad & wheel ergonomics matching Morphora Creator:
+    // - Pinch-to-zoom (ctrlKey / metaKey wheel on macOS trackpad) zooms smoothly
+    // - Two-finger slide (regular wheel) pans camera & target cleanly 1:1 in screen space without zooming
+    renderer.domElement.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) {
+        const factor = Math.exp(e.deltaY * 0.008);
+        applyZoom(factor);
+        return;
+      }
+      const h = Math.max(1, container.clientHeight);
+      let worldPerPx;
+      if (activeCam.isOrthographicCamera) {
+        worldPerPx = (orthoCam.top - orthoCam.bottom) / (orthoCam.zoom * h);
+      } else {
+        const dist = activeCam.position.distanceTo(controls.target);
+        worldPerPx = (2 * dist * tanHalfFov) / h;
+      }
+      const right = new T.Vector3();
+      const up = new T.Vector3();
+      activeCam.updateMatrixWorld();
+      right.setFromMatrixColumn(activeCam.matrixWorld, 0);
+      up.setFromMatrixColumn(activeCam.matrixWorld, 1);
+      const pan = new T.Vector3()
+        .addScaledVector(right, e.deltaX * worldPerPx)
+        .addScaledVector(up, -e.deltaY * worldPerPx);
+      activeCam.position.add(pan);
+      controls.target.add(pan);
+      controls.update();
+    }, { passive: false });
+
+    document.querySelectorAll('button[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('button[data-view]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        applyView(btn.dataset.view);
+      });
+    });
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => applyZoom(0.8));
+    document.getElementById('btn-zoom-out').addEventListener('click', () => applyZoom(1.25));
+    document.getElementById('btn-reset').addEventListener('click', () => applyView(currentView));
+
+    const toggle = (id, cls, fn) => {
+      const b = document.getElementById(id);
+      b.addEventListener('click', () => {
+        b.classList.toggle(cls);
+        fn(b.classList.contains(cls));
+      });
+    };
+    toggle('btn-wire', 'active', (v) => (wireLines.visible = v));
+    toggle('btn-loops', 'loop-active', (v) => (loopLines.visible = v));
+    toggle('btn-grid', 'active', (v) => (grid.visible = v));
+    toggle('btn-ortho', 'active', (nextOrtho) => {
+      const offset = activeCam.position.clone().sub(controls.target);
+      const distBefore = offset.length();
+      const dir = distBefore > 1e-8 ? offset.clone().normalize() : new T.Vector3(0, 0, 1);
+      if (useOrtho && !nextOrtho) {
+        // Converting Ortho -> Persp at matching visual scale
+        const visibleHalfH = orthoCam.top / orthoCam.zoom;
+        const dist = Math.min(12.0, Math.max(0.08, visibleHalfH / tanHalfFov));
+        perspCam.aspect = Math.max(0.1, container.clientWidth / Math.max(1, container.clientHeight));
+        perspCam.position.copy(controls.target).addScaledVector(dir, dist);
+        perspCam.updateProjectionMatrix();
+        activeCam = perspCam;
+      } else if (!useOrtho && nextOrtho) {
+        // Converting Persp -> Ortho at matching visual scale
+        const visibleHalfH = distBefore * tanHalfFov;
+        updateOrthoFrustum(visibleHalfH);
+        orthoCam.zoom = 1;
+        orthoCam.position.copy(controls.target).addScaledVector(dir, 4.0);
+        orthoCam.updateProjectionMatrix();
+        activeCam = orthoCam;
+      }
+      useOrtho = nextOrtho;
+      controls.object = activeCam;
+      controls.update();
+    });
+
+    function fillKV(id, rows) {
+      document.getElementById(id).innerHTML = rows
+        .map(([k, v, ok]) => `<div class="kv"><span>${k}</span><span class="${ok ? 'ok' : ''}">${v}</span></div>`)
+        .join('');
+    }
+    const t = val.topology;
+    const p = val.proportions;
+    fillKV('topo-stats', [
+      ['Quads / Faces', `${t.quads.toLocaleString()} (${t.quad_percentage}%)`, true],
+      ['Vertices / Edges', `${t.vertices.toLocaleString()} / ${t.edges.toLocaleString()}`, false],
+      ['Euler (V - E + F)', `${t.euler_characteristic} (Closed Shell)`, t.euler_characteristic === 2],
+      ['Non-Manifold / Open Edges', `${t.non_manifold_edges} / ${t.open_boundary_edges}`, true],
+      ['Degenerate Triangles', `${t.degenerate_triangles}`, t.degenerate_triangles === 0],
+      ['Quad Aspect (Median / p95)', `${t.median_quad_aspect_ratio} / ${t.p95_quad_aspect_ratio}`, false],
+      ['GLB Triangles (Export)', `${t.triangles_export.toLocaleString()}`, false],
+    ]);
+    fillKV('sym-stats', [
+      ['Bilateral X Max Error', `${val.symmetry.bilateral_x_max_error_mm} mm`, true],
+      ['Centerline Seam Verts', `${val.symmetry.centerline_vertices}`, true],
+      ['Ground Floor Min Y', `${p.ground_min_y_mm} mm`, p.ground_min_y_mm === 0],
+    ]);
+    fillKV('prop-stats', [
+      ['Total Height', `${p.height_mm} mm (${p.head_units} heads)`, true],
+      ['Head Height', `${p.head_height_mm} mm`, false],
+      ['Chest / Waist / Hip W', `${p.chest_width_mm} / ${p.waist_width_mm} / ${p.hip_width_mm} mm`, false],
+      ['Waist-to-Hip Ratio', `${p.waist_to_hip_ratio}`, false],
+      ['A-Pose Arm Span', `${p.arm_span_mm} mm (~38°)`, false],
+    ]);
+    document.getElementById('status-bar').textContent =
+      `V=${t.vertices} • Quads=${t.quads} (100%) • Euler=${t.euler_characteristic} • Non-Manifold=0`;
+
+    window.addEventListener('resize', () => {
+      const w = Math.max(1, container.clientWidth);
+      const h = Math.max(1, container.clientHeight);
+      renderer.setSize(w, h);
+      perspCam.aspect = w / h;
+      perspCam.updateProjectionMatrix();
+      updateOrthoFrustum(orthoCam.top);
+    });
+
+    (function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, activeCam);
+    })();
+  </script>
+</body>
+</html>

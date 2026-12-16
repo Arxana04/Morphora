@@ -6,7 +6,7 @@ import {
   getPresetById,
   getPresetsForGender,
   migrateMaleBodyV1ToV2,
-  defaultUpperClothing,
+  alexShirtForVersion,
   SECURITY_LIMITS,
   SKIN_TONE_SWATCHES,
 } from '@character-studio/shared-types';
@@ -125,7 +125,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
       setItems(registry.listAvailableByCategory(category, gender)
         .filter((item) => registry.isCompatibleWithPreset(item, body.preset))
         .filter((item) => gender !== 'male' || alexPreview ===
-          (item.id === 'alex_crew_tee_v2' || item.id === 'alex_shorts_v2')));
+          item.id.endsWith('_v2')));
     });
   }, [category, gender, body.preset, alexPreview]);
 
@@ -209,8 +209,9 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
       original.body.assetId = 'body_male_alex';
       original.body.assetVersion = '1.0.0';
       delete original.body.morphs.neckThickness;
-      original.slots.upperClothing = defaultUpperClothing(original.body.assetId);
-      original.slots.lowerClothing = null;
+      original.slots.upperClothing = alexShirtForVersion(config.slots.upperClothing?.assetId, false, config.body.preset);
+      original.slots.lowerClothing = config.slots.lowerClothing?.assetId === 'alex_trousers_v2'
+        ? { assetId: 'alex_trousers', assetVersion: '1.0.0' } : null;
       loadNewConfig(original);
     }
   };
@@ -356,7 +357,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
               <option value="body_male_alex_v2">Alex v2 · Local preview</option>
               <option value="body_male_alex">Alex v1 · Original wardrobe</option>
             </select>
-            <span className="block text-[11px]">Switching versions resets the outfit. Undo restores it.</span>
+            <span className="block text-[11px]">Alex v2 clothing is in preview. The plaid overshirt requires Lean.</span>
           </label>
         )}
 

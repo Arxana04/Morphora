@@ -7,30 +7,30 @@
       "bone": "Head",
       "a": [
         0,
-        1345,
+        1323,
         5
       ],
       "b": [
         0,
-        1445,
+        1423,
         0
       ],
-      "radius": 76
+      "radius": 75
     },
     {
       "name": "neck",
       "bone": "Neck",
       "a": [
         0,
-        1245,
+        1235,
         -6
       ],
       "b": [
         0,
-        1318,
-        -8
+        1290,
+        -6
       ],
-      "radius": 40
+      "radius": 38
     },
     {
       "name": "upper_torso",
@@ -57,91 +57,91 @@
       ],
       "b": [
         0,
-        1030,
+        1025,
         3
       ],
-      "radius": 84
+      "radius": 85
     },
     {
       "name": "pelvis",
       "bone": "Hips",
       "a": [
-        -42,
+        -44,
         825,
         -4
       ],
       "b": [
-        42,
+        44,
         825,
         -4
       ],
-      "radius": 92
+      "radius": 91
     },
     {
       "name": "left_shoulder",
       "bone": "LeftShoulder",
       "a": [
         54,
-        1218,
+        1214,
         -2
       ],
       "b": [
-        145,
-        1196,
-        0
+        140.0,
+        1188.0,
+        -5.0
       ],
-      "radius": 42
+      "radius": 40
     },
     {
       "name": "left_upper_arm",
       "bone": "LeftUpperArm",
       "a": [
-        152,
-        1190,
-        0
+        140.0,
+        1188.0,
+        -5.0
       ],
       "b": [
-        175,
-        960,
-        0
+        326.0,
+        1052.0,
+        -12.0
       ],
-      "radius": 31
+      "radius": 29
     },
     {
       "name": "left_forearm",
       "bone": "LeftLowerArm",
       "a": [
-        175,
-        950,
-        0
+        326.0,
+        1052.0,
+        -12.0
       ],
       "b": [
-        197,
-        748,
-        0
+        494.0,
+        922.0,
+        12.0
       ],
-      "radius": 25
+      "radius": 24
     },
     {
       "name": "left_hand",
       "bone": "LeftHand",
       "a": [
-        197,
-        735,
-        0
+        494.0,
+        922.0,
+        12.0
       ],
       "b": [
-        197,
-        645,
-        0
+        564.56,
+        867.4,
+        22.08
       ],
-      "radius": 24
+      "radius": 22
     },
     {
       "name": "left_thigh",
       "bone": "LeftUpperLeg",
       "a": [
-        71,
+        72,
         775,
         0
       ],
@@ -150,103 +150,103 @@
         460,
         0
       ],
-      "radius": 58
+      "radius": 57
     },
     {
       "name": "left_calf",
       "bone": "LeftLowerLeg",
       "a": [
         72,
-        440,
+        444,
         0
       ],
       "b": [
-        71.6,
-        105,
-        -2
+        72,
+        102,
+        -3
       ],
-      "radius": 42
+      "radius": 41
     },
     {
       "name": "left_foot",
       "bone": "LeftFoot",
       "a": [
-        71.6,
-        28,
-        -28
+        72,
+        26,
+        -26
       ],
       "b": [
-        69.0,
-        22,
+        69,
+        20,
         145
       ],
-      "radius": 34
+      "radius": 33
     },
     {
       "name": "right_shoulder",
       "bone": "RightShoulder",
       "a": [
         -54,
-        1218,
+        1214,
         -2
       ],
       "b": [
-        -145,
-        1196,
-        0
+        -140.0,
+        1188.0,
+        -5.0
       ],
-      "radius": 42
+      "radius": 40
     },
     {
       "name": "right_upper_arm",
       "bone": "RightUpperArm",
       "a": [
-        -152,
-        1190,
-        0
+        -140.0,
+        1188.0,
+        -5.0
       ],
       "b": [
-        -175,
-        960,
-        0
+        -326.0,
+        1052.0,
+        -12.0
       ],
-      "radius": 31
+      "radius": 29
     },
     {
       "name": "right_forearm",
       "bone": "RightLowerArm",
       "a": [
-        -175,
-        950,
-        0
+        -326.0,
+        1052.0,
+        -12.0
       ],
       "b": [
-        -197,
-        748,
-        0
+        -494.0,
+        922.0,
+        12.0
       ],
-      "radius": 25
+      "radius": 24
     },
     {
       "name": "right_hand",
       "bone": "RightHand",
       "a": [
-        -197,
-        735,
-        0
+        -494.0,
+        922.0,
+        12.0
       ],
       "b": [
-        -197,
-        645,
-        0
+        -564.56,
+        867.4,
+        22.08
       ],
-      "radius": 24
+      "radius": 22
     },
     {
       "name": "right_thigh",
       "bone": "RightUpperLeg",
       "a": [
-        -71,
+        -72,
         775,
         0
       ],
@@ -255,37 +255,37 @@
         460,
         0
       ],
-      "radius": 58
+      "radius": 57
     },
     {
       "name": "right_calf",
       "bone": "RightLowerLeg",
       "a": [
         -72,
-        440,
+        444,
         0
       ],
       "b": [
-        -71.6,
-        105,
-        -2
+        -72,
+        102,
+        -3
       ],
-      "radius": 42
+      "radius": 41
     },
     {
       "name": "right_foot",
       "bone": "RightFoot",
       "a": [
-        -71.6,
-        28,
-        -28
+        -72,
+        26,
+        -26
       ],
       "b": [
-        -69.0,
-        22,
+        -69,
+        20,
         145
       ],
-      "radius": 34
+      "radius": 33
     }
   ]
 }

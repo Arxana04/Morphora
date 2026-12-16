@@ -334,7 +334,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       }
     }
 
-    if (slotKey === 'lowerClothing' && meta.id === 'alex_trousers') {
+    if (slotKey === 'lowerClothing' && (meta.id === 'alex_trousers' || meta.id === 'alex_trousers_v2')) {
       this.showBaseShorts(false);
       acquired.scene.traverse((obj) => {
         const garment = obj as THREE.SkinnedMesh;

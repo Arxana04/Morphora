@@ -1,0 +1,517 @@
+[
+  {
+    "preset": "male_lean",
+    "samples": [
+      "rest",
+      "bodyMass/min",
+      "muscularity/min",
+      "shoulderWidth/min",
+      "chestWidth/min",
+      "waistWidth/min",
+      "hipWidth/min",
+      "torsoProportion/min",
+      "armProportion/min",
+      "legProportion/min",
+      "neckProportion/min",
+      "handSize/min",
+      "footSize/min",
+      "combined/min",
+      "bodyMass/max",
+      "muscularity/max",
+      "shoulderWidth/max",
+      "chestWidth/max",
+      "waistWidth/max",
+      "hipWidth/max",
+      "torsoProportion/max",
+      "armProportion/max",
+      "legProportion/max",
+      "neckProportion/max",
+      "handSize/max",
+      "footSize/max",
+      "combined/max",
+      "Idle/0",
+      "Idle/1",
+      "Idle/2",
+      "Idle/3",
+      "Idle/4",
+      "Idle/5",
+      "Idle/6",
+      "Idle/7",
+      "Idle/8",
+      "Idle/9",
+      "Idle/10",
+      "Idle/11",
+      "Walk_Forward/0",
+      "Walk_Forward/1",
+      "Walk_Forward/2",
+      "Walk_Forward/3",
+      "Walk_Forward/4",
+      "Walk_Forward/5",
+      "Walk_Forward/6",
+      "Walk_Forward/7",
+      "Walk_Forward/8",
+      "Walk_Forward/9",
+      "Walk_Forward/10",
+      "Walk_Forward/11",
+      "Run_Forward/0",
+      "Run_Forward/1",
+      "Run_Forward/2",
+      "Run_Forward/3",
+      "Run_Forward/4",
+      "Run_Forward/5",
+      "Run_Forward/6",
+      "Run_Forward/7",
+      "Run_Forward/8",
+      "Run_Forward/9",
+      "Run_Forward/10",
+      "Run_Forward/11",
+      "Sprint_Forward/0",
+      "Sprint_Forward/1",
+      "Sprint_Forward/2",
+      "Sprint_Forward/3",
+      "Sprint_Forward/4",
+      "Sprint_Forward/5",
+      "Sprint_Forward/6",
+      "Sprint_Forward/7",
+      "Sprint_Forward/8",
+      "Sprint_Forward/9",
+      "Sprint_Forward/10",
+      "Sprint_Forward/11",
+      "Jump/0",
+      "Jump/1",
+      "Jump/2",
+      "Jump/3",
+      "Jump/4",
+      "Jump/5",
+      "Jump/6",
+      "Jump/7",
+      "Jump/8",
+      "Jump/9",
+      "Jump/10",
+      "Jump/11",
+      "raise/1",
+      "raise/2",
+      "raise/3",
+      "raise/4",
+      "raise/5",
+      "raise/6",
+      "raise/7",
+      "raise/8",
+      "crouch/1",
+      "crouch/2",
+      "crouch/3",
+      "crouch/4",
+      "crouch/5",
+      "crouch/6",
+      "crouch/7",
+      "crouch/8",
+      "twist-1/1",
+      "twist-1/2",
+      "twist-1/3",
+      "twist-1/4",
+      "twist-1/5",
+      "twist-1/6",
+      "twist-1/7",
+      "twist-1/8",
+      "reachRight/1",
+      "reachRight/2",
+      "reachRight/3",
+      "reachRight/4",
+      "reachRight/5",
+      "reachRight/6",
+      "reachRight/7",
+      "reachRight/8",
+      "twist1/1",
+      "twist1/2",
+      "twist1/3",
+      "twist1/4",
+      "twist1/5",
+      "twist1/6",
+      "twist1/7",
+      "twist1/8",
+      "reachLeft/1",
+      "reachLeft/2",
+      "reachLeft/3",
+      "reachLeft/4",
+      "reachLeft/5",
+      "reachLeft/6",
+      "reachLeft/7",
+      "reachLeft/8"
+    ],
+    "contacts": [
+      {
+        "label": "neckProportion/min",
+        "name": "skin",
+        "triangles": 10,
+        "firstTriangle": 4151
+      },
+      {
+        "label": "bodyMass/max",
+        "name": "skin",
+        "triangles": 111,
+        "firstTriangle": 3115
+      },
+      {
+        "label": "muscularity/max",
+        "name": "skin",
+        "triangles": 26,
+        "firstTriangle": 2551
+      },
+      {
+        "label": "shoulderWidth/max",
+        "name": "skin",
+        "triangles": 46,
+        "firstTriangle": 2751
+      },
+      {
+        "label": "chestWidth/max",
+        "name": "skin",
+        "triangles": 34,
+        "firstTriangle": 2589
+      },
+      {
+        "label": "waistWidth/max",
+        "name": "skin",
+        "triangles": 44,
+        "firstTriangle": 2997
+      },
+      {
+        "label": "hipWidth/max",
+        "name": "skin",
+        "triangles": 130,
+        "firstTriangle": 3394
+      },
+      {
+        "label": "hipWidth/max",
+        "name": "trousers",
+        "triangles": 1,
+        "firstTriangle": 447
+      },
+      {
+        "label": "neckProportion/max",
+        "name": "skin",
+        "triangles": 2,
+        "firstTriangle": 4137
+      },
+      {
+        "label": "combined/max",
+        "name": "skin",
+        "triangles": 381,
+        "firstTriangle": 48
+      },
+      {
+        "label": "Run_Forward/0",
+        "name": "skin",
+        "triangles": 14,
+        "firstTriangle": 2855
+      },
+      {
+        "label": "Run_Forward/1",
+        "name": "skin",
+        "triangles": 11,
+        "firstTriangle": 2855
+      },
+      {
+        "label": "Run_Forward/1",
+        "name": "trousers",
+        "triangles": 1,
+        "firstTriangle": 3512
+      },
+      {
+        "label": "Run_Forward/2",
+        "name": "trousers",
+        "triangles": 1,
+        "firstTriangle": 3512
+      },
+      {
+        "label": "Run_Forward/3",
+        "name": "trousers",
+        "triangles": 13,
+        "firstTriangle": 301
+      },
+      {
+        "label": "Run_Forward/5",
+        "name": "skin",
+        "triangles": 4,
+        "firstTriangle": 1897
+      },
+      {
+        "label": "Run_Forward/6",
+        "name": "skin",
+        "triangles": 14,
+        "firstTriangle": 1858
+      },
+      {
+        "label": "Run_Forward/7",
+        "name": "skin",
+        "triangles": 11,
+        "firstTriangle": 1858
+      },
+      {
+        "label": "Run_Forward/7",
+        "name": "trousers",
+        "triangles": 1,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "Run_Forward/8",
+        "name": "trousers",
+        "triangles": 1,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "Run_Forward/9",
+        "name": "trousers",
+        "triangles": 13,
+        "firstTriangle": 3493
+      },
+      {
+        "label": "Run_Forward/11",
+        "name": "skin",
+        "triangles": 7,
+        "firstTriangle": 2856
+      },
+      {
+        "label": "Sprint_Forward/0",
+        "name": "skin",
+        "triangles": 28,
+        "firstTriangle": 2855
+      },
+      {
+        "label": "Sprint_Forward/0",
+        "name": "trousers",
+        "triangles": 2,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "Sprint_Forward/1",
+        "name": "skin",
+        "triangles": 26,
+        "firstTriangle": 2855
+      },
+      {
+        "label": "Sprint_Forward/1",
+        "name": "trousers",
+        "triangles": 2,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "Sprint_Forward/2",
+        "name": "skin",
+        "triangles": 21,
+        "firstTriangle": 2855
+      },
+      {
+        "label": "Sprint_Forward/2",
+        "name": "trousers",
+        "triangles": 11,
+        "firstTriangle": 3647
+      },
+      {
+        "label": "Sprint_Forward/3",
+        "name": "trousers",
+        "triangles": 19,
+        "firstTriangle": 299
+      },
+      {
+        "label": "Sprint_Forward/4",
+        "name": "skin",
+        "triangles": 15,
+        "firstTriangle": 1859
+      },
+      {
+        "label": "Sprint_Forward/4",
+        "name": "trousers",
+        "triangles": 4,
+        "firstTriangle": 301
+      },
+      {
+        "label": "Sprint_Forward/5",
+        "name": "skin",
+        "triangles": 24,
+        "firstTriangle": 1900
+      },
+      {
+        "label": "Sprint_Forward/5",
+        "name": "trousers",
+        "triangles": 1,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "Sprint_Forward/6",
+        "name": "skin",
+        "triangles": 28,
+        "firstTriangle": 1900
+      },
+      {
+        "label": "Sprint_Forward/6",
+        "name": "trousers",
+        "triangles": 2,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "Sprint_Forward/7",
+        "name": "skin",
+        "triangles": 26,
+        "firstTriangle": 1900
+      },
+      {
+        "label": "Sprint_Forward/7",
+        "name": "trousers",
+        "triangles": 2,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "Sprint_Forward/8",
+        "name": "skin",
+        "triangles": 21,
+        "firstTriangle": 1900
+      },
+      {
+        "label": "Sprint_Forward/8",
+        "name": "trousers",
+        "triangles": 11,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "Sprint_Forward/9",
+        "name": "trousers",
+        "triangles": 19,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "Sprint_Forward/10",
+        "name": "skin",
+        "triangles": 15,
+        "firstTriangle": 2855
+      },
+      {
+        "label": "Sprint_Forward/10",
+        "name": "trousers",
+        "triangles": 5,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "Sprint_Forward/11",
+        "name": "skin",
+        "triangles": 23,
+        "firstTriangle": 2855
+      },
+      {
+        "label": "Sprint_Forward/11",
+        "name": "trousers",
+        "triangles": 2,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "Jump/1",
+        "name": "trousers",
+        "triangles": 2,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "Jump/4",
+        "name": "skin",
+        "triangles": 34,
+        "firstTriangle": 3493
+      },
+      {
+        "label": "Jump/4",
+        "name": "trousers",
+        "triangles": 55,
+        "firstTriangle": 317
+      },
+      {
+        "label": "Jump/5",
+        "name": "skin",
+        "triangles": 38,
+        "firstTriangle": 3493
+      },
+      {
+        "label": "Jump/5",
+        "name": "trousers",
+        "triangles": 65,
+        "firstTriangle": 316
+      },
+      {
+        "label": "Jump/8",
+        "name": "skin",
+        "triangles": 3,
+        "firstTriangle": 3689
+      },
+      {
+        "label": "Jump/8",
+        "name": "trousers",
+        "triangles": 2,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "Jump/9",
+        "name": "trousers",
+        "triangles": 1,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "crouch/4",
+        "name": "trousers",
+        "triangles": 1,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "crouch/5",
+        "name": "trousers",
+        "triangles": 2,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "crouch/6",
+        "name": "trousers",
+        "triangles": 2,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "crouch/7",
+        "name": "trousers",
+        "triangles": 80,
+        "firstTriangle": 301
+      },
+      {
+        "label": "crouch/8",
+        "name": "skin",
+        "triangles": 34,
+        "firstTriangle": 300
+      },
+      {
+        "label": "crouch/8",
+        "name": "trousers",
+        "triangles": 106,
+        "firstTriangle": 298
+      },
+      {
+        "label": "twist-1/7",
+        "name": "trousers",
+        "triangles": 1,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "twist-1/8",
+        "name": "trousers",
+        "triangles": 1,
+        "firstTriangle": 3665
+      },
+      {
+        "label": "twist1/7",
+        "name": "trousers",
+        "triangles": 1,
+        "firstTriangle": 3512
+      },
+      {
+        "label": "twist1/8",
+        "name": "trousers",
+        "triangles": 1,
+        "firstTriangle": 3512
+      }
+    ],
+    "reequipped": true
+  }
+]

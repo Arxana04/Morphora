@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "alex_gakuran",
+  "name": "Gakuran with white shirt",
+  "category": "upper-clothing",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "fabric",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth"
+  ],
+  "contributor": "Morphora",
+  "source": "Original geometry from supplied design, Alex rig from Arxana04/character-library",
+  "license": "MIT"
+}

@@ -1,0 +1,14 @@
+{
+  "bytes": 2323788,
+  "triangles": 5928,
+  "bones": 62,
+  "morphs": {
+    "bodyMass": 0,
+    "muscularity": 1,
+    "shoulderWidth": 2,
+    "chestWidth": 3,
+    "waistWidth": 4,
+    "hipWidth": 5,
+    "neckThickness": 6
+  }
+}

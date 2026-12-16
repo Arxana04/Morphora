@@ -1,0 +1,5 @@
+# Neutral mid-gray clay material
+newmtl NeutralClayGray
+Kd 0.58 0.59 0.61
+Ks 0.12 0.12 0.12
+Ns 45

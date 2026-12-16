@@ -14,10 +14,15 @@ let runtimePromise: Promise<CharacterRuntime> | null = null;
 let sharedAssembler: CharacterAssembler | null = null;
 const sharedLoader = new AssetLoader();
 
-function withAlexPreview(registry: AssetRegistry): AssetRegistry {
+export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
   const variants = [
     ['body_male_alex', 'body_male_alex_v2', 'male_base_v2', 'Alex v2', 'body'],
     ['alex_crew_tee', 'alex_crew_tee_v2', 'crew_tee', 'White crew-neck T-shirt', 'upperClothing'],
+    ['alex_academy_shirt', 'alex_academy_shirt_v2', 'academy_shirt', 'Ivory vest & green tie', 'upperClothing'],
+    ['alex_charcoal', 'alex_charcoal_v2', 'charcoal', 'Charcoal plaid overshirt', 'upperClothing'],
+    ['alex_gakuran', 'alex_gakuran_v2', 'gakuran', 'Gakuran with white shirt', 'upperClothing'],
+    ['alex_hoodie', 'alex_hoodie_v2', 'hoodie', 'Black pullover hoodie', 'upperClothing'],
+    ['alex_trousers', 'alex_trousers_v2', 'trousers', 'Relaxed charcoal trousers', 'lowerClothing'],
     ['alex_crew_tee', 'alex_shorts_v2', 'shorts', 'Black shorts', 'lowerClothing'],
   ] as const;
   const assets = variants.map(([source, id, file, name, category]) => {
@@ -25,8 +30,8 @@ function withAlexPreview(registry: AssetRegistry): AssetRegistry {
     return {
       ...base, id, name, category, version: '2.0.0',
       modelUrl: '/assets/alex-preview/' + file + '.glb',
-      thumbnailUrl: category === 'lowerClothing' ? '/assets/clothing/male/baseShorts.png' : base.thumbnailUrl,
-      supportedMorphs: [...base.supportedMorphs, 'neckThickness'],
+      thumbnailUrl: id === 'alex_shorts_v2' ? '/assets/clothing/male/baseShorts.png' : base.thumbnailUrl,
+      supportedMorphs: ['academy_shirt', 'charcoal', 'trousers'].includes(file) ? base.supportedMorphs : [...base.supportedMorphs, 'neckThickness'],
       assetQuality: 'temporary_dev',
       limitations: ['Local preview. The lean body and fitted outfit are under review.'],
     };

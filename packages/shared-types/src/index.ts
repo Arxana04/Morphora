@@ -612,7 +612,16 @@ export function getPresetById(id: BodyPresetId): BodyPresetDefinition | undefine
 }
 
 // Alex has no hidden torso under the garment. Resolve empty legacy slots on load.
+export function alexShirtForVersion(id: string | undefined, preview: boolean, preset: BodyPresetId) {
+  const source = id?.replace(/_v2$/, '');
+  const shirt = source === 'alex_academy_shirt' || ((source === 'alex_charcoal' || source === 'alex_hoodie') && preset === 'male_lean')
+    ? source : 'alex_crew_tee';
+  return preview ? { assetId: shirt + '_v2', assetVersion: '2.0.0' }
+    : { assetId: shirt, assetVersion: '1.0.0' };
+}
+
 export function defaultUpperClothing(bodyId: string) {
+  if (bodyId === 'body_male_alex_v2') return { assetId: 'alex_crew_tee_v2', assetVersion: '2.0.0' };
   return bodyId === 'body_male_alex'
     ? { assetId: 'alex_crew_tee', assetVersion: '1.0.0' }
     : null;
@@ -686,7 +695,7 @@ export function migrateMaleBodyV1ToV2(raw: CharacterConfig) {
   }
   warnings.push(
     'Alex v2 changes the silhouette and arm spacing. Keep the v1 save for the original appearance.',
-    'The preview uses a fitted white tee and black shorts. Legacy wardrobe fits and approvals remain tied to v1.',
+    'Alex v2 garments are preview fits. Check for clipping in motion.',
   );
   if (config.body.preset !== 'male_lean') {
     warnings.push('Only the lean body is under review. Check this preset and its garment fit before use.');
@@ -694,8 +703,10 @@ export function migrateMaleBodyV1ToV2(raw: CharacterConfig) {
   config.body.assetId = 'body_male_alex_v2';
   config.body.assetVersion = '2.0.0';
   config.body.morphs.neckThickness ??= 0;
-  config.slots.upperClothing = { assetId: 'alex_crew_tee_v2', assetVersion: '2.0.0' };
-  config.slots.lowerClothing = { assetId: 'alex_shorts_v2', assetVersion: '2.0.0' };
+  config.slots.upperClothing = alexShirtForVersion(config.slots.upperClothing?.assetId, true, config.body.preset);
+  config.slots.lowerClothing = config.slots.lowerClothing?.assetId === 'alex_trousers'
+    ? { assetId: 'alex_trousers_v2', assetVersion: '2.0.0' }
+    : { assetId: 'alex_shorts_v2', assetVersion: '2.0.0' };
   return { config, migrated: true, sourceBodyVersion, targetBodyVersion: MALE_BODY_V2_REVISION, warnings };
 }
 

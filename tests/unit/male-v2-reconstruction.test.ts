@@ -1,3 +1,4 @@
+import { withAlexPreview } from '../../apps/creator/src/runtime/runtimeBridge';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -36,6 +37,39 @@ describe('Alex v2 candidate', () => {
       migrateMaleBodyV1ToV2(createDefaultCharacterConfig('female')).migrated,
     ).toBe(false);
   });
+
+  it.each(['alex_crew_tee', 'alex_academy_shirt', 'alex_charcoal'])(
+    'keeps %s and trousers on the editor rig when switching to v2',
+    async (shirt) => {
+      const registry = withAlexPreview(new AssetRegistry(JSON.parse(
+        fs.readFileSync(path.resolve(review, '../../assets/registry.json'), 'utf8'),
+      )));
+      const loader = new AssetLoader({
+        fetchImpl: async (url) => new Response(
+          fs.readFileSync(path.join(review, 'creator-dev', path.basename(String(url)))),
+        ),
+      });
+      const original = createDefaultCharacterConfig('male', 'male_lean');
+      original.slots.upperClothing = { assetId: shirt, assetVersion: '1.0.0' };
+      original.slots.lowerClothing = { assetId: 'alex_trousers', assetVersion: '1.0.0' };
+      const { config } = migrateMaleBodyV1ToV2(original);
+      expect(config.slots.upperClothing?.assetId).toBe(shirt + '_v2');
+      expect(config.slots.lowerClothing?.assetId).toBe('alex_trousers_v2');
+      const actor = await spawnCharacter({ config, registry, loader });
+      try {
+        const rig = validateHumanoidRig(actor.object3D);
+        expect(rig.errors).toEqual([]);
+        expect(rig.skinnedMeshes).toHaveLength(3);
+        const glb = await exportCharacterGlb(actor);
+        const report = await validateExportedGlb(glb.buffer);
+        expect(report.valid).toBe(true);
+        expect(report.skinnedMeshCount).toBe(3);
+      } finally {
+        actor.dispose();
+        loader.disposeAll();
+      }
+    }, 60000,
+  );
 
   it('assembles the review outfit and exports one complete humanoid rig', async () => {
     const base = JSON.parse(

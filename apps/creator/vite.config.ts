@@ -58,7 +58,7 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
       // Only the local editor serves these review builds. Keep the published
       // asset directory, registry and production bundling unchanged.
       server.middlewares.use((req, res, next) => {
-        const match = /^\/assets\/alex-preview\/(male_base_v2|crew_tee|shorts)\.glb$/.exec(
+        const match = /^\/assets\/alex-preview\/(Alex-motion|male_base_v2|crew_tee|shorts|academy_shirt|charcoal|gakuran|hoodie|trousers)\.glb$/.exec(
           (req.url ?? '').split('?')[0] ?? '',
         );
         if (!match) return next();

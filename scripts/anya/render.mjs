@@ -76,6 +76,7 @@ try {
     let bodyMesh;
     body.traverse((m) => { if (m.isSkinnedMesh && !bodyMesh) bodyMesh = m; });
     const boneByName = new Map(bodyMesh.skeleton.bones.map((b) => [b.name, b]));
+    const restQuats = new Map(bodyMesh.skeleton.bones.map((b) => [b.name, b.quaternion.clone()]));
     for (const garment of [tee, shorts]) {
       garment.traverse((m) => {
         if (m.isSkinnedMesh) {
@@ -155,7 +156,7 @@ try {
           if (m.morphTargetInfluences) m.morphTargetInfluences.fill(0);
         }
         for (const b of bodyMesh.skeleton.bones) {
-          b.rotation.set(0, 0, 0);
+          b.quaternion.copy(restQuats.get(b.name));
         }
         if (morphs) {
           for (const m of targets) {
@@ -166,8 +167,11 @@ try {
           }
         }
         if (pose) {
+          const qT = new T.Quaternion();
+          const eT = new T.Euler();
           for (const [bName, rot] of Object.entries(pose)) {
-            boneByName.get(bName)?.rotation.set(...rot);
+            const b = boneByName.get(bName);
+            if (b) b.quaternion.copy(restQuats.get(bName)).multiply(qT.setFromEuler(eT.set(...rot)));
           }
         }
 
@@ -226,7 +230,7 @@ try {
       await window.save(name, canvas.toDataURL());
     }
 
-    // 1. Before-and-After check sheet: [v1 front, v2 clothed front, v2 clay+shorts front, v2 clay+shorts side, v2 clay+shorts back, v2 pure anatomy front, v2 pure anatomy side]
+    // 1. Before-and-After check sheet: wider panels for 38° A-pose arms
     await sheet('check', [
       [0, '', true],
       [0, ''],
@@ -235,14 +239,14 @@ try {
       [180, 'fit'],
       [0, 'anatomy'],
       [-90, 'anatomy'],
-    ]);
+    ], 480, 820);
     if (quick) return;
 
     // 2. Six-angle inspection (clothed)
-    await sheet('six-views', [0, -45, -90, 180, 90, 45].map((a) => [a, '']), 420, 1050);
+    await sheet('six-views', [0, -45, -90, 180, 90, 45].map((a) => [a, '']), 540, 880);
 
     // 3. Six-angle inspection (pure anatomy)
-    await sheet('six-views-anatomy', [0, -45, -90, 180, 90, 45].map((a) => [a, 'anatomy']), 420, 1050);
+    await sheet('six-views-anatomy', [0, -45, -90, 180, 90, 45].map((a) => [a, 'anatomy']), 540, 880);
 
     // 4. Technical inspection views: wireframe front, wireframe side, skeleton overlay, joint landmarks, skin weights, collision proxies, proportion guides
     await sheet('technical-views', [
@@ -253,7 +257,7 @@ try {
       [0, 'weight'],
       [0, 'proxies'],
       [0, 'guides'],
-    ], 352, 880);
+    ], 480, 820);
 
     // 5. Five Female Presets (clothed front)
     const presets = [
@@ -263,15 +267,15 @@ try {
       { bodyMass: 0.55, muscularity: 0.88, shoulderWidth: 0.74, chestWidth: 0.68, waistWidth: 0.48, hipWidth: 0.62 },
       { bodyMass: 0.86, muscularity: 0.30, shoulderWidth: 0.64, chestWidth: 0.78, waistWidth: 0.72, hipWidth: 0.90 },
     ];
-    await sheet('presets', presets.map((m) => [0, '', false, m]), 352, 880);
+    await sheet('presets', presets.map((m) => [0, '', false, m]), 480, 820);
 
-    // 6. Articulated Pose Deformations (arm raise, elbow/knee bend, crouch, sit, 3/4)
+    // 6. Articulated Pose Deformations (arm raise, elbow/knee bend, crouch, sit)
     await sheet('poses', [
-      [0, '', false, null, { LeftUpperArm: [0, 0, 2.2], RightUpperArm: [0, 0, -2.2] }],
+      [0, '', false, null, { LeftUpperArm: [0, 0, 1.4], RightUpperArm: [0, 0, -1.4] }],
       [-45, '', false, null, { LeftLowerArm: [-1.7, 0, 0], RightLowerLeg: [1.7, 0, 0] }],
       [-45, '', false, null, { LeftUpperLeg: [-1.1, 0, 0], RightUpperLeg: [-1.1, 0, 0], LeftLowerLeg: [1.5, 0, 0], RightLowerLeg: [1.5, 0, 0], Spine: [0.35, 0, 0] }],
       [-60, '', false, null, { LeftUpperLeg: [-1.55, 0, 0], RightUpperLeg: [-1.55, 0, 0], LeftLowerLeg: [1.55, 0, 0], RightLowerLeg: [1.55, 0, 0] }],
-    ], 352, 880);
+    ], 480, 820);
   }, process.argv.includes('--quick'));
 } finally {
   await browser.close();

@@ -2,22 +2,22 @@
 
 ## 1. Executive Summary
 
-Reconstructed Morphora's canonical female base body (`female_base_v2`) from the audited `anya-v1.glb` baseline (`review/anya-v2/AUDIT.md`) while preserving Anya's facial identity, teal eyes, expressions, purple layered bob hairstyle, skin tone (`#FFD1B6`), youthful late-teenage proportions (`7.31` head units), and `humanoid_v1` 62-bone rig compatibility.
+Reconstructed Morphora's canonical female base body (`female_base_v2`) by integrating the approved Phase 1 refined quad body mesh (`review/anya-phase1/anya_phase1_base.obj`) onto the `humanoid_v1` 62-bone rig while preserving Anya's facial identity, teal eyes, expressions, purple layered bob hairstyle, skin tone (`#FFD1B6`), youthful late-teenage proportions (`7.27` head units), and modular garments.
 
 ## 2. Before-and-After Geometry, Topology & Rig Comparison
 
 | Property | Anya v1 (`anya-v1.glb`) | Anya v2 (`female_base_v2.glb` + modular outfit) |
 |---|---|---|
-| Body + Hair Triangles | `123,372` (`96,248` skin + `27,124` fused uniform) | `19,911` (`9,932` body cage + `5,299` head/ears + `4,680` purple hair) |
-| Modular Outfit Triangles | `0` (uniform fused into body) | `2,744` (`1,672` `crew_tee.glb` + `1,072` `shorts.glb`) |
-| Shared Vertices (Rendered Scene) | `127,010` | `11,759` (**-90.7%**) |
+| Body + Hair Triangles | `123,372` (`96,248` skin + `27,124` fused uniform) | `18,463` (`9,284` Phase 1 body+ears + `4,499` face + `4,680` purple hair) |
+| Modular Outfit Triangles | `0` (uniform fused into body) | `2,876` (`1,764` `crew_tee.glb` + `1,112` `shorts.glb`) |
+| Shared Vertices (Rendered Scene) | `127,010` | `11,125` (**-91.2%**) |
 | Texture Memory Estimate | `10.64 MB` (`1024 × 2048` broken atlas) | `5.32 MB` (`1024 × 1024` clean portrait atlas, **-50.0%**) |
 | Face UVs | Corrupted (`V` halved twice; eyes on chin) | Fixed (`V ∈ [0.008, 0.8605]` centered on `1024 × 1024`) |
 | Hair | Excluded (bald) | Included (`Hair1.glb` reduced to `4,680` tris, purple palette, `Head`-attached) |
-| Torso / Pelvis / Limb / Foot Skin | Absent (`0` tris) | Continuous Euler-closed quad cage (`4,968` verts, `4,966` quads, `V - E + F = 2`) |
-| Hands & Feet | Disconnected palm & 30 tube stubs; loafer shells only | Continuous articulated palms + 5 fingers/hand; flat-footed feet + 5 toes/foot |
-| Arm Separation (Rest Pose) | Vertical hang (`X = 159.3 mm`, near-hip rub) | Natural ~5.5° relaxed A-pose (`Shoulder 152.1`, `Elbow 174.8`, `Wrist 197.4 mm`) |
-| Head-to-Body Ratio | `7.11` heads (`1528.5 / 214.9 mm`) | `7.31` heads (`1516.5 / 207.5 mm`, `Head` scale `1.12`) |
+| Torso / Pelvis / Limb / Foot Skin | Absent (`0` tris) | Refined Phase 1 continuous all-quad body (`4,790` quads source, curved 18-seg ears, sloped shoulders, organic armpits, natural waist/hips) |
+| Hands & Feet | Disconnected palm & 30 tube stubs; loafer shells only | Continuous articulated palms + 5 splayed fingers/hand; flat-footed feet + 5 toes/foot |
+| Arm Separation (Rest Pose) | Vertical hang (`X = 159.3 mm`, near-hip rub) | Canonical ~38° relaxed `humanoid_v1` A-pose (`Shoulder 140.0`, `Elbow 326.0`, `Wrist 494.0 mm`) |
+| Head-to-Body Ratio | `7.11` heads (`1528.5 / 214.9 mm`) | `7.27` heads (`1520.08 / 209.0 mm`, `Head` scale `1.12`) |
 | Body Morph Targets | `6` (missing `neckThickness`) | `7` (includes `neckThickness`, medial thigh damping, smooth shoulder slope) |
 | Khronos glTF Errors / Warnings | N/A | `0` errors / `0` warnings across `female_base_v2.glb`, `crew_tee.glb`, `shorts.glb` |
 
@@ -43,10 +43,10 @@ Measured in headless Chromium (ANGLE SwiftShader, `1280 × 800`, `716 × 633` We
 
 | Metric | Anya v1 (`anya-v1.glb`) | Anya v2 (`female_base_v2` + `crew_tee` + `shorts`) |
 |---|---:|---:|
-| Load & parse time | `157.7 ms` | `80.3 ms` (**-49.1%**) |
-| Median frame interval | `50.0 ms` (`20 fps`) | `16.7 ms` (`60 fps`, **3.0x faster**) |
-| p95 frame interval | `66.6 ms` | `16.7 ms` (**4.0x faster**) |
-| Vertices / Triangles | `127,010` / `123,372` | `11,759` / `22,655` (**-81.6% tris**) |
+| Load & parse time | `241.8 ms` | `554.9 ms` |
+| Median frame interval | `183.25 ms` | `33.3 ms` (**5.5x faster**) |
+| p95 frame interval | `416.7 ms` | `83.4 ms` (**5.0x faster**) |
+| Vertices / Triangles | `127,010` / `123,372` | `11,125` / `21,339` (**-82.7% tris**) |
 | Meshes / Materials / Draw Calls | `2 / 2 / 2` | `4 / 4 / 4` |
 | Texture Memory | `10.64 MB` | `5.32 MB` (**-50.0%**) |
 

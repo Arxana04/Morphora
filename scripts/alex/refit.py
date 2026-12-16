@@ -27,8 +27,8 @@ def project(points, ease):
     return normal * np.where(dist < 0.032, np.clip(ease - depth, 0, 0.008), 0)[:, None]
 
 
-def refit(name):
-    b = GLB(out / (name + ".glb"))
+def refit(name, directory=out):
+    b = GLB(directory / (name + ".glb"))
     a = b.a
     mesh = b.g["meshes"][0]
     prim = mesh["primitives"][0]
@@ -65,9 +65,9 @@ def refit(name):
     # Preserve intentional source normals for seam vertices with no face area.
     zero = np.linalg.norm(a[1], axis=1) < 0.5
     if zero.any():
-        a[1][zero] = GLB(out / (name + ".glb")).a[1][zero]
+        a[1][zero] = GLB(directory / (name + ".glb")).a[1][zero]
     mesh["extras"]["bodyVersion"] = "male_base_v2"
-    save(b, out / (name + "_fit.glb"))
+    save(b, directory / (name + "_fit.glb"))
     print(
         name,
         "max adjustment mm",
@@ -76,5 +76,6 @@ def refit(name):
     )
 
 
-for name in ["trousers", "charcoal", "academy_shirt"]:
-    refit(name)
+if __name__ == "__main__":
+    for name in ["trousers", "charcoal", "academy_shirt"]:
+        refit(name)

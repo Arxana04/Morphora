@@ -29,8 +29,19 @@ class GLB:
 
         def walk(i, parent):
             node = g['nodes'][i]
-            assert 'rotation' not in node and 'matrix' not in node
-            m = np.diag([*node.get('scale', [1., 1., 1.]), 1.])
+            assert 'matrix' not in node
+            s = node.get('scale', [1., 1., 1.])
+            m = np.eye(4)
+            if 'rotation' in node:
+                qx, qy, qz, qw = node['rotation']
+                r = np.array([
+                    [1 - 2*(qy*qy + qz*qz), 2*(qx*qy - qz*qw),     2*(qx*qz + qy*qw)],
+                    [2*(qx*qy + qz*qw),     1 - 2*(qx*qx + qz*qz), 2*(qy*qz - qx*qw)],
+                    [2*(qx*qz - qy*qw),     2*(qy*qz + qx*qw),     1 - 2*(qx*qx + qy*qy)],
+                ])
+                m[:3, :3] = r @ np.diag(s)
+            else:
+                m[:3, :3] = np.diag(s)
             m[:3, 3] = node.get('translation', [0, 0, 0])
             self.world[i] = parent @ m
             for c in node.get('children', []):

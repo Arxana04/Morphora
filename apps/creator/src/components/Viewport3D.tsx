@@ -1,3 +1,5 @@
+import { previewMotion } from '../runtime/alexMotion';
+import { illustrate } from '../runtime/anime';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
@@ -196,6 +198,9 @@ const CharacterScene: React.FC<CharacterSceneProps> = ({ instanceRef, controlsRe
   });
 
   // Load or update character cleanly through ModularCharacterAssembler (never procedural!)
+  const motion = useRef<ReturnType<typeof previewMotion> | null>(null);
+  const anime = useRef<ReturnType<typeof illustrate> | null>(null);
+  useEffect(() => () => { motion.current?.dispose(); motion.current = null; anime.current?.dispose(); anime.current = null; }, []);
   const loadedBodyKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -234,8 +239,16 @@ const CharacterScene: React.FC<CharacterSceneProps> = ({ instanceRef, controlsRe
         instanceRef.current = inst;
 
         if (characterMountRef.current) {
+          motion.current?.dispose();
+          motion.current = null;
+          anime.current?.dispose();
+          anime.current = null;
           characterMountRef.current.clear();
           characterMountRef.current.add(inst.object3D);
+          if (config.body.assetId === 'body_male_alex_v2') {
+            motion.current = previewMotion(inst.object3D, setErrorMessage);
+            anime.current = illustrate(inst.object3D, characterMountRef.current);
+          }
         }
 
         // Character casts shadows onto the ground plane, without self-shadow artifacts on the anime face
@@ -304,6 +317,8 @@ const CharacterScene: React.FC<CharacterSceneProps> = ({ instanceRef, controlsRe
   const perfRef = useRef({ frames: 0, elapsed: 0 });
 
   useFrame((_, delta) => {
+    motion.current?.update(delta);
+    anime.current?.update(_.size.width, _.size.height, delta, wireframe);
     // Camera preset smooth lerp
     if (transitionRef.current.active && controlsRef.current) {
       const alpha = Math.min(1, delta * 9);

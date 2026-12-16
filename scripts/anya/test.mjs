@@ -118,8 +118,9 @@ check('rest', true);
 console.log('REST:', report.tests[0]);
 
 const bones = Object.fromEntries(body.mesh.skeleton.bones.map((b) => [b.name, b]));
+const restQuats = Object.fromEntries(body.mesh.skeleton.bones.map((b) => [b.name, b.quaternion.clone()]));
 const poseSpecs = {
-  raise: { LeftUpperArm: [0, 0, 2.25], RightUpperArm: [0, 0, -2.25] },
+  raise: { LeftUpperArm: [0, 0, 1.4], RightUpperArm: [0, 0, -1.4] },
   bend: { LeftLowerArm: [-1.7, 0, 0], RightLowerLeg: [1.7, 0, 0] },
   turn: { Head: [0, 0.7, 0], Neck: [0.12, 0.25, 0], Spine: [0, 0.45, 0] },
   crouch: { LeftUpperLeg: [-1.1, 0, 0], RightUpperLeg: [-1.1, 0, 0], LeftLowerLeg: [1.5, 0, 0], RightLowerLeg: [1.5, 0, 0], Spine: [0.35, 0, 0] },
@@ -137,10 +138,15 @@ const poseSpecs = {
   ),
 };
 
+const qTmp = new T.Quaternion();
+const eTmp = new T.Euler();
 for (const [key, rotations] of Object.entries(poseSpecs)) {
-  for (const [k, r] of Object.entries(rotations)) bones[k]?.rotation.set(...r);
+  for (const [k, r] of Object.entries(rotations)) {
+    const bone = bones[k];
+    if (bone) bone.quaternion.copy(restQuats[k]).multiply(qTmp.setFromEuler(eTmp.set(...r)));
+  }
   check(key);
-  for (const k of Object.keys(rotations)) bones[k]?.rotation.set(0, 0, 0);
+  for (const k of Object.keys(rotations)) bones[k]?.quaternion.copy(restQuats[k]);
 }
 
 // Test all 5 female presets in rest pose
@@ -184,7 +190,7 @@ for (const clipData of loco.female.clips) {
   action.stop();
   // Reset bones
   bones.Hips.position.set(...hipsRest);
-  for (const b of body.mesh.skeleton.bones) b.rotation.set(0, 0, 0);
+  for (const b of body.mesh.skeleton.bones) b.quaternion.copy(restQuats[b.name]);
 }
 
 console.table(report.tests.slice(0, 10));

@@ -1,0 +1,34 @@
+{
+  "id": "alex_hoodie",
+  "name": "Black pullover hoodie",
+  "version": "1.0.0",
+  "gender": [
+    "male"
+  ],
+  "category": "upperClothing",
+  "modelUrl": "/assets/clothing/male/hoodie.glb",
+  "thumbnailUrl": "/assets/clothing/male/hoodie.png",
+  "attachmentType": "skinned",
+  "rigVersion": "humanoid_v1",
+  "compatibleBodyPresets": [
+    "male_lean"
+  ],
+  "supportedMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth"
+  ],
+  "defaultMorphs": {},
+  "assetQuality": "temporary_dev",
+  "limitations": [
+    "Lean Alex. Extreme body sliders can clip. Skinned folds may pinch at the armpits. Hidden torso clearance unverified."
+  ],
+  "license": {
+    "type": "MIT",
+    "source": "https://github.com/Arxana04/character-library (Alex rig)"
+  },
+  "status": "available"
+}

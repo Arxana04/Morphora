@@ -1,3 +1,4 @@
+import { useMotion } from '../runtime/alexMotion';
 import React, { useState } from 'react';
 import { exportCharacterConfigJson, validateExportedGlb } from '@character-studio/character-exporter';
 import { Code2, Download, FileJson, Play } from 'lucide-react';
@@ -5,6 +6,21 @@ import { exportCurrentCharacterGlb } from '../runtime/runtimeBridge';
 import { useCreatorStore } from '../store/useCreatorStore';
 
 const ANIMATION_MODES = ['Idle', 'Walk', 'Run', 'Sprint', 'Combat'] as const;
+
+function AlexPlayback() {
+  const {clip,playing,fraction}=useMotion();
+  React.useEffect(()=>()=>{useMotion.setState({clip:'',playing:false,fraction:0,seek:null})},[]);
+  return <div className="flex flex-wrap items-center gap-1.5">
+    {['','Idle','Walk_Forward','Run_Forward','Sprint_Forward','Jump'].map(name=>
+      <button key={name} type="button" aria-pressed={clip===name}
+        className="rounded border border-[#30333E] px-2 py-1 text-[#c7c8d6] hover:border-[#9275E8] aria-pressed:bg-[#9275E8]/25 aria-pressed:text-[#cebaff] cursor-pointer"
+        onClick={()=>useMotion.setState({clip:name,playing:!!name,fraction:0,seek:0})}>
+        {name.replace('_Forward','')||'Rest'}
+      </button>)}
+    <button type="button" disabled={!clip} className="w-11 cursor-pointer disabled:opacity-40" onClick={()=>useMotion.setState({playing:!playing})}>{playing?'Pause':'Play'}</button>
+    <input type="range" aria-label="Animation timeline" className="w-24 studio-slider" disabled={!clip} min={0} max={1} step={.001} value={fraction} onChange={e=>useMotion.setState({seek:Number(e.target.value),playing:false})}/>
+  </div>;
+}
 
 export const BottomToolbar: React.FC = () => {
   const showStats = useCreatorStore((s) => s.showStats);
@@ -55,6 +71,7 @@ export const BottomToolbar: React.FC = () => {
       {/* Row 1: Animation Preview Strip (disabled until valid clips exist) + Live Render Stats */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2 min-w-0">
+          {config.body.assetId === 'body_male_alex_v2' ? <AlexPlayback/> : <>
           <div className="flex items-center gap-1" title="Animation clips unavailable in Phase 1">
             {ANIMATION_MODES.map((mode) => (
               <button
@@ -89,6 +106,7 @@ export const BottomToolbar: React.FC = () => {
               No animation clips (Phase 4)
             </span>
           </div>
+          </>}
         </div>
 
         {showStats && (
