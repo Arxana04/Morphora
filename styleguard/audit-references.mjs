@@ -1,5 +1,8 @@
+import fs from 'node:fs'
 import { auditReferences } from './packages/anatomy-validator/audit.ts'
-const results = await auditReferences()
+const directory = process.argv[2]
+if (directory) fs.mkdirSync(directory)
+const results = await auditReferences(directory)
 console.log(
   JSON.stringify(
     {

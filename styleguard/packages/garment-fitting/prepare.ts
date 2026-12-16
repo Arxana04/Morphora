@@ -1,3 +1,4 @@
+import { relaxWeights } from './weights.ts'
 import { contacts } from '../compatibility-validator/contacts.ts'
 import { clearance } from '../compatibility-validator/layers.ts'
 import { WebIO, type Primitive, type Skin } from '@gltf-transform/core'
@@ -63,7 +64,13 @@ export function transfer(f: FittingBody, face: number, p: Vector3) {
   const sum = sorted.reduce((a, b) => a + b[1], 0)
   return sorted.map(([name, w]) => ({ name, weight: w / sum }))
 }
-export async function fitVariant(bytes: Uint8Array, meta: Metadata, m: Mannequin, reweight = false) {
+export async function fitVariant(
+  bytes: Uint8Array,
+  meta: Metadata,
+  m: Mannequin,
+  mode: 'preserve' | 'relax' | 'transfer' = 'preserve',
+) {
+  const reweight = mode === 'transfer'
   const model = await wearable(bytes, meta, m)
   const { doc, json } = model,
     root = doc.getRoot()
@@ -198,6 +205,45 @@ export async function fitVariant(bytes: Uint8Array, meta: Metadata, m: Mannequin
           }
         changes = next
       }
+    // Limit the local displacement gradient. A small absolute movement can
+    // otherwise halve the length of a short edge and amplify animated strain.
+    const gradient = new Vector3(),
+      edge = new Vector3(),
+      tmp = new Vector3()
+    if (!reweight)
+      for (let pass = 0; pass < 32; pass++) {
+        for (const [a, nbs] of neighbours)
+          for (const b of nbs) {
+            if (a >= b) continue
+            gradient.fromArray(changes, 3 * a).sub(tmp.fromArray(changes, 3 * b))
+            const limit = edge.fromArray(rest, 3 * a).distanceTo(tmp.fromArray(rest, 3 * b)) * 0.065
+            const length = gradient.length()
+            if (length <= limit) continue
+            gradient.multiplyScalar(0.5 * (1 - limit / length))
+            for (let k = 0; k < 3; k++) {
+              changes[3 * a + k] -= gradient.getComponent(k)
+              changes[3 * b + k] += gradient.getComponent(k)
+            }
+          }
+      }
+    if (mode === 'relax') {
+      if (weights.getComponentType() !== 5126) throw Error('Weight relaxation requires float weights')
+      const prior = new Map<number, Vector3>()
+      for (const i of alias.keys())
+        prior.set(
+          i,
+          new Vector3().fromBufferAttribute(g.attributes.position, i).applyMatrix4(matrix(i).invert()),
+        )
+      relaxWeights(joints, weights, alias, neighbours, rest)
+      // Compensate for the new skin blend in the selected preset.
+      for (const i of alias.keys()) {
+        const local = new Vector3()
+          .fromBufferAttribute(g.attributes.position, i)
+          .applyMatrix4(matrix(i).invert())
+        local.sub(prior.get(i)!)
+        for (let k = 0; k < 3; k++) rest[3 * i + k] += local.getComponent(k)
+      }
+    }
     updates.push((amount) => {
       const arr = rest.slice()
       for (const [i, id] of alias)
@@ -246,6 +292,7 @@ export async function fitVariant(bytes: Uint8Array, meta: Metadata, m: Mannequin
   return {
     output,
     variant,
+    mode,
     moved,
     limited,
     before,

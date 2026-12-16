@@ -73,6 +73,13 @@ export function Motion({
           <div className="fit-summary">
             {Object.entries({
               'Skin pairs': frame.skin,
+              'Modeled pairs': frame.modeled,
+              'Peak region': frame.worstTriangle?.region,
+              ...Object.fromEntries(
+                Object.entries(frame.strain ?? {})
+                  .filter(([k]) => k.endsWith('armpit'))
+                  .map(([k, v]) => [k + ' · min to max', v.minimum + '–' + v.peak + '×']),
+              ),
               'Shorts pairs': frame.layer,
               'Self pairs': frame.self,
               'Peak edge ratio': frame.maxStretch + '×',

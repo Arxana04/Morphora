@@ -1,3 +1,4 @@
+import { exportFittingBody } from '../garment-fitting/export.ts'
 import { fittingBody } from '../garment-fitting/body.ts'
 import { sections } from '../garment-fitting/sections.ts'
 import { topology } from '../compatibility-validator/layers.ts'
@@ -8,7 +9,7 @@ import { catalog, rig, sha } from '../shared-types/index.ts'
 import { decode, measure } from '../gltf-inspector/index.ts'
 import { surfaces, reference } from './spatial.ts'
 
-export async function auditReferences() {
+export async function auditReferences(directory?: string) {
   const results = []
   for (const gender of ['male', 'female'] as const) {
     const source = catalog[gender]
@@ -33,6 +34,11 @@ export async function auditReferences() {
       const fit = fittingBody(body, preset, skin)
       const modeled = reference(body, fit.items)
       const self = contacts(fit.items, fit.items, preset.id, modeled.region)
+      if (directory) {
+        if (!self.complete || self.pairs) throw Error('Unsafe modeled reference ' + preset.id)
+        const glb = await exportFittingBody(body, fit, preset)
+        fs.writeFileSync(directory + '/' + preset.id + '.glb', glb, { flag: 'wx' })
+      }
       results.push({
         modeled: {
           topology: topology(fit.items[0].geometry),

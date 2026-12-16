@@ -1,3 +1,4 @@
+import { exportFittingBody } from '../packages/garment-fitting/export.ts'
 import { it, expect } from 'vitest'
 import fs from 'node:fs'
 import {
@@ -82,7 +83,15 @@ it('uses material and cut for crease thresholds with localized, reviewable evide
 it('exports a separate bounded fitted revision without regressing contact or changing the source rig, UVs, morphs and weights', async () => {
   const bytes = fs.readFileSync('fixtures/valid/crew.glb')
   const m = await mannequin(fs.readFileSync('public/references/male.glb'), preset('male_lean')!)
+  const glb = await exportFittingBody(m.body, m.fit, m.ref)
+  const restored = (await decode(glb)).getRoot()
+  expect(restored.listMeshes()).toHaveLength(1)
+  expect(restored.listSkins()[0].listJoints()).toHaveLength(26)
+  expect(restored.listMeshes()[0].getExtras()).toMatchObject({ preset: 'male_lean', review: 'modeled' })
   const fitted = await fitVariant(bytes, metadata.parse(crew), m)
+  const relaxed = await fitVariant(bytes, metadata.parse(crew), m, 'relax')
+  expect(relaxed.outputHash).not.toBe(fitted.outputHash)
+  expect(relaxed.after!.self).toBe(0)
   expect(fitted.sourceHash).not.toBe(fitted.outputHash)
   expect(fitted.variant.bodyTypes).toEqual(['male_lean'])
   expect(fitted.before.self).toBe(0)

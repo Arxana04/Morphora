@@ -45,10 +45,15 @@ if (mode === 'mask') {
   console.log(JSON.stringify(inspectStack(layers, id, zone(m.body)), null, 2))
 } else {
   const [file, destination, flag] = args
-  if (!destination || args.length > 3 || (flag && flag !== '--transfer'))
-    throw Error('Expected an unused output directory and optional --transfer')
+  if (!destination || args.length > 3 || (flag && !['--transfer', '--relax'].includes(flag)))
+    throw Error('Expected an unused output directory and optional --transfer or --relax')
   const { bytes, meta } = load(file)
-  const { output, variant, ...changes } = await fitVariant(bytes, meta, m, flag === '--transfer')
+  const { output, variant, ...changes } = await fitVariant(
+    bytes,
+    meta,
+    m,
+    flag === '--transfer' ? 'transfer' : flag === '--relax' ? 'relax' : 'preserve',
+  )
   const report = await validate({
     filename: 'variant.glb',
     bytes: output,
