@@ -19,6 +19,14 @@ Version 0.7 implements [fitting and inspection](docs/FITTING.md) with separate r
 - In the Lean trial with `--relax`, modeled crossings fell from 881 to 793, estimated affected area from 90,163 to 68,744 mm² and sampled depth from 32 to 28.8 mm. Exposed skin, self and shorts crossings remained zero at rest. In 105 motion samples the model had contact in every frame. There were 45 stretch flags, one frame each of exposed skin and shorts contact, zero self-contact frames and zero collapsed frames. Peak stretch was 6.133× versus 5.855× on the source. These results do not qualify the garment for replacement, masking or approval.
 - Mask coverage uses conservative opaque triangle projections over the sampled poses. The assembler requires trusted preparation output and independent asset hashes. No masks are enabled on official assets. Multiple garments are inspected together at rest. Their coupled animated behavior, true seam intent, fine wall thickness and the physical cause of folds still need review.
 
+### Milestone 2 verification
+
+[Hosted verification of 474d16f](https://github.com/Arxana04/Morphora/actions/runs/49767110420) passed 12 runtime unit tests, three runtime browser tests, 47 validator tests and three StyleGuard browser tests. One optional vision test skipped. The standalone archive installed, rendered 12 previews and reproduced its checksum. The local build and all 47 validator tests passed. A separate local browser run timed out in the 95-second CLI subprocess during high system load. The rest of that local run was stopped. Hosted browser coverage passed independently.
+
+The original five-preset crew run completed 525 samples without a truncated scan. It found 72 frames with exposed skin contact, five with shorts contact and 225 with excess stretch. All 525 had modeled intersections. The Lean trial rendered six production and six geometry views. Sleeve caps still appear high in profile and both underarms show indentations. The mask command refused this trial on the unmasked fitting check as intended. A two-garment stack with the intersecting control reported 8,064 garment crossing pairs and correctly withheld signed depth between the open garments. No official body, garment or registry entry was replaced.
+
+The implementation is available for evaluation. Final acceptance still needs review of the modeled dimensions against an authoritative anatomical reference and a wearable trial that clears the required rest and motion checks.
+
 ## Milestones 3–6 · Pending
 
 - Visual intelligence requires a licensed and independently reviewed corpus, contextual captures and held-out calibration. No real-world classifier accuracy has been established.
