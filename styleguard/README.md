@@ -2,6 +2,8 @@
 
 A local developer tool for inspecting community GLB and VRM submissions. The TypeScript rule engine runs without React. The browser inspector and CLI share rules, pinned reference data and a six-camera renderer. Maintainers can review and publish signed assets to a local library.
 
+Start with the [asset authoring guide](instructions.md), [baseline audit](STYLEGUARD_AUDIT.md) and [current milestone status](PROGRESS.md). Read the [fitting guide](docs/FITTING.md) for rigged reference export, variant preparation, layered clearance and mask generation. Version 0.7 signs evidence against the versioned anime profile. Missing required skin or truncated contact scans block signing even when inspection returns a technical pass.
+
 ## Run from the repository root
 
 Use Node 24 and npm. The independent project uses its own lockfile. The tests and release tools also use Git and Python 3. If you unpacked the standalone archive, start inside its directory and skip the first line.
@@ -21,6 +23,10 @@ Open [the inspector](http://127.0.0.1:5180). It validates a real sample on start
 ## Release and publication
 
 Run `npm run release` inside StyleGuard to test and package a standalone source archive in `release/`. The [release guide](docs/RELEASE.md) covers checksum verification, preparation from Git, signed maintainer review, publication and verification of versioned local assets. These commands leave public distribution under owner control.
+
+## Reference coverage
+
+Run `npm run --silent audit:references` for the ten-preset inventory. It reports shoulder ray samples, torso, pelvis and foot presence, named morph coverage and finite joint transforms. These measurements do not establish continuity. See the [garment standard](docs/GARMENT_STANDARD.md) and [distribution inventory](docs/LICENSING.md).
 
 ## Anatomy and clipping
 

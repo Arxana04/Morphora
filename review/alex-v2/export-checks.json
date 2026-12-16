@@ -1,0 +1,107 @@
+{
+  "bodyVersion": "male_base_v2",
+  "files": {
+    "male_base_v2": {
+      "sha256": "a7f7817cd83a75c9bba48c8e2ee88a1aced9adb6e51b33f4bbf60d0a3ed889c3",
+      "errors": 0,
+      "warnings": 0,
+      "diagnostics": []
+    },
+    "crew_tee": {
+      "sha256": "1be048528445921ae968a8a861f9a039b2c741cf34f52287f76a8876c72172e3",
+      "errors": 0,
+      "warnings": 0,
+      "diagnostics": []
+    },
+    "shorts": {
+      "sha256": "64db3f9e13ce9624fbc550d05ed9405719e3f6dab00a8d8507f9e15dc60f0e30",
+      "errors": 0,
+      "warnings": 0,
+      "diagnostics": []
+    },
+    "Alex": {
+      "sha256": "f8bbaeb0f5ba7f694b080b7494d0759c2993ea04508854cb5c546bd6f8115d04",
+      "errors": 0,
+      "warnings": 0,
+      "diagnostics": []
+    },
+    "Alex-motion": {
+      "sha256": "b6750d18fd2744790a6170c45fa641f783c15c354b82e74197c03dcc93ee422f",
+      "errors": 0,
+      "warnings": 0,
+      "diagnostics": []
+    },
+    "academy_shirt_fit": {
+      "sha256": "9ce438f5eea04ff0c8debd55aa6ca180f7ab72d3b6e7efdb55bbc66db9b279f1",
+      "errors": 0,
+      "warnings": 0,
+      "diagnostics": []
+    },
+    "charcoal_fit": {
+      "sha256": "fb6b00fd964c4de8b0800b0146bb0d3c77a2f83b8fc236e9f61cdbcf7f5f594a",
+      "errors": 0,
+      "warnings": 0,
+      "diagnostics": []
+    },
+    "trousers_fit": {
+      "sha256": "8032c02e0e4881904832bfd0635bf90bf4841682964217657d453c2dba0186b8",
+      "errors": 0,
+      "warnings": 0,
+      "diagnostics": []
+    }
+  },
+  "legacy": {
+    "academy_shirt": {
+      "contacts": 1239,
+      "self": 1665
+    },
+    "academy_shirt_fit": {
+      "contacts": 304,
+      "self": 2610
+    },
+    "charcoal": {
+      "contacts": 460,
+      "self": 555
+    },
+    "charcoal_fit": {
+      "contacts": 92,
+      "self": 558
+    },
+    "trousers": {
+      "contacts": 601,
+      "self": 64
+    },
+    "trousers_fit": {
+      "contacts": 0,
+      "self": 406
+    }
+  },
+  "height": 1.700000001700175,
+  "animations": {
+    "Idle": {
+      "duration": 2.5,
+      "minY": -2.5778181609956044e-8,
+      "peakY": 1.7077756771049745e-8
+    },
+    "Walk_Forward": {
+      "duration": 1,
+      "minY": -2.2501497918900967e-8,
+      "peakY": 1.9959700054745756e-8
+    },
+    "Run_Forward": {
+      "duration": 0.75,
+      "minY": -1.8722301445352335e-8,
+      "peakY": 0.04132325042136564
+    },
+    "Sprint_Forward": {
+      "duration": 0.625,
+      "minY": -6.3239966956703115e-9,
+      "peakY": 0.07601722229564106
+    },
+    "Jump": {
+      "duration": 2,
+      "minY": -2.845617735024175e-8,
+      "peakY": 0.13093518955199226
+    }
+  }
+}

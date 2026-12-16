@@ -1,0 +1,11 @@
+# Repository owner must enable required code-owner review on protected branches.
+/.github/ @Arxana04
+/styleguard/ @Arxana04
+/assets/ @Arxana04
+/presets/ @Arxana04
+/scripts/ @Arxana04
+/packages/ @Arxana04
+/apps/ @Arxana04
+/pnpm-lock.yaml @Arxana04
+/pnpm-workspace.yaml @Arxana04
+/package.json @Arxana04

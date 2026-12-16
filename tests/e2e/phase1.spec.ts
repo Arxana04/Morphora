@@ -7,6 +7,12 @@ test.describe('Phase 1 Acceptance Verification', () => {
   test('Creator Studio loads 3D character, supports camera/gender/morphs/undo/save/export/import', async ({
     page,
   }) => {
+    // Hosted SwiftShader renders two character loads, a reload and two GLB exports.
+    // Bound individual actions separately from the whole end-to-end sequence.
+    if (process.env.CI) {
+      test.setTimeout(240_000);
+      page.setDefaultTimeout(30_000);
+    }
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
     page.on('console', (msg) => {
@@ -87,6 +93,13 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await page.getByTestId('btn-save-character').click();
     await expect(page.getByTestId('unsaved-indicator')).toHaveCount(0);
 
+    // Ensure the saved config can appear before its model without exporting an empty scene.
+    let releaseModel!: () => void;
+    const modelReady = new Promise<void>((resolve) => { releaseModel = resolve; });
+    await page.route('**/*.glb', async (route) => {
+      await modelReady;
+      await route.continue();
+    });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.getByTestId('start-open-library-btn').click();
     await expect(page.getByTestId('saved-library-modal')).toContainText('Aria Vanguard');
@@ -98,6 +111,10 @@ test.describe('Phase 1 Acceptance Verification', () => {
     const jsonPreview = await page.getByTestId('export-json-preview').textContent();
     expect(jsonPreview).toContain('"Aria Vanguard"');
 
+    await expect(page.getByTestId('download-glb-btn')).toBeDisabled();
+    await expect(page.getByTestId('bottom-export-glb-btn')).toBeDisabled();
+    releaseModel();
+    await expect(page.getByTestId('download-glb-btn')).toBeEnabled({timeout: 15000});
     const [glbDownload] = await Promise.all([
       page.waitForEvent('download'),
       page.getByTestId('download-glb-btn').click(),
@@ -159,4 +176,17 @@ test.describe('Phase 1 Acceptance Verification', () => {
 
     expect(errors).toEqual([]);
   });
+});
+
+test('production previews serve the pinned legacy inventory only', async ({request}) => {
+  for (const server of [CREATOR_URL, PLAYGROUND_URL]) {
+    const source = await (await request.get(server+'/assets/library-provenance.json')).json();
+    expect(source.channel).toBe('legacy');
+    const registry = await (await request.get(server+'/assets/registry.json')).json();
+    expect(registry.assets).toHaveLength(4);
+    for (const asset of registry.assets) {
+      expect(source.files[asset.modelUrl]).toMatch(/^[a-f0-9]{64}$/);
+      expect(asset.assetQuality).not.toBe('temporary_dev');
+    }
+  }
 });

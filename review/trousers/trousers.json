@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "alex_trousers",
+  "name": "Relaxed charcoal trousers",
+  "category": "lower-clothing",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "male_slim",
+    "male_lean",
+    "male_athletic",
+    "male_muscular",
+    "male_heavy"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "fabric",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "bendLeft",
+    "bendRight"
+  ],
+  "contributor": "Morphora",
+  "source": "Original geometry from supplied design, Alex rig from Arxana04/character-library",
+  "license": "MIT"
+}

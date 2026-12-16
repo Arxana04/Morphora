@@ -32,3 +32,9 @@ The [motion validator](MOTION.md) uses a separate geometry-only Three.js scene w
 ## Release boundary
 
 The Node-only library package reads Git blobs, launches the CLI, checks full motion coverage and binds the raw sidecar digest and source path and revision to the pending report. Signing adds the reviewer identifier to the signed payload. The publisher verifies the signature with an external policy and regenerates the entire bundle before installing a version. The dashboard has no access to signing or publication commands. See the [release guide](RELEASE.md).
+
+## Versioned standards and deployment
+
+The runtime owns the authoring values for presets and skeletons. Standalone validation keeps a portable snapshot. The root contract test compares all ten presets, the canonical parents and every socket. Treat a mismatch as a failed build. Update the generator inputs and snapshot in the same protected change. Material limits and the inspection light setup live under `styleguard/standards`. Creator lighting remains separate pending visual parity testing.
+
+The runtime asset staging helper in `scripts/runtime-assets.ts` is shared by Creator and Playground builds. The development server can inspect experimental work. Preview servers use the built inventory. See [publication controls](PUBLICATION_SECURITY.md) before migrating a legacy version.

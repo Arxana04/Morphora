@@ -7,7 +7,7 @@ export type Point = [number, number, number]
 export const mm = (n: number) => Math.round(n * 10000) / 10
 export const coords = (v: Vector3) => v.toArray().map(mm) as Point
 export const sides = ['Left', 'Right'] as const
-export function joint(model: Model, name: string) {
+export function joint(model: Pick<Model, 'bones'>, name: string) {
   const m = model.bones[name]
   if (!m) throw Error('Missing landmark ' + name)
   return new Vector3().setFromMatrixPosition(new Matrix4().fromArray(m))
@@ -80,12 +80,35 @@ export function reference(body: Model, skin: Indexed) {
     const anchor = joint(body, side + 'Eye')
     return cast(skin, new Vector3(anchor.x, anchor.y, skull.max.z + 0.01), new Vector3(0, 0, -1))
   })
+  const shoulders = sides.map((side) => {
+    const inner = joint(body, side + 'Shoulder')
+    const outer = joint(body, side + 'UpperArm')
+    const span = inner.distanceTo(outer)
+    const stations = [0.25, 0.5, 0.75].map((fraction) => {
+      const origin = inner.clone().lerp(outer, fraction)
+      function distance(direction: Vector3) {
+        const hit = cast(skin, origin, direction)
+        if (!hit || hit.distanceTo(origin) > span) return null
+        return mm(hit.distanceTo(origin))
+      }
+      return {
+        originMm: coords(origin),
+        frontMm: distance(new Vector3(0, 0, 1)),
+        backMm: distance(new Vector3(0, 0, -1)),
+        topMm: distance(new Vector3(0, 1, 0)),
+      }
+    })
+    const hits = stations.flatMap((s) => [s.frontMm, s.backMm, s.topMm]).filter((v) => v !== null).length
+    return { side, spanMm: mm(span), hits, expectedProbes: 9, stations }
+  })
   const available = {
+    shoulders: shoulders.every((side) => side.hits === side.expectedProbes),
     torso: !torso.isEmpty(),
     pelvis: !pelvis.isEmpty(),
     feet: !feet.Left.isEmpty() && !feet.Right.isEmpty(),
   }
   const measurements = {
+    shoulders,
     height: mm(body.bounds.dimensions[1]),
     shoulderSpan: mm(span * 2),
     hipJointSpan: mm(joint(body, 'LeftUpperLeg').distanceTo(joint(body, 'RightUpperLeg'))),

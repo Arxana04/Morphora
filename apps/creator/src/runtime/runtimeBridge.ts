@@ -14,10 +14,34 @@ let runtimePromise: Promise<CharacterRuntime> | null = null;
 let sharedAssembler: CharacterAssembler | null = null;
 const sharedLoader = new AssetLoader();
 
+function withAlexPreview(registry: AssetRegistry): AssetRegistry {
+  const variants = [
+    ['body_male_alex', 'body_male_alex_v2', 'male_base_v2', 'Alex v2', 'body'],
+    ['alex_crew_tee', 'alex_crew_tee_v2', 'crew_tee', 'White crew-neck T-shirt', 'upperClothing'],
+    ['alex_crew_tee', 'alex_shorts_v2', 'shorts', 'Black shorts', 'lowerClothing'],
+  ] as const;
+  const assets = variants.map(([source, id, file, name, category]) => {
+    const base = registry.getById(source, '1.0.0')!;
+    return {
+      ...base, id, name, category, version: '2.0.0',
+      modelUrl: '/assets/alex-preview/' + file + '.glb',
+      thumbnailUrl: category === 'lowerClothing' ? '/assets/clothing/male/baseShorts.png' : base.thumbnailUrl,
+      supportedMorphs: [...base.supportedMorphs, 'neckThickness'],
+      assetQuality: 'temporary_dev',
+      limitations: ['Local preview. The lean body and fitted outfit are under review.'],
+    };
+  });
+  return new AssetRegistry({
+    libraryVersion: registry.getLibraryVersion(),
+    rigVersion: 'humanoid_v1',
+    assets: [...assets, ...registry.getAllAssets()],
+  });
+}
+
 export async function getCreatorRuntime(): Promise<CharacterRuntime> {
   if (!runtimePromise) {
     runtimePromise = AssetRegistry.fromUrl('/assets/registry.json').then(
-      (registry) => new CharacterRuntime(registry, sharedLoader),
+      (registry) => new CharacterRuntime(import.meta.env.DEV ? withAlexPreview(registry) : registry, sharedLoader),
     );
   }
   return runtimePromise;

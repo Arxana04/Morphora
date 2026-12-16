@@ -1,0 +1,40 @@
+{
+  "id": "alex_trousers",
+  "name": "Relaxed charcoal trousers",
+  "version": "1.0.0",
+  "gender": [
+    "male"
+  ],
+  "category": "lowerClothing",
+  "modelUrl": "/assets/clothing/male/trousers.glb",
+  "thumbnailUrl": "/assets/clothing/male/trousers.png",
+  "attachmentType": "skinned",
+  "rigVersion": "humanoid_v1",
+  "compatibleBodyPresets": [
+    "male_slim",
+    "male_lean",
+    "male_athletic",
+    "male_muscular",
+    "male_heavy"
+  ],
+  "supportedMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "bendLeft",
+    "bendRight"
+  ],
+  "defaultMorphs": {},
+  "assetQuality": "temporary_dev",
+  "limitations": [
+    "Alex preview. Pelvis and upper thigh skin unavailable. Bare feet only. Possible clipping in motion and at slider extremes."
+  ],
+  "license": {
+    "type": "MIT",
+    "source": "https://github.com/Arxana04/character-library (Alex rig)"
+  },
+  "status": "available"
+}

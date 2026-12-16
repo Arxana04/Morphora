@@ -1,3 +1,4 @@
+import { profile } from '../shared-types/profile.ts'
 import { animator, suite } from '../physics-validator/clips.ts'
 import type { Run } from '../physics-validator/motion.ts'
 import { applyPreset } from '../physics-validator/scene.ts'
@@ -8,7 +9,8 @@ import { VRMLoaderPlugin } from '@pixiv/three-vrm'
 import { metadata, preset, rig, sha, issue } from '../shared-types/index.ts'
 import { preflight } from '../gltf-inspector/index.ts'
 import type { Report } from '../report-generator/index.ts'
-export const views = { Front: 0, Left: 90, Right: -90, Back: 180, 'Front left': 45, 'Front right': -45 }
+const rendering = profile.render
+export const views = rendering.views
 export type Mode = 'Production' | 'Geometry'
 export type Frame = { mode: Mode; view: string; data: string }
 export interface FitGuides {
@@ -113,18 +115,17 @@ export async function render(
     alpha: true,
     preserveDrawingBuffer: true,
   })
-  renderer.setSize(512, 512, false)
+  renderer.setSize(rendering.size, rendering.size, false)
   renderer.setPixelRatio(1)
+  if (rendering.colorSpace !== 'srgb' || rendering.toneMapping !== 'none')
+    throw Error('Unsupported inspection render settings')
   renderer.outputColorSpace = T.SRGBColorSpace
   renderer.toneMapping = T.NoToneMapping
-  renderer.toneMappingExposure = 1
-  scene.background = new T.Color('#1a2030')
-  scene.add(new T.HemisphereLight(0xfffaff, 0xadbad7, 1.65))
-  for (const [x, y, z, power] of [
-    [3, 5, 4, 2.05],
-    [-4, 2, -3, 1.6],
-    [-2, 1, 3, 0.52],
-  ]) {
+  renderer.toneMappingExposure = rendering.exposure
+  scene.background = new T.Color(rendering.background)
+  const [sky, ground, power] = rendering.hemisphere
+  scene.add(new T.HemisphereLight(sky, ground, Number(power)))
+  for (const [x, y, z, power] of rendering.lights) {
     const light = new T.DirectionalLight(0xffffff, power)
     light.position.set(x, y, z)
     scene.add(light)

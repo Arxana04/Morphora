@@ -1,0 +1,586 @@
+{
+  "reference": "female_base_v2",
+  "status": "review",
+  "files": {
+    "female_base_v2": {
+      "triangles": 19911,
+      "vertices": 10300,
+      "morphBytes": 652848,
+      "bones": 62,
+      "morphTargets": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ],
+      "sha256": "b1b053198bd86dce2e420bd0f93c3cc6b730d8ced74951b9e53a5f4eac4697d6"
+    },
+    "crew_tee": {
+      "triangles": 1672,
+      "vertices": 880,
+      "morphBytes": 73920,
+      "bones": 62,
+      "morphTargets": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ],
+      "sha256": "678d11bfdf01a975684d3838432eec2492d6ba281df1eaf4719bb8a46171fc33"
+    },
+    "shorts": {
+      "triangles": 1072,
+      "vertices": 579,
+      "morphBytes": 48636,
+      "bones": 62,
+      "morphTargets": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ],
+      "sha256": "ebbd552087b2a4779b04814709f15a4ada541c9ea6df8ada888de6b346dcbdf1"
+    }
+  },
+  "tests": [
+    {
+      "name": "rest",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0,
+      "female_base_v2Self": 0,
+      "crew_teeSelf": 0,
+      "shortsSelf": 0
+    },
+    {
+      "name": "raise",
+      "bodySelf": 0,
+      "shirt": 72,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "bend",
+      "bodySelf": 33,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "turn",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "crouch",
+      "bodySelf": 94,
+      "shirt": 0,
+      "shorts": 264,
+      "layers": 0
+    },
+    {
+      "name": "sit",
+      "bodySelf": 174,
+      "shirt": 50,
+      "shorts": 396,
+      "layers": 56
+    },
+    {
+      "name": "wrist",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "point",
+      "bodySelf": 37,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "grip",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "fist",
+      "bodySelf": 44,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "Idle/0",
+      "bodySelf": 0,
+      "shirt": 44,
+      "shorts": 48,
+      "layers": 0
+    },
+    {
+      "name": "Idle/1",
+      "bodySelf": 0,
+      "shirt": 38,
+      "shorts": 38,
+      "layers": 0
+    },
+    {
+      "name": "Idle/2",
+      "bodySelf": 0,
+      "shirt": 48,
+      "shorts": 50,
+      "layers": 0
+    },
+    {
+      "name": "Idle/3",
+      "bodySelf": 0,
+      "shirt": 46,
+      "shorts": 50,
+      "layers": 0
+    },
+    {
+      "name": "Idle/4",
+      "bodySelf": 0,
+      "shirt": 46,
+      "shorts": 50,
+      "layers": 0
+    },
+    {
+      "name": "Idle/5",
+      "bodySelf": 0,
+      "shirt": 46,
+      "shorts": 38,
+      "layers": 0
+    },
+    {
+      "name": "Idle/6",
+      "bodySelf": 0,
+      "shirt": 48,
+      "shorts": 48,
+      "layers": 0
+    },
+    {
+      "name": "Idle/7",
+      "bodySelf": 0,
+      "shirt": 38,
+      "shorts": 48,
+      "layers": 0
+    },
+    {
+      "name": "Idle/8",
+      "bodySelf": 0,
+      "shirt": 42,
+      "shorts": 48,
+      "layers": 0
+    },
+    {
+      "name": "Idle/9",
+      "bodySelf": 0,
+      "shirt": 48,
+      "shorts": 48,
+      "layers": 0
+    },
+    {
+      "name": "Idle/10",
+      "bodySelf": 0,
+      "shirt": 48,
+      "shorts": 48,
+      "layers": 0
+    },
+    {
+      "name": "Idle/11",
+      "bodySelf": 0,
+      "shirt": 48,
+      "shorts": 48,
+      "layers": 0
+    },
+    {
+      "name": "Walk_Forward/0",
+      "bodySelf": 3,
+      "shirt": 0,
+      "shorts": 62,
+      "layers": 0
+    },
+    {
+      "name": "Walk_Forward/1",
+      "bodySelf": 2,
+      "shirt": 0,
+      "shorts": 64,
+      "layers": 0
+    },
+    {
+      "name": "Walk_Forward/2",
+      "bodySelf": 1,
+      "shirt": 0,
+      "shorts": 30,
+      "layers": 0
+    },
+    {
+      "name": "Walk_Forward/3",
+      "bodySelf": 1,
+      "shirt": 0,
+      "shorts": 24,
+      "layers": 0
+    },
+    {
+      "name": "Walk_Forward/4",
+      "bodySelf": 8,
+      "shirt": 0,
+      "shorts": 76,
+      "layers": 0
+    },
+    {
+      "name": "Walk_Forward/5",
+      "bodySelf": 8,
+      "shirt": 0,
+      "shorts": 74,
+      "layers": 0
+    },
+    {
+      "name": "Walk_Forward/6",
+      "bodySelf": 8,
+      "shirt": 0,
+      "shorts": 64,
+      "layers": 0
+    },
+    {
+      "name": "Walk_Forward/7",
+      "bodySelf": 7,
+      "shirt": 0,
+      "shorts": 60,
+      "layers": 0
+    },
+    {
+      "name": "Walk_Forward/8",
+      "bodySelf": 1,
+      "shirt": 0,
+      "shorts": 28,
+      "layers": 0
+    },
+    {
+      "name": "Walk_Forward/9",
+      "bodySelf": 1,
+      "shirt": 0,
+      "shorts": 28,
+      "layers": 0
+    },
+    {
+      "name": "Walk_Forward/10",
+      "bodySelf": 4,
+      "shirt": 0,
+      "shorts": 66,
+      "layers": 0
+    },
+    {
+      "name": "Walk_Forward/11",
+      "bodySelf": 5,
+      "shirt": 0,
+      "shorts": 66,
+      "layers": 0
+    },
+    {
+      "name": "Run_Forward/0",
+      "bodySelf": 20,
+      "shirt": 0,
+      "shorts": 70,
+      "layers": 0
+    },
+    {
+      "name": "Run_Forward/1",
+      "bodySelf": 43,
+      "shirt": 0,
+      "shorts": 68,
+      "layers": 0
+    },
+    {
+      "name": "Run_Forward/2",
+      "bodySelf": 52,
+      "shirt": 0,
+      "shorts": 96,
+      "layers": 0
+    },
+    {
+      "name": "Run_Forward/3",
+      "bodySelf": 52,
+      "shirt": 0,
+      "shorts": 188,
+      "layers": 0
+    },
+    {
+      "name": "Run_Forward/4",
+      "bodySelf": 32,
+      "shirt": 0,
+      "shorts": 184,
+      "layers": 0
+    },
+    {
+      "name": "Run_Forward/5",
+      "bodySelf": 30,
+      "shirt": 0,
+      "shorts": 162,
+      "layers": 0
+    },
+    {
+      "name": "Run_Forward/6",
+      "bodySelf": 20,
+      "shirt": 0,
+      "shorts": 78,
+      "layers": 0
+    },
+    {
+      "name": "Run_Forward/7",
+      "bodySelf": 49,
+      "shirt": 0,
+      "shorts": 72,
+      "layers": 0
+    },
+    {
+      "name": "Run_Forward/8",
+      "bodySelf": 47,
+      "shirt": 0,
+      "shorts": 86,
+      "layers": 0
+    },
+    {
+      "name": "Run_Forward/9",
+      "bodySelf": 49,
+      "shirt": 0,
+      "shorts": 174,
+      "layers": 0
+    },
+    {
+      "name": "Run_Forward/10",
+      "bodySelf": 22,
+      "shirt": 0,
+      "shorts": 164,
+      "layers": 0
+    },
+    {
+      "name": "Run_Forward/11",
+      "bodySelf": 21,
+      "shirt": 0,
+      "shorts": 146,
+      "layers": 0
+    },
+    {
+      "name": "Sprint_Forward/0",
+      "bodySelf": 64,
+      "shirt": 0,
+      "shorts": 78,
+      "layers": 0
+    },
+    {
+      "name": "Sprint_Forward/1",
+      "bodySelf": 81,
+      "shirt": 0,
+      "shorts": 138,
+      "layers": 0
+    },
+    {
+      "name": "Sprint_Forward/2",
+      "bodySelf": 89,
+      "shirt": 0,
+      "shorts": 131,
+      "layers": 0
+    },
+    {
+      "name": "Sprint_Forward/3",
+      "bodySelf": 60,
+      "shirt": 0,
+      "shorts": 170,
+      "layers": 0
+    },
+    {
+      "name": "Sprint_Forward/4",
+      "bodySelf": 45,
+      "shirt": 0,
+      "shorts": 180,
+      "layers": 0
+    },
+    {
+      "name": "Sprint_Forward/5",
+      "bodySelf": 33,
+      "shirt": 0,
+      "shorts": 116,
+      "layers": 0
+    },
+    {
+      "name": "Sprint_Forward/6",
+      "bodySelf": 72,
+      "shirt": 0,
+      "shorts": 84,
+      "layers": 0
+    },
+    {
+      "name": "Sprint_Forward/7",
+      "bodySelf": 81,
+      "shirt": 0,
+      "shorts": 130,
+      "layers": 0
+    },
+    {
+      "name": "Sprint_Forward/8",
+      "bodySelf": 89,
+      "shirt": 0,
+      "shorts": 127,
+      "layers": 0
+    },
+    {
+      "name": "Sprint_Forward/9",
+      "bodySelf": 55,
+      "shirt": 0,
+      "shorts": 156,
+      "layers": 0
+    },
+    {
+      "name": "Sprint_Forward/10",
+      "bodySelf": 39,
+      "shirt": 0,
+      "shorts": 164,
+      "layers": 0
+    },
+    {
+      "name": "Sprint_Forward/11",
+      "bodySelf": 26,
+      "shirt": 0,
+      "shorts": 104,
+      "layers": 0
+    },
+    {
+      "name": "Jump/0",
+      "bodySelf": 0,
+      "shirt": 44,
+      "shorts": 48,
+      "layers": 0
+    },
+    {
+      "name": "Jump/1",
+      "bodySelf": 18,
+      "shirt": 12,
+      "shorts": 176,
+      "layers": 0
+    },
+    {
+      "name": "Jump/2",
+      "bodySelf": 8,
+      "shirt": 12,
+      "shorts": 126,
+      "layers": 0
+    },
+    {
+      "name": "Jump/3",
+      "bodySelf": 7,
+      "shirt": 4,
+      "shorts": 76,
+      "layers": 0
+    },
+    {
+      "name": "Jump/4",
+      "bodySelf": 62,
+      "shirt": 4,
+      "shorts": 132,
+      "layers": 0
+    },
+    {
+      "name": "Jump/5",
+      "bodySelf": 61,
+      "shirt": 0,
+      "shorts": 178,
+      "layers": 0
+    },
+    {
+      "name": "Jump/6",
+      "bodySelf": 11,
+      "shirt": 0,
+      "shorts": 140,
+      "layers": 0
+    },
+    {
+      "name": "Jump/7",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "Jump/8",
+      "bodySelf": 21,
+      "shirt": 4,
+      "shorts": 186,
+      "layers": 0
+    },
+    {
+      "name": "Jump/9",
+      "bodySelf": 10,
+      "shirt": 12,
+      "shorts": 134,
+      "layers": 0
+    },
+    {
+      "name": "Jump/10",
+      "bodySelf": 0,
+      "shirt": 34,
+      "shorts": 4,
+      "layers": 0
+    },
+    {
+      "name": "Jump/11",
+      "bodySelf": 0,
+      "shirt": 44,
+      "shorts": 42,
+      "layers": 0
+    }
+  ],
+  "presetTests": [
+    {
+      "name": "female_petite",
+      "bodySelf": 0,
+      "shirt": 60,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "female_slim",
+      "bodySelf": 0,
+      "shirt": 146,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "female_athletic",
+      "bodySelf": 56,
+      "shirt": 268,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "female_strong",
+      "bodySelf": 82,
+      "shirt": 297,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "female_full_bodied",
+      "bodySelf": 65,
+      "shirt": 310,
+      "shorts": 70,
+      "layers": 0
+    }
+  ]
+}

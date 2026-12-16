@@ -79,7 +79,7 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
     id: 'lowerClothing',
     label: 'Lower Clothing',
     phase: 3,
-    implemented: false,
+    implemented: true,
     icon: Layers,
     summary: 'Trousers, skirts, tactical legwear, and waist armor.',
   },
@@ -184,7 +184,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
 
               {cat.implemented ? (
                 <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-[#9275E8]/20 text-[#B5A2F4] shrink-0">
-                  {cat.id === 'upperClothing' ? 'Shirts' : 'P1'}
+                  {cat.id === 'upperClothing' ? 'Shirts' : cat.id === 'lowerClothing' ? 'Pants' : 'P1'}
                 </span>
               ) : (
                 <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#101116] text-[#9296A5]/70 border border-[#30333E]/60 shrink-0">

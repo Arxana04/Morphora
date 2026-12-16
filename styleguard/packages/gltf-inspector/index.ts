@@ -211,6 +211,12 @@ export function measure(doc: Document, json: any, preset?: Ref, anchor?: Matrix4
         p.toArray(out, i * 3)
       }
       const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(out, 3))
+      if (j && w) {
+        geometry.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(j.getArray()!), 4))
+        const values = new Float32Array(w.getCount() * 4)
+        for (let k = 0; k < w.getCount(); k++) values.set(w.getElement(k, weights), k * 4)
+        geometry.setAttribute('skinWeight', new BufferAttribute(values, 4))
+      }
       const index = prim.getIndices()?.getArray()
       if (index) geometry.setIndex(new BufferAttribute(new Uint32Array(index), 1))
       // Shared position buffers can contain vertices from unrelated primitives.

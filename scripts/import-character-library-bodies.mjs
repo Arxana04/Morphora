@@ -1379,5 +1379,9 @@ async function buildFemaleBody(outPath) {
   );
 }
 
-await buildMaleBodyWithBasicTshirtAndShorts(path.join(ROOT_DIR, 'assets/bodies/male/alex_body.glb'));
-if (!process.argv.includes('--male-only') && !process.argv.includes('--academy-only')) await buildFemaleBody(path.join(ROOT_DIR, 'assets/bodies/female/anya_body.glb'));
+export { readAccessor, buildBodyMorphTargets, computeSmoothNormals, packGlbWithHair };
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await buildMaleBodyWithBasicTshirtAndShorts(path.join(ROOT_DIR, 'assets/bodies/male/alex_body.glb'));
+  if (!process.argv.includes('--male-only') && !process.argv.includes('--academy-only')) await buildFemaleBody(path.join(ROOT_DIR, 'assets/bodies/female/anya_body.glb'));
+}

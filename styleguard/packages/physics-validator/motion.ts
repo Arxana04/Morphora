@@ -1,3 +1,5 @@
+import { fittingBody, poseBody } from '../garment-fitting/body.ts'
+import { zone } from '../anatomy-validator/fabric.ts'
 import { Vector3, Matrix4 } from 'three'
 import {
   issue,
@@ -21,6 +23,7 @@ import { metrics } from './metrics.ts'
 
 export interface Sample extends ReturnType<ReturnType<typeof metrics>> {
   time: number
+  modeled?: number
   skin: number | null
   layer: number | null
   self: number
@@ -68,6 +71,15 @@ export async function runPreset(c: ValidationContext, id: string, data: Uint8Arr
   const base = await scene(data, ref),
     asset = await scene(c.bytes!, ref, meta.physicsProfile === 'spring-bone')
   const skin = deform(base.group, (n) => n === 'mat_body_skin')
+  const bones: Record<string, number[]> = {}
+  base.group.traverse((o) => {
+    bones[o.name] = o.matrixWorld.toArray()
+  })
+  const proxy = ['upper-clothing', 'lower-clothing', 'footwear'].includes(c.category)
+    ? fittingBody({ bones }, ref, skin.items)
+    : undefined
+  const updateProxy = proxy && poseBody(proxy, base.group)
+  const regionAtRest = zone({ bones })
   const shorts = deform(base.group, (n) => c.category === 'upper-clothing' && n === 'mat_outfit_shorts')
   const socket = rigid ? mount(base.group, asset.group, meta.sockets[0]) : undefined
   base.group.updateMatrixWorld(true)
@@ -224,7 +236,7 @@ export async function runPreset(c: ValidationContext, id: string, data: Uint8Arr
       }
       if (probesHair.length) f.deepHair = checkDepth()
       if (manager) f.springPose = joints.map((j, i) => [springNodes[i]!, ...j.bone.quaternion.toArray()])
-      function add(kind: 'skin' | 'layer' | 'self', e: ContactEvidence) {
+      function add(kind: 'skin' | 'layer' | 'self' | 'modeled', e: ContactEvidence) {
         f[kind] = e.pairs
         f.complete &&= e.complete
         Object.assign(f.regions, e.regions)
@@ -232,6 +244,20 @@ export async function runPreset(c: ValidationContext, id: string, data: Uint8Arr
           f.hits.push({ kind, point: positionMm, ...s })
       }
       if (!replacement) add('skin', contacts(cloth.items, skin.items, id, region))
+      if (proxy && updateProxy) {
+        updateProxy()
+        const idx = proxy.items[0].geometry.index!
+        add(
+          'modeled',
+          contacts(
+            cloth.items,
+            proxy.items,
+            id,
+            (_, draw, tri) =>
+              'modeled ' + regionAtRest(tmp.fromArray(proxy.positions, 3 * idx.getX(tri * 3))),
+          ),
+        )
+      }
       if (shorts.items.length)
         add(
           'layer',
@@ -243,19 +269,27 @@ export async function runPreset(c: ValidationContext, id: string, data: Uint8Arr
       )
       run.frames.push(f)
     }
+    const modeledFrames = run.frames.filter((f) => f.modeled).length
     const affected = run.frames.filter((f) => flags(f).length).length
     const problems = [...new Set(run.frames.flatMap(flags))]
     results.push(
       issue(
         'physics.clip',
-        problems.includes('incomplete') ? 'review_required' : affected ? 'fail' : 'pass',
+        problems.includes('incomplete')
+          ? 'review_required'
+          : affected
+            ? 'fail'
+            : modeledFrames
+              ? 'review_required'
+              : 'pass',
         clip.name +
           ' · ' +
           affected +
           '/' +
           samples +
           ' flagged frames' +
-          (affected ? ' · ' + problems.join(', ') : ''),
+          (affected ? ' · ' + problems.join(', ') : '') +
+          (modeledFrames ? ' · ' + modeledFrames + ' modeled contact frames' : ''),
         run,
         limits,
         'Inspect the flagged pose. Review weights, joint attachment, garment clearance and intentional contact.',

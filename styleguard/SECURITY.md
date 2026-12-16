@@ -13,3 +13,5 @@ Report vulnerabilities privately to maintainers with a minimized reproduction fr
 ## Optional visual analysis
 
 The local Vite middleware accepts same-origin loopback POST requests with bounded JSON and twelve isolated PNGs. It runs one local inference job at a time with a 60-second process deadline. The installer pins model hashes. Inference never fetches a model or sends images to a hosted service. Keep the local environment, category models and review library under maintainer control. The endpoint cannot install weights, accept filesystem paths or add training labels. Training is a separate local command. Browser review bundles are untrusted until independently verified. Keep the service on loopback.
+
+Production builds have a pinned legacy inventory. The [publication security checklist](docs/PUBLICATION_SECURITY.md) describes the remaining administrator actions, trust boundaries and migration requirements. Changes under the runtime assets directory go through a separate release process.

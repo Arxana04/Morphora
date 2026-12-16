@@ -1,3 +1,4 @@
+import { stageRuntimeAssets } from '../../scripts/runtime-assets.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,14 +25,21 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
       for (const dir of dirs) {
         const prefix = `/${dir}/`;
         if (reqUrl.startsWith(prefix)) {
-          const rel = decodeURIComponent(reqUrl.slice(prefix.length));
-          if (rel.includes('..')) {
+          let rel: string;
+          try { rel = decodeURIComponent(reqUrl.slice(prefix.length)); }
+          catch { res.statusCode = 400; res.end(); return; }
+          if (rel.includes('..') || rel.includes('\0') || rel.includes('\\')) {
             res.statusCode = 403;
             res.end();
             return;
           }
           const absPath = path.join(MONOREPO_ROOT, dir, rel);
           if (fs.existsSync(absPath) && fs.statSync(absPath).isFile()) {
+            if (fs.realpathSync(absPath) !== path.join(fs.realpathSync(MONOREPO_ROOT),dir,rel)) {
+              res.statusCode = 403;
+              res.end();
+              return;
+            }
             const ext = path.extname(absPath).toLowerCase();
             res.setHeader('Content-Type', mimeMap[ext] ?? 'application/octet-stream');
             res.setHeader('Cache-Control', 'no-store');
@@ -47,20 +55,24 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
   return {
     name: 'serve-shared-assets',
     configureServer(server) {
-      server.middlewares.use(createMiddleware());
-    },
-    configurePreviewServer(server) {
+      // Only the local editor serves these review builds. Keep the published
+      // asset directory, registry and production bundling unchanged.
+      server.middlewares.use((req, res, next) => {
+        const match = /^\/assets\/alex-preview\/(male_base_v2|crew_tee|shorts)\.glb$/.exec(
+          (req.url ?? '').split('?')[0] ?? '',
+        );
+        if (!match) return next();
+        const file = path.join(MONOREPO_ROOT, 'review/alex-v2/creator-dev', match[1] + '.glb');
+        if (!fs.existsSync(file)) return next();
+        res.setHeader('Content-Type', 'model/gltf-binary');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(fs.readFileSync(file));
+      });
       server.middlewares.use(createMiddleware());
     },
     writeBundle(options) {
       const outDir = options.dir ? path.resolve(options.dir) : path.resolve(__dirname, 'dist');
-      for (const dir of dirs) {
-        const src = path.join(MONOREPO_ROOT, dir);
-        const dest = path.join(outDir, dir);
-        if (fs.existsSync(src)) {
-          fs.cpSync(src, dest, { recursive: true });
-        }
-      }
+      stageRuntimeAssets(MONOREPO_ROOT, outDir);
     },
   };
 }

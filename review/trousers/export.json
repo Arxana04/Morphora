@@ -1,0 +1,19 @@
+{
+  "bytes": 11126256,
+  "triangles": 4530,
+  "bones": 62,
+  "morphs": {
+    "bodyMass": 0,
+    "muscularity": 1,
+    "shoulderWidth": 2,
+    "chestWidth": 3,
+    "waistWidth": 4,
+    "hipWidth": 5,
+    "bendLeft": 6,
+    "bendRight": 7
+  },
+  "correctives": [
+    0.7282249164982141,
+    0.09118550241391021
+  ]
+}

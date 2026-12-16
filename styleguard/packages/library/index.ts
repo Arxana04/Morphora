@@ -1,3 +1,4 @@
+import { requireCurrentEvidence, requireCoverage } from './eligibility.ts'
 import { execFileSync } from 'node:child_process'
 import { createHash, createPrivateKey, createPublicKey, sign } from 'node:crypto'
 import fs from 'node:fs'
@@ -63,6 +64,7 @@ export function inspect(dir: string, commit: string) {
     !meta.bodyTypes.includes(report.renders[0].reference!)
   )
     throw Error('Asset or sidecar mismatch')
+  requireCurrentEvidence(report, meta)
   const motion = report.checks.find((c) => c.ruleId === 'physics.motion')
   const clips = report.checks.filter((c) => c.ruleId === 'physics.clip')
   const expected = meta.bodyTypes.flatMap((id) =>
@@ -138,6 +140,7 @@ export function approve(dir: string, commit: string, digest: string, reviewer: s
   reviewerId.parse(reviewer)
   const input = inspect(dir, commit)
   if (input.digest !== digest) throw Error('Review digest changed')
+  requireCoverage(input.report)
   const key = createPrivateKey(read(keyFile))
   if (key.asymmetricKeyType !== 'ed25519') throw Error('Expected Ed25519 signing key')
   const signed = { ...input.report, reviewer }
@@ -149,6 +152,7 @@ function authorize(dir: string, commit: string, policyFile: string) {
   const rules = policy.parse(JSON.parse(read(policyFile).toString()))
   const receipt = decision.parse(JSON.parse(read(path.join(dir, 'approval.json')).toString()))
   const input = inspect(dir, commit)
+  requireCoverage(input.report)
   if (!rules.licenses.includes(input.meta.license)) throw Error('License outside publication policy')
   const keys = new Map(Object.entries(rules.reviewers).map(([id, pem]) => [id, createPublicKey(pem)]))
   const signed = { ...input.report, reviewer: receipt.reviewer }

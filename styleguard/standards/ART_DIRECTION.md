@@ -1,4 +1,6 @@
-# Human visual review
+# Morphora anime v1 · human visual review
+
+Use [morphora_anime_v1, revision 1.0.0](profile.standard.json) with the [authoring instructions](../instructions.md). Preserve simplified anatomical planes, expressive illustrated eyes, sculpted tapered hair clusters and clean stylized light transitions. Gravity, support, compression and ease should explain garment volume. Review broad forms before surface details. Evaluate unusual silhouettes against the stated concept. Keep the original and neutral captures together with the exact version and declared presets.
 
 Record **accept**, **revise** or **insufficient evidence** for each row, with a view name and a specific observation. Compare only with reviewed examples in the same category. Review production and neutral geometry together. Request additional evidence for occluded features.
 

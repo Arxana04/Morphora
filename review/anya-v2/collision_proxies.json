@@ -1,0 +1,291 @@
+{
+  "version": "female_base_v2",
+  "units": "world_rest_mm",
+  "capsules": [
+    {
+      "name": "head",
+      "bone": "Head",
+      "a": [
+        0,
+        1345,
+        5
+      ],
+      "b": [
+        0,
+        1445,
+        0
+      ],
+      "radius": 76
+    },
+    {
+      "name": "neck",
+      "bone": "Neck",
+      "a": [
+        0,
+        1245,
+        -6
+      ],
+      "b": [
+        0,
+        1318,
+        -8
+      ],
+      "radius": 40
+    },
+    {
+      "name": "upper_torso",
+      "bone": "Chest",
+      "a": [
+        0,
+        1055,
+        0
+      ],
+      "b": [
+        0,
+        1175,
+        -2
+      ],
+      "radius": 98
+    },
+    {
+      "name": "abdomen",
+      "bone": "Spine",
+      "a": [
+        0,
+        910,
+        2
+      ],
+      "b": [
+        0,
+        1030,
+        3
+      ],
+      "radius": 84
+    },
+    {
+      "name": "pelvis",
+      "bone": "Hips",
+      "a": [
+        -42,
+        825,
+        -4
+      ],
+      "b": [
+        42,
+        825,
+        -4
+      ],
+      "radius": 92
+    },
+    {
+      "name": "left_shoulder",
+      "bone": "LeftShoulder",
+      "a": [
+        54,
+        1218,
+        -2
+      ],
+      "b": [
+        145,
+        1196,
+        0
+      ],
+      "radius": 42
+    },
+    {
+      "name": "left_upper_arm",
+      "bone": "LeftUpperArm",
+      "a": [
+        152,
+        1190,
+        0
+      ],
+      "b": [
+        175,
+        960,
+        0
+      ],
+      "radius": 31
+    },
+    {
+      "name": "left_forearm",
+      "bone": "LeftLowerArm",
+      "a": [
+        175,
+        950,
+        0
+      ],
+      "b": [
+        197,
+        748,
+        0
+      ],
+      "radius": 25
+    },
+    {
+      "name": "left_hand",
+      "bone": "LeftHand",
+      "a": [
+        197,
+        735,
+        0
+      ],
+      "b": [
+        197,
+        645,
+        0
+      ],
+      "radius": 24
+    },
+    {
+      "name": "left_thigh",
+      "bone": "LeftUpperLeg",
+      "a": [
+        71,
+        775,
+        0
+      ],
+      "b": [
+        72,
+        460,
+        0
+      ],
+      "radius": 58
+    },
+    {
+      "name": "left_calf",
+      "bone": "LeftLowerLeg",
+      "a": [
+        72,
+        440,
+        0
+      ],
+      "b": [
+        71.6,
+        105,
+        -2
+      ],
+      "radius": 42
+    },
+    {
+      "name": "left_foot",
+      "bone": "LeftFoot",
+      "a": [
+        71.6,
+        28,
+        -28
+      ],
+      "b": [
+        69.0,
+        22,
+        145
+      ],
+      "radius": 34
+    },
+    {
+      "name": "right_shoulder",
+      "bone": "RightShoulder",
+      "a": [
+        -54,
+        1218,
+        -2
+      ],
+      "b": [
+        -145,
+        1196,
+        0
+      ],
+      "radius": 42
+    },
+    {
+      "name": "right_upper_arm",
+      "bone": "RightUpperArm",
+      "a": [
+        -152,
+        1190,
+        0
+      ],
+      "b": [
+        -175,
+        960,
+        0
+      ],
+      "radius": 31
+    },
+    {
+      "name": "right_forearm",
+      "bone": "RightLowerArm",
+      "a": [
+        -175,
+        950,
+        0
+      ],
+      "b": [
+        -197,
+        748,
+        0
+      ],
+      "radius": 25
+    },
+    {
+      "name": "right_hand",
+      "bone": "RightHand",
+      "a": [
+        -197,
+        735,
+        0
+      ],
+      "b": [
+        -197,
+        645,
+        0
+      ],
+      "radius": 24
+    },
+    {
+      "name": "right_thigh",
+      "bone": "RightUpperLeg",
+      "a": [
+        -71,
+        775,
+        0
+      ],
+      "b": [
+        -72,
+        460,
+        0
+      ],
+      "radius": 58
+    },
+    {
+      "name": "right_calf",
+      "bone": "RightLowerLeg",
+      "a": [
+        -72,
+        440,
+        0
+      ],
+      "b": [
+        -71.6,
+        105,
+        -2
+      ],
+      "radius": 42
+    },
+    {
+      "name": "right_foot",
+      "bone": "RightFoot",
+      "a": [
+        -71.6,
+        28,
+        -28
+      ],
+      "b": [
+        -69.0,
+        22,
+        145
+      ],
+      "radius": 34
+    }
+  ]
+}

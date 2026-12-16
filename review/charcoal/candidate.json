@@ -1,0 +1,34 @@
+{
+  "id": "alex_charcoal",
+  "name": "Charcoal plaid overshirt",
+  "version": "1.0.0",
+  "gender": [
+    "male"
+  ],
+  "category": "upperClothing",
+  "modelUrl": "/assets/clothing/male/charcoal.glb",
+  "thumbnailUrl": "/assets/clothing/male/charcoal.png",
+  "attachmentType": "skinned",
+  "rigVersion": "humanoid_v1",
+  "compatibleBodyPresets": [
+    "male_lean"
+  ],
+  "supportedMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth"
+  ],
+  "defaultMorphs": {},
+  "assetQuality": "temporary_dev",
+  "limitations": [
+    "Alex lean preview. Skinned folds. Possible clipping in sprints, jumps and extreme poses. Hidden torso clearance unverified."
+  ],
+  "license": {
+    "type": "MIT",
+    "source": "https://github.com/Arxana04/character-library (Alex rig)"
+  },
+  "status": "available"
+}

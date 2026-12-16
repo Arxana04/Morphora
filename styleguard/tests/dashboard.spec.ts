@@ -26,7 +26,7 @@ test('same decision and geometry in dashboard and CLI, 12 distinct renders, inva
   const { publicKey, privateKey } = generateKeyPairSync('ed25519'),
     keys = new Map([['test-reviewer', publicKey]])
   const sig = sign(null, reviewPayload(cli), privateKey)
-  expect(verifyApproval(cli, 'test-reviewer', sig, keys).outcome).toBe('APPROVED')
+  expect(() => verifyApproval(cli, 'test-reviewer', sig, keys)).toThrow()
   expect(() => verifyApproval({ ...cli, assetVersion: '2.0.0' }, 'test-reviewer', sig, keys)).toThrow()
   await page.goto('/')
   await expect(page.locator('.gallery img')).toHaveCount(6)
@@ -43,6 +43,7 @@ test('same decision and geometry in dashboard and CLI, 12 distinct renders, inva
     'technicalOutcome',
     'assetHash',
     'ruleVersions',
+    'profile',
     'standardVersion',
     'references',
     'checks',
@@ -52,6 +53,9 @@ test('same decision and geometry in dashboard and CLI, 12 distinct renders, inva
   const toggle = page.getByRole('button', { name: /Fit inspection/ })
   await toggle.click()
   await expect(page.locator('.fit-summary')).toContainText('Chest section')
+  await expect(page.locator('.fit-summary')).toContainText('Closed · modeled')
+  await expect(page.locator('.fit-summary')).toContainText('Modeled crossings')
+  await expect(page.locator('.fit-summary')).toContainText('Crease edges')
   await expect(page.locator('.fit-summary')).toContainText('Missing torso skin')
   const preset = page.getByLabel('Reference preset')
   await expect(preset.locator('option')).toHaveCount(5)
@@ -97,6 +101,8 @@ test('animated mesh replay, evidence isolation and VRM springs', async ({ page }
   await page.getByRole('button', { name: 'Motion sample 5', exact: true }).click()
   await expect(page.locator('.motion')).toContainText('Shorts pairs30')
   await expect(page.locator('.motion')).toContainText('Skin pairs10')
+  await expect(page.locator('.motion')).toContainText('Modeled pairs')
+  await expect(page.locator('.motion')).toContainText('left armpit')
   await page.screenshot({ path: info.outputPath('jump.png') })
   const animated = await page.locator('canvas').screenshot()
   await clips.selectOption('-1')

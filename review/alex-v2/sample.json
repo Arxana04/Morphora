@@ -1,0 +1,199 @@
+{
+  "reference": "male_base_v2",
+  "status": "review",
+  "files": {
+    "male_base_v2": {
+      "triangles": 19733,
+      "vertices": 10257,
+      "morphBytes": 662676,
+      "bones": 62,
+      "sha256": "a7f7817cd83a75c9bba48c8e2ee88a1aced9adb6e51b33f4bbf60d0a3ed889c3"
+    },
+    "crew_tee": {
+      "triangles": 1672,
+      "vertices": 880,
+      "morphBytes": 73920,
+      "bones": 62,
+      "sha256": "1be048528445921ae968a8a861f9a039b2c741cf34f52287f76a8876c72172e3"
+    },
+    "shorts": {
+      "triangles": 1152,
+      "vertices": 619,
+      "morphBytes": 51996,
+      "bones": 62,
+      "sha256": "64db3f9e13ce9624fbc550d05ed9405719e3f6dab00a8d8507f9e15dc60f0e30"
+    },
+    "academy_shirt": {
+      "triangles": 28512,
+      "vertices": 15289,
+      "morphBytes": 1284276,
+      "bones": 62,
+      "sha256": "e0b00ad3180974719afe80395ecf56e222a4d39b98cbc2d1bc47c898ab64884d"
+    },
+    "charcoal": {
+      "triangles": 5616,
+      "vertices": 3165,
+      "morphBytes": 227880,
+      "bones": 62,
+      "sha256": "036500a1062b5f14af369ebe92388cde5ddbda50d929451db5bce370dcbffe13"
+    },
+    "trousers": {
+      "triangles": 4530,
+      "vertices": 2334,
+      "morphBytes": 224064,
+      "bones": 62,
+      "sha256": "87fe3a45a30c2f5ca3cfd50c1e4777eea816e57aca774674ead3de6ca77fbc94"
+    }
+  },
+  "tests": [
+    {
+      "name": "rest",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0,
+      "male_base_v2Self": 0,
+      "crew_teeSelf": 0,
+      "shortsSelf": 0,
+      "academy_shirtSelf": 1665,
+      "charcoalSelf": 555,
+      "trousersSelf": 64,
+      "academy_shirt": 1238,
+      "charcoal": 460,
+      "trousers": 601
+    },
+    {
+      "name": "raise",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "bend",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "turn",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "crouch",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "sit",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "wrist",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "point",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "grip",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "fist",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "runtime/Idle/0",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "runtime/Idle/6",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "runtime/Walk_Forward/0",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "runtime/Walk_Forward/6",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "runtime/Run_Forward/0",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "runtime/Run_Forward/6",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "runtime/Sprint_Forward/0",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "runtime/Sprint_Forward/6",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "runtime/Jump/0",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    },
+    {
+      "name": "runtime/Jump/6",
+      "bodySelf": 0,
+      "shirt": 0,
+      "shorts": 0,
+      "layers": 0
+    }
+  ]
+}

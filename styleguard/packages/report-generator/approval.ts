@@ -43,6 +43,16 @@ export function verifyApproval(
   const key = trusted.get(reviewer)
   requireReviewable(report)
   if (
+    report.profile?.id !== 'morphora_anime_v1' ||
+    report.checks.some(
+      (c) =>
+        c.ruleId === 'anatomy.coverage' ||
+        (c.ruleId.startsWith('compatibility.') &&
+          (c.measuredValue as { complete?: boolean })?.complete === false),
+    ) ||
+    !report.checks.some(
+      (c) => c.ruleId === 'physics.motion' && ['pass', 'review_required'].includes(c.status),
+    ) ||
     !key ||
     key.asymmetricKeyType !== 'ed25519' ||
     !verify(null, reviewPayload(report), key, signature)

@@ -96,6 +96,42 @@
       "status": "available"
     },
     {
+      "id": "alex_charcoal",
+      "name": "Charcoal plaid overshirt",
+      "version": "1.0.0",
+      "gender": ["male"],
+      "category": "upperClothing",
+      "modelUrl": "/assets/clothing/male/charcoal.glb",
+      "thumbnailUrl": "/assets/clothing/male/charcoal.png",
+      "attachmentType": "skinned",
+      "rigVersion": "humanoid_v1",
+      "compatibleBodyPresets": ["male_lean"],
+      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth"],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": ["Alex lean preview. Skinned folds. Possible clipping in sprints, jumps and extreme poses. Hidden torso clearance unverified."],
+      "license": {"type": "MIT", "source": "https://github.com/Arxana04/character-library (Alex rig)"},
+      "status": "available"
+    },
+    {
+      "id": "alex_trousers",
+      "name": "Relaxed charcoal trousers",
+      "version": "1.0.0",
+      "gender": ["male"],
+      "category": "lowerClothing",
+      "modelUrl": "/assets/clothing/male/trousers.glb",
+      "thumbnailUrl": "/assets/clothing/male/trousers.png",
+      "attachmentType": "skinned",
+      "rigVersion": "humanoid_v1",
+      "compatibleBodyPresets": ["male_slim", "male_lean", "male_athletic", "male_muscular", "male_heavy"],
+      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth", "bendLeft", "bendRight"],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": ["Alex preview. Pelvis and upper thigh skin unavailable. Bare feet only. Possible clipping in motion and at slider extremes."],
+      "license": {"type": "MIT", "source": "https://github.com/Arxana04/character-library (Alex rig)"},
+      "status": "available"
+    },
+    {
       "id": "body_female_anya",
       "version": "1.0.0",
       "name": "Anya — Female Base Body",
@@ -143,6 +179,130 @@
       "license": {
         "type": "MIT",
         "source": "https://github.com/Arxana04/character-library (anya)"
+      },
+      "status": "available"
+    },
+    {
+      "id": "body_female_anya_v2",
+      "version": "2.0.0",
+      "name": "Anya v2 — Canonical Female Base Body",
+      "category": "body",
+      "gender": ["female"],
+      "modelUrl": "/assets/bodies/female/female_base_v2.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ],
+      "defaultMorphs": {
+        "bodyMass": 0.24,
+        "muscularity": 0.26,
+        "shoulderWidth": 0.36,
+        "chestWidth": 0.38,
+        "waistWidth": 0.28,
+        "hipWidth": 0.42,
+        "neckThickness": 0.4
+      },
+      "supportedProportions": [
+        "torsoProportion",
+        "armProportion",
+        "legProportion",
+        "neckProportion",
+        "handSize",
+        "footSize"
+      ],
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Candidate female_base_v2 reconstruction preview awaiting signed StyleGuard publication."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+      },
+      "status": "available"
+    },
+    {
+      "id": "anya_crew_tee_v2",
+      "version": "2.0.0",
+      "name": "White crew-neck T-shirt (Anya v2)",
+      "category": "upperClothing",
+      "gender": ["female"],
+      "modelUrl": "/assets/clothing/female/crew_tee.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Tailored to Anya female_base_v2 humanoid_v1 bind pose (awaiting signed publication)."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+      },
+      "status": "available"
+    },
+    {
+      "id": "anya_shorts_v2",
+      "version": "2.0.0",
+      "name": "Neutral black shorts (Anya v2)",
+      "category": "lowerClothing",
+      "gender": ["female"],
+      "modelUrl": "/assets/clothing/female/shorts.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Tailored to Anya female_base_v2 humanoid_v1 bind pose (awaiting signed publication)."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
       },
       "status": "available"
     }

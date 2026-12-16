@@ -32,9 +32,21 @@ it('detects motion-only neck and shorts contacts, large arm stretch and clean id
   const runs = r.checks.filter((x) => x.ruleId === 'physics.clip').map((x) => x.measuredValue as Run)
   expect(runs).toHaveLength(10)
   expect(runs.flatMap((x) => x.frames)).toHaveLength(105)
+  expect(runs.every((r) => r.frames.every((f) => Number.isInteger(f.modeled)))).toBe(true)
+  expect(runs.find((r) => r.name === 'Arm raise')!.frames[4].strain['left armpit']).toMatchObject({
+    peak: expect.any(Number),
+    minimum: expect.any(Number),
+    triangle: expect.any(Number),
+  })
   expect(runs[0].frames.every((f) => !flags(f).length)).toBe(true)
   const jump = runs.find((r) => r.name === 'Jump')!
   expect(jump.frames[4]).toMatchObject({ skin: 10, layer: 30, regions: { neck: 10, shorts: 30 } })
+  expect(jump.frames[4].worstTriangle).toMatchObject({
+    draw: 0,
+    triangle: expect.any(Number),
+    positionMm: jump.frames[4].worst,
+  })
+  expect(jump.frames[4].worstTriangle?.vertices).toHaveLength(3)
   expect(jump.frames[4].hits.every((h) => h.point.every(Number.isFinite))).toBe(true)
   expect(runs.find((r) => r.name === 'Arm raise')!.frames[4].maxStretch).toBeGreaterThan(5)
   expect(runs.every((r) => r.frames.every((f) => f.complete && !f.self))).toBe(true)

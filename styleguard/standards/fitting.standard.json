@@ -1,0 +1,22 @@
+{
+  "version": "1.0.0",
+  "source": "joint-loft-v1",
+  "review": "modeled",
+  "units": "mm",
+  "fits": {
+    "compression": { "ease": 0.8, "maximum": 6, "creaseDegrees": 42 },
+    "slim": { "ease": 3, "maximum": 14, "creaseDegrees": 35 },
+    "regular": { "ease": 6, "maximum": 26, "creaseDegrees": 30 },
+    "relaxed": { "ease": 10, "maximum": 46, "creaseDegrees": 25 },
+    "oversized": { "ease": 15, "maximum": 95, "creaseDegrees": 22 }
+  },
+  "bendFactor": { "cotton": 1, "linen": 0.85, "knit": 1.15, "denim": 1.25, "silk": 0.8 },
+  "maxCorrection": 18,
+  "maxSlopeDelta": 18,
+  "maxCuffTilt": 35,
+  "maxFlare": 1.6,
+  "maxWeightJump": 0.55,
+  "maxCreasesPerDm2": 12,
+  "contactTolerance": 0.4,
+  "maxLayers": 8
+}

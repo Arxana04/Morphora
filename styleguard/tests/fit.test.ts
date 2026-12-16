@@ -212,3 +212,18 @@ it('locates a coplanar contact inside both triangles', () => {
   expect(x + y).toBeLessThanOrEqual(900)
   expect(z).toBe(0)
 })
+
+it('flags separate sleeve tubes even with perfectly centered cuffs', () => {
+  const arm = joint(male.body, 'LeftUpperArm')
+  const center = arm.clone().lerp(joint(male.body, 'LeftLowerArm'), 0.4)
+  const sleeve = new CylinderGeometry(0.04, 0.04, 0.06, 32, 1, true).translate(...center.toArray())
+  const torso = new CylinderGeometry(0.12, 0.12, 0.38, 32, 1, true).translate(0, 1.115, 0)
+  const result = check(probe('upper-clothing', meshes(torso, sleeve)), 'anatomy.openings')
+  expect(result.status).toBe('review_required')
+  expect(result.measuredValue).toMatchObject({
+    separated: ['Left sleeve'],
+    rims: expect.arrayContaining([
+      expect.objectContaining({ type: 'Left sleeve', perimeterMm: 250.9, tiltDeg: expect.any(Number) }),
+    ]),
+  })
+})

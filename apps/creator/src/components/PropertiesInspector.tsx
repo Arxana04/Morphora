@@ -5,6 +5,8 @@ import {
   BODY_PROPORTION_DEFINITIONS,
   getPresetById,
   getPresetsForGender,
+  migrateMaleBodyV1ToV2,
+  defaultUpperClothing,
   SECURITY_LIMITS,
   SKIN_TONE_SWATCHES,
 } from '@character-studio/shared-types';
@@ -111,23 +113,45 @@ interface PropertiesInspectorProps {
   width: number;
 }
 
-function ShirtPicker() {
+function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothing' }) {
+  const pants = category === 'lowerClothing';
+  const setPants = useCreatorStore((s) => s.setPants);
   const { body, gender, slots } = useCreatorStore((s) => s.config);
+  const alexPreview = body.assetId === 'body_male_alex_v2';
   const setShirt = useCreatorStore((s) => s.setShirt);
   const [items, setItems] = React.useState<AssetMetadata[]>([]);
   React.useEffect(() => {
     void getCreatorRuntime().then(({ registry }) => {
-      setItems(registry.listAvailableByCategory('upperClothing', gender)
-        .filter((item) => registry.isCompatibleWithPreset(item, body.preset)));
+      setItems(registry.listAvailableByCategory(category, gender)
+        .filter((item) => registry.isCompatibleWithPreset(item, body.preset))
+        .filter((item) => gender !== 'male' || alexPreview ===
+          (item.id === 'alex_crew_tee_v2' || item.id === 'alex_shorts_v2')));
     });
-  }, [gender, body.preset]);
+  }, [category, gender, body.preset, alexPreview]);
 
   return (
     <section className="p-3 space-y-2">
-      <h2 className="text-xs font-semibold text-[#9296A5] uppercase">Male shirts</h2>
+      <h2 className="text-xs font-semibold text-[#9296A5] uppercase">
+        {gender === 'female' ? (pants ? 'Female shorts' : 'Female shirts') : pants ? 'Male pants' : 'Male shirts'}
+      </h2>
       <div className="grid grid-cols-3 gap-2">
+        {pants && !alexPreview && (
+          <button
+            type="button"
+            data-testid="base-shorts"
+            aria-label="Default shorts"
+            title="Default shorts"
+            aria-pressed={!slots.lowerClothing}
+            onClick={() => setPants(null)}
+            className="aspect-square rounded-lg border border-[#30333E] bg-[#1D2029] p-2 text-xs text-[#F1F1F5] hover:border-[#9275E8] aria-pressed:border-[#9275E8] aria-pressed:bg-[#9275E8]/20 cursor-pointer"
+          >
+            {items.some((item) => item.id === 'alex_trousers') ? (
+              <img src="/assets/clothing/male/baseShorts.png" alt="" draggable={false} className="size-full object-contain" />
+            ) : 'Default shorts'}
+          </button>
+        )}
         {items.map((item) => {
-          const active = slots.upperClothing?.assetId === item.id;
+          const active = slots[category]?.assetId === item.id;
           return (
             <button
               key={item.id}
@@ -136,13 +160,18 @@ function ShirtPicker() {
               aria-label={item.name}
               aria-pressed={active}
               data-testid={item.id}
-              onClick={() => !active && setShirt(item.id, item.version)}
+              onClick={() => !active && (pants ? setPants(item) : setShirt(item.id, item.version))}
               className="relative flex aspect-square min-w-0 items-center justify-center rounded-lg border border-[#30333E] bg-[#1D2029] p-1.5 text-xs text-[#F1F1F5] transition-colors hover:border-[#9275E8] focus-visible:outline-2 focus-visible:outline-[#B5A2F4] aria-pressed:bg-[#9275E8]/20 aria-pressed:border-[#9275E8] cursor-pointer"
             >
               {item.thumbnailUrl ? (
                 <img src={item.thumbnailUrl} alt="" draggable={false} className="size-full object-contain" />
               ) : (
                 item.name
+              )}
+              {item.assetQuality === 'temporary_dev' && (
+                <span className="absolute bottom-1 rounded bg-[#151621]/90 px-1.5 text-[10px] text-[#D3C9F7]">
+                  Preview
+                </span>
               )}
               {active && (
                 <CheckCircle2 aria-hidden className="absolute right-1 top-1 size-4 rounded-full bg-[#302A48] text-[#C5B5FF]" />
@@ -171,12 +200,30 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
 
   const categoryMeta = CUSTOMIZATION_CATEGORIES.find((c) => c.id === selectedCategory);
 
+  const loadNewConfig = useCreatorStore((s) => s.loadNewConfig);
+  const switchAlex = (preview: boolean) => {
+    if (preview) {
+      loadNewConfig(migrateMaleBodyV1ToV2(config).config);
+    } else {
+      const original = structuredClone(config);
+      original.body.assetId = 'body_male_alex';
+      original.body.assetVersion = '1.0.0';
+      delete original.body.morphs.neckThickness;
+      original.slots.upperClothing = defaultUpperClothing(original.body.assetId);
+      original.slots.lowerClothing = null;
+      loadNewConfig(original);
+    }
+  };
+
   const handleGenderChange = async (gender: 'male' | 'female') => {
     try {
       const runtime = await getCreatorRuntime();
       const bodies = runtime.registry.listAvailableByCategory('body', gender);
-      const firstBody = bodies[0];
-      setGender(gender, firstBody?.id, firstBody?.version);
+      const preferred =
+        gender === 'female'
+          ? bodies.find((b) => b.id === 'body_female_anya_v2') ?? bodies[0]
+          : bodies[0];
+      setGender(gender, preferred?.id, preferred?.version);
     } catch {
       setGender(gender);
     }
@@ -185,17 +232,27 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   const handlePresetChange = async (presetId: (typeof config.body.preset)) => {
     try {
       const runtime = await getCreatorRuntime();
-      const body = runtime.registry.getBodyAssetForPreset(config.gender, presetId);
-      setBodyPreset(presetId, body?.id, body?.version);
+      const bodies = runtime.registry.listAvailableByCategory('body', config.gender);
+      const body =
+        (config.gender === 'female'
+          ? bodies.find((b) => b.id === 'body_female_anya_v2' && b.compatibleBodyPresets.includes(presetId))
+          : bodies.find((b) => b.id === config.body.assetId && b.compatibleBodyPresets.includes(presetId))) ?? runtime.registry.getBodyAssetForPreset(config.gender, presetId);
+      const ref = config.slots.upperClothing;
+      const shirt = ref && runtime.registry.getById(ref.assetId, ref.assetVersion);
+      const resetShirt = !!shirt && !runtime.registry.isCompatibleWithPreset(shirt, presetId);
+      setBodyPreset(presetId, body?.id, body?.version, resetShirt);
     } catch {
       setBodyPreset(presetId);
     }
   };
 
-  if (selectedCategory === 'upperClothing' && config.gender === 'male') {
+  if (
+    (selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing') &&
+    (config.gender === 'male' || config.body.assetId === 'body_female_anya_v2')
+  ) {
     return (
       <aside style={{ width }} className="shrink-0 h-full overflow-y-auto border-l border-[#30333E] bg-[#171920]">
-        <ShirtPicker />
+        <ClothingPicker key={selectedCategory} category={selectedCategory} />
       </aside>
     );
   }
@@ -287,6 +344,21 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
             ))}
           </div>
         </section>
+
+        {import.meta.env.DEV && ['body_male_alex', 'body_male_alex_v2'].includes(config.body.assetId) && (
+          <label className="block space-y-1.5 text-xs text-[#9296A5]">
+            <span>Alex body version</span>
+            <select
+              className="block w-full rounded border border-[#30333E] bg-[#1D2029] p-2 text-[#F1F1F5]"
+              value={config.body.assetId}
+              onChange={(event) => switchAlex(event.target.value === 'body_male_alex_v2')}
+            >
+              <option value="body_male_alex_v2">Alex v2 · Local preview</option>
+              <option value="body_male_alex">Alex v1 · Original wardrobe</option>
+            </select>
+            <span className="block text-[11px]">Switching versions resets the outfit. Undo restores it.</span>
+          </label>
+        )}
 
         {/* Body Type Presets (single-column vertical pills matching studio reference) */}
         <section className="space-y-1.5">

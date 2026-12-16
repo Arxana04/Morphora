@@ -8,6 +8,8 @@ import {
   CharacterConfig,
   CharacterRenderStats,
   createDefaultCharacterConfig,
+  defaultUpperClothing,
+  migrateMaleBodyV1ToV2,
   Gender,
   getPresetById,
   SavedCharacterRecord,
@@ -20,6 +22,13 @@ import {
   renameCharacterRecord,
   saveCharacterRecord,
 } from '../storage/characterDb';
+
+function newStudioConfig(gender: Gender, bodyAssetId?: string) {
+  const fresh = createDefaultCharacterConfig(gender);
+  return import.meta.env.DEV && gender === 'male' && (!bodyAssetId || bodyAssetId === 'body_male_alex_v2')
+    ? migrateMaleBodyV1ToV2(fresh).config
+    : fresh;
+}
 
 export type CameraViewPreset =
   | 'front'
@@ -88,8 +97,9 @@ interface CreatorState {
   setSelectedCategory: (category: AssetCategory) => void;
   setName: (name: string) => void;
   setGender: (gender: Gender, bodyAssetId?: string, bodyAssetVersion?: string) => void;
+  setPants: (item: { id: string; version: string } | null) => void;
   setShirt: (assetId: string, assetVersion: string) => void;
-  setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string) => void;
+  setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string, resetShirt?: boolean) => void;
   setHeight: (height: number) => void;
   setMorph: (key: BodyMorphKey, value: number) => void;
   resetMorph: (key: BodyMorphKey) => void;
@@ -164,7 +174,7 @@ function applyWithHistory(
 
 export const useCreatorStore = create<CreatorState>((set, get) => ({
   hasEnteredStudio: false,
-  config: createDefaultCharacterConfig('male', 'male_lean'),
+  config: newStudioConfig('male'),
   undoStack: [],
   redoStack: [],
   hasUnsavedChanges: false,
@@ -214,7 +224,8 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     set((state) => {
       if (state.config.gender === gender) return {};
       return applyWithHistory(state, `gender:${gender}`, (prev) => {
-        const fresh = createDefaultCharacterConfig(gender);
+        const fresh = newStudioConfig(gender, bodyAssetId);
+        const isFemaleV2 = bodyAssetId === 'body_female_anya_v2';
         return {
           ...fresh,
           characterId: prev.characterId,
@@ -226,14 +237,19 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
             ...fresh.body,
             assetId: bodyAssetId ?? fresh.body.assetId,
             assetVersion: bodyAssetVersion ?? fresh.body.assetVersion,
+            morphs: isFemaleV2 ? { ...fresh.body.morphs, neckThickness: 0.4 } : fresh.body.morphs,
           },
           // Incompatible slots are filtered/cleared cleanly for Phase 1
           slots: {
             face: null,
             hair: null,
             eyes: null,
-            upperClothing: fresh.slots.upperClothing,
-            lowerClothing: null,
+            upperClothing: isFemaleV2
+              ? { assetId: 'anya_crew_tee_v2', assetVersion: '2.0.0' }
+              : fresh.slots.upperClothing,
+            lowerClothing: isFemaleV2
+              ? { assetId: 'anya_shorts_v2', assetVersion: '2.0.0' }
+              : fresh.slots.lowerClothing,
             footwear: null,
             accessories: [],
             weapon: null,
@@ -241,6 +257,14 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         };
       });
     }),
+
+  setPants: (item) =>
+    set((state) =>
+      applyWithHistory(state, 'pants:' + (item?.id ?? 'default'), (prev) => ({
+        ...prev,
+        slots: { ...prev.slots, lowerClothing: item ? { assetId: item.id, assetVersion: item.version } : null },
+      })),
+    ),
 
   setShirt: (assetId, assetVersion) =>
     set((state) =>
@@ -250,7 +274,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       })),
     ),
 
-  setBodyPreset: (presetId, bodyAssetId, bodyAssetVersion) =>
+  setBodyPreset: (presetId, bodyAssetId, bodyAssetVersion, resetShirt = false) =>
     set((state) =>
       applyWithHistory(state, `preset:${presetId}`, (prev) => {
         const preset = getPresetById(presetId);
@@ -262,8 +286,11 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         return {
           ...prev,
           gender: preset.gender,
+          slots: resetShirt
+            ? { ...prev.slots, upperClothing: defaultUpperClothing(bodyAssetId ?? preset.defaultAssetId) }
+            : prev.slots,
           body: {
-            assetId: bodyAssetId ?? preset.defaultAssetId,
+            assetId: bodyAssetId ?? prev.body.assetId,
             assetVersion: bodyAssetVersion ?? prev.body.assetVersion,
             preset: preset.id,
             height: preset.defaultHeight,
@@ -374,7 +401,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     })),
 
   createNewCharacter: (gender = 'male') => {
-    const fresh = createDefaultCharacterConfig(gender);
+    const fresh = newStudioConfig(gender);
     set({
       config: fresh,
       undoStack: [],
@@ -386,9 +413,14 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   },
 
   enterStudioWithGender: (gender, bodyAssetId, bodyAssetVersion) => {
-    const fresh = createDefaultCharacterConfig(gender);
+    const fresh = newStudioConfig(gender, bodyAssetId);
     if (bodyAssetId) fresh.body.assetId = bodyAssetId;
     if (bodyAssetVersion) fresh.body.assetVersion = bodyAssetVersion;
+    if (bodyAssetId === 'body_female_anya_v2') {
+      fresh.body.morphs = { ...fresh.body.morphs, neckThickness: 0.4 };
+      fresh.slots.upperClothing = { assetId: 'anya_crew_tee_v2', assetVersion: '2.0.0' };
+      fresh.slots.lowerClothing = { assetId: 'anya_shorts_v2', assetVersion: '2.0.0' };
+    }
     set({
       hasEnteredStudio: true,
       selectedCategory: 'body',

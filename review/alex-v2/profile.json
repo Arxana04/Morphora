@@ -1,0 +1,32 @@
+{
+  "v1": {
+    "loadMs": 1488.9,
+    "medianFrameMs": 16.7,
+    "p95FrameMs": 16.7,
+    "device": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "meanAnimationMs": 0.18166666825612385,
+    "meanRenderSubmissionMs": 0.6633333245913188,
+    "vertices": 127616,
+    "triangles": 148968,
+    "meshes": 4,
+    "materials": 4,
+    "drawCalls": 4,
+    "bones": 62,
+    "textureMB": 5.32
+  },
+  "v2": {
+    "loadMs": 641.8,
+    "medianFrameMs": 16.7,
+    "p95FrameMs": 16.8,
+    "device": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "meanAnimationMs": 0.1850000003973643,
+    "meanRenderSubmissionMs": 0.6616666674613952,
+    "vertices": 11756,
+    "triangles": 22557,
+    "meshes": 4,
+    "materials": 4,
+    "drawCalls": 4,
+    "bones": 62,
+    "textureMB": 5.32
+  }
+}

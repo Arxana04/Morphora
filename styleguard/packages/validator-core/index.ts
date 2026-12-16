@@ -1,3 +1,4 @@
+import { policy, instruction } from '../shared-types/profile.ts'
 import { version as validatorVersion } from '../../package.json'
 import { limits } from '../anatomy-validator/spatial.ts'
 import { inspectVrm } from '../gltf-inspector/vrm.ts'
@@ -56,6 +57,7 @@ export async function validate(input: Input, registry = new Registry()): Promise
     metadataHash: await sha(new TextEncoder().encode(JSON.stringify(input.metadata ?? null))),
     category,
     standardVersion: spec.version,
+    profile: await policy(spec, input.standard !== undefined),
     validatorVersion,
     ruleVersions: { anatomy: limits.version, file: '1.0.0', metadata: '1.0.0' },
     references: {},
@@ -221,5 +223,10 @@ export async function validate(input: Input, registry = new Registry()): Promise
       'info',
     ),
   )
+  for (const finding of r.checks) {
+    if (finding.status === 'fail' || finding.status === 'review_required') {
+      finding.instruction = instruction(category, finding.ruleId)
+    }
+  }
   return summarize(r)
 }

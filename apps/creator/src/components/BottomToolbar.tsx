@@ -13,6 +13,7 @@ export const BottomToolbar: React.FC = () => {
   const setErrorMessage = useCreatorStore((s) => s.setErrorMessage);
 
   const [exportingGlb, setExportingGlb] = useState(false);
+  const readyForGlb = useCreatorStore((s) => Boolean(s.capabilities) && !s.isLoadingCharacter);
 
   const texMb = (stats.estimatedTextureBytes / (1024 * 1024)).toFixed(2);
 
@@ -146,12 +147,12 @@ export const BottomToolbar: React.FC = () => {
         <button
           type="button"
           data-testid="bottom-export-glb-btn"
-          disabled={exportingGlb}
+          disabled={exportingGlb || !readyForGlb}
           onClick={() => void handleDownloadGlb()}
           className="py-1.5 px-3 rounded bg-[#9275E8] hover:bg-[#B5A2F4] text-[#101116] font-medium flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>{exportingGlb ? 'Exporting GLB...' : 'Export GLB'}</span>
+          <span>{!readyForGlb ? 'Loading character…' : exportingGlb ? 'Exporting GLB...' : 'Export GLB'}</span>
         </button>
       </div>
     </footer>

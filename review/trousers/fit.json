@@ -1,0 +1,2009 @@
+[
+  {
+    "preset": "male_slim",
+    "samples": [
+      "rest",
+      "bodyMass/min",
+      "muscularity/min",
+      "shoulderWidth/min",
+      "chestWidth/min",
+      "waistWidth/min",
+      "hipWidth/min",
+      "torsoProportion/min",
+      "armProportion/min",
+      "legProportion/min",
+      "neckProportion/min",
+      "handSize/min",
+      "footSize/min",
+      "combined/min",
+      "bodyMass/max",
+      "muscularity/max",
+      "shoulderWidth/max",
+      "chestWidth/max",
+      "waistWidth/max",
+      "hipWidth/max",
+      "torsoProportion/max",
+      "armProportion/max",
+      "legProportion/max",
+      "neckProportion/max",
+      "handSize/max",
+      "footSize/max",
+      "combined/max",
+      "Idle/0",
+      "Idle/1",
+      "Idle/2",
+      "Idle/3",
+      "Idle/4",
+      "Idle/5",
+      "Idle/6",
+      "Idle/7",
+      "Idle/8",
+      "Idle/9",
+      "Idle/10",
+      "Idle/11",
+      "Walk_Forward/0",
+      "Walk_Forward/1",
+      "Walk_Forward/2",
+      "Walk_Forward/3",
+      "Walk_Forward/4",
+      "Walk_Forward/5",
+      "Walk_Forward/6",
+      "Walk_Forward/7",
+      "Walk_Forward/8",
+      "Walk_Forward/9",
+      "Walk_Forward/10",
+      "Walk_Forward/11",
+      "Run_Forward/0",
+      "Run_Forward/1",
+      "Run_Forward/2",
+      "Run_Forward/3",
+      "Run_Forward/4",
+      "Run_Forward/5",
+      "Run_Forward/6",
+      "Run_Forward/7",
+      "Run_Forward/8",
+      "Run_Forward/9",
+      "Run_Forward/10",
+      "Run_Forward/11",
+      "Sprint_Forward/0",
+      "Sprint_Forward/1",
+      "Sprint_Forward/2",
+      "Sprint_Forward/3",
+      "Sprint_Forward/4",
+      "Sprint_Forward/5",
+      "Sprint_Forward/6",
+      "Sprint_Forward/7",
+      "Sprint_Forward/8",
+      "Sprint_Forward/9",
+      "Sprint_Forward/10",
+      "Sprint_Forward/11",
+      "Jump/0",
+      "Jump/1",
+      "Jump/2",
+      "Jump/3",
+      "Jump/4",
+      "Jump/5",
+      "Jump/6",
+      "Jump/7",
+      "Jump/8",
+      "Jump/9",
+      "Jump/10",
+      "Jump/11",
+      "sit/1",
+      "sit/2",
+      "sit/3",
+      "sit/4",
+      "sit/5",
+      "sit/6",
+      "sit/7",
+      "sit/8",
+      "stride/1",
+      "stride/2",
+      "stride/3",
+      "stride/4",
+      "stride/5",
+      "stride/6",
+      "stride/7",
+      "stride/8",
+      "raise/1",
+      "raise/2",
+      "raise/3",
+      "raise/4",
+      "raise/5",
+      "raise/6",
+      "raise/7",
+      "raise/8",
+      "crouch/1",
+      "crouch/2",
+      "crouch/3",
+      "crouch/4",
+      "crouch/5",
+      "crouch/6",
+      "crouch/7",
+      "crouch/8",
+      "twist-1/1",
+      "twist-1/2",
+      "twist-1/3",
+      "twist-1/4",
+      "twist-1/5",
+      "twist-1/6",
+      "twist-1/7",
+      "twist-1/8",
+      "reachRight/1",
+      "reachRight/2",
+      "reachRight/3",
+      "reachRight/4",
+      "reachRight/5",
+      "reachRight/6",
+      "reachRight/7",
+      "reachRight/8",
+      "twist1/1",
+      "twist1/2",
+      "twist1/3",
+      "twist1/4",
+      "twist1/5",
+      "twist1/6",
+      "twist1/7",
+      "twist1/8",
+      "reachLeft/1",
+      "reachLeft/2",
+      "reachLeft/3",
+      "reachLeft/4",
+      "reachLeft/5",
+      "reachLeft/6",
+      "reachLeft/7",
+      "reachLeft/8"
+    ],
+    "contacts": [
+      {
+        "label": "combined/max",
+        "name": "skin",
+        "triangles": 3,
+        "first": 931,
+        "last": 2371
+      },
+      {
+        "label": "Run_Forward/1",
+        "name": "skin",
+        "triangles": 45,
+        "first": 2500,
+        "last": 2785
+      },
+      {
+        "label": "Run_Forward/2",
+        "name": "skin",
+        "triangles": 49,
+        "first": 2498,
+        "last": 2823
+      },
+      {
+        "label": "Run_Forward/3",
+        "name": "skin",
+        "triangles": 36,
+        "first": 2538,
+        "last": 2745
+      },
+      {
+        "label": "Run_Forward/7",
+        "name": "skin",
+        "triangles": 44,
+        "first": 1020,
+        "last": 1305
+      },
+      {
+        "label": "Run_Forward/8",
+        "name": "skin",
+        "triangles": 49,
+        "first": 1018,
+        "last": 1343
+      },
+      {
+        "label": "Run_Forward/9",
+        "name": "skin",
+        "triangles": 35,
+        "first": 1058,
+        "last": 1265
+      },
+      {
+        "label": "Sprint_Forward/0",
+        "name": "skin",
+        "triangles": 46,
+        "first": 2498,
+        "last": 2785
+      },
+      {
+        "label": "Sprint_Forward/1",
+        "name": "skin",
+        "triangles": 59,
+        "first": 2498,
+        "last": 2825
+      },
+      {
+        "label": "Sprint_Forward/2",
+        "name": "skin",
+        "triangles": 57,
+        "first": 2498,
+        "last": 2825
+      },
+      {
+        "label": "Sprint_Forward/3",
+        "name": "skin",
+        "triangles": 38,
+        "first": 2538,
+        "last": 2783
+      },
+      {
+        "label": "Sprint_Forward/6",
+        "name": "skin",
+        "triangles": 46,
+        "first": 1018,
+        "last": 1305
+      },
+      {
+        "label": "Sprint_Forward/7",
+        "name": "skin",
+        "triangles": 59,
+        "first": 1018,
+        "last": 1347
+      },
+      {
+        "label": "Sprint_Forward/8",
+        "name": "skin",
+        "triangles": 59,
+        "first": 1018,
+        "last": 1345
+      },
+      {
+        "label": "Sprint_Forward/9",
+        "name": "skin",
+        "triangles": 37,
+        "first": 1058,
+        "last": 1303
+      },
+      {
+        "label": "Jump/4",
+        "name": "skin",
+        "triangles": 36,
+        "first": 1058,
+        "last": 1303
+      },
+      {
+        "label": "Jump/5",
+        "name": "skin",
+        "triangles": 63,
+        "first": 1020,
+        "last": 2743
+      },
+      {
+        "label": "sit/7",
+        "name": "skin",
+        "triangles": 9,
+        "first": 1101,
+        "last": 2623
+      },
+      {
+        "label": "sit/7",
+        "name": "tee",
+        "triangles": 16,
+        "first": 56,
+        "last": 3950
+      },
+      {
+        "label": "sit/8",
+        "name": "skin",
+        "triangles": 73,
+        "first": 1058,
+        "last": 2745
+      },
+      {
+        "label": "sit/8",
+        "name": "tee",
+        "triangles": 14,
+        "first": 0,
+        "last": 108
+      },
+      {
+        "label": "stride/7",
+        "name": "skin",
+        "triangles": 19,
+        "first": 1100,
+        "last": 1263
+      },
+      {
+        "label": "stride/8",
+        "name": "skin",
+        "triangles": 36,
+        "first": 1058,
+        "last": 1305
+      },
+      {
+        "label": "crouch/8",
+        "name": "skin",
+        "triangles": 63,
+        "first": 1060,
+        "last": 2745
+      }
+    ],
+    "dimensions": {
+      "waistMm": 659,
+      "hipMm": 845,
+      "hemsMm": [
+        479,
+        475
+      ],
+      "jointsMm": {
+        "Hips": [
+          0,
+          883,
+          0
+        ],
+        "LeftUpperLeg": [
+          79,
+          883,
+          0
+        ],
+        "LeftLowerLeg": [
+          79,
+          481,
+          0
+        ],
+        "LeftFoot": [
+          79,
+          88,
+          0
+        ],
+        "RightUpperLeg": [
+          -79,
+          883,
+          0
+        ],
+        "RightLowerLeg": [
+          -79,
+          481,
+          0
+        ],
+        "RightFoot": [
+          -79,
+          88,
+          0
+        ]
+      }
+    },
+    "reequipped": true
+  },
+  {
+    "preset": "male_lean",
+    "samples": [
+      "rest",
+      "bodyMass/min",
+      "muscularity/min",
+      "shoulderWidth/min",
+      "chestWidth/min",
+      "waistWidth/min",
+      "hipWidth/min",
+      "torsoProportion/min",
+      "armProportion/min",
+      "legProportion/min",
+      "neckProportion/min",
+      "handSize/min",
+      "footSize/min",
+      "combined/min",
+      "bodyMass/max",
+      "muscularity/max",
+      "shoulderWidth/max",
+      "chestWidth/max",
+      "waistWidth/max",
+      "hipWidth/max",
+      "torsoProportion/max",
+      "armProportion/max",
+      "legProportion/max",
+      "neckProportion/max",
+      "handSize/max",
+      "footSize/max",
+      "combined/max",
+      "Idle/0",
+      "Idle/1",
+      "Idle/2",
+      "Idle/3",
+      "Idle/4",
+      "Idle/5",
+      "Idle/6",
+      "Idle/7",
+      "Idle/8",
+      "Idle/9",
+      "Idle/10",
+      "Idle/11",
+      "Walk_Forward/0",
+      "Walk_Forward/1",
+      "Walk_Forward/2",
+      "Walk_Forward/3",
+      "Walk_Forward/4",
+      "Walk_Forward/5",
+      "Walk_Forward/6",
+      "Walk_Forward/7",
+      "Walk_Forward/8",
+      "Walk_Forward/9",
+      "Walk_Forward/10",
+      "Walk_Forward/11",
+      "Run_Forward/0",
+      "Run_Forward/1",
+      "Run_Forward/2",
+      "Run_Forward/3",
+      "Run_Forward/4",
+      "Run_Forward/5",
+      "Run_Forward/6",
+      "Run_Forward/7",
+      "Run_Forward/8",
+      "Run_Forward/9",
+      "Run_Forward/10",
+      "Run_Forward/11",
+      "Sprint_Forward/0",
+      "Sprint_Forward/1",
+      "Sprint_Forward/2",
+      "Sprint_Forward/3",
+      "Sprint_Forward/4",
+      "Sprint_Forward/5",
+      "Sprint_Forward/6",
+      "Sprint_Forward/7",
+      "Sprint_Forward/8",
+      "Sprint_Forward/9",
+      "Sprint_Forward/10",
+      "Sprint_Forward/11",
+      "Jump/0",
+      "Jump/1",
+      "Jump/2",
+      "Jump/3",
+      "Jump/4",
+      "Jump/5",
+      "Jump/6",
+      "Jump/7",
+      "Jump/8",
+      "Jump/9",
+      "Jump/10",
+      "Jump/11",
+      "sit/1",
+      "sit/2",
+      "sit/3",
+      "sit/4",
+      "sit/5",
+      "sit/6",
+      "sit/7",
+      "sit/8",
+      "stride/1",
+      "stride/2",
+      "stride/3",
+      "stride/4",
+      "stride/5",
+      "stride/6",
+      "stride/7",
+      "stride/8",
+      "raise/1",
+      "raise/2",
+      "raise/3",
+      "raise/4",
+      "raise/5",
+      "raise/6",
+      "raise/7",
+      "raise/8",
+      "crouch/1",
+      "crouch/2",
+      "crouch/3",
+      "crouch/4",
+      "crouch/5",
+      "crouch/6",
+      "crouch/7",
+      "crouch/8",
+      "twist-1/1",
+      "twist-1/2",
+      "twist-1/3",
+      "twist-1/4",
+      "twist-1/5",
+      "twist-1/6",
+      "twist-1/7",
+      "twist-1/8",
+      "reachRight/1",
+      "reachRight/2",
+      "reachRight/3",
+      "reachRight/4",
+      "reachRight/5",
+      "reachRight/6",
+      "reachRight/7",
+      "reachRight/8",
+      "twist1/1",
+      "twist1/2",
+      "twist1/3",
+      "twist1/4",
+      "twist1/5",
+      "twist1/6",
+      "twist1/7",
+      "twist1/8",
+      "reachLeft/1",
+      "reachLeft/2",
+      "reachLeft/3",
+      "reachLeft/4",
+      "reachLeft/5",
+      "reachLeft/6",
+      "reachLeft/7",
+      "reachLeft/8"
+    ],
+    "contacts": [
+      {
+        "label": "combined/max",
+        "name": "skin",
+        "triangles": 3,
+        "first": 931,
+        "last": 2371
+      },
+      {
+        "label": "Run_Forward/1",
+        "name": "skin",
+        "triangles": 40,
+        "first": 2538,
+        "last": 2785
+      },
+      {
+        "label": "Run_Forward/2",
+        "name": "skin",
+        "triangles": 48,
+        "first": 2498,
+        "last": 2823
+      },
+      {
+        "label": "Run_Forward/3",
+        "name": "skin",
+        "triangles": 31,
+        "first": 2540,
+        "last": 2745
+      },
+      {
+        "label": "Run_Forward/7",
+        "name": "skin",
+        "triangles": 38,
+        "first": 1058,
+        "last": 1305
+      },
+      {
+        "label": "Run_Forward/8",
+        "name": "skin",
+        "triangles": 49,
+        "first": 1018,
+        "last": 1343
+      },
+      {
+        "label": "Run_Forward/9",
+        "name": "skin",
+        "triangles": 29,
+        "first": 1060,
+        "last": 1265
+      },
+      {
+        "label": "Sprint_Forward/0",
+        "name": "skin",
+        "triangles": 45,
+        "first": 2500,
+        "last": 2785
+      },
+      {
+        "label": "Sprint_Forward/1",
+        "name": "skin",
+        "triangles": 59,
+        "first": 2498,
+        "last": 2825
+      },
+      {
+        "label": "Sprint_Forward/2",
+        "name": "skin",
+        "triangles": 55,
+        "first": 2498,
+        "last": 2825
+      },
+      {
+        "label": "Sprint_Forward/3",
+        "name": "skin",
+        "triangles": 36,
+        "first": 2540,
+        "last": 2783
+      },
+      {
+        "label": "Sprint_Forward/6",
+        "name": "skin",
+        "triangles": 42,
+        "first": 1020,
+        "last": 1305
+      },
+      {
+        "label": "Sprint_Forward/7",
+        "name": "skin",
+        "triangles": 59,
+        "first": 1018,
+        "last": 1347
+      },
+      {
+        "label": "Sprint_Forward/8",
+        "name": "skin",
+        "triangles": 53,
+        "first": 1018,
+        "last": 1345
+      },
+      {
+        "label": "Sprint_Forward/9",
+        "name": "skin",
+        "triangles": 34,
+        "first": 1060,
+        "last": 1303
+      },
+      {
+        "label": "Jump/4",
+        "name": "skin",
+        "triangles": 36,
+        "first": 1060,
+        "last": 1303
+      },
+      {
+        "label": "Jump/5",
+        "name": "skin",
+        "triangles": 37,
+        "first": 1058,
+        "last": 1305
+      },
+      {
+        "label": "sit/7",
+        "name": "tee",
+        "triangles": 16,
+        "first": 56,
+        "last": 3950
+      },
+      {
+        "label": "sit/8",
+        "name": "skin",
+        "triangles": 64,
+        "first": 1060,
+        "last": 2745
+      },
+      {
+        "label": "sit/8",
+        "name": "tee",
+        "triangles": 14,
+        "first": 0,
+        "last": 108
+      },
+      {
+        "label": "stride/8",
+        "name": "skin",
+        "triangles": 38,
+        "first": 1060,
+        "last": 1303
+      },
+      {
+        "label": "crouch/8",
+        "name": "skin",
+        "triangles": 50,
+        "first": 1100,
+        "last": 2743
+      }
+    ],
+    "dimensions": {
+      "waistMm": 659,
+      "hipMm": 845,
+      "hemsMm": [
+        479,
+        475
+      ],
+      "jointsMm": {
+        "Hips": [
+          0,
+          903,
+          0
+        ],
+        "LeftUpperLeg": [
+          79,
+          903,
+          0
+        ],
+        "LeftLowerLeg": [
+          79,
+          491,
+          0
+        ],
+        "LeftFoot": [
+          79,
+          89,
+          0
+        ],
+        "RightUpperLeg": [
+          -79,
+          903,
+          0
+        ],
+        "RightLowerLeg": [
+          -79,
+          491,
+          0
+        ],
+        "RightFoot": [
+          -79,
+          89,
+          0
+        ]
+      }
+    },
+    "reequipped": true
+  },
+  {
+    "preset": "male_athletic",
+    "samples": [
+      "rest",
+      "bodyMass/min",
+      "muscularity/min",
+      "shoulderWidth/min",
+      "chestWidth/min",
+      "waistWidth/min",
+      "hipWidth/min",
+      "torsoProportion/min",
+      "armProportion/min",
+      "legProportion/min",
+      "neckProportion/min",
+      "handSize/min",
+      "footSize/min",
+      "combined/min",
+      "bodyMass/max",
+      "muscularity/max",
+      "shoulderWidth/max",
+      "chestWidth/max",
+      "waistWidth/max",
+      "hipWidth/max",
+      "torsoProportion/max",
+      "armProportion/max",
+      "legProportion/max",
+      "neckProportion/max",
+      "handSize/max",
+      "footSize/max",
+      "combined/max",
+      "Idle/0",
+      "Idle/1",
+      "Idle/2",
+      "Idle/3",
+      "Idle/4",
+      "Idle/5",
+      "Idle/6",
+      "Idle/7",
+      "Idle/8",
+      "Idle/9",
+      "Idle/10",
+      "Idle/11",
+      "Walk_Forward/0",
+      "Walk_Forward/1",
+      "Walk_Forward/2",
+      "Walk_Forward/3",
+      "Walk_Forward/4",
+      "Walk_Forward/5",
+      "Walk_Forward/6",
+      "Walk_Forward/7",
+      "Walk_Forward/8",
+      "Walk_Forward/9",
+      "Walk_Forward/10",
+      "Walk_Forward/11",
+      "Run_Forward/0",
+      "Run_Forward/1",
+      "Run_Forward/2",
+      "Run_Forward/3",
+      "Run_Forward/4",
+      "Run_Forward/5",
+      "Run_Forward/6",
+      "Run_Forward/7",
+      "Run_Forward/8",
+      "Run_Forward/9",
+      "Run_Forward/10",
+      "Run_Forward/11",
+      "Sprint_Forward/0",
+      "Sprint_Forward/1",
+      "Sprint_Forward/2",
+      "Sprint_Forward/3",
+      "Sprint_Forward/4",
+      "Sprint_Forward/5",
+      "Sprint_Forward/6",
+      "Sprint_Forward/7",
+      "Sprint_Forward/8",
+      "Sprint_Forward/9",
+      "Sprint_Forward/10",
+      "Sprint_Forward/11",
+      "Jump/0",
+      "Jump/1",
+      "Jump/2",
+      "Jump/3",
+      "Jump/4",
+      "Jump/5",
+      "Jump/6",
+      "Jump/7",
+      "Jump/8",
+      "Jump/9",
+      "Jump/10",
+      "Jump/11",
+      "sit/1",
+      "sit/2",
+      "sit/3",
+      "sit/4",
+      "sit/5",
+      "sit/6",
+      "sit/7",
+      "sit/8",
+      "stride/1",
+      "stride/2",
+      "stride/3",
+      "stride/4",
+      "stride/5",
+      "stride/6",
+      "stride/7",
+      "stride/8",
+      "raise/1",
+      "raise/2",
+      "raise/3",
+      "raise/4",
+      "raise/5",
+      "raise/6",
+      "raise/7",
+      "raise/8",
+      "crouch/1",
+      "crouch/2",
+      "crouch/3",
+      "crouch/4",
+      "crouch/5",
+      "crouch/6",
+      "crouch/7",
+      "crouch/8",
+      "twist-1/1",
+      "twist-1/2",
+      "twist-1/3",
+      "twist-1/4",
+      "twist-1/5",
+      "twist-1/6",
+      "twist-1/7",
+      "twist-1/8",
+      "reachRight/1",
+      "reachRight/2",
+      "reachRight/3",
+      "reachRight/4",
+      "reachRight/5",
+      "reachRight/6",
+      "reachRight/7",
+      "reachRight/8",
+      "twist1/1",
+      "twist1/2",
+      "twist1/3",
+      "twist1/4",
+      "twist1/5",
+      "twist1/6",
+      "twist1/7",
+      "twist1/8",
+      "reachLeft/1",
+      "reachLeft/2",
+      "reachLeft/3",
+      "reachLeft/4",
+      "reachLeft/5",
+      "reachLeft/6",
+      "reachLeft/7",
+      "reachLeft/8"
+    ],
+    "contacts": [
+      {
+        "label": "combined/max",
+        "name": "skin",
+        "triangles": 3,
+        "first": 931,
+        "last": 2371
+      },
+      {
+        "label": "Run_Forward/1",
+        "name": "skin",
+        "triangles": 42,
+        "first": 2500,
+        "last": 2785
+      },
+      {
+        "label": "Run_Forward/2",
+        "name": "skin",
+        "triangles": 50,
+        "first": 2498,
+        "last": 2825
+      },
+      {
+        "label": "Run_Forward/3",
+        "name": "skin",
+        "triangles": 37,
+        "first": 2540,
+        "last": 2783
+      },
+      {
+        "label": "Run_Forward/7",
+        "name": "skin",
+        "triangles": 38,
+        "first": 1058,
+        "last": 1305
+      },
+      {
+        "label": "Run_Forward/8",
+        "name": "skin",
+        "triangles": 51,
+        "first": 1018,
+        "last": 1345
+      },
+      {
+        "label": "Run_Forward/9",
+        "name": "skin",
+        "triangles": 34,
+        "first": 1060,
+        "last": 1303
+      },
+      {
+        "label": "Sprint_Forward/0",
+        "name": "skin",
+        "triangles": 45,
+        "first": 2500,
+        "last": 2785
+      },
+      {
+        "label": "Sprint_Forward/1",
+        "name": "skin",
+        "triangles": 59,
+        "first": 2498,
+        "last": 2825
+      },
+      {
+        "label": "Sprint_Forward/2",
+        "name": "skin",
+        "triangles": 59,
+        "first": 2498,
+        "last": 2825
+      },
+      {
+        "label": "Sprint_Forward/3",
+        "name": "skin",
+        "triangles": 36,
+        "first": 2540,
+        "last": 2783
+      },
+      {
+        "label": "Sprint_Forward/6",
+        "name": "skin",
+        "triangles": 46,
+        "first": 1020,
+        "last": 1343
+      },
+      {
+        "label": "Sprint_Forward/7",
+        "name": "skin",
+        "triangles": 63,
+        "first": 1018,
+        "last": 1383
+      },
+      {
+        "label": "Sprint_Forward/8",
+        "name": "skin",
+        "triangles": 59,
+        "first": 1018,
+        "last": 1345
+      },
+      {
+        "label": "Sprint_Forward/9",
+        "name": "skin",
+        "triangles": 37,
+        "first": 1060,
+        "last": 1305
+      },
+      {
+        "label": "Jump/4",
+        "name": "skin",
+        "triangles": 39,
+        "first": 1060,
+        "last": 1305
+      },
+      {
+        "label": "Jump/5",
+        "name": "skin",
+        "triangles": 38,
+        "first": 1058,
+        "last": 1305
+      },
+      {
+        "label": "sit/7",
+        "name": "tee",
+        "triangles": 19,
+        "first": 0,
+        "last": 3950
+      },
+      {
+        "label": "sit/8",
+        "name": "skin",
+        "triangles": 71,
+        "first": 1060,
+        "last": 2783
+      },
+      {
+        "label": "sit/8",
+        "name": "tee",
+        "triangles": 17,
+        "first": 0,
+        "last": 106
+      },
+      {
+        "label": "stride/2",
+        "name": "skin",
+        "triangles": 4,
+        "first": 852,
+        "last": 933
+      },
+      {
+        "label": "stride/3",
+        "name": "skin",
+        "triangles": 10,
+        "first": 812,
+        "last": 2411
+      },
+      {
+        "label": "stride/4",
+        "name": "skin",
+        "triangles": 4,
+        "first": 814,
+        "last": 2409
+      },
+      {
+        "label": "stride/5",
+        "name": "skin",
+        "triangles": 7,
+        "first": 2366,
+        "last": 2409
+      },
+      {
+        "label": "stride/7",
+        "name": "skin",
+        "triangles": 6,
+        "first": 1220,
+        "last": 1263
+      },
+      {
+        "label": "stride/8",
+        "name": "skin",
+        "triangles": 38,
+        "first": 1060,
+        "last": 1305
+      },
+      {
+        "label": "crouch/8",
+        "name": "skin",
+        "triangles": 61,
+        "first": 1060,
+        "last": 2745
+      }
+    ],
+    "dimensions": {
+      "waistMm": 705,
+      "hipMm": 897,
+      "hemsMm": [
+        479,
+        475
+      ],
+      "jointsMm": {
+        "Hips": [
+          0,
+          930,
+          0
+        ],
+        "LeftUpperLeg": [
+          81,
+          930,
+          0
+        ],
+        "LeftLowerLeg": [
+          81,
+          506,
+          0
+        ],
+        "LeftFoot": [
+          81,
+          91,
+          0
+        ],
+        "RightUpperLeg": [
+          -81,
+          930,
+          0
+        ],
+        "RightLowerLeg": [
+          -81,
+          506,
+          0
+        ],
+        "RightFoot": [
+          -81,
+          91,
+          0
+        ]
+      }
+    },
+    "reequipped": true
+  },
+  {
+    "preset": "male_muscular",
+    "samples": [
+      "rest",
+      "bodyMass/min",
+      "muscularity/min",
+      "shoulderWidth/min",
+      "chestWidth/min",
+      "waistWidth/min",
+      "hipWidth/min",
+      "torsoProportion/min",
+      "armProportion/min",
+      "legProportion/min",
+      "neckProportion/min",
+      "handSize/min",
+      "footSize/min",
+      "combined/min",
+      "bodyMass/max",
+      "muscularity/max",
+      "shoulderWidth/max",
+      "chestWidth/max",
+      "waistWidth/max",
+      "hipWidth/max",
+      "torsoProportion/max",
+      "armProportion/max",
+      "legProportion/max",
+      "neckProportion/max",
+      "handSize/max",
+      "footSize/max",
+      "combined/max",
+      "Idle/0",
+      "Idle/1",
+      "Idle/2",
+      "Idle/3",
+      "Idle/4",
+      "Idle/5",
+      "Idle/6",
+      "Idle/7",
+      "Idle/8",
+      "Idle/9",
+      "Idle/10",
+      "Idle/11",
+      "Walk_Forward/0",
+      "Walk_Forward/1",
+      "Walk_Forward/2",
+      "Walk_Forward/3",
+      "Walk_Forward/4",
+      "Walk_Forward/5",
+      "Walk_Forward/6",
+      "Walk_Forward/7",
+      "Walk_Forward/8",
+      "Walk_Forward/9",
+      "Walk_Forward/10",
+      "Walk_Forward/11",
+      "Run_Forward/0",
+      "Run_Forward/1",
+      "Run_Forward/2",
+      "Run_Forward/3",
+      "Run_Forward/4",
+      "Run_Forward/5",
+      "Run_Forward/6",
+      "Run_Forward/7",
+      "Run_Forward/8",
+      "Run_Forward/9",
+      "Run_Forward/10",
+      "Run_Forward/11",
+      "Sprint_Forward/0",
+      "Sprint_Forward/1",
+      "Sprint_Forward/2",
+      "Sprint_Forward/3",
+      "Sprint_Forward/4",
+      "Sprint_Forward/5",
+      "Sprint_Forward/6",
+      "Sprint_Forward/7",
+      "Sprint_Forward/8",
+      "Sprint_Forward/9",
+      "Sprint_Forward/10",
+      "Sprint_Forward/11",
+      "Jump/0",
+      "Jump/1",
+      "Jump/2",
+      "Jump/3",
+      "Jump/4",
+      "Jump/5",
+      "Jump/6",
+      "Jump/7",
+      "Jump/8",
+      "Jump/9",
+      "Jump/10",
+      "Jump/11",
+      "sit/1",
+      "sit/2",
+      "sit/3",
+      "sit/4",
+      "sit/5",
+      "sit/6",
+      "sit/7",
+      "sit/8",
+      "stride/1",
+      "stride/2",
+      "stride/3",
+      "stride/4",
+      "stride/5",
+      "stride/6",
+      "stride/7",
+      "stride/8",
+      "raise/1",
+      "raise/2",
+      "raise/3",
+      "raise/4",
+      "raise/5",
+      "raise/6",
+      "raise/7",
+      "raise/8",
+      "crouch/1",
+      "crouch/2",
+      "crouch/3",
+      "crouch/4",
+      "crouch/5",
+      "crouch/6",
+      "crouch/7",
+      "crouch/8",
+      "twist-1/1",
+      "twist-1/2",
+      "twist-1/3",
+      "twist-1/4",
+      "twist-1/5",
+      "twist-1/6",
+      "twist-1/7",
+      "twist-1/8",
+      "reachRight/1",
+      "reachRight/2",
+      "reachRight/3",
+      "reachRight/4",
+      "reachRight/5",
+      "reachRight/6",
+      "reachRight/7",
+      "reachRight/8",
+      "twist1/1",
+      "twist1/2",
+      "twist1/3",
+      "twist1/4",
+      "twist1/5",
+      "twist1/6",
+      "twist1/7",
+      "twist1/8",
+      "reachLeft/1",
+      "reachLeft/2",
+      "reachLeft/3",
+      "reachLeft/4",
+      "reachLeft/5",
+      "reachLeft/6",
+      "reachLeft/7",
+      "reachLeft/8"
+    ],
+    "contacts": [
+      {
+        "label": "combined/max",
+        "name": "skin",
+        "triangles": 3,
+        "first": 931,
+        "last": 2371
+      },
+      {
+        "label": "Walk_Forward/3",
+        "name": "skin",
+        "triangles": 1,
+        "first": 2371,
+        "last": 2371
+      },
+      {
+        "label": "Run_Forward/1",
+        "name": "skin",
+        "triangles": 46,
+        "first": 2500,
+        "last": 2785
+      },
+      {
+        "label": "Run_Forward/2",
+        "name": "skin",
+        "triangles": 57,
+        "first": 2500,
+        "last": 2825
+      },
+      {
+        "label": "Run_Forward/3",
+        "name": "skin",
+        "triangles": 36,
+        "first": 2540,
+        "last": 2783
+      },
+      {
+        "label": "Run_Forward/7",
+        "name": "skin",
+        "triangles": 46,
+        "first": 1020,
+        "last": 1343
+      },
+      {
+        "label": "Run_Forward/8",
+        "name": "skin",
+        "triangles": 56,
+        "first": 1020,
+        "last": 1345
+      },
+      {
+        "label": "Run_Forward/9",
+        "name": "skin",
+        "triangles": 36,
+        "first": 1060,
+        "last": 1303
+      },
+      {
+        "label": "Sprint_Forward/0",
+        "name": "skin",
+        "triangles": 50,
+        "first": 2500,
+        "last": 2823
+      },
+      {
+        "label": "Sprint_Forward/1",
+        "name": "skin",
+        "triangles": 64,
+        "first": 2463,
+        "last": 2863
+      },
+      {
+        "label": "Sprint_Forward/2",
+        "name": "skin",
+        "triangles": 61,
+        "first": 2498,
+        "last": 2825
+      },
+      {
+        "label": "Sprint_Forward/3",
+        "name": "skin",
+        "triangles": 38,
+        "first": 2540,
+        "last": 2785
+      },
+      {
+        "label": "Sprint_Forward/6",
+        "name": "skin",
+        "triangles": 52,
+        "first": 1020,
+        "last": 1343
+      },
+      {
+        "label": "Sprint_Forward/7",
+        "name": "skin",
+        "triangles": 63,
+        "first": 1018,
+        "last": 1383
+      },
+      {
+        "label": "Sprint_Forward/8",
+        "name": "skin",
+        "triangles": 61,
+        "first": 1018,
+        "last": 1345
+      },
+      {
+        "label": "Sprint_Forward/9",
+        "name": "skin",
+        "triangles": 38,
+        "first": 1060,
+        "last": 1305
+      },
+      {
+        "label": "Jump/4",
+        "name": "skin",
+        "triangles": 38,
+        "first": 1060,
+        "last": 1305
+      },
+      {
+        "label": "Jump/5",
+        "name": "skin",
+        "triangles": 49,
+        "first": 1022,
+        "last": 2743
+      },
+      {
+        "label": "Jump/10",
+        "name": "skin",
+        "triangles": 6,
+        "first": 2368,
+        "last": 2411
+      },
+      {
+        "label": "sit/7",
+        "name": "skin",
+        "triangles": 6,
+        "first": 1220,
+        "last": 1263
+      },
+      {
+        "label": "sit/7",
+        "name": "tee",
+        "triangles": 16,
+        "first": 0,
+        "last": 2159
+      },
+      {
+        "label": "sit/8",
+        "name": "skin",
+        "triangles": 72,
+        "first": 1060,
+        "last": 2785
+      },
+      {
+        "label": "sit/8",
+        "name": "tee",
+        "triangles": 19,
+        "first": 2,
+        "last": 2161
+      },
+      {
+        "label": "stride/1",
+        "name": "skin",
+        "triangles": 2,
+        "first": 890,
+        "last": 891
+      },
+      {
+        "label": "stride/2",
+        "name": "skin",
+        "triangles": 10,
+        "first": 810,
+        "last": 893
+      },
+      {
+        "label": "stride/3",
+        "name": "skin",
+        "triangles": 15,
+        "first": 812,
+        "last": 2411
+      },
+      {
+        "label": "stride/4",
+        "name": "skin",
+        "triangles": 15,
+        "first": 812,
+        "last": 2409
+      },
+      {
+        "label": "stride/5",
+        "name": "skin",
+        "triangles": 13,
+        "first": 814,
+        "last": 2409
+      },
+      {
+        "label": "stride/6",
+        "name": "skin",
+        "triangles": 13,
+        "first": 2326,
+        "last": 2407
+      },
+      {
+        "label": "stride/7",
+        "name": "skin",
+        "triangles": 27,
+        "first": 1102,
+        "last": 2407
+      },
+      {
+        "label": "stride/8",
+        "name": "skin",
+        "triangles": 49,
+        "first": 1060,
+        "last": 2367
+      },
+      {
+        "label": "crouch/8",
+        "name": "skin",
+        "triangles": 68,
+        "first": 1060,
+        "last": 2783
+      }
+    ],
+    "dimensions": {
+      "waistMm": 771,
+      "hipMm": 959,
+      "hemsMm": [
+        479,
+        475
+      ],
+      "jointsMm": {
+        "Hips": [
+          0,
+          952,
+          0
+        ],
+        "LeftUpperLeg": [
+          83,
+          952,
+          0
+        ],
+        "LeftLowerLeg": [
+          83,
+          518,
+          0
+        ],
+        "LeftFoot": [
+          83,
+          94,
+          0
+        ],
+        "RightUpperLeg": [
+          -83,
+          952,
+          0
+        ],
+        "RightLowerLeg": [
+          -83,
+          518,
+          0
+        ],
+        "RightFoot": [
+          -83,
+          94,
+          0
+        ]
+      }
+    },
+    "reequipped": true
+  },
+  {
+    "preset": "male_heavy",
+    "samples": [
+      "rest",
+      "bodyMass/min",
+      "muscularity/min",
+      "shoulderWidth/min",
+      "chestWidth/min",
+      "waistWidth/min",
+      "hipWidth/min",
+      "torsoProportion/min",
+      "armProportion/min",
+      "legProportion/min",
+      "neckProportion/min",
+      "handSize/min",
+      "footSize/min",
+      "combined/min",
+      "bodyMass/max",
+      "muscularity/max",
+      "shoulderWidth/max",
+      "chestWidth/max",
+      "waistWidth/max",
+      "hipWidth/max",
+      "torsoProportion/max",
+      "armProportion/max",
+      "legProportion/max",
+      "neckProportion/max",
+      "handSize/max",
+      "footSize/max",
+      "combined/max",
+      "Idle/0",
+      "Idle/1",
+      "Idle/2",
+      "Idle/3",
+      "Idle/4",
+      "Idle/5",
+      "Idle/6",
+      "Idle/7",
+      "Idle/8",
+      "Idle/9",
+      "Idle/10",
+      "Idle/11",
+      "Walk_Forward/0",
+      "Walk_Forward/1",
+      "Walk_Forward/2",
+      "Walk_Forward/3",
+      "Walk_Forward/4",
+      "Walk_Forward/5",
+      "Walk_Forward/6",
+      "Walk_Forward/7",
+      "Walk_Forward/8",
+      "Walk_Forward/9",
+      "Walk_Forward/10",
+      "Walk_Forward/11",
+      "Run_Forward/0",
+      "Run_Forward/1",
+      "Run_Forward/2",
+      "Run_Forward/3",
+      "Run_Forward/4",
+      "Run_Forward/5",
+      "Run_Forward/6",
+      "Run_Forward/7",
+      "Run_Forward/8",
+      "Run_Forward/9",
+      "Run_Forward/10",
+      "Run_Forward/11",
+      "Sprint_Forward/0",
+      "Sprint_Forward/1",
+      "Sprint_Forward/2",
+      "Sprint_Forward/3",
+      "Sprint_Forward/4",
+      "Sprint_Forward/5",
+      "Sprint_Forward/6",
+      "Sprint_Forward/7",
+      "Sprint_Forward/8",
+      "Sprint_Forward/9",
+      "Sprint_Forward/10",
+      "Sprint_Forward/11",
+      "Jump/0",
+      "Jump/1",
+      "Jump/2",
+      "Jump/3",
+      "Jump/4",
+      "Jump/5",
+      "Jump/6",
+      "Jump/7",
+      "Jump/8",
+      "Jump/9",
+      "Jump/10",
+      "Jump/11",
+      "sit/1",
+      "sit/2",
+      "sit/3",
+      "sit/4",
+      "sit/5",
+      "sit/6",
+      "sit/7",
+      "sit/8",
+      "stride/1",
+      "stride/2",
+      "stride/3",
+      "stride/4",
+      "stride/5",
+      "stride/6",
+      "stride/7",
+      "stride/8",
+      "raise/1",
+      "raise/2",
+      "raise/3",
+      "raise/4",
+      "raise/5",
+      "raise/6",
+      "raise/7",
+      "raise/8",
+      "crouch/1",
+      "crouch/2",
+      "crouch/3",
+      "crouch/4",
+      "crouch/5",
+      "crouch/6",
+      "crouch/7",
+      "crouch/8",
+      "twist-1/1",
+      "twist-1/2",
+      "twist-1/3",
+      "twist-1/4",
+      "twist-1/5",
+      "twist-1/6",
+      "twist-1/7",
+      "twist-1/8",
+      "reachRight/1",
+      "reachRight/2",
+      "reachRight/3",
+      "reachRight/4",
+      "reachRight/5",
+      "reachRight/6",
+      "reachRight/7",
+      "reachRight/8",
+      "twist1/1",
+      "twist1/2",
+      "twist1/3",
+      "twist1/4",
+      "twist1/5",
+      "twist1/6",
+      "twist1/7",
+      "twist1/8",
+      "reachLeft/1",
+      "reachLeft/2",
+      "reachLeft/3",
+      "reachLeft/4",
+      "reachLeft/5",
+      "reachLeft/6",
+      "reachLeft/7",
+      "reachLeft/8"
+    ],
+    "contacts": [
+      {
+        "label": "armProportion/min",
+        "name": "skin",
+        "triangles": 33,
+        "first": 66,
+        "last": 212
+      },
+      {
+        "label": "combined/max",
+        "name": "skin",
+        "triangles": 3,
+        "first": 931,
+        "last": 2371
+      },
+      {
+        "label": "Walk_Forward/3",
+        "name": "skin",
+        "triangles": 2,
+        "first": 2371,
+        "last": 2410
+      },
+      {
+        "label": "Walk_Forward/9",
+        "name": "skin",
+        "triangles": 2,
+        "first": 889,
+        "last": 890
+      },
+      {
+        "label": "Run_Forward/1",
+        "name": "skin",
+        "triangles": 46,
+        "first": 2500,
+        "last": 2785
+      },
+      {
+        "label": "Run_Forward/2",
+        "name": "skin",
+        "triangles": 57,
+        "first": 2500,
+        "last": 2825
+      },
+      {
+        "label": "Run_Forward/3",
+        "name": "skin",
+        "triangles": 36,
+        "first": 2540,
+        "last": 2783
+      },
+      {
+        "label": "Run_Forward/7",
+        "name": "skin",
+        "triangles": 44,
+        "first": 1020,
+        "last": 1343
+      },
+      {
+        "label": "Run_Forward/8",
+        "name": "skin",
+        "triangles": 57,
+        "first": 206,
+        "last": 1345
+      },
+      {
+        "label": "Run_Forward/9",
+        "name": "skin",
+        "triangles": 36,
+        "first": 1060,
+        "last": 1303
+      },
+      {
+        "label": "Sprint_Forward/0",
+        "name": "skin",
+        "triangles": 50,
+        "first": 2500,
+        "last": 2823
+      },
+      {
+        "label": "Sprint_Forward/1",
+        "name": "skin",
+        "triangles": 65,
+        "first": 2462,
+        "last": 2863
+      },
+      {
+        "label": "Sprint_Forward/2",
+        "name": "skin",
+        "triangles": 61,
+        "first": 2498,
+        "last": 2825
+      },
+      {
+        "label": "Sprint_Forward/3",
+        "name": "skin",
+        "triangles": 38,
+        "first": 2540,
+        "last": 2785
+      },
+      {
+        "label": "Sprint_Forward/6",
+        "name": "skin",
+        "triangles": 52,
+        "first": 1020,
+        "last": 1343
+      },
+      {
+        "label": "Sprint_Forward/7",
+        "name": "skin",
+        "triangles": 64,
+        "first": 982,
+        "last": 1383
+      },
+      {
+        "label": "Sprint_Forward/8",
+        "name": "skin",
+        "triangles": 61,
+        "first": 1018,
+        "last": 1345
+      },
+      {
+        "label": "Sprint_Forward/9",
+        "name": "skin",
+        "triangles": 38,
+        "first": 1060,
+        "last": 1305
+      },
+      {
+        "label": "Jump/4",
+        "name": "skin",
+        "triangles": 38,
+        "first": 1060,
+        "last": 1305
+      },
+      {
+        "label": "Jump/5",
+        "name": "skin",
+        "triangles": 49,
+        "first": 1022,
+        "last": 2743
+      },
+      {
+        "label": "Jump/10",
+        "name": "skin",
+        "triangles": 6,
+        "first": 2368,
+        "last": 2411
+      },
+      {
+        "label": "Jump/11",
+        "name": "skin",
+        "triangles": 3,
+        "first": 2370,
+        "last": 2410
+      },
+      {
+        "label": "sit/6",
+        "name": "tee",
+        "triangles": 8,
+        "first": 678,
+        "last": 2198
+      },
+      {
+        "label": "sit/7",
+        "name": "skin",
+        "triangles": 6,
+        "first": 1220,
+        "last": 1263
+      },
+      {
+        "label": "sit/7",
+        "name": "tee",
+        "triangles": 22,
+        "first": 678,
+        "last": 2199
+      },
+      {
+        "label": "sit/8",
+        "name": "skin",
+        "triangles": 72,
+        "first": 1060,
+        "last": 2783
+      },
+      {
+        "label": "sit/8",
+        "name": "tee",
+        "triangles": 26,
+        "first": 680,
+        "last": 2201
+      },
+      {
+        "label": "stride/1",
+        "name": "skin",
+        "triangles": 3,
+        "first": 890,
+        "last": 931
+      },
+      {
+        "label": "stride/2",
+        "name": "skin",
+        "triangles": 16,
+        "first": 810,
+        "last": 2411
+      },
+      {
+        "label": "stride/3",
+        "name": "skin",
+        "triangles": 11,
+        "first": 812,
+        "last": 2411
+      },
+      {
+        "label": "stride/4",
+        "name": "skin",
+        "triangles": 20,
+        "first": 812,
+        "last": 2409
+      },
+      {
+        "label": "stride/5",
+        "name": "skin",
+        "triangles": 21,
+        "first": 814,
+        "last": 2409
+      },
+      {
+        "label": "stride/6",
+        "name": "skin",
+        "triangles": 18,
+        "first": 2286,
+        "last": 2409
+      },
+      {
+        "label": "stride/7",
+        "name": "skin",
+        "triangles": 29,
+        "first": 1102,
+        "last": 2407
+      },
+      {
+        "label": "stride/8",
+        "name": "skin",
+        "triangles": 54,
+        "first": 1060,
+        "last": 2367
+      },
+      {
+        "label": "crouch/8",
+        "name": "skin",
+        "triangles": 68,
+        "first": 1060,
+        "last": 2783
+      }
+    ],
+    "dimensions": {
+      "waistMm": 915,
+      "hipMm": 1055,
+      "hemsMm": [
+        479,
+        475
+      ],
+      "jointsMm": {
+        "Hips": [
+          0,
+          946,
+          0
+        ],
+        "LeftUpperLeg": [
+          83,
+          946,
+          0
+        ],
+        "LeftLowerLeg": [
+          83,
+          514,
+          0
+        ],
+        "LeftFoot": [
+          83,
+          93,
+          0
+        ],
+        "RightUpperLeg": [
+          -83,
+          946,
+          0
+        ],
+        "RightLowerLeg": [
+          -83,
+          514,
+          0
+        ],
+        "RightFoot": [
+          -83,
+          93,
+          0
+        ]
+      }
+    },
+    "reequipped": true
+  }
+]

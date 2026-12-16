@@ -1,0 +1,168 @@
+{
+  "libraryVersion": "1.0.0",
+  "rigVersion": "humanoid_v1",
+  "assets": [
+    {
+      "id": "body_male_alex",
+      "version": "1.0.0",
+      "name": "Alex — Male Base Body",
+      "category": "body",
+      "gender": ["male"],
+      "modelUrl": "/assets/bodies/male/alex_body.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth"
+      ],
+      "defaultMorphs": {
+        "bodyMass": 0,
+        "muscularity": 0,
+        "shoulderWidth": 0,
+        "chestWidth": 0,
+        "waistWidth": 0,
+        "hipWidth": 0
+      },
+      "supportedProportions": [
+        "torsoProportion",
+        "armProportion",
+        "legProportion",
+        "neckProportion",
+        "handSize",
+        "footSize"
+      ],
+      "assetQuality": "production",
+      "limitations": [
+        "Upper torso is covered by the modular shirt. Equip a full-coverage top.",
+        "Lacks neckThickness morph target (control is intentionally disabled)."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex)"
+      },
+      "status": "available"
+    },
+    {
+      "id": "alex_crew_tee",
+      "version": "1.0.0",
+      "name": "White crew-neck T-shirt",
+      "category": "upperClothing",
+      "gender": ["male"],
+      "modelUrl": "/assets/clothing/male/crew_tee.glb",
+      "thumbnailUrl": "/assets/clothing/male/crew_tee.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": ["male_slim", "male_lean", "male_athletic", "male_muscular", "male_heavy"],
+      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth"],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": ["Tailored to Alex's humanoid_v1 bind pose."],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available"
+    },
+    {
+      "id": "alex_academy_shirt",
+      "version": "1.0.0",
+      "name": "Ivory vest & green tie",
+      "category": "upperClothing",
+      "gender": ["male"],
+      "modelUrl": "/assets/clothing/male/academy_shirt.glb",
+      "thumbnailUrl": "/assets/clothing/male/academy_shirt.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": ["male_slim", "male_lean", "male_athletic", "male_muscular", "male_heavy"],
+      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth", "armFit"],
+      "defaultMorphs": {"armFit": 1},
+      "assetQuality": "production",
+      "limitations": ["Tailored to Alex's humanoid_v1 bind pose."],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available"
+    },
+    {
+      "id": "alex_charcoal",
+      "name": "Charcoal plaid overshirt",
+      "version": "1.0.0",
+      "gender": ["male"],
+      "category": "upperClothing",
+      "modelUrl": "/assets/clothing/male/charcoal.glb",
+      "thumbnailUrl": "/assets/clothing/male/charcoal.png",
+      "attachmentType": "skinned",
+      "rigVersion": "humanoid_v1",
+      "compatibleBodyPresets": ["male_lean"],
+      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth"],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": ["Alex lean preview. Skinned folds. Possible clipping in sprints, jumps and extreme poses. Hidden torso clearance unverified."],
+      "license": {"type": "MIT", "source": "https://github.com/Arxana04/character-library (Alex rig)"},
+      "status": "available"
+    },
+    {
+      "id": "body_female_anya",
+      "version": "1.0.0",
+      "name": "Anya — Female Base Body",
+      "category": "body",
+      "gender": ["female"],
+      "modelUrl": "/assets/bodies/female/anya_body.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth"
+      ],
+      "defaultMorphs": {
+        "bodyMass": 0.24,
+        "muscularity": 0.26,
+        "shoulderWidth": 0.36,
+        "chestWidth": 0.38,
+        "waistWidth": 0.28,
+        "hipWidth": 0.42
+      },
+      "supportedProportions": [
+        "torsoProportion",
+        "armProportion",
+        "legProportion",
+        "neckProportion",
+        "handSize",
+        "footSize"
+      ],
+      "assetQuality": "production",
+      "limitations": [
+        "Hair is intentionally excluded (body-only asset; modular hair scheduled for Phase 2).",
+        "Lacks neckThickness morph target (control is intentionally disabled)."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (anya)"
+      },
+      "status": "available"
+    }
+  ]
+}

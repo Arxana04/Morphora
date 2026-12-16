@@ -1,0 +1,42 @@
+{
+  "Idle": {
+    "frames": 481,
+    "fps": 192,
+    "rawMinMm": -0.0001071085633777559,
+    "finalMinMm": -1.5039502924832713e-13,
+    "peakMm": 1.4209967101601078e-13,
+    "maxAdjustmentMm": 0.0001071085633777559
+  },
+  "Walk_Forward": {
+    "frames": 193,
+    "fps": 192,
+    "rawMinMm": -0.09934621626426365,
+    "finalMinMm": -1.3991517820669575e-08,
+    "peakMm": 1.327030311927161e-13,
+    "maxAdjustmentMm": 7.314330125969704
+  },
+  "Run_Forward": {
+    "frames": 145,
+    "fps": 192,
+    "rawMinMm": -2.0281082013835356,
+    "finalMinMm": -1.0749573455336219e-13,
+    "peakMm": 51.46783966821535,
+    "maxAdjustmentMm": 2.0281082013835356
+  },
+  "Sprint_Forward": {
+    "frames": 121,
+    "fps": 192,
+    "rawMinMm": -4.956767164507538,
+    "finalMinMm": -1.2557647668439533e-13,
+    "peakMm": 89.52311471307026,
+    "maxAdjustmentMm": 4.956767164507538
+  },
+  "Jump": {
+    "frames": 481,
+    "fps": 240,
+    "rawMinMm": -12.356538106803757,
+    "finalMinMm": -1.491862189340054e-13,
+    "peakMm": 130.9351937185034,
+    "maxAdjustmentMm": 12.356538106803757
+  }
+}

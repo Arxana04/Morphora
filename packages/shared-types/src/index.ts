@@ -674,6 +674,113 @@ export function createDefaultCharacterConfig(
   };
 }
 
+export const MALE_BODY_V2_REVISION = 'male_base_v2' as const;
+
+/** Opt-in preview only. The caller retains the original v1 save for exact playback. */
+export function migrateMaleBodyV1ToV2(raw: CharacterConfig) {
+  const config = CharacterConfigSchema.parse(structuredClone(raw));
+  const sourceBodyVersion = `${config.body.assetId}@${config.body.assetVersion}`;
+  const warnings: string[] = [];
+  if (config.gender !== 'male' || sourceBodyVersion !== 'body_male_alex@1.0.0') {
+    return { config, migrated: false, sourceBodyVersion, targetBodyVersion: sourceBodyVersion, warnings };
+  }
+  warnings.push(
+    'Alex v2 changes the silhouette and arm spacing. Keep the v1 save for the original appearance.',
+    'The preview uses a fitted white tee and black shorts. Legacy wardrobe fits and approvals remain tied to v1.',
+  );
+  if (config.body.preset !== 'male_lean') {
+    warnings.push('Only the lean body is under review. Check this preset and its garment fit before use.');
+  }
+  config.body.assetId = 'body_male_alex_v2';
+  config.body.assetVersion = '2.0.0';
+  config.body.morphs.neckThickness ??= 0;
+  config.slots.upperClothing = { assetId: 'alex_crew_tee_v2', assetVersion: '2.0.0' };
+  config.slots.lowerClothing = { assetId: 'alex_shorts_v2', assetVersion: '2.0.0' };
+  return { config, migrated: true, sourceBodyVersion, targetBodyVersion: MALE_BODY_V2_REVISION, warnings };
+}
+
+export const FEMALE_BODY_V2_REVISION = 'female_base_v2' as const;
+
+export interface FemaleMigrationResult {
+  config: CharacterConfig;
+  migrated: boolean;
+  sourceBodyVersion: string;
+  targetBodyVersion: string;
+  warnings: string[];
+}
+
+/**
+ * Controlled non-destructive migration from legacy Anya v1 (`body_female_anya` v1.0.0)
+ * to `female_base_v2`, preserving user proportions, morphs, height, and skin tone
+ * while notifying callers when legacy fused uniform appearance cannot be preserved verbatim.
+ */
+export function migrateFemaleBodyV1ToV2(
+  rawConfig: CharacterConfig,
+  options: {
+    targetAssetId?: string;
+    targetAssetVersion?: string;
+    defaultUpperClothing?: EquippedSlotRef | null;
+    defaultLowerClothing?: EquippedSlotRef | null;
+  } = {},
+): FemaleMigrationResult {
+  const parsed = CharacterConfigSchema.parse(rawConfig);
+  if (parsed.gender !== 'female' || parsed.body.assetId !== 'body_female_anya') {
+    return {
+      config: structuredClone(parsed),
+      migrated: false,
+      sourceBodyVersion: parsed.body.assetId,
+      targetBodyVersion: parsed.body.assetId,
+      warnings: [],
+    };
+  }
+
+  const targetAssetId = options.targetAssetId ?? 'body_female_anya_v2';
+  const targetAssetVersion = options.targetAssetVersion ?? '2.0.0';
+  const warnings: string[] = [
+    'Upgraded female base body from v1 (body_female_anya) to female_base_v2: corrected face UVs, added continuous torso/pelvis/hand/foot anatomy, and restored purple layered hair.',
+    'Legacy v1 fused school uniform geometry is not preserved verbatim; neutral modular clothing slots (T-shirt and shorts) are used instead.',
+    'Historical v1 StyleGuard validation approvals do not transfer automatically to female_base_v2.',
+  ];
+
+  const nextMorphs: Record<string, number> = {
+    ...parsed.body.morphs,
+    neckThickness: parsed.body.morphs.neckThickness ?? 0.4,
+  };
+
+  const migratedConfig: CharacterConfig = {
+    ...structuredClone(parsed),
+    body: {
+      ...parsed.body,
+      assetId: targetAssetId,
+      assetVersion: targetAssetVersion,
+      morphs: nextMorphs,
+    },
+    slots: {
+      ...parsed.slots,
+      upperClothing:
+        parsed.slots.upperClothing ??
+        options.defaultUpperClothing ?? {
+          assetId: 'anya_crew_tee_v2',
+          assetVersion: '2.0.0',
+        },
+      lowerClothing:
+        parsed.slots.lowerClothing ??
+        options.defaultLowerClothing ?? {
+          assetId: 'anya_shorts_v2',
+          assetVersion: '2.0.0',
+        },
+    },
+  };
+
+  return {
+    config: migratedConfig,
+    migrated: true,
+    sourceBodyVersion: `${parsed.body.assetId}@${parsed.body.assetVersion}`,
+    targetBodyVersion: FEMALE_BODY_V2_REVISION,
+    warnings,
+  };
+}
+
 export function migrateCharacterConfig(raw: unknown): CharacterConfig {
   if (!raw || typeof raw !== 'object') {
     throw new Error('Character configuration must be a JSON object.');

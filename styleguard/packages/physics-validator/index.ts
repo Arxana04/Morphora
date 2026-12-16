@@ -117,6 +117,7 @@ export const physics = rule(
       frames: frames.length,
       flaggedClips: flagged,
       flaggedFrames: frames.filter((f) => flags(f).length).length,
+      modeledFrames: frames.filter((f) => f.modeled).length,
       skinFrames: frames.filter((f) => f.skin).length,
       shortsFrames: frames.filter((f) => f.layer).length,
       selfFrames: frames.filter((f) => f.self).length,

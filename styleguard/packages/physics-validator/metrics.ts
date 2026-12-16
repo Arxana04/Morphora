@@ -34,7 +34,15 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
     const p = new Vector3().fromBufferAttribute(items[draw].geometry.attributes.position, index)
     return { bone, draw, index, local: bone.worldToLocal(p) }
   })
-  const rest = items.map(({ geometry: g }) => {
+  const shoulder = body.getObjectByName('LeftUpperArm')?.getWorldPosition(new Vector3())
+  type Location = {
+    region?: string
+    draw: number
+    triangle: number
+    vertices: number[]
+    positionMm: Point
+  }
+  const rest = items.map(({ geometry: g }, draw) => {
     const positions = g.attributes.position
     const idx = g.index?.array
     const indices = idx ?? Uint32Array.from({ length: positions.count }, (_, i) => i)
@@ -52,6 +60,29 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
       area[i / 3] = size()
       for (let k = 0; k < 3; k++) edge[i + k] = v[k].distanceToSquared(v[(k + 1) % 3])
     }
+    const regions: string[] = []
+    if (shoulder && category === 'upper-clothing') {
+      for (let i = 0; i < indices.length; i += 3) {
+        at(i)
+        const center = ab
+          .copy(v[0])
+          .add(v[1])
+          .add(v[2])
+          .multiplyScalar(1 / 3)
+        const x = Math.abs(center.x),
+          d = shoulder.y - center.y
+        const side = center.x > 0 ? 'left ' : 'right '
+        regions.push(
+          x < shoulder.x * 0.58
+            ? 'torso'
+            : d < 0.04
+              ? side + 'shoulder'
+              : d < 0.17 && x < shoulder.x * 1.16
+                ? side + 'armpit'
+                : side + 'sleeve',
+        )
+      }
+    }
     const head = body.getObjectByName('Head')!
     const hair =
       category === 'hair'
@@ -61,26 +92,64 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
           }))
         : []
     return (stats: {
+      strain: Record<
+        string,
+        { peak: number; minimum: number; triangle: number; draw: number; collapsed: number }
+      >
       ratio: number
       collapsed: number
       stretched: number
       displacement: number
       worst?: Point
+      worstTriangle?: Location
+      firstCollapse?: Location
     }) => {
+      function location(i: number): Location {
+        return {
+          draw,
+          region: regions[i / 3],
+          triangle: i / 3,
+          vertices: [indices[i], indices[i + 1], indices[i + 2]],
+          positionMm: coords(v[0]),
+        }
+      }
       for (let i = 0; i < indices.length; i += 3) {
         at(i)
-        let high = 0
+        let high = 0,
+          low = Infinity
         for (let k = 0; k < 3; k++)
           if (edge[i + k] >= (limits.minEdgeMm / 1000) ** 2) {
             const ratio = v[k].distanceToSquared(v[(k + 1) % 3]) / edge[i + k]
             high = Math.max(high, ratio)
+            low = Math.min(low, ratio)
           }
         if (high > stats.ratio) {
           stats.ratio = high
-          stats.worst = coords(v[0])
+          stats.worstTriangle = location(i)
+          stats.worst = stats.worstTriangle.positionMm
         }
         if (high > limits.stretchRatio ** 2) stats.stretched++
-        if (area[i / 3] > 1e-14 && size() < area[i / 3] * limits.collapseRatio ** 2) stats.collapsed++
+        const collapse = area[i / 3] > 1e-14 && size() < area[i / 3] * limits.collapseRatio ** 2
+        if (regions.length && Number.isFinite(low)) {
+          const entry = (stats.strain[regions[i / 3]] ??= {
+            peak: 0,
+            minimum: Infinity,
+            triangle: i / 3,
+            draw,
+            collapsed: 0,
+          })
+          if (high > entry.peak) {
+            entry.peak = high
+            entry.triangle = i / 3
+            entry.draw = draw
+          }
+          entry.minimum = Math.min(entry.minimum, low)
+          if (collapse) entry.collapsed++
+        }
+        if (collapse) {
+          stats.collapsed++
+          stats.firstCollapse ??= location(i)
+        }
       }
       for (const { index, local } of hair)
         stats.displacement = Math.max(
@@ -93,11 +162,17 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
   })
   return () => {
     const stats = {
+      strain: {} as Record<
+        string,
+        { peak: number; minimum: number; triangle: number; draw: number; collapsed: number }
+      >,
       ratio: 0,
       collapsed: 0,
       stretched: 0,
       displacement: 0,
       worst: undefined as Point | undefined,
+      worstTriangle: undefined as Location | undefined,
+      firstCollapse: undefined as Location | undefined,
     }
     rest.forEach((f) => f(stats))
     const gaps = anchors.map(({ bone, draw, index, local }) => {
@@ -108,10 +183,22 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
       }
     })
     return {
+      strain: Object.fromEntries(
+        Object.entries(stats.strain).map(([k, s]) => [
+          k,
+          {
+            ...s,
+            peak: Math.round(Math.sqrt(s.peak) * 1000) / 1000,
+            minimum: Math.round(Math.sqrt(s.minimum) * 1000) / 1000,
+          },
+        ]),
+      ),
       maxStretch: Math.round(Math.sqrt(stats.ratio) * 1000) / 1000,
       collapsed: stats.collapsed,
       stretched: stats.stretched,
       worst: stats.worst,
+      worstTriangle: stats.worstTriangle,
+      firstCollapse: stats.firstCollapse,
       driftMm: Math.max(...gaps.map((g) => g.driftMm)),
       anchors: gaps,
       hairDisplacementMm: category === 'hair' ? mm(stats.displacement) : undefined,

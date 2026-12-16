@@ -19,8 +19,11 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     try {
       const runtime = await getCreatorRuntime();
       const bodies = runtime.registry.listAvailableByCategory('body', gender);
-      const firstBody = bodies[0];
-      enterStudioWithGender(gender, firstBody?.id, firstBody?.version);
+      const preferred =
+        gender === 'female'
+          ? bodies.find((b) => b.id === 'body_female_anya_v2') ?? bodies[0]
+          : bodies[0];
+      enterStudioWithGender(gender, preferred?.id, preferred?.version);
     } catch {
       enterStudioWithGender(gender);
     }
