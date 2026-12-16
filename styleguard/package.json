@@ -20,7 +20,8 @@
     "library": "node --import tsx packages/library/cli.ts",
     "release:check": "npm run build && npm test && npm run test:browser",
     "release:pack": "node scripts.mjs && python3 -I release.py",
-    "release": "npm run release:check && npm run release:pack -- --smoke"
+    "release": "npm run release:check && npm run release:pack -- --smoke",
+    "garment": "node scripts.mjs && node --import tsx packages/garment-fitting/cli.ts"
   },
   "dependencies": {
     "@gltf-transform/core": "4.5.1",

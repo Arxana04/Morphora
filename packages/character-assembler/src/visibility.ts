@@ -1,0 +1,60 @@
+import {Mesh, type BufferGeometry, type Object3D} from 'three';
+
+export interface BodyMask {
+  preset:string;
+  asset:string;
+  version:string;
+  bodyHash:string;
+  assetHash:string;
+  counts:number[];
+  faces:number[][];
+}
+
+// Masks are trusted preparation outputs. Never accept a mask embedded by an
+// uploaded garment. Keep the original index, morph attributes and skin intact.
+export class BodyVisibility {
+  private originals = new Map<Mesh, BufferGeometry>();
+  private masks = new Map<string, BodyMask>();
+
+  apply(body:Object3D,slot:string,mask:BodyMask){
+    const meshes:Mesh[]=[];
+    body.traverse(o=>{
+      if(o instanceof Mesh&&!Array.isArray(o.material)&&o.material.name==='mat_body_skin')meshes.push(o);
+    });
+    if(!meshes.length||mask.faces.length!==meshes.length||meshes.some((m,i)=>{
+      const g=this.originals.get(m)??m.geometry;
+      const count=(g.index?.count??g.attributes.position!.count)/3;
+      return count!==mask.counts[i]||g.groups.length||g.drawRange.start||g.drawRange.count!==Infinity||
+        !mask.faces[i]||mask.faces[i]!.some(k=>!Number.isInteger(k)||k<0||k>=count);
+    }))throw Error('Mask does not match the unmasked skin');
+    for(const mesh of meshes)if(!this.originals.has(mesh))this.originals.set(mesh,mesh.geometry);
+    this.masks.set(slot,structuredClone(mask));
+    this.refresh();
+  }
+
+  remove(slot:string){
+    if(this.masks.delete(slot))this.refresh();
+  }
+
+  clear(){
+    this.masks.clear();
+    this.refresh();
+  }
+
+  private refresh(){
+    let draw=0;
+    for(const [mesh,original] of this.originals){
+      if(mesh.geometry!==original)mesh.geometry.dispose();
+      mesh.geometry=original;
+      const hidden=new Set<number>();
+      for(const mask of this.masks.values())for(const face of mask.faces[draw]!)hidden.add(face);
+      draw++;
+      if(!hidden.size)continue;
+      const index:number[]=[];
+      const count=original.index?.count??original.attributes.position!.count;
+      for(let k=0;k<count;k++)if(!hidden.has(Math.floor(k/3)))index.push(original.index?.getX(k)??k);
+      mesh.geometry=original.clone().setIndex(index);
+    }
+    if(!this.masks.size)this.originals.clear();
+  }
+}

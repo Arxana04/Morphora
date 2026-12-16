@@ -1,3 +1,5 @@
+import { BodyVisibility, type BodyMask } from './visibility.js';
+export type { BodyMask } from './visibility.js';
 import * as THREE from 'three';
 import {
   AcquiredAssetInstance,
@@ -61,6 +63,7 @@ export interface CharacterAssembler {
     assetId: string,
     options?: { socket?: string; transform?: RigidTransform },
   ): Promise<void>;
+  applyBodyMask(slot: AssetSlot, mask: BodyMask, verified: {bodyHash:string;assetHash:string}): void;
   removeAsset(slot: AssetSlot): void;
   setMorph(name: string, value: number): void;
   setProportions(proportions: Record<BodyProportionKey, number>): void;
@@ -100,6 +103,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private currentInstance: CharacterInstance | null = null;
   private activeController: AbortController | null = null;
   private generation = 0;
+  private readonly visibility = new BodyVisibility();
+  private customShape = false;
 
   constructor(registry: AssetRegistry, loader: AssetLoader) {
     this.registry = registry;
@@ -372,6 +377,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.bodyInstance.metadata.id === bodyMeta.id &&
       this.bodyInstance.metadata.version === bodyMeta.version
     ) {
+      this.visibility.clear();
+      this.customShape = false;
       this.config = nextConfig;
       // Reset all discovered morphs to 0 first, then apply preset morphs
       for (const morph of this.bodyInstance.discoveredMorphs) {
@@ -436,7 +443,26 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     }
   }
 
+  // Host supplies independently verified hashes for the loaded assets. No
+  // contributor metadata or embedded mask is applied automatically.
+  applyBodyMask(slot: AssetSlot, mask: BodyMask, verified: {bodyHash:string;assetHash:string}): void {
+    const garment=this.slotInstances.get(slot);
+    if(!this.config || !this.bodyInstance || !garment || this.customShape ||
+      mask.preset!==this.config.body.preset || garment.metadata.id!==mask.asset ||
+      garment.metadata.version!==mask.version || !/^[a-f0-9]{64}$/.test(mask.assetHash) ||
+      !/^[a-f0-9]{64}$/.test(mask.bodyHash) || verified.assetHash!==mask.assetHash ||
+      verified.bodyHash!==mask.bodyHash) throw new Error('Stale or incompatible body mask');
+    const preset=getPresetById(this.config.body.preset as BodyPresetId);
+    if(!preset || Object.entries(this.config.body.morphs).some(([key,value])=>
+      value!==((preset.morphs as Record<string,number>)[key]??0)) ||
+      Object.entries(preset.proportions).some(([key,value])=>
+        this.config!.body.proportions[key as BodyProportionKey]!==value))
+      throw new Error('A custom body needs new mask evidence');
+    this.visibility.apply(this.bodyInstance.scene,slot,mask);
+  }
+
   removeAsset(slot: AssetSlot): void {
+    this.visibility.remove(slot);
     if (!this.config) return;
     if (slot === 'body') {
       throw new Error('Cannot remove base body slot; use setBody or loadCharacter instead.');
@@ -468,6 +494,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       return;
     }
     const clamped = clamp(value, SECURITY_LIMITS.minMorphValue, SECURITY_LIMITS.maxMorphValue);
+    this.visibility.clear();
+    this.customShape = true;
     this.config.body.morphs[name] = clamped;
     this.applyMorphToScene(name, clamped);
   }
@@ -482,6 +510,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       handSize: clamp(proportions.handSize, 0.75, 1.3),
       footSize: clamp(proportions.footSize, 0.75, 1.3),
     };
+    this.visibility.clear();
+    this.customShape = true;
     this.config.body.proportions = clamped;
     this.applyProportionsAndHeight();
   }
@@ -624,6 +654,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   }
 
   private releaseCurrentResources(): void {
+    this.visibility.clear();
+    this.customShape = false;
     if (this.bodyInstance) {
       this.bodyInstance.scene.parent?.remove(this.bodyInstance.scene);
       this.bodyInstance.release();

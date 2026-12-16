@@ -1,3 +1,7 @@
+import { fittingBody } from '../garment-fitting/body.ts'
+import { sections } from '../garment-fitting/sections.ts'
+import { topology } from '../compatibility-validator/layers.ts'
+import { contacts } from '../compatibility-validator/contacts.ts'
 // Offline inventory of the pinned fitting sources. No asset or authoring script is executed.
 import fs from 'node:fs'
 import { catalog, rig, sha } from '../shared-types/index.ts'
@@ -26,7 +30,18 @@ export async function auditReferences() {
       const skin = surfaces(body.surfaces.filter((s) => s.material === 'mat_body_skin'))
       if (!skin.length) throw Error('Missing labelled skin ' + preset.id)
       const { available, measurements } = reference(body, skin)
+      const fit = fittingBody(body, preset, skin)
+      const modeled = reference(body, fit.items)
+      const self = contacts(fit.items, fit.items, preset.id, modeled.region)
       results.push({
+        modeled: {
+          topology: topology(fit.items[0].geometry),
+          available: modeled.available,
+          shoulders: modeled.measurements.shoulders,
+          sections: sections(body, fit),
+          selfPairs: self.pairs,
+          complete: self.complete,
+        },
         id: preset.id,
         sha256: source.sha256,
         version: source.version,

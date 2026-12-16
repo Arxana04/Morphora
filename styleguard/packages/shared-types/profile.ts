@@ -1,3 +1,4 @@
+import fitting from '../../standards/fitting.standard.json'
 import profile from '../../standards/profile.standard.json'
 import anatomy from '../../standards/anatomy.standard.json'
 import motion from '../../standards/motion.standard.json'
@@ -22,7 +23,7 @@ export function instruction(category: Category, rule: string) {
 const hash = (obj: unknown) => sha(new TextEncoder().encode(JSON.stringify(obj)))
 let shared: Promise<string> | undefined
 export async function policy(spec: Standard, custom = false) {
-  shared ??= hash({ profile, anatomy, motion, visual, tracks, catalog, materials, rig })
+  shared ??= hash({ profile, fitting, anatomy, motion, visual, tracks, catalog, materials, rig })
   return {
     id: custom ? 'custom' : profile.id,
     version: profile.version,

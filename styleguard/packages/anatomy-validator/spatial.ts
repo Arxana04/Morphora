@@ -7,7 +7,7 @@ export type Point = [number, number, number]
 export const mm = (n: number) => Math.round(n * 10000) / 10
 export const coords = (v: Vector3) => v.toArray().map(mm) as Point
 export const sides = ['Left', 'Right'] as const
-export function joint(model: Model, name: string) {
+export function joint(model: Pick<Model, 'bones'>, name: string) {
   const m = model.bones[name]
   if (!m) throw Error('Missing landmark ' + name)
   return new Vector3().setFromMatrixPosition(new Matrix4().fromArray(m))

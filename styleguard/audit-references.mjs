@@ -4,7 +4,8 @@ console.log(
   JSON.stringify(
     {
       units: 'bind-space millimetres',
-      scope: 'Skin presence and local probes only. No certification of continuity or fit.',
+      scope:
+        'Original skin and separate modeled fitting geometry. Reconstructed dimensions require review.',
       results,
     },
     null,

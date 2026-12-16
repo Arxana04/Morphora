@@ -41,6 +41,18 @@ it('reports the actual shoulder, torso, pelvis and foot gaps on the ten pinned p
   expect(rows).toHaveLength(10)
   for (const r of rows) {
     expect(r.missingNamedMorphs).toEqual([])
+    expect(r.modeled.topology).toMatchObject({
+      closed: true,
+      components: 1,
+      invalidEdges: 0,
+      degenerate: 0,
+    })
+    expect(r.modeled.selfPairs).toBe(0)
+    expect(r.modeled.complete).toBe(true)
+    expect(r.modeled.shoulders.map((s) => s.hits)).toEqual([9, 9])
+    expect(r.modeled.sections).toHaveLength(12)
+    expect(r.modeled.sections.every((s) => s.circumferenceMm && s.circumferenceMm > 0)).toBe(true)
+    expect(Object.values(r.modeled.available).every(Boolean)).toBe(true)
     expect(r.checkedJoints).toBe(26)
     expect(r.available).toEqual({
       torso: false,

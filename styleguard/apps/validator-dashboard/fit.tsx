@@ -36,6 +36,12 @@ export function fitData(checks: ValidationIssue[]) {
       nearest?: { positionMm: Point; pointMm: Point }
     }
     if (!data) continue
+    const evidence = x.measuredValue as {
+      markers?: { positionMm: Point }[]
+      crossings?: ContactEvidence
+    }
+    for (const marker of evidence.markers ?? []) guides.points.push(marker.positionMm)
+    for (const marker of evidence.crossings?.samples ?? []) guides.contacts.push(marker.positionMm)
     if (x.ruleId === 'anatomy.reference') {
       const m = x.measuredValue as {
         head: Point
@@ -74,6 +80,26 @@ export function FitSummary({ checks }: { checks: ValidationIssue[] }) {
   const rows = checks.flatMap((x) => {
     const d = x.measuredValue as any
     if (!d) return []
+    if (x.ruleId === 'compatibility.fitting')
+      return [
+        ['Modeled crossings', d.crossings.pairs],
+        ['Sampled depth', d.depthMm === null ? 'Unknown' : d.depthMm + ' mm'],
+        ['Estimated area', d.estimatedAreaMm2 === null ? 'Unknown' : d.estimatedAreaMm2 + ' mm²'],
+      ]
+    if (x.ruleId === 'anatomy.fitting-reference')
+      return [['Fitting mesh', d.audit.closed ? 'Closed · modeled' : 'Incomplete']]
+    if (x.ruleId === 'anatomy.folds' && d.count != null) return [['Crease edges', d.count]]
+    if (x.ruleId === 'anatomy.axilla') return [['Armhole triangles', d.axilla]]
+    if (x.ruleId === 'anatomy.sleeves')
+      return d.data.map((arm: any) => [
+        arm.side + ' cuff tilt',
+        arm.tiltDeg != null ? arm.tiltDeg + '°' : 'Unknown',
+      ])
+    if (x.ruleId === 'anatomy.shoulder-slope')
+      return d.stations.map((s: any) => [
+        s.side + ' shoulder slope',
+        s.clothSlope != null ? s.clothSlope + '°' : 'Unknown',
+      ])
     if (d.samples)
       return [
         [

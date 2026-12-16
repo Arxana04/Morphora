@@ -1,3 +1,4 @@
+import { garmentChecks } from '../anatomy-validator/garments.ts'
 import { fit } from '../anatomy-validator/fit.ts'
 import { reference, surfaces, limits } from '../anatomy-validator/spatial.ts'
 import { contactIssue, contacts } from './contacts.ts'
@@ -140,6 +141,8 @@ export const compatibility = rule(
           anchor && new Vector3().setFromMatrixPosition(anchor),
         ),
       )
+      if (['upper-clothing', 'lower-clothing', 'footwear'].includes(c.category))
+        out.push(...garmentChecks(c.meta, body, ref, exposed, asset, out))
       if (c.category === 'body') {
         out.push(
           issue(

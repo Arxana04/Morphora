@@ -37,6 +37,26 @@ export const metadata = z.strictObject({
   materialProfile: z.enum(Object.keys(materials.profiles)),
   physicsProfile: z.enum(['none', 'spring-bone']),
   requiredMorphs: list,
+  fit: z
+    .strictObject({
+      cut: z.enum(['compression', 'slim', 'regular', 'relaxed', 'oversized']),
+      fabric: z.enum(['cotton', 'linen', 'knit', 'denim', 'silk']),
+      shoulders: z.enum(['natural', 'dropped', 'padded']).optional(),
+      sleeves: z.enum(['straight', 'flared', 'puffed', 'none']).optional(),
+      layer: z.enum(['inner', 'primary', 'outer', 'armor', 'accessory']).optional(),
+      folds: z
+        .array(
+          z.strictObject({
+            cause: z.enum(['gravity', 'tension', 'compression', 'drapery', 'contact', 'dynamic']),
+            draw: z.int().nonnegative(),
+            triangle: z.int().nonnegative(),
+            support: z.string().trim().min(1).max(100),
+          }),
+        )
+        .max(32)
+        .optional(),
+    })
+    .optional(),
   contributor: text,
   source: text,
   license: text,
