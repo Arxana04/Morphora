@@ -45,3 +45,23 @@ it.each(names)('preserves edited %s geometry and joints through GLB', async name
   })
   expect(maximum).toBeLessThan(0.00001)
 }, 15000)
+
+it.each(names)('separates %s hair, costume regions and body geometry', async name => {
+  const layers = ['hair','upper','lower','shoes'] as const
+  for (const layer of layers) {
+    const visible = meshes(editedModel(name,[{kind:'layer',layer,visible:false}]))
+    expect(visible.some(m=>m.userData.layer==='hair')).toBe(layer!=='hair')
+    for (const region of ['upper','lower','shoes']) {
+      const group = visible.filter(m=>m.userData.region===region)
+      expect(group.length).toBeGreaterThan(0)
+      expect(group.every(m=>m.userData.layer===(region===layer?'anatomy':'costume'))).toBe(true)
+    }
+  }
+  const body = editedModel(name,layers.map(layer=>({kind:'layer',layer,visible:false})))
+  expect(body.getObjectByName('hand-r')).toBeTruthy()
+  expect(body.getObjectByName('toes-l')).toBeTruthy()
+  const data = await new GLTFExporter().parseAsync(bindModel(body),{binary:true})
+  if (!(data instanceof ArrayBuffer)) throw Error('Invalid body GLB')
+  const {scene} = await new GLTFLoader().parseAsync(data,'')
+  expect(meshes(scene).every(m=>/^(face|anatomy)_/.test(m.name))).toBe(true)
+},20000)
