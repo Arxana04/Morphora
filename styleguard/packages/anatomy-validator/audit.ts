@@ -5,6 +5,7 @@ import { topology } from '../compatibility-validator/layers.ts'
 import { contacts } from '../compatibility-validator/contacts.ts'
 // Offline inventory of the pinned fitting sources. No asset or authoring script is executed.
 import fs from 'node:fs'
+import { resolvePreset } from '../shared-types/preset.ts'
 import { catalog, rig, sha } from '../shared-types/index.ts'
 import { decode, measure } from '../gltf-inspector/index.ts'
 import { surfaces, reference } from './spatial.ts'
@@ -21,7 +22,8 @@ export async function auditReferences(directory?: string) {
       .listMeshes()
       .map((m) => ({ extras: m.getExtras() }))
     const named = new Set(meshes.flatMap((m) => (m.extras.targetNames as string[]) ?? []))
-    for (const preset of source.presets) {
+    for (const { id } of source.presets) {
+      const { ref: preset, inactive } = resolvePreset(id, source.version)
       const body = measure(doc, { meshes }, preset)
       const invalidJoints = Object.keys(rig.hierarchy).filter(
         (key) => !body.bones[key]?.every(Number.isFinite),
@@ -51,6 +53,7 @@ export async function auditReferences(directory?: string) {
         id: preset.id,
         sha256: source.sha256,
         version: source.version,
+        inactive,
         missingNamedMorphs: Object.keys(preset.morphs).filter((m) => !named.has(m)),
         checkedJoints: Object.keys(rig.hierarchy).length,
         measurements,

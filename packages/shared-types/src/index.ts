@@ -162,6 +162,33 @@ export function bodyMorphDefinitions(assetId: string) {
   return assetId === 'body_female_anya_v2' ? ANYA_MORPH_DEFINITIONS : BODY_MORPH_DEFINITIONS;
 }
 
+// Presets describe the saved shape. Each revision explicitly declares which
+// channels it can realize. Inactive saved values survive a V1 round trip.
+export const ANYA_SHOULDER_OFFSETS = { width: 0.010, slope: -0.008 };
+const legacyKeys = BODY_MORPH_DEFINITIONS.map(d => d.key).filter(key => key !== 'neckThickness');
+const alexKeys = BODY_MORPH_DEFINITIONS.map(d => d.key);
+const anyaKeys = ANYA_MORPH_DEFINITIONS.map(d => d.key);
+const legacyClothes = {
+  crew_tee: legacyKeys, academy_shirt: legacyKeys, charcoal: legacyKeys,
+  gakuran: legacyKeys, hoodie: legacyKeys, trousers: legacyKeys,
+};
+export const BODY_REVISIONS = {
+  body_male_alex: { gender: 'male', version: '1.0.0', keys: legacyKeys, slots: legacyClothes },
+  body_female_anya: { gender: 'female', version: '1.0.0', keys: legacyKeys, slots: {} },
+  body_male_alex_v2: {
+    gender: 'male', version: '2.0.0', keys: alexKeys,
+    slots: { ...legacyClothes, crew_tee: alexKeys, gakuran: alexKeys, hoodie: alexKeys, shorts: alexKeys },
+  },
+  body_female_anya_v2: {
+    gender: 'female', version: '2.0.0', keys: anyaKeys, shoulders: ANYA_SHOULDER_OFFSETS,
+    slots: {
+      crew_tee: anyaKeys, hoodie: anyaKeys,
+      shorts: [...legacyKeys, 'neckThickness', 'waistDefinition'],
+      anya_low_twins: ['bodyMass', 'chestWidth', 'torsoDepth', 'chestContour'],
+    },
+  },
+} as const;
+
 export const BodyProportionKeySchema = z.enum([
   'torsoProportion',
   'armProportion',
@@ -805,6 +832,7 @@ export function migrateFemaleBodyV1ToV2(
   ];
 
   const nextMorphs: Record<string, number> = {
+    ...getPresetById(parsed.body.preset)?.morphs,
     ...parsed.body.morphs,
     neckThickness: parsed.body.morphs.neckThickness ?? 0.4,
   };

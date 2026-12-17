@@ -31,6 +31,7 @@ import {
   AssetMetadata,
   AssetSlot,
   bodyMorphDefinitions,
+  ANYA_SHOULDER_OFFSETS,
   BodyMorphKey,
   BodyPresetId,
   BodyProportionKey,
@@ -257,11 +258,12 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         (k) => !discoveredMorphs.includes(k),
       );
 
+      const inactive = Object.keys(config.body.morphs).filter(k => !supportedMorphs.some(key => key === k));
       this.capabilities = {
         assetId: bodyMeta.id,
         assetVersion: bodyMeta.version,
         assetQuality: bodyMeta.assetQuality,
-        limitations: [...bodyMeta.limitations],
+        limitations: [...bodyMeta.limitations, ...inactive.map(k => 'Inactive morph on ' + bodyMeta.id + ': ' + k)],
         rigValid: rigCheck.valid,
         rigErrors: rigCheck.errors,
         rigWarnings: rigCheck.warnings,
@@ -277,7 +279,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
       // Apply morphs, proportions, height, and skin tone
       for (const [morphName, morphValue] of Object.entries(config.body.morphs)) {
-        this.applyMorphToScene(morphName, morphValue);
+        if (!inactive.includes(morphName)) this.applyMorphToScene(morphName, morphValue);
       }
       this.applyProportionsAndHeight();
       applySkinTone(rootGroup, config.appearance.skinTone);
@@ -415,6 +417,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     }
 
     const bodyMeta =
+      (this.config.gender === preset.gender && this.bodyInstance?.metadata.compatibleBodyPresets.includes(preset.id)
+        ? this.bodyInstance.metadata : undefined) ??
       this.registry.getBodyAssetForPreset(preset.gender, preset.id) ??
       this.registry.getById(preset.defaultAssetId);
     if (!bodyMeta) {
@@ -453,8 +457,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.visibility.clear();
       this.customShape = false;
       this.config = nextConfig;
-      // Reset all discovered morphs to 0 first, then apply preset morphs
-      for (const morph of this.bodyInstance.discoveredMorphs) {
+      // Leave animation correctives to their drivers. Body sliders are absolute.
+      for (const morph of this.capabilities!.supportedMorphs) {
         this.applyMorphToScene(morph, nextConfig.body.morphs[morph] ?? 0);
       }
       this.applyProportionsAndHeight();
@@ -512,7 +516,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.attachSlotObject(slot, acquired, meta, ref.socket, ref.transform);
       if (slot === 'hair' || slot === 'upperClothing') this.hair?.rebind();
       for (const [name, value] of Object.entries(this.config.body.morphs)) {
-        this.applyMorphToScene(name, value);
+        if (this.capabilities?.supportedMorphs.some(key => key === name)) this.applyMorphToScene(name, value);
       }
     }
   }
@@ -566,8 +570,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   setMorph(name: string, value: number): void {
     if (!this.config || !this.bodyInstance || !this.capabilities) return;
-    if (!this.bodyInstance.discoveredMorphs.includes(name)) {
-      // Do not simulate unsupported morph targets
+    if (!this.capabilities.supportedMorphs.some(key => key === name)) {
+      console.warn('Unsupported body morph', this.config.body.assetId, name);
       return;
     }
     const clamped = clamp(value, SECURITY_LIMITS.minMorphValue, SECURITY_LIMITS.maxMorphValue);
@@ -637,8 +641,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       const joint = this.boneMap[name];
       const rest = this.restPoseMap.get(name);
       if (!joint || !rest) continue;
-      joint.position.x = rest.position.x + Math.sign(rest.position.x) * 0.010 * shoulderWidth;
-      joint.position.y = rest.position.y - 0.008 * shoulderSlope;
+      joint.position.x = rest.position.x + Math.sign(rest.position.x) * ANYA_SHOULDER_OFFSETS.width * shoulderWidth;
+      joint.position.y = rest.position.y + ANYA_SHOULDER_OFFSETS.slope * shoulderSlope;
     }
   }
 
