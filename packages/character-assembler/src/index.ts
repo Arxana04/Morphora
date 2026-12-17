@@ -1,3 +1,5 @@
+import { bindPoseCorrectives } from './upperFit.js';
+export { upperFitDrivers, bindPoseCorrectives } from './upperFit.js';
 import { HairAnimation } from './hair.js';
 export { HairAnimation, hairProfiles, restHairGeometry } from './hair.js';
 export { PreviewWind, type WindProvider } from './wind.js';
@@ -43,13 +45,21 @@ import {
   SECURITY_LIMITS,
 } from '@character-studio/shared-types';
 
+export interface BodyReference {
+  readonly sources: ReadonlyMap<THREE.Mesh, THREE.BufferGeometry>;
+  readonly bindWorld: ReadonlyMap<THREE.Object3D, THREE.Matrix4>;
+  readonly locals: ReadonlyMap<THREE.Object3D, THREE.Matrix4>;
+}
+
 export interface CharacterInstance {
+  readonly bodyReference?: BodyReference;
   readonly hair: HairAnimation;
   readonly face: FacialAnimation;
   readonly object3D: THREE.Group;
   readonly config: CharacterConfig;
   readonly capabilities: AssetCapabilities;
   readonly animations: THREE.AnimationClip[];
+  dependencies(): import('@character-studio/shared-types').Dependency[];
   readonly boneMap: Partial<Record<HumanoidBoneName, THREE.Bone>>;
   readonly allBones: THREE.Bone[];
   getStats(): {
@@ -70,7 +80,7 @@ export interface CharacterAssembler {
   setAsset(
     slot: AssetSlot,
     assetId: string,
-    options?: { socket?: string; transform?: RigidTransform },
+    options?: { version?: string; socket?: string; transform?: RigidTransform },
   ): Promise<void>;
   applyBodyMask(slot: AssetSlot, mask: BodyMask, verified: {bodyHash:string;assetHash:string}): void;
   removeAsset(slot: AssetSlot): void;
@@ -109,6 +119,14 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private boneMap: Partial<Record<HumanoidBoneName, THREE.Bone>> = {};
   private allBones: THREE.Bone[] = [];
   private restPoseMap: RestPoseMap = new Map();
+  private reference = this.newReference();
+  private newReference() {
+    return {
+      sources: new Map<THREE.Mesh, THREE.BufferGeometry>(),
+      bindWorld: new Map<THREE.Object3D, THREE.Matrix4>(),
+      locals: new Map<THREE.Object3D, THREE.Matrix4>(),
+    };
+  }
   private baseUnscaledHeight = 1.75;
   private capabilities: AssetCapabilities | null = null;
   private currentInstance: CharacterInstance | null = null;
@@ -155,6 +173,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       );
     }
 
+    const pendingSlots = new Map<string, { acquired: AcquiredAssetInstance; meta: AssetMetadata; socket?: string; transform?: RigidTransform }>();
     const acquiredBody = await this.loader.acquire(bodyMeta, { signal: controller.signal });
 
     try {
@@ -175,7 +194,6 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       config.slots.upperClothing ??= defaultUpperClothing(bodyMeta.id);
 
       // Acquire any equipped slot assets before swapping
-      const pendingSlots = new Map<string, { acquired: AcquiredAssetInstance; meta: AssetMetadata; socket?: string; transform?: RigidTransform }>();
 
       const slotEntries: Array<{ key: string; ref: { assetId: string; assetVersion: string; socket?: string; transform?: RigidTransform } | null }> = [
         { key: 'face', ref: config.slots.face },
@@ -201,6 +219,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
             `Asset "${slotMeta.id}" in slot "${entry.key}" is incompatible with gender "${config.gender}".`,
           );
         }
+        this.registry.assertCompatible(slotMeta,bodyMeta,config.body.preset);
         const acquiredSlot = await this.loader.acquire(slotMeta, { signal: controller.signal });
         pendingSlots.set(entry.key, {
           acquired: acquiredSlot,
@@ -221,11 +240,20 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
       const rootGroup = new THREE.Group();
       rootGroup.name = `Character_${config.characterId}`;
+      acquiredBody.scene.userData.morphoraSlot='body';
       rootGroup.add(acquiredBody.scene);
 
       this.config = config;
       this.rootGroup = rootGroup;
       this.bodyInstance = acquiredBody;
+      this.reference = this.newReference();
+      acquiredBody.scene.updateMatrixWorld(true);
+      acquiredBody.scene.traverse(node => {
+        if (node instanceof THREE.Bone) this.reference.bindWorld.set(node, node.matrixWorld.clone());
+        if (node instanceof THREE.Mesh && !Array.isArray(node.material) && node.material.name === 'mat_body_skin') {
+          this.reference.sources.set(node, node.geometry);
+        }
+      });
       this.boneMap = rigCheck.boneMap;
       this.allBones = rigCheck.allBones;
       this.restPoseMap = captureRestBoneTransforms(rigCheck.boneMap);
@@ -234,8 +262,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         for (const [key, value] of Object.entries(bodyMeta.defaultMorphs)) {
           config.body.morphs[key] ??= preset?.morphs[key as BodyMorphKey] ?? value;
         }
-        this.bindArmCorrectives(acquiredBody.scene);
       }
+      bindPoseCorrectives(acquiredBody.scene);
 
       // Measure unscaled height in neutral rest pose before applying proportions/height
       this.baseUnscaledHeight = measureUnscaledHeight(acquiredBody.scene);
@@ -288,9 +316,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.currentInstance = instance;
       return instance;
     } catch (error) {
-      if ((error as Error)?.name !== 'AbortError') {
-        acquiredBody.release();
-      }
+      acquiredBody.release();
+      for (const item of pendingSlots.values()) item.acquired.release();
       throw error;
     }
   }
@@ -359,27 +386,12 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
     if (slotKey === 'lowerClothing' && (meta.id === 'alex_trousers' || meta.id === 'alex_trousers_v2')) {
       this.showBaseShorts(false);
-      acquired.scene.traverse((obj) => {
-        const garment = obj as THREE.SkinnedMesh;
-        if (!garment.isSkinnedMesh) return;
-        const drivers = (['Left', 'Right'] as const).map(side => {
-          const name = side === 'Left' ? 'LeftLowerLeg' : 'RightLowerLeg';
-          const joint = this.boneMap[name];
-          const index = garment.morphTargetDictionary?.['bend' + side];
-          return { joint, index, rest: this.restPoseMap.get(name)?.quaternion };
-        });
-        garment.onBeforeRender = () => {
-          for (const {joint, index, rest} of drivers) {
-            if (joint && rest && index !== undefined && garment.morphTargetInfluences) {
-              garment.morphTargetInfluences[index] = THREE.MathUtils.smoothstep(joint.quaternion.angleTo(rest), .15, 1.65);
-            }
-          }
-        };
-      });
     }
-    if (slotKey === 'upperClothing' && this.config?.body.assetId === 'body_female_anya_v2') {
-      this.bindArmCorrectives(acquired.scene);
-    }
+    bindPoseCorrectives(acquired.scene);
+    acquired.scene.userData.morphoraSlot=slotKey;
+    acquired.scene.traverse(node=>{
+      if(node instanceof THREE.Bone) this.reference.locals.set(node, node.matrix.clone());
+    });
     this.slotInstances.set(slotKey, acquired);
     if (slotKey === 'hair' || slotKey === 'upperClothing') this.syncHairFit();
   }
@@ -456,7 +468,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     ) {
       this.visibility.clear();
       this.customShape = false;
-      this.config = nextConfig;
+      Object.assign(this.config, nextConfig);
       // Leave animation correctives to their drivers. Body sliders are absolute.
       for (const morph of this.capabilities!.supportedMorphs) {
         this.applyMorphToScene(morph, nextConfig.body.morphs[morph] ?? 0);
@@ -471,12 +483,12 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   async setAsset(
     slot: AssetSlot,
     assetId: string,
-    options?: { socket?: string; transform?: RigidTransform },
+    options?: { version?: string; socket?: string; transform?: RigidTransform },
   ): Promise<void> {
     if (!this.config || !this.rootGroup) {
       throw new Error('Cannot set asset before loading a base character.');
     }
-    const meta = this.registry.getById(assetId);
+    const meta = this.registry.getById(assetId,options?.version);
     if (!meta) {
       throw new Error(`Asset "${assetId}" is not registered.`);
     }
@@ -497,6 +509,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       return;
     }
 
+    this.registry.assertCompatible(meta,this.bodyInstance!.metadata,this.config.body.preset);
     const ref = {
       assetId: meta.id,
       assetVersion: meta.version,
@@ -643,31 +656,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       if (!joint || !rest) continue;
       joint.position.x = rest.position.x + Math.sign(rest.position.x) * ANYA_SHOULDER_OFFSETS.width * shoulderWidth;
       joint.position.y = rest.position.y + ANYA_SHOULDER_OFFSETS.slope * shoulderSlope;
+      this.reference.locals.get(joint)?.setPosition(joint.position);
     }
-  }
-
-  private bindArmCorrectives(scene: THREE.Object3D): void {
-    scene.traverse((obj) => {
-      const mesh = obj as THREE.SkinnedMesh;
-      const weights = mesh.morphTargetInfluences;
-      if (!mesh.isSkinnedMesh || !weights) return;
-      const drivers = (['Left', 'Right'] as const).flatMap((side) => {
-        const index = mesh.morphTargetDictionary?.['raise' + side];
-        const arm = this.boneMap[`${side}UpperArm`];
-        const shoulder = this.boneMap[`${side}Shoulder`];
-        if (index === undefined || !arm || !shoulder) return [];
-        return [{ index, arm, shoulder }];
-      });
-      if (!drivers.length) return;
-      const axis = new THREE.Vector3();
-      mesh.onBeforeRender = () => {
-        for (const { index, arm, shoulder } of drivers) {
-          // Local elevation ignores torso bends and twist around the humerus.
-          axis.set(0, -1, 0).applyQuaternion(arm.quaternion).applyQuaternion(shoulder.quaternion);
-          weights[index] = THREE.MathUtils.smoothstep(axis.y, -0.56, 0.65);
-        }
-      };
-    });
   }
 
   private applyMorphToScene(name: string, value: number): void {
@@ -698,6 +688,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.rootGroup.position.set(0, 0, 0);
     this.rootGroup.updateMatrixWorld(true);
 
+    // Snapshot adjusted local transforms before the animation mixer runs.
+    this.bodyInstance.scene.traverse(node => this.reference.locals.set(node, node.matrix.clone()));
     const restBox = new THREE.Box3().setFromObject(this.rootGroup);
     const currentNominalHeight =
       !restBox.isEmpty() && restBox.max.y - restBox.min.y > 0.2
@@ -714,6 +706,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.rootGroup.position.y = -box.min.y;
       this.rootGroup.updateMatrixWorld(true);
     }
+    this.reference.locals.set(this.rootGroup,this.rootGroup.matrix.clone());
   }
 
   private buildInstanceHandle(): CharacterInstance {
@@ -731,6 +724,18 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       config,
       capabilities,
       animations: bodyInst.animations,
+      bodyReference: this.reference,
+      dependencies: () => {
+        const sources=new Map(this.slotInstances);
+        sources.set('body',bodyInst);
+        return Array.from(sources, ([slot,{metadata:m,sha256}])=>({
+          slot,id:m.id,version:m.version,sha256,topology:'glb-sha256:'+sha256,rig:m.rigVersion,
+          approval:m.assetQuality==='temporary_dev'?'review' as const:'unverified' as const,
+          source:m.license.source,
+          fit:m.category==='upperClothing'||m.category==='lowerClothing'
+            ? {body:bodyInst.sha256,rig:m.rigVersion,profile:'assembled-v1'}:undefined,
+        }));
+      },
       boneMap,
       allBones,
       getStats: () => {
@@ -787,6 +792,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.bodyInstance.scene.parent?.remove(this.bodyInstance.scene);
       this.bodyInstance.release();
       this.bodyInstance = null;
+      this.reference = this.newReference();
     }
     for (const inst of this.slotInstances.values()) {
       inst.scene.parent?.remove(inst.scene);

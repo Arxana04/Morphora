@@ -579,6 +579,8 @@ export type CharacterConfig = z.infer<typeof CharacterConfigV1Schema>;
 export const CharacterConfigSchema = CharacterConfigV1Schema;
 
 export const AssetMetadataSchema = z.object({
+  compatibleBodies: z.array(z.string().min(1).max(164)).optional(),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   id: z.string().min(1).max(128),
   version: z.string().min(1).max(32),
   name: z.string().min(1).max(128),
@@ -893,3 +895,4 @@ export function migrateCharacterConfig(raw: unknown): CharacterConfig {
     name: sanitizeDisplayText(parsed.data.name) || 'Unnamed Character',
   };
 }
+export * from './portable.ts';

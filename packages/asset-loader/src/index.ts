@@ -4,12 +4,13 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {
   AssetMetadata,
   isSafeAssetUrl,
-  SECURITY_LIMITS,
+  sha256, SECURITY_LIMITS,
 } from '@character-studio/shared-types';
 
 const GLB_MAGIC = 0x46546c67; // "glTF" little-endian
 
 export interface LoadedAssetTemplate {
+  sha256: string;
   key: string;
   metadata: AssetMetadata;
   gltf: GLTF;
@@ -22,6 +23,7 @@ export interface LoadedAssetTemplate {
 }
 
 export interface AcquiredAssetInstance {
+  sha256: string;
   key: string;
   metadata: AssetMetadata;
   scene: THREE.Object3D;
@@ -201,6 +203,7 @@ export class AssetLoader {
       }
     }
 
+    if(metadata.sha256 && metadata.sha256!==template.sha256)throw Error('Asset revision mismatch: '+metadata.id);
     template.refCount++;
 
     // Skeleton-aware clone + per-instance material clone so runtime mutations stay isolated
@@ -245,6 +248,7 @@ export class AssetLoader {
     return {
       key,
       metadata,
+      sha256: template.sha256,
       scene: clonedScene,
       animations: template.gltf.animations.map((clip) => clip.clone()),
       discoveredMorphs: [...template.discoveredMorphs],
@@ -284,6 +288,8 @@ export class AssetLoader {
       ratio: 1,
     });
 
+    const digest=await sha256(buffer);
+    if(metadata.sha256 && metadata.sha256!==digest)throw Error('Asset revision mismatch: '+metadata.id);
     const isGlb = metadata.modelUrl.toLowerCase().endsWith('.glb');
     if (isGlb) {
       if (buffer.byteLength < 12) {
@@ -307,6 +313,7 @@ export class AssetLoader {
     const stats = inspectSceneStats(gltf.scene);
 
     const entry: LoadedAssetTemplate = {
+      sha256: digest,
       key,
       metadata,
       gltf,

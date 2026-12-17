@@ -1,0 +1,350 @@
+[
+  {
+    "gender": "male",
+    "assets": [
+      {
+        "slot": "upperClothing",
+        "id": "alex_crew_tee_v2",
+        "version": "2.0.0",
+        "sha256": "ffa5e2dbff707ee9caa4067a5995b5ba4ef0f2b28d3749b0779d071ddfbbd904",
+        "topology": "glb-sha256:ffa5e2dbff707ee9caa4067a5995b5ba4ef0f2b28d3749b0779d071ddfbbd904",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)",
+        "fit": {
+          "body": "a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a",
+          "rig": "humanoid_v1",
+          "profile": "assembled-v1"
+        }
+      },
+      {
+        "slot": "lowerClothing",
+        "id": "alex_shorts_v2",
+        "version": "2.0.0",
+        "sha256": "abdac05e6ab70647803bbbba7ca1551c9ffb15494d552066601500657bd57d7a",
+        "topology": "glb-sha256:abdac05e6ab70647803bbbba7ca1551c9ffb15494d552066601500657bd57d7a",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)",
+        "fit": {
+          "body": "a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a",
+          "rig": "humanoid_v1",
+          "profile": "assembled-v1"
+        }
+      },
+      {
+        "slot": "body",
+        "id": "body_male_alex_v2",
+        "version": "2.0.0",
+        "sha256": "a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a",
+        "topology": "glb-sha256:a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "https://github.com/Arxana04/character-library (Alex)"
+      },
+      {
+        "slot": "motion",
+        "id": "alex-motion",
+        "version": "2.0.0",
+        "sha256": "240e9d0db01d7afca487fa5e6bea20af05d9b96f8be678aae9e3271383dccd3d",
+        "topology": "glb-sha256:a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "creator-dev/Alex-motion.glb"
+      }
+    ],
+    "clips": [
+      "Idle",
+      "Walk_Forward",
+      "Run_Forward",
+      "Sprint_Forward",
+      "Jump"
+    ],
+    "fractions": [
+      0,
+      0.1,
+      0.25,
+      0.5,
+      0.75,
+      0.9,
+      1
+    ],
+    "parts": [
+      {
+        "name": "AlexBody",
+        "vertices": 7509,
+        "attributes": [
+          "_facezone",
+          "color",
+          "normal",
+          "position",
+          "skinIndex",
+          "skinWeight",
+          "uv"
+        ]
+      },
+      {
+        "name": "AlexBody_Hair",
+        "vertices": 2892,
+        "attributes": [
+          "color",
+          "normal",
+          "position",
+          "uv"
+        ]
+      },
+      {
+        "name": "AlexShortsV2",
+        "vertices": 619,
+        "attributes": [
+          "color",
+          "normal",
+          "position",
+          "skinIndex",
+          "skinWeight",
+          "uv"
+        ]
+      },
+      {
+        "name": "CrewTee",
+        "vertices": 880,
+        "attributes": [
+          "color",
+          "normal",
+          "position",
+          "skinIndex",
+          "skinWeight",
+          "uv"
+        ]
+      }
+    ],
+    "bones": 62,
+    "peakMm": {
+      "rest/AlexBody": 0,
+      "rest/AlexBody_Hair": 0,
+      "rest/AlexShortsV2": 0,
+      "rest/CrewTee": 0,
+      "Idle/AlexBody": 0.000007450580596923828,
+      "Idle/AlexBody_Hair": 0,
+      "Idle/AlexShortsV2": 0.000007450580596923828,
+      "Idle/CrewTee": 0.000014901161193847656,
+      "Walk_Forward/AlexBody": 0.000059604644775390625,
+      "Walk_Forward/AlexBody_Hair": 0,
+      "Walk_Forward/AlexShortsV2": 5.820766091346741e-8,
+      "Walk_Forward/CrewTee": 0.000014901161193847656,
+      "Run_Forward/AlexBody": 0.00011920928955078125,
+      "Run_Forward/AlexBody_Hair": 0,
+      "Run_Forward/AlexShortsV2": 0.000007450580596923828,
+      "Run_Forward/CrewTee": 0.00011920928955078125,
+      "Sprint_Forward/AlexBody": 0.000014901161193847656,
+      "Sprint_Forward/AlexBody_Hair": 0,
+      "Sprint_Forward/AlexShortsV2": 0,
+      "Sprint_Forward/CrewTee": 0,
+      "Jump/AlexBody": 0.000001862645149230957,
+      "Jump/AlexBody_Hair": 0,
+      "Jump/AlexShortsV2": 0.000007450580596923828,
+      "Jump/CrewTee": 4.6566128730773926e-7
+    },
+    "heightMm": 0,
+    "groundMm": 1.3877787807814457e-14,
+    "morph": 0,
+    "bytes": 2611820,
+    "exportMs": 31.90000009536743,
+    "loadMs": 92.29999995231628,
+    "updateMs": 0.004583333432674408,
+    "initialHeap": 64973263,
+    "loadedHeap": 56072925,
+    "disposed": 4,
+    "report": {
+      "digest": "84eda075a683457d8f357cf61467758a4b06560f2849b4951238df53e16f02be",
+      "integrity": "self-declared",
+      "issues": {
+        "numErrors": 0,
+        "numWarnings": 0,
+        "numInfos": 3,
+        "numHints": 0,
+        "messages": [
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/2/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/3/primitives/0/attributes/TEXCOORD_0"
+          }
+        ],
+        "truncated": false
+      },
+      "warnings": [
+        "Standard glTF materials only. Anime rendering and live fitting are unavailable."
+      ]
+    },
+    "headless": true,
+    "playground": true
+  },
+  {
+    "gender": "female",
+    "assets": [
+      {
+        "slot": "hair",
+        "id": "anya_low_twins",
+        "version": "1.0.0",
+        "sha256": "b9e18d64cad9405f0d644073f3817af37b265af3c206792c9a1fe0e188ae9718",
+        "topology": "glb-sha256:b9e18d64cad9405f0d644073f3817af37b265af3c206792c9a1fe0e188ae9718",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "https://github.com/Arxana04/Morphora (Anya v2 rig)"
+      },
+      {
+        "slot": "upperClothing",
+        "id": "anya_crew_tee_v2",
+        "version": "2.0.0",
+        "sha256": "e140ee62ccccedd60bd7b68e7e00f2071481bb8558bdbeabdfc75e368509c8b2",
+        "topology": "glb-sha256:e140ee62ccccedd60bd7b68e7e00f2071481bb8558bdbeabdfc75e368509c8b2",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)",
+        "fit": {
+          "body": "613d4f533fd4c18f510ae250b520b3d9d9c371060a3ddf4bb02b3a7966c0e437",
+          "rig": "humanoid_v1",
+          "profile": "assembled-v1"
+        }
+      },
+      {
+        "slot": "lowerClothing",
+        "id": "anya_shorts_v2",
+        "version": "2.0.0",
+        "sha256": "f2cda027ba3a93d814435513fd149f6ec5334feeabeabd4d3356a5a26ddbf3f1",
+        "topology": "glb-sha256:f2cda027ba3a93d814435513fd149f6ec5334feeabeabd4d3356a5a26ddbf3f1",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)",
+        "fit": {
+          "body": "613d4f533fd4c18f510ae250b520b3d9d9c371060a3ddf4bb02b3a7966c0e437",
+          "rig": "humanoid_v1",
+          "profile": "assembled-v1"
+        }
+      },
+      {
+        "slot": "body",
+        "id": "body_female_anya_v2",
+        "version": "2.0.0",
+        "sha256": "613d4f533fd4c18f510ae250b520b3d9d9c371060a3ddf4bb02b3a7966c0e437",
+        "topology": "glb-sha256:613d4f533fd4c18f510ae250b520b3d9d9c371060a3ddf4bb02b3a7966c0e437",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+      }
+    ],
+    "clips": [],
+    "fractions": [
+      0,
+      0.1,
+      0.25,
+      0.5,
+      0.75,
+      0.9,
+      1
+    ],
+    "parts": [
+      {
+        "name": "AnyaBody",
+        "vertices": 7065,
+        "attributes": [
+          "color",
+          "normal",
+          "position",
+          "skinIndex",
+          "skinWeight",
+          "uv"
+        ]
+      },
+      {
+        "name": "AnyaCrewTee",
+        "vertices": 934,
+        "attributes": [
+          "color",
+          "normal",
+          "position",
+          "skinIndex",
+          "skinWeight"
+        ]
+      },
+      {
+        "name": "AnyaLowTwins",
+        "vertices": 5888,
+        "attributes": [
+          "color",
+          "normal",
+          "position",
+          "skinIndex",
+          "skinWeight",
+          "uv",
+          "uv1"
+        ]
+      },
+      {
+        "name": "AnyaShorts",
+        "vertices": 601,
+        "attributes": [
+          "color",
+          "normal",
+          "position",
+          "skinIndex",
+          "skinWeight"
+        ]
+      }
+    ],
+    "bones": 62,
+    "peakMm": {
+      "rest/AnyaBody": 0,
+      "rest/AnyaCrewTee": 0,
+      "rest/AnyaLowTwins": 0,
+      "rest/AnyaShorts": 0
+    },
+    "heightMm": 0,
+    "groundMm": 5.169878828456423e-23,
+    "morph": 0,
+    "bytes": 3541432,
+    "exportMs": 26.90000009536743,
+    "loadMs": 54.199999928474426,
+    "updateMs": 0.0033333336313565573,
+    "initialHeap": 123520038,
+    "loadedHeap": 132112764,
+    "disposed": 4,
+    "report": {
+      "digest": "a16a03a3b1c83a77319f9aa72ba7b500a83e8e5d3c7414da41ea0e0a907fa92c",
+      "integrity": "self-declared",
+      "issues": {
+        "numErrors": 0,
+        "numWarnings": 0,
+        "numInfos": 1,
+        "numHints": 0,
+        "messages": [
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/1/primitives/0/attributes/TEXCOORD_0"
+          }
+        ],
+        "truncated": false
+      },
+      "warnings": [
+        "Standard glTF materials only. Anime rendering and live fitting are unavailable."
+      ]
+    },
+    "headless": true,
+    "playground": true
+  }
+]
