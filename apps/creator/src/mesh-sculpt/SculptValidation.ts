@@ -5,6 +5,25 @@ import { TriangleBVH } from '../anatomy/spatial';
 import type { SculptGeometry } from './SculptGeometry';
 import type { SculptValidationIssue, SculptValidationReport, ValidationLevel } from './types';
 
+// Brush stamps change positions only. Re-audit whenever either attribute changes.
+const skinAudits = new WeakMap<SculptGeometry,{indices:unknown; weights:unknown; versions:string; result:ReturnType<typeof auditSkinWeights>}>();
+function skinAudit(geometry:SculptGeometry,full:boolean) {
+  const indices=geometry.editableGeometry.getAttribute('skinIndex') as import('three').BufferAttribute;
+  const weights=geometry.editableGeometry.getAttribute('skinWeight') as import('three').BufferAttribute;
+  const versions=indices?.version+','+weights?.version;
+  const saved=skinAudits.get(geometry);
+  if(!full && saved && saved.indices===indices && saved.weights===weights && saved.versions===versions) return saved.result;
+  const result=auditSkinWeights(geometry.mesh);
+  skinAudits.set(geometry,{indices,weights,versions,result});
+  return result;
+}
+
+// The source coordinates are Float32. Squared lengths and squared triangle
+// areas fit in a JS double without the scaling overhead of variadic hypot.
+function length3(x: number, y: number, z: number) {
+  return Math.sqrt(x * x + y * y + z * z);
+}
+
 function worstLevel(a: ValidationLevel, b: ValidationLevel): ValidationLevel {
   if (a === 'red' || b === 'red') return 'red';
   if (a === 'yellow' || b === 'yellow') return 'yellow';
@@ -90,7 +109,7 @@ export function validateSculptState(params: {
     const x0 = pos[r0 * 3]!, y0 = pos[r0 * 3 + 1]!, z0 = pos[r0 * 3 + 2]!;
     for (let k = 1; k < raw.length; k++) {
       const rk = raw[k]!;
-      const d = Math.hypot(pos[rk * 3]! - x0, pos[rk * 3 + 1]! - y0, pos[rk * 3 + 2]! - z0);
+      const d = length3(pos[rk * 3]! - x0, pos[rk * 3 + 1]! - y0, pos[rk * 3 + 2]! - z0);
       if (d > 5e-5) {
         seamSplitVerts.push(rk);
       }
@@ -132,7 +151,7 @@ export function validateSculptState(params: {
     const nx = e1y * e2z - e1z * e2y;
     const ny = e1z * e2x - e1x * e2z;
     const nz = e1x * e2y - e1y * e2x;
-    const dblArea = Math.hypot(nx, ny, nz);
+    const dblArea = length3(nx, ny, nz);
 
     const r0 = geometry.restTriEdgeLengths[t * 3]!;
     const r1 = geometry.restTriEdgeLengths[t * 3 + 1]!;
@@ -160,9 +179,9 @@ export function validateSculptState(params: {
       }
     }
 
-    const l0 = Math.hypot(e1x, e1y, e1z);
-    const l1 = Math.hypot(e3x, e3y, e3z);
-    const l2 = Math.hypot(e2x, e2y, e2z);
+    const l0 = length3(e1x, e1y, e1z);
+    const l1 = length3(e3x, e3y, e3z);
+    const l2 = length3(e2x, e2y, e2z);
     if (r0 > 1e-5) {
       const s0 = l0 / r0;
       if (s0 > maxStretchRatio) maxStretchRatio = s0;
@@ -260,7 +279,7 @@ export function validateSculptState(params: {
     const dx = pos[r0 * 3]! - orig[r0 * 3]!;
     const dy = pos[r0 * 3 + 1]! - orig[r0 * 3 + 1]!;
     const dz = pos[r0 * 3 + 2]! - orig[r0 * 3 + 2]!;
-    const disp = Math.hypot(dx, dy, dz);
+    const disp = length3(dx, dy, dz);
     if (disp < 0.015) continue;
 
     const nbrs = geometry.logicalNeighbors[lid]!;
@@ -275,12 +294,12 @@ export function validateSculptState(params: {
     avgX /= nbrs.length;
     avgY /= nbrs.length;
     avgZ /= nbrs.length;
-    const lapLen = Math.hypot(pos[r0 * 3]! - avgX, pos[r0 * 3 + 1]! - avgY, pos[r0 * 3 + 2]! - avgZ);
+    const lapLen = length3(pos[r0 * 3]! - avgX, pos[r0 * 3 + 1]! - avgY, pos[r0 * 3 + 2]! - avgZ);
     // Compare Laplacian spike height vs average neighbor edge length
     let edgeSum = 0;
     for (const nb of nbrs) {
       const nr = geometry.logicalToRaw[nb]![0]!;
-      edgeSum += Math.hypot(pos[nr * 3]! - avgX, pos[nr * 3 + 1]! - avgY, pos[nr * 3 + 2]! - avgZ);
+      edgeSum += length3(pos[nr * 3]! - avgX, pos[nr * 3 + 1]! - avgY, pos[nr * 3 + 2]! - avgZ);
     }
     const meanRing = edgeSum / nbrs.length;
     if (meanRing > 1e-5 && lapLen > Math.max(0.02, meanRing * 2.8)) {
@@ -340,7 +359,7 @@ export function validateSculptState(params: {
         faceIndices: [],
       });
     }
-    const weightAudit = auditSkinWeights(geometry.mesh);
+    const weightAudit = skinAudit(geometry, !!checkSelfIntersections);
     if (weightAudit.unweightedVertices.length > 0 || weightAudit.excessiveInfluenceVertices.length > 0) {
       status = worstLevel(status, 'red');
       issues.push({

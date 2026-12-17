@@ -94,10 +94,10 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
   const handleSave = async (kind: 'draft' | 'preset' | 'approved_base') => {
     if (!session) return;
     const report = await session.runFullValidation();
-    if (kind === 'approved_base' && !report.canApprove) {
+    if (kind === 'approved_base' && (!report.canApprove || !session.provenance.editableApproved)) {
       set({
         activeTab: 'validation',
-        statusBanner: 'Blocked: Resolve Red validation errors before promoting to Approved Base.',
+        statusBanner: 'Approval requires verified body provenance and passing validation.',
       });
       setSaveMenuOpen(false);
       return;

@@ -101,7 +101,12 @@ export const App: React.FC = () => {
     if (import.meta.env.DEV && devAnatomyMod) {
       const next = !devAnatomyMod.useAnatomyStore.getState().enabled;
       if (next && devSculptMod?.useSculptStore.getState().enabled) {
-        devSculptMod.useSculptStore.getState().set({ enabled: false });
+        const sculpt = devSculptMod.useSculptStore.getState();
+        if (sculpt.hasUnsavedChanges) {
+          sculpt.set({ unsavedExitModalOpen: true });
+          return;
+        }
+        sculpt.set({ enabled: false });
       }
       devAnatomyMod.useAnatomyStore.getState().setEnabled(next);
     }
@@ -130,7 +135,12 @@ export const App: React.FC = () => {
         return;
       }
       if (devSculptMod?.useSculptStore.getState().enabled) {
-        devSculptMod.useSculptStore.getState().set({ enabled: false });
+        const sculpt = devSculptMod.useSculptStore.getState();
+        if (sculpt.hasUnsavedChanges) {
+          sculpt.set({ unsavedExitModalOpen: true });
+          return;
+        }
+        sculpt.set({ enabled: false });
       }
       if (devAnatomyMod) {
         const tabMap = {

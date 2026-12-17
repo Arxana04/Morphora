@@ -266,8 +266,10 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
               import('../mesh-sculpt/useSculptStore'),
               import('../mesh-sculpt/applyAppliedSculpt'),
             ]);
+            if (cancelled) return;
             const snap = useSculptStore.getState().appliedByCharacter[config.characterId];
-            if (snap) applySculptSnapshotToInstance(existing, snap);
+            if (!applySculptSnapshotToInstance(existing, snap) && snap)
+              useSculptStore.getState().set({ statusBanner: 'Sculpt incompatible with this body or preset.' });
           }
           if (!cancelled) {
             const stats = existing.getStats();
@@ -285,8 +287,10 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
             import('../mesh-sculpt/useSculptStore'),
             import('../mesh-sculpt/applyAppliedSculpt'),
           ]);
+          if (cancelled) return;
           const snap = useSculptStore.getState().appliedByCharacter[config.characterId];
-          if (snap) applySculptSnapshotToInstance(inst, snap);
+          if (!applySculptSnapshotToInstance(inst, snap) && snap)
+            useSculptStore.getState().set({ statusBanner: 'Sculpt incompatible with this body or preset.' });
         }
 
         loadedBodyKeyRef.current = bodyKey;

@@ -1,3 +1,5 @@
+import { startAnalysis } from './startAnalysis';
+import { useSculptStore } from '../mesh-sculpt/useSculptStore';
 import { useEffect, useState } from 'react';
 import * as T from 'three';
 import type { CharacterInstance } from '@character-studio/character-assembler';
@@ -89,8 +91,7 @@ function overlay(result: Analysis, id: string, enabled: string[]) {
       'segments',
     );
   for (const [name, c] of Object.entries(profile.crossSections)) {
-    if (on('Contours') && c.selected)
-      draw([...c.selected.points, c.selected.points[0]!], '#64dbcc', 'line');
+    if (on('Contours') && c.selected) draw([...c.selected.points, c.selected.points[0]!], '#64dbcc', 'line');
     if (on('Planes') && (id === name || !profile.crossSections[id])) {
       const plane = new T.Mesh(
         new T.PlaneGeometry(0.45, 0.45),
@@ -109,14 +110,7 @@ function overlay(result: Analysis, id: string, enabled: string[]) {
   }
   const path = profile.measurements.find((m) => m.id === id)?.path;
   if (path) draw(profile.crossSections[id] ? [...path, path[0]!] : path, '#ffcd63', 'line');
-  for (const name of [
-    'Original ghost',
-    'Evaluated',
-    'Collision BVH',
-    'Displacement',
-    'Curvature',
-    'Proxy deviation',
-  ]) {
+  for (const name of ['Original ghost', 'Evaluated', 'Collision BVH', 'Displacement', 'Curvature', 'Proxy deviation']) {
     if (!on(name)) continue;
     const g = new T.BufferGeometry();
     const data = name === 'Original ghost' && before ? before : state;
@@ -136,8 +130,7 @@ function overlay(result: Analysis, id: string, enabled: string[]) {
       for (let i = 0; i < values.length; i++) {
         const d =
           name === 'Displacement' && before
-            ? new T.Vector3(...point(i)).distanceTo(new T.Vector3().fromArray(before.positions, i * 3)) /
-              0.02
+            ? new T.Vector3(...point(i)).distanceTo(new T.Vector3().fromArray(before.positions, i * 3)) / 0.02
             : values[i]!;
         new T.Color().setHSL(0.48 * (1 - Math.min(1, d)), 0.79, 0.6).toArray(colors, 3 * i);
       }
@@ -169,6 +162,7 @@ export function BodyAnalysis({ instance }: { instance: CharacterInstance }) {
   const [scheduler] = useState(() => new AnalysisScheduler());
   const [job, run] = useState({ full: false });
   const store = useAnatomyStore();
+  const applied = useSculptStore((s) => s.appliedByCharacter[instance.config.characterId]);
   const meshes = [...(instance.bodyReference?.sources.keys() ?? [])];
   const stamp = JSON.stringify([
     instance.config.body,
@@ -176,9 +170,7 @@ export function BodyAnalysis({ instance }: { instance: CharacterInstance }) {
     meshes.map((m) => [
       m.geometry.uuid,
       (m.geometry.getAttribute('position') as T.BufferAttribute).version,
-      instance.capabilities.supportedMorphs.map(
-        (k) => m.morphTargetInfluences?.[m.morphTargetDictionary?.[k] ?? -1],
-      ),
+      instance.capabilities.supportedMorphs.map((k) => m.morphTargetInfluences?.[m.morphTargetDictionary?.[k] ?? -1]),
     ]),
   ]);
   useEffect(() => {
@@ -188,32 +180,16 @@ export function BodyAnalysis({ instance }: { instance: CharacterInstance }) {
     const timer = setTimeout(async () => {
       try {
         const state = readMorphora(instance);
-        const before = state.bindEdit ? readMorphora(instance, 'rest', true) : undefined;
+        const reference = applied || state.bindEdit ? readMorphora(instance, 'rest', true) : undefined;
+        const before = reference && revision(reference).shape !== revision(state).shape ? reference : undefined;
         let original: Analysis['original'] = null;
         // Refresh comparisons together. A reference shape may have changed independently.
         if (before) scheduler.clear();
         const started = performance.now();
         const profile = await scheduler.request(state, job.full, (snapshot, full) => {
-          const worker = new Worker(new URL('./cloth.worker.ts', import.meta.url), { type: 'module' });
-          let cancel = () => worker.terminate();
-          const result = new Promise<BodyProfile>((resolve, reject) => {
-            cancel = () => {
-              worker.terminate();
-              reject(Error('Cancelled'));
-            };
-            worker.onerror = (e) => {
-              worker.terminate();
-              reject(Error(e.message || 'Analysis worker failed'));
-            };
-            worker.onmessage = ({ data }) => {
-              worker.terminate();
-              if (data.error) return reject(Error(data.error));
-              original = data.original;
-              resolve(data.profile);
-            };
-            worker.postMessage({ state: snapshot, before, full });
+          return startAnalysis(snapshot, full, before, (values) => {
+            original = values;
           });
-          return { result, cancel };
         });
         if (!active || !profile) return;
         if (profile.revision.shape !== revision(readMorphora(instance)).shape) {
@@ -252,10 +228,7 @@ export function BodyAnalysis({ instance }: { instance: CharacterInstance }) {
     m = p?.measurements.find((m) => m.id === id);
   const button = 'rounded bg-[#392d52] px-2 py-1 text-[#e5d9ff] hover:bg-[#564178] cursor-pointer';
   const download = (value: unknown, name: string) =>
-    triggerDownloadBlob(
-      new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }),
-      name + '.json',
-    );
+    triggerDownloadBlob(new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }), name + '.json');
   return (
     <section className="space-y-3 text-[#c7c2d4] break-words">
       <h3 className="font-semibold text-[#e4d3ff]">ClothEngine → Body Analysis</h3>
@@ -282,7 +255,7 @@ export function BodyAnalysis({ instance }: { instance: CharacterInstance }) {
         <p>Evaluating rest surface…</p>
       ) : (
         <>
-          <div data-testid="cloth-summary">
+          <div data-testid="cloth-summary" data-shape={p.revision.shape}>
             {p.body.bodyId} · v{p.body.bodyRevision}
             <br />
             {p.body.preset} · {p.body.skeletonId}
@@ -306,15 +279,21 @@ export function BodyAnalysis({ instance }: { instance: CharacterInstance }) {
               </div>
             ))}
             {result.before ? 'Comparing evaluated and reference skin' : 'Reference skin'} ·{' '}
-            {result.state.bindEdit ? 'Layer metadata unavailable' : p.layers + ' layers'}
+            {applied && result.before && applied.reference === revision(result.before).shape
+              ? applied.layers.map((l) => (
+                  <div key={l.id}>
+                    {l.name} · {l.enabled && l.visible ? l.strength : 'off'} · {l.indices.length} vertices
+                  </div>
+                ))
+              : result.state.bindEdit
+                ? 'Unverified layer source'
+                : applied
+                  ? 'Saved sculpt inactive'
+                  : p.layers + ' layers'}
           </details>
           <details open>
             <summary>Measurement · rest pose</summary>
-            <select
-              className="w-full bg-[#25212e] my-2 p-1"
-              value={id}
-              onChange={(e) => select(e.target.value)}
-            >
+            <select className="w-full bg-[#25212e] my-2 p-1" value={id} onChange={(e) => select(e.target.value)}>
               {[...new Set(p.measurements.map((m) => category(m.id)))].map((group) => (
                 <optgroup key={group} label={group}>
                   {p.measurements
@@ -361,9 +340,7 @@ export function BodyAnalysis({ instance }: { instance: CharacterInstance }) {
                   type="checkbox"
                   checked={enabled.includes(name)}
                   onChange={() =>
-                    toggle(
-                      enabled.includes(name) ? enabled.filter((n) => n !== name) : [...enabled, name],
-                    )
+                    toggle(enabled.includes(name) ? enabled.filter((n) => n !== name) : [...enabled, name])
                   }
                 />{' '}
                 {name}
@@ -425,10 +402,7 @@ export function BodyAnalysis({ instance }: { instance: CharacterInstance }) {
             <button
               className={button}
               onClick={() =>
-                download(
-                  { revision: p.revision, issues: p.diagnostics, readiness: p.readiness },
-                  'body-validation',
-                )
+                download({ revision: p.revision, issues: p.diagnostics, readiness: p.readiness }, 'body-validation')
               }
             >
               Validation report

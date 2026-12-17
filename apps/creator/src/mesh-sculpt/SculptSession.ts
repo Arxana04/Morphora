@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CharacterInstance } from '@character-studio/character-assembler';
-import { applySkeletalProportions, captureRestBoneTransforms, resetToRestPose } from '@character-studio/rigging';
+
 import { findPrimaryBodyMesh, evaluateDeformedMesh, collectCharacterMeshes } from '../anatomy/deformedMesh';
 import { computeLandmarks } from '../anatomy/LandmarkOverlay';
 import { computeAllMeasurements } from '../anatomy/MeasurementEngine';
@@ -13,10 +13,15 @@ import { RigAdaptation } from './RigAdaptation';
 import { SculptBrushEngine, type BrushStrokeState } from './SculptBrushEngine';
 import { computeSculptDisplacementStats } from './SculptDiagnostics';
 import { detectBodyProvenance, SculptGeometry } from './SculptGeometry';
-import { buildSparseLayerDeltaCommand, SculptHistory, type HistoryDeltaCommand } from './SculptHistory';
+import {
+  buildSparseLayerDeltaCommand,
+  SculptHistory,
+  type EditorState,
+  type HistoryDeltaCommand,
+} from './SculptHistory';
 import { SculptLayerStack } from './SculptLayers';
 import { SculptMask } from './SculptMask';
-import { verifyPresetCompatibility } from './SculptPersistence';
+import { sculptReference, verifyPresetCompatibility } from './SculptPersistence';
 import { SculptSelection } from './SculptSelection';
 import { SculptSymmetry } from './SculptSymmetry';
 import { validateSculptState } from './SculptValidation';
@@ -41,6 +46,9 @@ import type {
 export interface SculptAppliedSnapshot {
   sourceAssetId: string;
   sourceAssetVersion: string;
+  reference: string;
+  anatomyLayerId: string;
+  activeLayerId: string;
   topologyFingerprint: string;
   layers: ReturnType<SculptLayerStack['serializeSparse']>;
   anatomicalParams: Record<string, number>;
@@ -102,6 +110,49 @@ export class SculptSession {
   private cachedLandmarks: LandmarkItem[] = [];
   private cachedMeasurements: MeasurementValue[] = [];
   private sessionStartLayers: SculptLayerData[];
+  private readonly reference: string;
+  private sessionStartState: EditorState;
+  get isEditing() {
+    return !!(this.activeStroke || this.preAnatomySliderDeltas);
+  }
+
+  private editorState(): EditorState {
+    return {
+      params: this.getAnatomicalParams(),
+      weights: this.weightAdaptation.serializeModifiedWeights(),
+      rig: this.rigAdaptation.getAppliedCorrections(),
+      anatomyId: this.anatomyLayerId,
+    };
+  }
+  private restoreEditor(state: EditorState) {
+    this.anatomyLayerId = state.anatomyId;
+    this.anatomicalParams = { ...state.params };
+    this.weightAdaptation.restoreOriginalWeights();
+    this.weightAdaptation.applySerializedWeights(state.weights);
+    this.rigAdaptation.restoreOriginalRig();
+    if (Object.keys(state.rig).length) this.rigAdaptation.applySavedCorrections(state.rig);
+  }
+
+  editLayers(label: string, change: () => void) {
+    const beforeState = this.editorState(),
+      beforeLayers = this.layers.cloneAllLayers(),
+      beforeActiveId = this.layers.getActiveLayerId();
+    change();
+    if (!this.layers.getLayerById(this.anatomyLayerId)) this.anatomicalParams = {};
+    if (!this.finalizeGeometryChange()) {
+      this.restoreEditor(beforeState);
+      return;
+    }
+    this.history.push(label, 'layers', {
+      kind: 'layerStackSnapshot',
+      beforeState,
+      afterState: this.editorState(),
+      beforeLayers,
+      beforeActiveId,
+      afterLayers: this.layers.cloneAllLayers(),
+      afterActiveId: this.layers.getActiveLayerId(),
+    });
+  }
   private sessionStartActiveId: string;
   private dirtyUnsaved = false;
 
@@ -110,16 +161,23 @@ export class SculptSession {
   private prevFaceAuto: boolean;
   private prevFaceSuppressed: boolean;
 
-  constructor(
-    instance: CharacterInstance,
-    initialApplied?: SculptAppliedSnapshot | null,
-  ) {
+  constructor(instance: CharacterInstance, initialApplied?: SculptAppliedSnapshot | null) {
     this.instance = instance;
     const bodyMesh = findPrimaryBodyMesh(instance.object3D);
     if (!bodyMesh) {
       throw new Error('Cannot start Mesh Sculpt: no primary body mesh found.');
     }
     this.bodyMesh = bodyMesh;
+    if (instance.bodyReference?.sources.size !== 1 || !instance.bodyReference.sources.has(bodyMesh))
+      throw Error('Mesh Sculpt requires one declared editable skin primitive.');
+    this.reference = sculptReference(instance);
+    if (
+      initialApplied &&
+      (initialApplied.reference !== this.reference ||
+        initialApplied.sourceAssetId !== instance.config.body.assetId ||
+        initialApplied.sourceAssetVersion !== instance.config.body.assetVersion)
+    )
+      throw Error('Incompatible applied sculpt reference');
 
     // Pause idle/secondary motion & place character in canonical neutral editing pose
     this.prevHairEnabled = instance.hair.enabled;
@@ -132,11 +190,16 @@ export class SculptSession {
     instance.face.reset();
 
     // Ensure neutral pose before isolating editable geometry
-    const restMap = captureRestBoneTransforms(instance.boneMap);
-    resetToRestPose(instance.boneMap, restMap);
-    applySkeletalProportions(instance.boneMap, restMap, instance.config.body.proportions);
+    RigAdaptation.release(instance);
+    for (const bone of instance.allBones)
+      instance.bodyReference?.locals.get(bone)?.decompose(bone.position, bone.quaternion, bone.scale);
+    instance.object3D.updateMatrixWorld(true);
 
-    this.geometry = SculptGeometry.isolateFromMesh(bodyMesh, instance.object3D);
+    this.geometry = SculptGeometry.isolateFromMesh(
+      bodyMesh,
+      instance.object3D,
+      instance.bodyReference?.sources.get(bodyMesh),
+    );
     this.provenance = detectBodyProvenance(instance.config.body.assetId, instance.config.body.assetVersion);
     this.revisionMgr = new GeometryRevisionManager();
     this.layers = new SculptLayerStack(this.geometry.vertexCount, 'Custom Sculpt');
@@ -147,6 +210,7 @@ export class SculptSession {
     this.brushEngine = new SculptBrushEngine(this.geometry, this.symmetry, this.mask);
     this.rigAdaptation = new RigAdaptation(instance, this.geometry);
     this.weightAdaptation = new SkinWeightAdaptation(this.geometry, this.symmetry);
+    this.weightAdaptation.restoreOriginalWeights();
     this.attachmentAdaptation = new AttachmentAdaptation(instance, this.geometry);
     this.garmentBridge = new GarmentFitBridge(instance, this.geometry, this.revisionMgr);
 
@@ -157,10 +221,12 @@ export class SculptSession {
     this.layers.setActiveLayer(this.layers.getLayers()[0]!.id);
 
     // Restore previously applied sculpt build if compatible
-    if (initialApplied && initialApplied.topologyFingerprint === this.geometry.topologyFingerprint) {
+    if (initialApplied) {
+      if (initialApplied.topologyFingerprint !== this.geometry.topologyFingerprint)
+        throw Error('Incompatible applied sculpt topology');
       this.layers.deserializeSparse(initialApplied.layers);
-      const foundAnat = this.layers.getLayers().find((l) => l.name === 'Anatomical Refinements');
-      if (foundAnat) this.anatomyLayerId = foundAnat.id;
+      this.anatomyLayerId = initialApplied.anatomyLayerId;
+      this.layers.setActiveLayer(initialApplied.activeLayerId);
       this.anatomicalParams = { ...initialApplied.anatomicalParams };
       if (Object.keys(initialApplied.rigCorrections).length > 0) {
         this.rigAdaptation.applySavedCorrections(initialApplied.rigCorrections);
@@ -174,6 +240,7 @@ export class SculptSession {
     this.geometry.sessionStartBindPositions.set(this.geometry.resolvedBindPositions);
     this.geometry.sessionStartBindNormals.set(this.geometry.resolvedBindNormals);
 
+    this.sessionStartState = this.editorState();
     this.sessionStartLayers = this.layers.cloneAllLayers();
     this.sessionStartActiveId = this.layers.getActiveLayerId();
     this.lastValidLayers = this.layers.cloneAllLayers();
@@ -188,7 +255,6 @@ export class SculptSession {
       hasIncompleteAnatomy: this.provenance.hasMissingAnatomy,
       missingAnatomyNote: this.provenance.missingRegionsNote,
     });
-    this.recomputeLandmarksAndMeasurements();
   }
 
   hasUnsavedChanges(): boolean {
@@ -225,10 +291,13 @@ export class SculptSession {
   }
 
   getLandmarks(): LandmarkItem[] {
+    if (!this.cachedLandmarks.length || this.revisionMgr.isDirty('landmarks')) this.recomputeLandmarksAndMeasurements();
     return this.cachedLandmarks;
   }
 
   getMeasurements(): MeasurementValue[] {
+    if (!this.cachedMeasurements.length || this.revisionMgr.isDirty('measurements'))
+      this.recomputeLandmarksAndMeasurements();
     return this.cachedMeasurements;
   }
 
@@ -242,7 +311,7 @@ export class SculptSession {
    */
   private finalizeGeometryChange(
     dirtyRawVertices?: Iterable<number>,
-    options: { validateFull?: boolean; skipRollBackGuard?: boolean } = {},
+    options: { preview?: boolean; validateFull?: boolean; skipRollBackGuard?: boolean } = {},
   ): boolean {
     const dirtyLids = dirtyRawVertices
       ? new Set(Array.from(dirtyRawVertices, (r) => this.geometry.logicalVertexId[r]!).filter((x) => x !== undefined))
@@ -252,7 +321,12 @@ export class SculptSession {
     this.geometry.invalidateBVH();
     const rev = this.revisionMgr.bump();
     this.revisionMgr.cancelAsyncJobs('garmentFit');
+    if (options.preview) return true;
 
+    return this.validateTransaction(rev, options);
+  }
+
+  private validateTransaction(rev: number, options: {validateFull?: boolean; skipRollBackGuard?: boolean} = {}) {
     const validation = validateSculptState({
       geometry: this.geometry,
       revision: rev,
@@ -264,9 +338,10 @@ export class SculptSession {
 
     // Guard: never allow NaN/infinite/collapsed/broken-seam invalid edit to overwrite last valid state
     if (!options.skipRollBackGuard && validation.status === 'red') {
-      const hasFatalGeo = validation.issues.some((i) =>
-        i.level === 'red' &&
-        (i.code === 'nan_or_infinite' || i.code === 'collapsed_triangle' || i.code === 'seam_split'),
+      const hasFatalGeo = validation.issues.some(
+        (i) =>
+          i.level === 'red' &&
+          (i.code === 'nan_or_infinite' || i.code === 'collapsed_triangle' || i.code === 'seam_split'),
       );
       if (hasFatalGeo) {
         this.layers.replaceAllLayers(this.lastValidLayers, this.lastValidActiveId);
@@ -281,9 +356,7 @@ export class SculptSession {
             hasIncompleteAnatomy: this.provenance.hasMissingAnatomy,
             missingAnatomyNote: this.provenance.missingRegionsNote,
           }),
-          issues: [
-            ...validation.issues,
-          ],
+          issues: [...validation.issues],
           status: 'red',
           canApprove: false,
         };
@@ -299,7 +372,7 @@ export class SculptSession {
 
     this.cachedRigStatus = this.rigAdaptation.computeProposals(this.anatomicalParams);
     this.cachedAttachmentReport = this.attachmentAdaptation.synchronize(this.anatomicalParams);
-    this.recomputeLandmarksAndMeasurements();
+
     this.dirtyUnsaved = true;
     return true;
   }
@@ -345,14 +418,7 @@ export class SculptSession {
       return true;
     }
 
-    this.activeStroke = this.brushEngine.beginStroke(
-      tool,
-      hitPointWorld,
-      hitNormalWorld,
-      seedRawVertex,
-      brush,
-      layer,
-    );
+    this.activeStroke = this.brushEngine.beginStroke(tool, hitPointWorld, hitNormalWorld, seedRawVertex, brush, layer);
     return true;
   }
 
@@ -408,7 +474,7 @@ export class SculptSession {
     });
 
     if (touched.length > 0 && this.activeStroke.tool !== 'mask') {
-      this.finalizeGeometryChange(touched);
+      this.finalizeGeometryChange(touched, { preview: true });
     } else if (touched.length > 0 && this.activeStroke.tool === 'mask') {
       this.revisionMgr.bump(['clay']);
     }
@@ -443,13 +509,10 @@ export class SculptSession {
       return true;
     }
 
-    const cmd = buildSparseLayerDeltaCommand(
-      layer.id,
-      stroke.preStrokeDeltas,
-      layer.deltas,
-      stroke.touchedRawVertices,
-    );
+    const cmd = buildSparseLayerDeltaCommand(layer.id, stroke.preStrokeDeltas, layer.deltas, stroke.touchedRawVertices);
     if (!cmd) return false;
+    // Each stamp already updated its affected normals and positions.
+    if (!this.validateTransaction(this.revisionMgr.getRevision())) return false;
     const labelMap: Partial<Record<SculptToolId, string>> = {
       grab: 'Grab Stroke',
       move: 'Move Stroke',
@@ -520,7 +583,7 @@ export class SculptSession {
   // ======================== ANATOMICAL SLIDERS ========================
 
   beginAnatomicalDrag(): void {
-    const layer = this.layers.getLayerById(this.anatomyLayerId) ?? this.layers.getActiveLayer();
+    const layer = this.layers.getLayerById(this.anatomyLayerId);
     if (!layer) return;
     this.preAnatomySliderDeltas = new Float32Array(layer.deltas);
     this.preAnatomyParams = { ...this.anatomicalParams };
@@ -532,6 +595,7 @@ export class SculptSession {
       layer = this.layers.addLayer('Anatomical Refinements', { symmetryEnabled: true });
       this.anatomyLayerId = layer.id;
     }
+    if (layer.locked || !layer.enabled || !layer.visible || !Number.isFinite(value)) return;
     if (!this.preAnatomySliderDeltas) {
       this.preAnatomySliderDeltas = new Float32Array(layer.deltas);
       this.preAnatomyParams = { ...this.anatomicalParams };
@@ -545,7 +609,7 @@ export class SculptSession {
       this.mask.getEffectiveMask(),
     );
     layer.deltas.set(nextDeltas);
-    this.finalizeGeometryChange();
+    this.finalizeGeometryChange(undefined, { preview: true });
 
     if (commitImmediate) {
       this.commitAnatomicalDrag(key);
@@ -556,9 +620,15 @@ export class SculptSession {
     const layer = this.layers.getLayerById(this.anatomyLayerId);
     if (!layer || !this.preAnatomySliderDeltas) return false;
     const cmd = buildSparseLayerDeltaCommand(layer.id, this.preAnatomySliderDeltas, layer.deltas);
+    const beforeParams = this.preAnatomyParams ?? {};
     this.preAnatomySliderDeltas = null;
     this.preAnatomyParams = null;
-    if (!cmd) return false;
+    if (cmd?.kind !== 'layerDelta' || !this.finalizeGeometryChange()) {
+      this.anatomicalParams = beforeParams;
+      return false;
+    }
+    cmd.beforeParams = beforeParams;
+    cmd.afterParams = this.getAnatomicalParams();
     this.history.push(key ? `Anatomy: ${key}` : 'Anatomical Adjustment', 'anatomy', cmd);
     return true;
   }
@@ -575,13 +645,17 @@ export class SculptSession {
     if (!ok) return false;
     const cmd = buildSparseLayerDeltaCommand(layer.id, before, layer.deltas, touched);
     if (cmd) {
-      const label = mode === 'leftToRight' ? 'Symmetry L → R' : mode === 'rightToLeft' ? 'Symmetry R → L' : 'Average Symmetry';
+      const label =
+        mode === 'leftToRight' ? 'Symmetry L → R' : mode === 'rightToLeft' ? 'Symmetry R → L' : 'Average Symmetry';
       this.history.push(label, 'symmetry', cmd);
     }
     return true;
   }
 
-  applyMaskOperation(op: 'clear' | 'invert' | 'feather' | 'lockSelected' | 'protectSettings', settings?: MaskProtectionSettings): void {
+  applyMaskOperation(
+    op: 'clear' | 'invert' | 'feather' | 'lockSelected' | 'protectSettings',
+    settings?: MaskProtectionSettings,
+  ): void {
     const before = new Float32Array(this.mask.weights);
     if (op === 'clear') this.mask.clear();
     else if (op === 'invert') this.mask.invert();
@@ -638,6 +712,8 @@ export class SculptSession {
   private applyHistoryCommand(cmd: HistoryDeltaCommand, dir: 'undo' | 'redo'): void {
     switch (cmd.kind) {
       case 'layerDelta': {
+        const params = dir === 'undo' ? cmd.beforeParams : cmd.afterParams;
+        if (params) this.anatomicalParams = { ...params };
         const layer = this.layers.getLayerById(cmd.layerId);
         if (!layer) return;
         const src = dir === 'undo' ? cmd.before : cmd.after;
@@ -663,6 +739,8 @@ export class SculptSession {
         const snap = dir === 'undo' ? cmd.beforeLayers : cmd.afterLayers;
         const activeId = dir === 'undo' ? cmd.beforeActiveId : cmd.afterActiveId;
         this.layers.replaceAllLayers(snap, activeId);
+        const editor = dir === 'undo' ? cmd.beforeState : cmd.afterState;
+        if (editor) this.restoreEditor(editor);
         this.finalizeGeometryChange(undefined, { skipRollBackGuard: true });
         break;
       }
@@ -719,7 +797,7 @@ export class SculptSession {
     this.revisionMgr.cancelAsyncJobs();
     const beforeLayers = this.layers.cloneAllLayers();
     const beforeActiveId = this.layers.getActiveLayerId();
-    const beforeRig = this.rigAdaptation.getAppliedCorrections();
+    const beforeState = this.editorState();
 
     switch (options.scope) {
       case 'selectedVertices': {
@@ -768,8 +846,13 @@ export class SculptSession {
         if (!layer || layer.locked) return false;
         const before = new Float32Array(layer.deltas);
         this.layers.resetLayer(layer.id);
+        if (layer.id === this.anatomyLayerId) this.anatomicalParams = {};
         this.finalizeGeometryChange(undefined, { skipRollBackGuard: true });
         const cmd = buildSparseLayerDeltaCommand(layer.id, before, layer.deltas);
+        if (cmd?.kind === 'layerDelta') {
+          cmd.beforeParams = beforeState.params;
+          cmd.afterParams = this.getAnatomicalParams();
+        }
         if (cmd) this.history.push(`Reset Layer: ${layer.name}`, 'reset', cmd);
         return true;
       }
@@ -780,6 +863,8 @@ export class SculptSession {
         this.finalizeGeometryChange(undefined, { skipRollBackGuard: true });
         this.history.push('Reset All Sculpt Layers', 'reset', {
           kind: 'layerStackSnapshot',
+          beforeState,
+          afterState: this.editorState(),
           beforeLayers,
           beforeActiveId,
           afterLayers: this.layers.cloneAllLayers(),
@@ -789,10 +874,13 @@ export class SculptSession {
       }
 
       case 'sessionStart': {
+        this.restoreEditor(this.sessionStartState);
         this.layers.replaceAllLayers(this.sessionStartLayers, this.sessionStartActiveId);
         this.finalizeGeometryChange(undefined, { skipRollBackGuard: true });
         this.history.push('Reset to Session Start', 'reset', {
           kind: 'layerStackSnapshot',
+          beforeState,
+          afterState: this.editorState(),
           beforeLayers,
           beforeActiveId,
           afterLayers: this.layers.cloneAllLayers(),
@@ -814,15 +902,12 @@ export class SculptSession {
           commands: [
             {
               kind: 'layerStackSnapshot',
+              beforeState,
+              afterState: this.editorState(),
               beforeLayers,
               beforeActiveId,
               afterLayers: this.layers.cloneAllLayers(),
               afterActiveId: this.layers.getActiveLayerId(),
-            },
-            {
-              kind: 'rigCorrection',
-              before: beforeRig,
-              after: {},
             },
           ],
         });
@@ -849,6 +934,9 @@ export class SculptSession {
       characterId: this.instance.config.characterId,
       gender: this.instance.config.gender,
       sourceAssetId: this.instance.config.body.assetId,
+      reference: this.reference,
+      anatomyLayerId: this.anatomyLayerId,
+      activeLayerId: this.layers.getActiveLayerId(),
       sourceAssetVersion: this.instance.config.body.assetVersion,
       topologyFingerprint: this.geometry.topologyFingerprint,
       originalGeometryFingerprint: this.geometry.originalGeometryFingerprint,
@@ -860,7 +948,9 @@ export class SculptSession {
       layers: this.layers.serializeSparse(),
       anatomicalParams: { ...this.anatomicalParams },
       structuralAdjustments: Object.fromEntries(
-        Object.entries(this.anatomicalParams).filter(([k, v]) => Math.abs(v) > 1e-4 && this.rigAdaptation.classifyEdit({ [k]: v }) === 'structural'),
+        Object.entries(this.anatomicalParams).filter(
+          ([k, v]) => Math.abs(v) > 1e-4 && this.rigAdaptation.classifyEdit({ [k]: v }) === 'structural',
+        ),
       ),
       rigCorrections: this.rigAdaptation.getAppliedCorrections(),
       skinWeightCorrections: this.weightAdaptation.serializeModifiedWeights(),
@@ -879,11 +969,11 @@ export class SculptSession {
 
     const beforeLayers = this.layers.cloneAllLayers();
     const beforeActiveId = this.layers.getActiveLayerId();
-    const beforeRig = this.rigAdaptation.getAppliedCorrections();
+    const beforeState = this.editorState();
 
     this.layers.deserializeSparse(preset.layers);
-    const foundAnat = this.layers.getLayers().find((l) => l.name === 'Anatomical Refinements');
-    if (foundAnat) this.anatomyLayerId = foundAnat.id;
+    this.anatomyLayerId = preset.anatomyLayerId;
+    this.layers.setActiveLayer(preset.activeLayerId);
     this.anatomicalParams = { ...preset.anatomicalParams };
 
     this.rigAdaptation.restoreOriginalRig();
@@ -902,15 +992,12 @@ export class SculptSession {
       commands: [
         {
           kind: 'layerStackSnapshot',
+          beforeState,
+          afterState: this.editorState(),
           beforeLayers,
           beforeActiveId,
           afterLayers: this.layers.cloneAllLayers(),
           afterActiveId: this.layers.getActiveLayerId(),
-        },
-        {
-          kind: 'rigCorrection',
-          before: beforeRig,
-          after: this.rigAdaptation.getAppliedCorrections(),
         },
       ],
     });
@@ -920,6 +1007,9 @@ export class SculptSession {
   buildAppliedSnapshot(): SculptAppliedSnapshot {
     return {
       sourceAssetId: this.instance.config.body.assetId,
+      reference: this.reference,
+      anatomyLayerId: this.anatomyLayerId,
+      activeLayerId: this.layers.getActiveLayerId(),
       sourceAssetVersion: this.instance.config.body.assetVersion,
       topologyFingerprint: this.geometry.topologyFingerprint,
       layers: this.layers.serializeSparse(),
@@ -934,8 +1024,8 @@ export class SculptSession {
     const rev = this.revisionMgr.getRevision();
     const ticket = this.revisionMgr.beginAsyncJob('validation');
     await new Promise((r) => setTimeout(r, 0));
-    if (!this.revisionMgr.isTicketCurrent(ticket)) {
-      return this.cachedValidation;
+    if (this.isEditing || !this.revisionMgr.isTicketCurrent(ticket)) {
+      return { ...this.cachedValidation, canApprove: false, status: 'red' };
     }
     this.cachedValidation = validateSculptState({
       geometry: this.geometry,
@@ -962,8 +1052,7 @@ export class SculptSession {
     if (discardChanges) {
       this.layers.replaceAllLayers(this.sessionStartLayers, this.sessionStartActiveId);
       this.geometry.applyLayers(this.layers.getLayers());
-      this.rigAdaptation.restoreOriginalRig();
-      this.weightAdaptation.restoreOriginalWeights();
+      this.restoreEditor(this.sessionStartState);
       this.attachmentAdaptation.restoreOriginals();
       this.garmentBridge.restoreReferenceGarments();
     }

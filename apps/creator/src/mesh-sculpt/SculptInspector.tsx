@@ -1,3 +1,4 @@
+import { SculptAnalysis } from './SculptAnalysis';
 import React, { useEffect, useState } from 'react';
 import {
   Activity,
@@ -59,9 +60,10 @@ const SliderRow: React.FC<{
   step: number;
   unit?: string;
   onChange: (v: number) => void;
+  testId?: string;
   onPointerDown?: () => void;
   onPointerUp?: () => void;
-}> = ({ label, value, min, max, step, unit = '', onChange, onPointerDown, onPointerUp }) => (
+}> = ({ testId, label, value, min, max, step, unit = '', onChange, onPointerDown, onPointerUp }) => (
   <label className="block space-y-0.5 text-[10px]">
     <div className="flex justify-between text-[#9296A5]">
       <span className="truncate">{label}</span>
@@ -76,6 +78,10 @@ const SliderRow: React.FC<{
       max={max}
       step={step}
       value={value}
+      data-testid={testId}
+      onKeyUp={onPointerUp}
+      onBlur={onPointerUp}
+      onPointerCancel={onPointerUp}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onChange={(e) => onChange(Number(e.target.value))}
@@ -149,6 +155,7 @@ export const SculptInspector: React.FC = () => {
         </button>
       </div>
 
+      {session && <SculptAnalysis session={session} ticket={s.revision}/>}
       {/* Tabs */}
       <div className="grid grid-cols-4 gap-0.5 p-1 border-b border-[#30333E] bg-[#101116]">
         {TABS.map((t) => {
@@ -526,7 +533,7 @@ export const SculptInspector: React.FC = () => {
                 type="button"
                 data-testid="sculpt-add-layer-btn"
                 onClick={() => {
-                  session.layers.addLayer(newLayerName || undefined);
+                  session.editLayers('Add layer', () => session.layers.addLayer(newLayerName || undefined));
                   setNewLayerName('');
                   s.syncFromSession(session);
                 }}
@@ -555,13 +562,15 @@ export const SculptInspector: React.FC = () => {
                           autoFocus
                           onChange={(e) => setRenameDraft(e.target.value)}
                           onBlur={() => {
-                            session.layers.renameLayer(layer.id, renameDraft);
+                            session.editLayers('Rename layer', () => session.layers.renameLayer(layer.id, renameDraft));
                             setRenameLayerId(null);
                             s.syncFromSession(session);
                           }}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') {
-                              session.layers.renameLayer(layer.id, renameDraft);
+                              session.editLayers('Rename layer', () =>
+                                session.layers.renameLayer(layer.id, renameDraft),
+                              );
                               setRenameLayerId(null);
                               s.syncFromSession(session);
                             }
@@ -591,9 +600,9 @@ export const SculptInspector: React.FC = () => {
                           type="button"
                           title="Toggle visibility"
                           onClick={() => {
-                            session.layers.setLayerProps(layer.id, { visible: !layer.visible });
-                            session.geometry.applyLayers(session.layers.getLayers());
-                            session.revisionMgr.bump();
+                            session.editLayers('Edit layer', () =>
+                              session.layers.setLayerProps(layer.id, { visible: !layer.visible }),
+                            );
                             s.syncFromSession(session);
                           }}
                           className="p-1 rounded hover:bg-[#30333E] cursor-pointer"
@@ -604,7 +613,9 @@ export const SculptInspector: React.FC = () => {
                           type="button"
                           title="Lock / Unlock layer"
                           onClick={() => {
-                            session.layers.setLayerProps(layer.id, { locked: !layer.locked });
+                            session.editLayers('Edit layer', () =>
+                              session.layers.setLayerProps(layer.id, { locked: !layer.locked }),
+                            );
                             s.syncFromSession(session);
                           }}
                           className="p-1 rounded hover:bg-[#30333E] cursor-pointer"
@@ -615,9 +626,7 @@ export const SculptInspector: React.FC = () => {
                           type="button"
                           title="Duplicate layer"
                           onClick={() => {
-                            session.layers.duplicateLayer(layer.id);
-                            session.geometry.applyLayers(session.layers.getLayers());
-                            session.revisionMgr.bump();
+                            session.editLayers('Duplicate layer', () => session.layers.duplicateLayer(layer.id));
                             s.syncFromSession(session);
                           }}
                           className="p-1 rounded hover:bg-[#30333E] cursor-pointer"
@@ -629,9 +638,7 @@ export const SculptInspector: React.FC = () => {
                           title="Delete layer"
                           disabled={s.layers.length <= 1}
                           onClick={() => {
-                            session.layers.deleteLayer(layer.id);
-                            session.geometry.applyLayers(session.layers.getLayers());
-                            session.revisionMgr.bump();
+                            session.editLayers('Delete layer', () => session.layers.deleteLayer(layer.id));
                             s.syncFromSession(session);
                           }}
                           className="p-1 rounded hover:bg-[#30333E] disabled:opacity-30 cursor-pointer"
@@ -648,9 +655,7 @@ export const SculptInspector: React.FC = () => {
                       max={1.5}
                       step={0.05}
                       onChange={(v) => {
-                        session.layers.setLayerProps(layer.id, { strength: v });
-                        session.geometry.applyLayers(session.layers.getLayers());
-                        session.revisionMgr.bump();
+                        session.editLayers('Edit layer', () => session.layers.setLayerProps(layer.id, { strength: v }));
                         s.syncFromSession(session);
                       }}
                     />
@@ -661,7 +666,9 @@ export const SculptInspector: React.FC = () => {
                           type="checkbox"
                           checked={layer.symmetryEnabled}
                           onChange={(e) => {
-                            session.layers.setLayerProps(layer.id, { symmetryEnabled: e.target.checked });
+                            session.editLayers('Edit layer', () =>
+                              session.layers.setLayerProps(layer.id, { symmetryEnabled: e.target.checked }),
+                            );
                             s.syncFromSession(session);
                           }}
                           className="accent-[#9275E8]"
@@ -673,7 +680,7 @@ export const SculptInspector: React.FC = () => {
                           type="button"
                           disabled={idx === 0}
                           onClick={() => {
-                            session.layers.reorderLayer(layer.id, 'up');
+                            session.editLayers('Reorder layer', () => session.layers.reorderLayer(layer.id, 'up'));
                             s.syncFromSession(session);
                           }}
                           className="px-1 border border-[#30333E] rounded disabled:opacity-30 cursor-pointer"
@@ -684,7 +691,7 @@ export const SculptInspector: React.FC = () => {
                           type="button"
                           disabled={idx === s.layers.length - 1}
                           onClick={() => {
-                            session.layers.reorderLayer(layer.id, 'down');
+                            session.editLayers('Reorder layer', () => session.layers.reorderLayer(layer.id, 'down'));
                             s.syncFromSession(session);
                           }}
                           className="px-1 border border-[#30333E] rounded disabled:opacity-30 cursor-pointer"
@@ -747,6 +754,7 @@ export const SculptInspector: React.FC = () => {
                       </span>
                     </div>
                     <SliderRow
+                      testId={`sculpt-param-${ctrl.id}`}
                       label={ctrl.description}
                       value={val}
                       min={ctrl.min}
@@ -990,12 +998,14 @@ export const SculptInspector: React.FC = () => {
                   disabled={s.selectedVertexCount === 0 || !s.selectedWeightBone}
                   onClick={() => {
                     if (!s.selectedWeightBone) return;
-                    session.weightAdaptation.paintBoneWeight(
-                      session.selection.getSelectedVertexIndices(),
-                      s.selectedWeightBone,
-                      s.weightBrushTarget,
-                      0.65,
-                      s.symmetry.enabled,
+                    session.editLayers('Assign weights', () =>
+                      session.weightAdaptation.paintBoneWeight(
+                        session.selection.getSelectedVertexIndices(),
+                        s.selectedWeightBone!,
+                        s.weightBrushTarget,
+                        0.65,
+                        s.symmetry.enabled,
+                      ),
                     );
                     s.syncFromSession(session);
                   }}
@@ -1007,7 +1017,9 @@ export const SculptInspector: React.FC = () => {
                   type="button"
                   disabled={s.selectedVertexCount === 0}
                   onClick={() => {
-                    session.weightAdaptation.smoothWeights(session.selection.getSelectedVertexIndices(), 0.5);
+                    session.editLayers('Smooth weights', () =>
+                      session.weightAdaptation.smoothWeights(session.selection.getSelectedVertexIndices(), 0.5),
+                    );
                     s.syncFromSession(session);
                   }}
                   className="py-1 rounded border border-[#30333E] bg-[#101116] disabled:opacity-40 cursor-pointer"
@@ -1017,8 +1029,10 @@ export const SculptInspector: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    session.weightAdaptation.normalizeWeights(
-                      s.selectedVertexCount > 0 ? session.selection.getSelectedVertexIndices() : undefined,
+                    session.editLayers('Normalize weights', () =>
+                      session.weightAdaptation.normalizeWeights(
+                        s.selectedVertexCount > 0 ? session.selection.getSelectedVertexIndices() : undefined,
+                      ),
                     );
                     s.syncFromSession(session);
                   }}
@@ -1029,7 +1043,7 @@ export const SculptInspector: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    session.weightAdaptation.restoreOriginalWeights();
+                    session.editLayers('Restore weights', () => session.weightAdaptation.restoreOriginalWeights());
                     s.syncFromSession(session);
                   }}
                   className="py-1 rounded border border-[#30333E] bg-[#101116] text-amber-200 cursor-pointer"

@@ -1,3 +1,4 @@
+import { SculptBridge, revision } from '@character-studio/cloth-engine';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
@@ -107,6 +108,8 @@ describe('Mesh Sculpt Engine — Full Alex v2 & Anya v2 Verification', () => {
 
     try {
       const session = new SculptSession(alex);
+      const bridge = new SculptBridge(session, () => {});
+      const originalRevision = revision(bridge.capture().state).shape;
       const origSnapshot = Float32Array.from(session.geometry.originalBindPositions);
 
       // Verify runtime template BufferGeometry was NOT shared/mutated
@@ -190,6 +193,13 @@ describe('Mesh Sculpt Engine — Full Alex v2 & Anya v2 Verification', () => {
       expect(touched.length).toBeGreaterThan(0);
       expect(session.endBrushStroke()).toBe(true);
 
+      const editedRevision = revision(bridge.capture().state).shape;
+      expect(editedRevision).not.toBe(originalRevision);
+      const layerId = session.layers.getActiveLayerId();
+      session.editLayers('Hide stroke', () => session.layers.setLayerProps(layerId, { visible: false }));
+      expect(revision(bridge.capture().state).shape).toBe(originalRevision);
+      expect(revision(bridge.undo()!.state).shape).toBe(editedRevision);
+
       // Sync clay overlay & verify Clay overlay positions match Textured body mesh geometry identically
       matMgr.syncEditedPositions(session.bodyMesh);
       const clayOverlay = matMgr.getOverlayMeshes().find((m) => m.name === `__AnatomyOverlay_${session.bodyMesh.name}`)!;
@@ -218,6 +228,7 @@ describe('Mesh Sculpt Engine — Full Alex v2 & Anya v2 Verification', () => {
       // 8-9. Undo & Redo
       const sculptedArmX = bodyPosAttr.getX(armVert);
       expect(session.undo()).toBe(true);
+      expect(revision(bridge.capture().state).shape).toBe(originalRevision);
       expect(bodyPosAttr.getX(armVert)).toBeCloseTo(origSnapshot[armVert * 3]!, 5);
       expect(session.redo()).toBe(true);
       expect(bodyPosAttr.getX(armVert)).toBeCloseTo(sculptedArmX, 5);

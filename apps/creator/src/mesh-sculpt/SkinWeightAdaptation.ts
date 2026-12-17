@@ -30,8 +30,8 @@ export class SkinWeightAdaptation {
     this.mesh = sk.isSkinnedMesh && sk.skeleton ? sk : null;
 
     if (this.mesh) {
-      const si = geometry.editableGeometry.getAttribute('skinIndex') as THREE.BufferAttribute | undefined;
-      const sw = geometry.editableGeometry.getAttribute('skinWeight') as THREE.BufferAttribute | undefined;
+      const si = geometry.sourceGeometry.getAttribute('skinIndex') as THREE.BufferAttribute | undefined;
+      const sw = geometry.sourceGeometry.getAttribute('skinWeight') as THREE.BufferAttribute | undefined;
       if (si && sw) {
         this.originalIndices = new Uint16Array(geometry.vertexCount * 4);
         this.originalWeights = new Float32Array(geometry.vertexCount * 4);
@@ -334,8 +334,23 @@ export class SkinWeightAdaptation {
     const sw = this.geometry.editableGeometry.getAttribute('skinWeight') as THREE.BufferAttribute | undefined;
     if (!si || !sw) return;
 
+    const count = this.mesh.skeleton.bones.length;
+    if (
+      new Set(entries.map((e) => e.vertexIndex)).size !== entries.length ||
+      entries.some(
+        (e) =>
+          !Number.isInteger(e.vertexIndex) ||
+          e.vertexIndex < 0 ||
+          e.vertexIndex >= this.geometry.vertexCount ||
+          e.indices.length !== 4 ||
+          e.weights.length !== 4 ||
+          e.indices.some((i) => !Number.isInteger(i) || i < 0 || i >= count) ||
+          e.weights.some((w) => !Number.isFinite(w) || w < 0) ||
+          Math.abs(e.weights.reduce((a, b) => a + b, 0) - 1) > 1e-4,
+      )
+    )
+      throw Error('Invalid skin correction');
     for (const e of entries) {
-      if (e.vertexIndex < 0 || e.vertexIndex >= this.geometry.vertexCount) continue;
       si.setXYZW(e.vertexIndex, e.indices[0], e.indices[1], e.indices[2], e.indices[3]);
       sw.setXYZW(e.vertexIndex, e.weights[0], e.weights[1], e.weights[2], e.weights[3]);
     }

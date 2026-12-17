@@ -173,7 +173,14 @@ export const SculptController: React.FC<SculptControllerProps> = ({
     if (!mount || !instance) return;
 
     const existingApplied = useSculptStore.getState().appliedByCharacter[instance.config.characterId] ?? null;
-    const session = new SculptSession(instance, existingApplied);
+    const previousPose = captureBoneSnapshot(instance.allBones);
+    let session: SculptSession;
+    try {
+      session = new SculptSession(instance, existingApplied);
+    } catch (error) {
+      useSculptStore.getState().set({ statusBanner: String(error) });
+      return;
+    }
     sessionRef.current = session;
     session.mask.updateAutoProtection(useSculptStore.getState().maskProtection, instance.allBones, instance.boneMap);
 
@@ -303,7 +310,7 @@ export const SculptController: React.FC<SculptControllerProps> = ({
       // Only discard if exiting without applying (applied snapshot is already recorded in appliedByCharacter)
       const appliedSnap = st.appliedByCharacter[instance.config.characterId];
       session.dispose(!appliedSnap);
-      if (origPoseRef.current) restoreBoneSnapshot(origPoseRef.current);
+      restoreBoneSnapshot(previousPose);
 
       matMgr.dispose();
       skelOverlay.dispose();
@@ -331,15 +338,25 @@ export const SculptController: React.FC<SculptControllerProps> = ({
   const cameraLocked = useSculptStore((s) => s.cameraLocked);
   const cameraNearPlane = useSculptStore((s) => s.cameraNearPlane);
   useEffect(() => {
+    const initialNear = camera.near;
     camera.near = cameraNearPlane;
     camera.updateProjectionMatrix();
+    return () => {
+      camera.near = initialNear;
+      camera.updateProjectionMatrix();
+    };
   }, [camera, cameraNearPlane]);
 
   useEffect(() => {
     const ctrl = controlsRef.current;
     if (ctrl) {
+      const initialRotate = ctrl.enableRotate;
       ctrl.enableRotate = !cameraLocked;
       ctrl.update();
+      return () => {
+        ctrl.enableRotate = initialRotate;
+        ctrl.update();
+      };
     }
   }, [controlsRef, cameraLocked]);
 
@@ -361,6 +378,12 @@ export const SculptController: React.FC<SculptControllerProps> = ({
       });
     } else {
       useMotion.setState({ clip: '', playing: false, seek: 0 });
+      const corrections = sessionRef.current?.rigAdaptation.getAppliedCorrections();
+      for (const [bone, pose] of origPoseRef.current) {
+        const original = instance.bodyReference?.locals.get(bone);
+        if (original)
+          pose.pos.setFromMatrixPosition(original).add(new THREE.Vector3(...(corrections?.[bone.name] ?? [0, 0, 0])));
+      }
       if (testPose !== 'original') {
         applyDebugPose(testPose, instance.boneMap, origPoseRef.current);
       } else {

@@ -1,8 +1,17 @@
 import type { SculptHistoryMetaEntry, SculptLayerData } from './types';
 
+export interface EditorState {
+  params: Record<string, number>;
+  weights: import('./SkinWeightAdaptation').SkinWeightCorrectionEntry[];
+  rig: Record<string, [number, number, number]>;
+  anatomyId: string;
+}
+
 export type HistoryDeltaCommand =
   | {
       kind: 'layerDelta';
+      beforeParams?: Record<string, number>;
+      afterParams?: Record<string, number>;
       layerId: string;
       indices: Uint32Array;
       before: Float32Array;
@@ -16,6 +25,8 @@ export type HistoryDeltaCommand =
     }
   | {
       kind: 'layerStackSnapshot';
+      beforeState?: EditorState;
+      afterState?: EditorState;
       beforeLayers: SculptLayerData[];
       beforeActiveId: string;
       afterLayers: SculptLayerData[];
@@ -50,7 +61,7 @@ function estimateCommandBytes(cmd: HistoryDeltaCommand): { verts: number; bytes:
         bytes: cmd.indices.byteLength + cmd.before.byteLength + cmd.after.byteLength + 64,
       };
     case 'layerStackSnapshot': {
-      let bytes = 256;
+      let bytes = 256 + JSON.stringify([cmd.beforeState, cmd.afterState]).length * 2;
       let verts = 0;
       for (const l of cmd.beforeLayers) {
         bytes += l.deltas.byteLength;
@@ -221,7 +232,7 @@ export function buildSparseLayerDeltaCommand(
       const dx = Math.abs((afterFullDeltas[o] ?? 0) - (beforeFullDeltas[o] ?? 0));
       const dy = Math.abs((afterFullDeltas[o + 1] ?? 0) - (beforeFullDeltas[o + 1] ?? 0));
       const dz = Math.abs((afterFullDeltas[o + 2] ?? 0) - (beforeFullDeltas[o + 2] ?? 0));
-      if (dx > 1e-8 || dy > 1e-8 || dz > 1e-8) {
+      if (dx > 0 || dy > 0 || dz > 0) {
         changed.push(vi);
       }
     }
@@ -232,7 +243,7 @@ export function buildSparseLayerDeltaCommand(
       const dx = Math.abs((afterFullDeltas[o] ?? 0) - (beforeFullDeltas[o] ?? 0));
       const dy = Math.abs((afterFullDeltas[o + 1] ?? 0) - (beforeFullDeltas[o + 1] ?? 0));
       const dz = Math.abs((afterFullDeltas[o + 2] ?? 0) - (beforeFullDeltas[o + 2] ?? 0));
-      if (dx > 1e-8 || dy > 1e-8 || dz > 1e-8) {
+      if (dx > 0 || dy > 0 || dz > 0) {
         changed.push(vi);
       }
     }

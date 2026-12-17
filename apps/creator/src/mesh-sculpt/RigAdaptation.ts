@@ -1,3 +1,4 @@
+import { registerRigOverride } from '@character-studio/cloth-engine';
 import * as THREE from 'three';
 import {
   HUMANOID_V1_PARENTS,
@@ -34,8 +35,22 @@ export class RigAdaptation {
   private originalBoneInverses = new Map<THREE.SkinnedMesh, THREE.Matrix4[]>();
   private appliedCorrections: Record<string, [number, number, number]> = {};
 
-  constructor(private readonly instance: CharacterInstance, private readonly geometry: SculptGeometry) {
+  private static active = new WeakMap<CharacterInstance, RigAdaptation>();
+  static release(instance: CharacterInstance) {
+    const rig = this.active.get(instance);
+    if (rig) {
+      rig.restoreOriginalRig();
+      this.active.delete(instance);
+    }
+  }
+
+  constructor(
+    private readonly instance: CharacterInstance,
+    private readonly geometry: SculptGeometry,
+  ) {
+    RigAdaptation.release(instance);
     this.captureOriginalRig();
+    RigAdaptation.active.set(instance, this);
   }
 
   private captureOriginalRig(): void {
@@ -65,10 +80,7 @@ export class RigAdaptation {
     });
   }
 
-  classifyEdit(
-    anatomicalParams: Record<string, number>,
-    manualDeltas?: Float32Array,
-  ): SculptEditClassification {
+  classifyEdit(anatomicalParams: Record<string, number>, manualDeltas?: Float32Array): SculptEditClassification {
     for (const [k, v] of Object.entries(anatomicalParams)) {
       if (STRUCTURAL_ANATOMY_KEYS.has(k) && Math.abs(v) > 0.25) {
         return 'structural';
@@ -78,9 +90,16 @@ export class RigAdaptation {
       // Detect large net displacement near key joint centers (> 15mm)
       const bp = (name: HumanoidBoneName) => this.instance.boneMap[name];
       const joints: HumanoidBoneName[] = [
-        'LeftUpperArm', 'RightUpperArm', 'LeftLowerArm', 'RightLowerArm',
-        'LeftUpperLeg', 'RightUpperLeg', 'LeftLowerLeg', 'RightLowerLeg',
-        'Neck', 'Head',
+        'LeftUpperArm',
+        'RightUpperArm',
+        'LeftLowerArm',
+        'RightLowerArm',
+        'LeftUpperLeg',
+        'RightUpperLeg',
+        'LeftLowerLeg',
+        'RightLowerLeg',
+        'Neck',
+        'Head',
       ];
       const invMesh = new THREE.Matrix4();
       this.geometry.mesh.updateWorldMatrix(true, false);
@@ -250,6 +269,7 @@ export class RigAdaptation {
     const warnings: string[] = [];
 
     // Save rollback snapshot
+    const previous = structuredClone(this.appliedCorrections);
     const rollback = new Map<THREE.Bone, THREE.Vector3>();
     for (const b of this.instance.allBones) rollback.set(b, b.position.clone());
 
@@ -257,7 +277,8 @@ export class RigAdaptation {
       for (const p of proposals) {
         const bone = this.instance.allBones.find((b) => b.name === p.boneName);
         if (!bone) continue;
-        bone.position.set(p.proposedLocalPos[0], p.proposedLocalPos[1], p.proposedLocalPos[2]);
+        if (!p.proposedLocalPos.every(Number.isFinite)) throw Error('Non-finite joint position');
+        bone.position.fromArray(p.proposedLocalPos);
         const orig = this.originalLocalPositions.get(p.boneName);
         if (orig) {
           this.appliedCorrections[p.boneName] = [
@@ -276,6 +297,7 @@ export class RigAdaptation {
       warnings.push(...check.warnings);
     } catch (err) {
       // Rollback to last valid skeleton
+      this.appliedCorrections = previous;
       for (const [b, pos] of rollback.entries()) b.position.copy(pos);
       this.recomputeInverseBindMatrices();
       errors.push(err instanceof Error ? err.message : String(err));
@@ -314,21 +336,52 @@ export class RigAdaptation {
    * Recomputes inverse bind matrices in canonical neutral bind pose.
    */
   recomputeInverseBindMatrices(): void {
+    const ref = this.instance.bodyReference;
+    if (!ref) throw Error('Missing canonical bind reference');
+    const locals = new Map(ref.locals);
+    const bindWorld = new Map(ref.bindWorld);
+    const worlds = new Map<THREE.Object3D, THREE.Matrix4>();
+    // Work in character space. Rebinding against the animated world pose bakes
+    // camera placement, display scale and preset proportions into the skeleton.
+    const position = (node: THREE.Object3D): THREE.Matrix4 => {
+      const known = worlds.get(node);
+      if (known) return known;
+      const bind = ref.bindWorld.get(node)!;
+      const parent = node.parent;
+      const ancestor = parent && ref.bindWorld.get(parent);
+      const local = ancestor ? ancestor.clone().invert().multiply(bind) : bind.clone();
+      const delta = this.appliedCorrections[node.name];
+      if (delta) {
+        const adjusted = ref.locals.get(node)!.clone();
+        const offset = new THREE.Vector3(...delta);
+        if (
+          !Number.isFinite(offset.lengthSq()) ||
+          offset.length() > new THREE.Vector3().setFromMatrixPosition(local).length()
+        )
+          throw Error('Joint offset exceeds its parent link');
+        for (const m of [adjusted, local]) m.setPosition(new THREE.Vector3().setFromMatrixPosition(m).add(offset));
+        locals.set(node, adjusted);
+      }
+      const world = ancestor ? position(parent!).clone().multiply(local) : local;
+      worlds.set(node, world);
+      return world;
+    };
+    for (const bone of ref.bindWorld.keys()) bindWorld.set(bone, position(bone));
+    for (const [mesh, originals] of this.originalBoneInverses) {
+      mesh.skeleton.bones.forEach((bone, i) => {
+        const old = ref.bindWorld.get(bone),
+          next = bindWorld.get(bone);
+        if (!old || !next) return;
+        // Preserve the asset-specific inverse bind residual and the mesh bind.
+        mesh.skeleton.boneInverses[i]!.copy(next).invert().multiply(old).multiply(originals[i]!);
+      });
+    }
+    registerRigOverride(this.instance.object3D, { locals, bindWorld, originalInverses: this.originalBoneInverses });
     this.instance.object3D.updateMatrixWorld(true);
-    this.instance.object3D.traverse((obj) => {
-      const sk = obj as THREE.SkinnedMesh;
-      if (!sk.isSkinnedMesh || !sk.skeleton) return;
-      // Three.js Skeleton.calculateInverses computes inverse(bone.matrixWorld) * mesh.matrixWorld
-      // Wait: SkinnedMesh.bindMatrix is mesh.matrixWorld at bind time; Three's calculateInverses()
-      // uses bone.matrixWorld.invert(). Note: we update bindMatrix and calculateInverses cleanly.
-      sk.updateMatrixWorld(true);
-      sk.bindMatrix.copy(sk.matrixWorld);
-      sk.bindMatrixInverse.copy(sk.bindMatrix).invert();
-      sk.skeleton.calculateInverses();
-    });
   }
 
   restoreOriginalRig(): void {
+    registerRigOverride(this.instance.object3D, null);
     for (const bone of this.instance.allBones) {
       const orig = this.originalLocalPositions.get(bone.name);
       if (orig) bone.position.copy(orig);

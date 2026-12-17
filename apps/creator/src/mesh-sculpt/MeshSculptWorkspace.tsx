@@ -96,6 +96,10 @@ export const MeshSculptWorkspace: React.FC<MeshSculptWorkspaceProps> = ({
 
   const handleModalSavePreset = async () => {
     if (!session) return;
+    if (!(await session.runFullValidation()).canApprove) {
+      set({ unsavedExitModalOpen: false, statusBanner: 'Resolve validation errors before applying.' });
+      return;
+    }
     const record = session.buildPresetRecord(`${session.instance.config.name} Refined`, 'preset');
     await saveSculptPreset(record);
     setAppliedForCharacter(session.instance.config.characterId, session.buildAppliedSnapshot());
@@ -105,10 +109,7 @@ export const MeshSculptWorkspace: React.FC<MeshSculptWorkspaceProps> = ({
   };
 
   const handleModalDiscard = () => {
-    if (session) {
-      setAppliedForCharacter(session.instance.config.characterId, null);
-      session.dispose(true);
-    }
+
     set({ unsavedExitModalOpen: false });
     onExitSculpt();
   };

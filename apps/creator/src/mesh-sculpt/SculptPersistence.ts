@@ -1,3 +1,8 @@
+import { readMorphora, revision } from '@character-studio/cloth-engine';
+
+export function sculptReference(instance: CharacterInstance) {
+  return revision(readMorphora(instance, 'rest', true)).shape;
+}
 import type { CharacterInstance } from '@character-studio/character-assembler';
 import type { SculptGeometry } from './SculptGeometry';
 import type { SculptPresetRecord } from './types';
@@ -109,6 +114,8 @@ export function verifyPresetCompatibility(
   instance: CharacterInstance,
 ): PresetCompatibilityCheck {
   const reasons: string[] = [];
+  if (preset.sourceAssetVersion !== instance.config.body.assetVersion || preset.reference !== sculptReference(instance))
+    reasons.push('Body revision, preset, morphs or bind reference changed.');
   if (preset.schemaVersion !== 1) {
     reasons.push(`Unsupported preset schemaVersion (${preset.schemaVersion}).`);
   }

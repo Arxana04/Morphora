@@ -277,6 +277,7 @@ export type SculptInspectorTab =
 
 export type BodyAnatomyClassification =
   | 'original_complete'
+  | 'reconstructed_candidate'
   | 'reconstructed_approved'
   | 'reconstructed_preview'
   | 'incomplete_under_clothing';
@@ -314,6 +315,9 @@ export interface SculptPresetRecord {
   gender: 'male' | 'female';
   sourceAssetId: string;
   sourceAssetVersion: string;
+  reference: string;
+  anatomyLayerId: string;
+  activeLayerId: string;
   topologyFingerprint: string;
   originalGeometryFingerprint: string;
   vertexCount: number;
@@ -325,7 +329,11 @@ export interface SculptPresetRecord {
   anatomicalParams: Record<string, number>;
   structuralAdjustments: Record<string, number>;
   rigCorrections: Record<string, [number, number, number]>;
-  skinWeightCorrections: Array<{ vertexIndex: number; indices: [number, number, number, number]; weights: [number, number, number, number] }>;
+  skinWeightCorrections: Array<{
+    vertexIndex: number;
+    indices: [number, number, number, number];
+    weights: [number, number, number, number];
+  }>;
   attachmentCorrections: Record<string, { position: [number, number, number]; scale: [number, number, number] }>;
   validationStatus: ValidationLevel;
   createdAt: string;

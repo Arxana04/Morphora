@@ -1,3 +1,5 @@
+import { recordBindLayers } from '@character-studio/cloth-engine';
+import { sculptReference } from './SculptPersistence';
 import type { CharacterInstance } from '@character-studio/character-assembler';
 import { findPrimaryBodyMesh } from '../anatomy/deformedMesh';
 import { RigAdaptation } from './RigAdaptation';
@@ -19,10 +21,17 @@ export function applySculptSnapshotToInstance(
   const bodyMesh = findPrimaryBodyMesh(instance.object3D);
   if (!bodyMesh) return false;
 
-  if (!snapshot) {
+  RigAdaptation.release(instance);
+  if (
+    !snapshot ||
+    snapshot.sourceAssetId !== instance.config.body.assetId ||
+    snapshot.sourceAssetVersion !== instance.config.body.assetVersion ||
+    snapshot.reference !== sculptReference(instance) ||
+    snapshot.validationStatus === 'red'
+  ) {
     // If mesh had isolated geometry from a prior sculpt, restore source template geometry
     const srcGeo = bodyMesh.userData.__sculptSourceGeometry as import('three').BufferGeometry | undefined;
-    if (srcGeo && bodyMesh.geometry !== srcGeo) {
+    if (srcGeo && bodyMesh.geometry === bodyMesh.userData.__sculptIsolatedGeometry && bodyMesh.geometry !== srcGeo) {
       const iso = bodyMesh.userData.__sculptIsolatedGeometry as import('three').BufferGeometry | undefined;
       bodyMesh.geometry = srcGeo;
       if (iso && iso !== srcGeo) iso.dispose();
@@ -31,13 +40,13 @@ export function applySculptSnapshotToInstance(
     return false;
   }
 
-  if (snapshot.sourceAssetId !== instance.config.body.assetId) {
-    return false;
-  }
-
-  const geo = SculptGeometry.isolateFromMesh(bodyMesh, instance.object3D);
+  const geo = SculptGeometry.isolateFromMesh(
+    bodyMesh,
+    instance.object3D,
+    instance.bodyReference?.sources.get(bodyMesh),
+  );
   if (geo.topologyFingerprint !== snapshot.topologyFingerprint) {
-    return false;
+    return applySculptSnapshotToInstance(instance, null);
   }
 
   const stack = new SculptLayerStack(geo.vertexCount);
@@ -46,13 +55,15 @@ export function applySculptSnapshotToInstance(
 
   if (Object.keys(snapshot.rigCorrections).length > 0) {
     const rig = new RigAdaptation(instance, geo);
-    rig.applySavedCorrections(snapshot.rigCorrections);
+    if (!rig.applySavedCorrections(snapshot.rigCorrections).valid) return applySculptSnapshotToInstance(instance, null);
   }
-  if (snapshot.skinWeightCorrections.length > 0) {
+  {
     const sym = new SculptSymmetry(geo, 6.0);
     const weights = new SkinWeightAdaptation(geo, sym);
+    weights.restoreOriginalWeights();
     weights.applySerializedWeights(snapshot.skinWeightCorrections);
   }
 
+  recordBindLayers(geo.editableGeometry, snapshot.layers);
   return true;
 }

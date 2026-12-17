@@ -18,12 +18,10 @@ export function computeTopologyFingerprint(
   let h2 = 0x9e3779b9;
   h1 = fnv1aHashUpdate(h1, vertexCount);
   h1 = fnv1aHashUpdate(h1, indices.length);
-  const idxStep = Math.max(1, Math.floor(indices.length / 4096));
-  for (let i = 0; i < indices.length; i += idxStep) {
+  for (let i = 0; i < indices.length; i++) {
     h1 = fnv1aHashUpdate(h1, indices[i]!);
   }
-  const vStep = Math.max(1, Math.floor(vertexCount / 2048));
-  for (let i = 0; i < vertexCount; i += vStep) {
+  for (let i = 0; i < vertexCount; i++) {
     h2 = fnv1aHashUpdate(h2, Math.round(positions[i * 3]! * 10000));
     h2 = fnv1aHashUpdate(h2, Math.round(positions[i * 3 + 1]! * 10000));
     h2 = fnv1aHashUpdate(h2, Math.round(positions[i * 3 + 2]! * 10000));
@@ -36,22 +34,22 @@ export function detectBodyProvenance(assetId: string, assetVersion: string): Bod
     return {
       assetId,
       assetVersion,
-      classification: 'reconstructed_approved',
+      classification: 'reconstructed_candidate',
       hasMissingAnatomy: false,
       missingRegionsNote: null,
-      provenanceLabel: 'Alex v2 Reconstructed Base Body (Complete)',
-      editableApproved: true,
+      provenanceLabel: 'Alex v2 candidate · head and neck restricted',
+      editableApproved: false,
     };
   }
   if (assetId === 'body_female_anya_v2') {
     return {
       assetId,
       assetVersion,
-      classification: 'reconstructed_approved',
+      classification: 'reconstructed_candidate',
       hasMissingAnatomy: false,
       missingRegionsNote: null,
-      provenanceLabel: 'Anya v2 Reconstructed Base Body (Complete)',
-      editableApproved: true,
+      provenanceLabel: 'Anya v2 candidate · head and neck restricted',
+      editableApproved: false,
     };
   }
   if (assetId === 'body_male_alex') {
@@ -162,7 +160,7 @@ export class SculptGeometry {
     const uvAttr = editableGeometry.getAttribute('uv') as THREE.BufferAttribute | undefined;
 
     this.vertexCount = posAttr.count;
-    this.indices = getTriangleIndices(editableGeometry);
+    this.indices = getTriangleIndices(sourceGeometry);
     this.triangleCount = Math.floor(this.indices.length / 3);
 
     // Original immutable data comes from untouched sourceGeometry
@@ -315,11 +313,21 @@ export class SculptGeometry {
       this.restTriEdgeLengths[t * 3 + 1] = d12;
       this.restTriEdgeLengths[t * 3 + 2] = d20;
 
-      const ax = this.originalBindPositions[i0 * 3]!, ay = this.originalBindPositions[i0 * 3 + 1]!, az = this.originalBindPositions[i0 * 3 + 2]!;
-      const bx = this.originalBindPositions[i1 * 3]!, by = this.originalBindPositions[i1 * 3 + 1]!, bz = this.originalBindPositions[i1 * 3 + 2]!;
-      const cx = this.originalBindPositions[i2 * 3]!, cy = this.originalBindPositions[i2 * 3 + 1]!, cz = this.originalBindPositions[i2 * 3 + 2]!;
-      const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
-      const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+      const ax = this.originalBindPositions[i0 * 3]!,
+        ay = this.originalBindPositions[i0 * 3 + 1]!,
+        az = this.originalBindPositions[i0 * 3 + 2]!;
+      const bx = this.originalBindPositions[i1 * 3]!,
+        by = this.originalBindPositions[i1 * 3 + 1]!,
+        bz = this.originalBindPositions[i1 * 3 + 2]!;
+      const cx = this.originalBindPositions[i2 * 3]!,
+        cy = this.originalBindPositions[i2 * 3 + 1]!,
+        cz = this.originalBindPositions[i2 * 3 + 2]!;
+      const e1x = bx - ax,
+        e1y = by - ay,
+        e1z = bz - az;
+      const e2x = cx - ax,
+        e2y = cy - ay,
+        e2z = cz - az;
       const nx = e1y * e2z - e1z * e2y;
       const ny = e1z * e2x - e1x * e2z;
       const nz = e1x * e2y - e1y * e2x;
@@ -357,9 +365,13 @@ export class SculptGeometry {
    * Creates an isolated SculptGeometry for `mesh`.
    * If `mesh.geometry` has already been isolated previously, preserves the original reference stored on userData.
    */
-  static isolateFromMesh(mesh: THREE.Mesh, rootObject: THREE.Object3D): SculptGeometry {
+  static isolateFromMesh(
+    mesh: THREE.Mesh,
+    rootObject: THREE.Object3D,
+    canonical?: THREE.BufferGeometry,
+  ): SculptGeometry {
     let sourceGeo = mesh.userData.__sculptSourceGeometry as THREE.BufferGeometry | undefined;
-    if (!sourceGeo) {
+    if (!sourceGeo || (mesh.geometry !== mesh.userData.__sculptIsolatedGeometry && mesh.geometry !== sourceGeo)) {
       sourceGeo = mesh.geometry;
       mesh.userData.__sculptSourceGeometry = sourceGeo;
     }
@@ -376,7 +388,7 @@ export class SculptGeometry {
     const normAttr = editableGeo.getAttribute('normal') as THREE.BufferAttribute | undefined;
     normAttr?.setUsage(THREE.DynamicDrawUsage);
 
-    return new SculptGeometry(mesh, rootObject, sourceGeo, editableGeo);
+    return new SculptGeometry(mesh, rootObject, canonical ?? sourceGeo, editableGeo);
   }
 
   /**
@@ -449,9 +461,9 @@ export class SculptGeometry {
           let z = this.originalBindPositions[vi * 3 + 2]!;
           for (const layer of layers) {
             if (!layer.visible || !layer.enabled || Math.abs(layer.strength) < 1e-6) continue;
-            x += layer.deltas[vi * 3]! * layer.strength;
-            y += layer.deltas[vi * 3 + 1]! * layer.strength;
-            z += layer.deltas[vi * 3 + 2]! * layer.strength;
+            x = Math.fround(x + layer.deltas[vi * 3]! * layer.strength);
+            y = Math.fround(y + layer.deltas[vi * 3 + 1]! * layer.strength);
+            z = Math.fround(z + layer.deltas[vi * 3 + 2]! * layer.strength);
           }
           this.resolvedBindPositions[vi * 3] = x;
           this.resolvedBindPositions[vi * 3 + 1] = y;
@@ -524,11 +536,21 @@ export class SculptGeometry {
       const i0 = this.indices[t * 3]!;
       const i1 = this.indices[t * 3 + 1]!;
       const i2 = this.indices[t * 3 + 2]!;
-      const ax = p[i0 * 3]!, ay = p[i0 * 3 + 1]!, az = p[i0 * 3 + 2]!;
-      const bx = p[i1 * 3]!, by = p[i1 * 3 + 1]!, bz = p[i1 * 3 + 2]!;
-      const cx = p[i2 * 3]!, cy = p[i2 * 3 + 1]!, cz = p[i2 * 3 + 2]!;
-      const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
-      const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+      const ax = p[i0 * 3]!,
+        ay = p[i0 * 3 + 1]!,
+        az = p[i0 * 3 + 2]!;
+      const bx = p[i1 * 3]!,
+        by = p[i1 * 3 + 1]!,
+        bz = p[i1 * 3 + 2]!;
+      const cx = p[i2 * 3]!,
+        cy = p[i2 * 3 + 1]!,
+        cz = p[i2 * 3 + 2]!;
+      const e1x = bx - ax,
+        e1y = by - ay,
+        e1z = bz - az;
+      const e2x = cx - ax,
+        e2y = cy - ay,
+        e2z = cz - az;
       const nx = e1y * e2z - e1z * e2y;
       const ny = e1z * e2x - e1x * e2z;
       const nz = e1x * e2y - e1y * e2x;
@@ -570,11 +592,21 @@ export class SculptGeometry {
       const i0 = this.indices[t * 3]!;
       const i1 = this.indices[t * 3 + 1]!;
       const i2 = this.indices[t * 3 + 2]!;
-      const ax = p[i0 * 3]!, ay = p[i0 * 3 + 1]!, az = p[i0 * 3 + 2]!;
-      const bx = p[i1 * 3]!, by = p[i1 * 3 + 1]!, bz = p[i1 * 3 + 2]!;
-      const cx = p[i2 * 3]!, cy = p[i2 * 3 + 1]!, cz = p[i2 * 3 + 2]!;
-      const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
-      const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+      const ax = p[i0 * 3]!,
+        ay = p[i0 * 3 + 1]!,
+        az = p[i0 * 3 + 2]!;
+      const bx = p[i1 * 3]!,
+        by = p[i1 * 3 + 1]!,
+        bz = p[i1 * 3 + 2]!;
+      const cx = p[i2 * 3]!,
+        cy = p[i2 * 3 + 1]!,
+        cz = p[i2 * 3 + 2]!;
+      const e1x = bx - ax,
+        e1y = by - ay,
+        e1z = bz - az;
+      const e2x = cx - ax,
+        e2y = cy - ay,
+        e2z = cz - az;
       const nx = e1y * e2z - e1z * e2y;
       const ny = e1z * e2x - e1x * e2z;
       const nz = e1x * e2y - e1y * e2x;
@@ -624,46 +656,12 @@ export class SculptGeometry {
     const rootInv = new THREE.Matrix4().copy(this.rootObject.matrixWorld).invert();
     const localToChar = new THREE.Matrix4().multiplyMatrices(rootInv, this.mesh.matrixWorld);
 
-    const morphPosAttrs = this.editableGeometry.morphAttributes.position as THREE.BufferAttribute[] | undefined;
-    const influences = this.mesh.morphTargetInfluences;
-    const relative = Boolean(this.editableGeometry.morphTargetsRelative);
-    const active: Array<{ idx: number; w: number }> = [];
-    let sumW = 0;
-    if (morphPosAttrs && influences) {
-      for (let i = 0; i < morphPosAttrs.length; i++) {
-        const w = influences[i] ?? 0;
-        if (Math.abs(w) > 1e-6) {
-          active.push({ idx: i, w });
-          sumW += w;
-        }
-      }
-    }
-
     const v = new THREE.Vector3();
     for (let i = 0; i < this.vertexCount; i++) {
-      let x = this.resolvedBindPositions[i * 3]!;
-      let y = this.resolvedBindPositions[i * 3 + 1]!;
-      let z = this.resolvedBindPositions[i * 3 + 2]!;
-      if (active.length > 0 && morphPosAttrs) {
-        if (!relative) {
-          const bs = 1 - sumW;
-          x *= bs;
-          y *= bs;
-          z *= bs;
-        }
-        for (const { idx, w } of active) {
-          const mp = morphPosAttrs[idx];
-          if (mp) {
-            x += mp.getX(i) * w;
-            y += mp.getY(i) * w;
-            z += mp.getZ(i) * w;
-          }
-        }
-      }
-      v.set(x, y, z).applyMatrix4(localToChar);
-      target[i * 3] = v.x;
-      target[i * 3 + 1] = v.y;
-      target[i * 3 + 2] = v.z;
+      this.mesh
+        .getVertexPosition(i, v)
+        .applyMatrix4(localToChar)
+        .toArray(target, i * 3);
     }
     return target;
   }
@@ -689,47 +687,14 @@ export class SculptGeometry {
   computeWorldSpacePositions(out?: Float32Array): Float32Array {
     const target = out && out.length === this.vertexCount * 3 ? out : new Float32Array(this.vertexCount * 3);
     this.mesh.updateWorldMatrix(true, false);
+    this.rootObject.updateMatrixWorld(true);
     const mw = this.mesh.matrixWorld;
-    const morphPosAttrs = this.editableGeometry.morphAttributes.position as THREE.BufferAttribute[] | undefined;
-    const influences = this.mesh.morphTargetInfluences;
-    const relative = Boolean(this.editableGeometry.morphTargetsRelative);
-    const active: Array<{ idx: number; w: number }> = [];
-    let sumW = 0;
-    if (morphPosAttrs && influences) {
-      for (let i = 0; i < morphPosAttrs.length; i++) {
-        const w = influences[i] ?? 0;
-        if (Math.abs(w) > 1e-6) {
-          active.push({ idx: i, w });
-          sumW += w;
-        }
-      }
-    }
-
     const v = new THREE.Vector3();
     for (let i = 0; i < this.vertexCount; i++) {
-      let x = this.resolvedBindPositions[i * 3]!;
-      let y = this.resolvedBindPositions[i * 3 + 1]!;
-      let z = this.resolvedBindPositions[i * 3 + 2]!;
-      if (active.length > 0 && morphPosAttrs) {
-        if (!relative) {
-          const bs = 1 - sumW;
-          x *= bs;
-          y *= bs;
-          z *= bs;
-        }
-        for (const { idx, w } of active) {
-          const mp = morphPosAttrs[idx];
-          if (mp) {
-            x += mp.getX(i) * w;
-            y += mp.getY(i) * w;
-            z += mp.getZ(i) * w;
-          }
-        }
-      }
-      v.set(x, y, z).applyMatrix4(mw);
-      target[i * 3] = v.x;
-      target[i * 3 + 1] = v.y;
-      target[i * 3 + 2] = v.z;
+      this.mesh
+        .getVertexPosition(i, v)
+        .applyMatrix4(mw)
+        .toArray(target, i * 3);
     }
     return target;
   }

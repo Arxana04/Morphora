@@ -234,7 +234,7 @@ export class SculptLayerStack {
         const dx = l.deltas[i * 3]!;
         const dy = l.deltas[i * 3 + 1]!;
         const dz = l.deltas[i * 3 + 2]!;
-        if (dx * dx + dy * dy + dz * dz > 1e-12) {
+        if (dx !== 0 || dy !== 0 || dz !== 0) {
           indices.push(i);
           deltas.push(dx, dy, dz);
         }
@@ -254,7 +254,18 @@ export class SculptLayerStack {
   }
 
   deserializeSparse(serialized: SerializedSculptLayer[]): void {
+    if (!serialized.length || new Set(serialized.map((l) => l.id)).size !== serialized.length)
+      throw Error('Invalid sculpt layer identities');
     const next: SculptLayerData[] = serialized.map((s) => {
+      if (
+        !s.id ||
+        !Number.isFinite(s.strength) ||
+        s.indices.length * 3 !== s.deltas.length ||
+        new Set(s.indices).size !== s.indices.length ||
+        !s.indices.every((i) => Number.isInteger(i) && i >= 0 && i < this.vertexCount) ||
+        !s.deltas.every((d) => Number.isFinite(Math.fround(d)))
+      )
+        throw Error('Invalid sculpt layer data');
       const deltas = new Float32Array(this.vertexCount * 3);
       for (let k = 0; k < s.indices.length; k++) {
         const vi = s.indices[k]!;
