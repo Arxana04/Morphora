@@ -1,3 +1,4 @@
+import { upperFitDrivers } from './upperFit';
 import { create } from 'zustand';
 import { AnimationMixer, AnimationClip, Object3D, Mesh, Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -7,7 +8,8 @@ export const useMotion = create<{
   playing: boolean;
   fraction: number;
   seek: number | null;
-}>(() => ({ clip: '', playing: false, fraction: 0, seek: null }));
+  speed: number;
+}>(() => ({ clip: '', playing: false, fraction: 0, seek: null, speed: 1 }));
 
 let clips: Promise<AnimationClip[]> | undefined;
 async function loadClips() {
@@ -28,6 +30,7 @@ async function loadClips() {
 
 export function previewMotion(root: Object3D, fail: (error: string) => void) {
   const mixer = new AnimationMixer(root);
+  const fit = upperFitDrivers(root);
   let current = '',
     pending = false,
     available: AnimationClip[] | undefined,
@@ -35,8 +38,8 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
     elapsed = 0;
   return {
     update(dt: number) {
-      const { clip, playing, seek } = useMotion.getState();
-      if (!clip && !current) return;
+      const { clip, playing, seek, speed } = useMotion.getState();
+      if (!clip && !current) { fit(); return; }
       if (!available) {
         if (!pending) {
           pending = true;
@@ -61,12 +64,12 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
         current = clip;
         if (anim) mixer.clipAction(anim).play();
       }
-      if (!anim) return;
+      if (!anim) { fit(); return; }
       if (seek !== null) {
         mixer.setTime(Math.min(0.99999, seek) * anim.duration);
         useMotion.setState({ seek: null, fraction: seek });
       } else if (playing) {
-        mixer.update(dt);
+        mixer.update(dt * speed);
         elapsed += dt;
         if (elapsed > 0.065) {
           elapsed = 0;
@@ -75,6 +78,7 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
           });
         }
       }
+      fit();
     },
     dispose() {
       disposed = true;

@@ -58,6 +58,18 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
       // Only the local editor serves these review builds. Keep the published
       // asset directory, registry and production bundling unchanged.
       server.middlewares.use((req, res, next) => {
+        const revision = /^\/assets\/alex-preview\/upper-r1\/(crew_tee|charcoal|gakuran|hoodie|trousers)(\.glb|-icon\.png)$/.exec(
+          (req.url ?? '').split('?')[0] ?? '',
+        );
+        if (revision) {
+          const image = revision[2] === '-icon.png';
+          const file = path.join(MONOREPO_ROOT, 'review/alex-v2/upper-r1', image ? 'views' : 'models', revision[1] + revision[2]);
+          if (!fs.existsSync(file)) return next();
+          res.setHeader('Content-Type', image ? 'image/png' : 'model/gltf-binary');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(fs.readFileSync(file));
+          return;
+        }
         const match = /^\/assets\/alex-preview\/(Alex-motion|male_base_v2|crew_tee|shorts|academy_shirt|charcoal|gakuran|hoodie|trousers)\.glb$/.exec(
           (req.url ?? '').split('?')[0] ?? '',
         );

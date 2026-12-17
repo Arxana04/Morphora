@@ -1,0 +1,59 @@
+import { expect, it } from 'vitest';
+import * as T from 'three';
+import { FacialAnimation, blinkWeight } from '@character-studio/character-assembler';
+
+function setup(random = () => 0.5) {
+  const mesh = new T.Mesh();
+  mesh.morphTargetDictionary = { blinkLeft: 0, blinkRight: 1, squintLeft: 2, smile: 3 };
+  const weights = (mesh.morphTargetInfluences = [0, 0, 0, 0.3]);
+  const face = new FacialAnimation(mesh, 'future', random);
+  return { face, weights };
+}
+
+it('hits each authored key with no overshoot', () => {
+  [0, 25, 50, 80, 100, 130, 160, 200].forEach((ms, i) => {
+    expect(blinkWeight(ms / 200)).toBeCloseTo([0, 0.25, 0.7, 1, 1, 0.65, 0.25, 0][i]!);
+  });
+  for (let i = 0; i <= 200; i++) {
+    const w = blinkWeight(i / 200);
+    expect(w >= 0 && w <= 1).toBe(true);
+  }
+});
+
+it.each([30, 60, 120])('uses elapsed time at %i fps', (fps) => {
+  const { face, weights } = setup();
+  face.blink('left');
+  for (let i = 1; i <= fps / 5; i++) {
+    face.update(1 / fps);
+    expect(weights[0]).toBeCloseTo(blinkWeight((i * 5) / fps));
+    expect(weights[1]).toBe(0);
+  }
+  expect(face.state).toBe('waiting');
+});
+
+it('reserves room for squint and external expressions and suppresses only automatic events', () => {
+  const { face, weights } = setup();
+  face.suppressed = true;
+  face.update(10);
+  expect(face.state).toBe('waiting');
+  weights[2] = 0.4;
+  face.blink();
+  face.update(0.09);
+  expect(face.state).toBe('closed');
+  expect(weights).toEqual([0.6, 1, 0.4, 0.3]);
+  face.blink('right');
+  face.update(0.04);
+  expect(face.state).toBe('opening');
+  face.dispose();
+  expect(weights).toEqual([0, 0, 0.4, 0.3]);
+});
+
+it('schedules a single follow-up and carries elapsed time across transitions', () => {
+  const { face, weights } = setup(() => 0);
+  face.update(2.55);
+  expect(weights[0]).toBeCloseTo(0.7);
+  face.update(0.29);
+  expect(weights[1]).toBeCloseTo(0.7);
+  face.update(0.29);
+  expect(face.state).toBe('waiting');
+});

@@ -6,22 +6,26 @@ import {
   Redo2,
   Save,
   Settings,
-  Sparkles,
   Undo2,
   Upload,
 } from 'lucide-react';
 import { useCreatorStore } from '../store/useCreatorStore';
+import { MorphoraLogo } from './MorphoraLogo';
 
 interface TopNavBarProps {
   onOpenLibrary: () => void;
   onOpenImport: () => void;
   onOpenExport: () => void;
+  devAnatomyEnabled?: boolean;
+  onToggleDevAnatomy?: () => void;
 }
 
 export const TopNavBar: React.FC<TopNavBarProps> = ({
   onOpenLibrary,
   onOpenImport,
   onOpenExport,
+  devAnatomyEnabled,
+  onToggleDevAnatomy,
 }) => {
   const config = useCreatorStore((s) => s.config);
   const hasUnsavedChanges = useCreatorStore((s) => s.hasUnsavedChanges);
@@ -59,17 +63,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
     <header className="h-11 shrink-0 border-b border-[#30333E] bg-[#171920] px-3 flex items-center justify-between gap-3">
       {/* Left: Logo + Character Name */}
       <div className="flex items-center gap-3 min-w-0">
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="w-6 h-6 rounded bg-[#9275E8]/20 border border-[#9275E8]/50 flex items-center justify-center">
-            <Sparkles className="w-3.5 h-3.5 text-[#B5A2F4]" />
-          </div>
-          <span className="text-xs font-semibold tracking-wide text-[#F1F1F5]">
-            CHARACTER STUDIO
-          </span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1D2029] border border-[#30333E] text-[#9296A5]">
-            PHASE 1
-          </span>
-        </div>
+        <MorphoraLogo size="sm" />
 
         <span className="h-4 w-px bg-[#30333E]" />
 
@@ -257,6 +251,24 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                 className="accent-[#9275E8]"
               />
             </label>
+
+            {import.meta.env.DEV && onToggleDevAnatomy && (
+              <div className="pt-2 border-t border-[#30333E] space-y-1.5">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#B5A2F4]">
+                  Developer
+                </div>
+                <label className="flex items-center justify-between text-[11px] text-[#F1F1F5] cursor-pointer">
+                  <span>Anatomy View (Shift+A)</span>
+                  <input
+                    type="checkbox"
+                    data-testid="toggle-anatomy-view"
+                    checked={Boolean(devAnatomyEnabled)}
+                    onChange={() => onToggleDevAnatomy()}
+                    className="accent-[#9275E8]"
+                  />
+                </label>
+              </div>
+            )}
           </div>
         )}
       </div>

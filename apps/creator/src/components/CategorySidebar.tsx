@@ -138,6 +138,7 @@ interface CategorySidebarProps {
 }
 
 export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
+  const anya = useCreatorStore((s) => s.config.body.assetId === 'body_female_anya_v2');
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory);
 
@@ -155,6 +156,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
 
       <nav className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
         {CUSTOMIZATION_CATEGORIES.map((cat) => {
+          const available = cat.implemented || (anya && cat.id === 'hair');
           const Icon = cat.icon;
           const isSelected = selectedCategory === cat.id;
           return (
@@ -174,7 +176,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
                   className={`w-3.5 h-3.5 shrink-0 ${
                     isSelected
                       ? 'text-[#B5A2F4]'
-                      : cat.implemented
+                      : available
                         ? 'text-[#F1F1F5]'
                         : 'text-[#9296A5]/60'
                   }`}
@@ -182,9 +184,9 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
                 <span className="truncate">{cat.label}</span>
               </span>
 
-              {cat.implemented ? (
+              {available ? (
                 <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-[#9275E8]/20 text-[#B5A2F4] shrink-0">
-                  {cat.id === 'upperClothing' ? 'Shirts' : cat.id === 'lowerClothing' ? 'Pants' : 'P1'}
+                  {cat.id === 'hair' ? 'Styles' : cat.id === 'upperClothing' ? 'Shirts' : cat.id === 'lowerClothing' ? 'Pants' : 'P1'}
                 </span>
               ) : (
                 <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#101116] text-[#9296A5]/70 border border-[#30333E]/60 shrink-0">

@@ -8,7 +8,7 @@ import {
   importCharacterConfigJson,
   validateExportedGlb,
 } from '@character-studio/character-exporter';
-import { spawnCharacter, type SpawnedCharacter } from '@character-studio/character-runtime';
+import { FacialAnimation, HairAnimation, spawnCharacter, type SpawnedCharacter } from '@character-studio/character-runtime';
 import { setWireframeMode } from '@character-studio/material-system';
 import type { CharacterConfig } from '@character-studio/shared-types';
 import {
@@ -89,6 +89,16 @@ const PlaygroundScene: React.FC<PlaygroundSceneProps> = ({
   showSkeleton,
 }) => {
   const leftGroupRef = useRef<THREE.Group>(null);
+  const exportedHair = useRef<HairAnimation | null>(null);
+  const exportedFace = useRef<FacialAnimation | null>(null);
+  useEffect(() => {
+    if (!exportedScene) return;
+    const face = new FacialAnimation(exportedScene);
+    exportedFace.current = face;
+    const hair = new HairAnimation(exportedScene);
+    exportedHair.current = hair;
+    return () => { face.dispose(); hair.dispose(); exportedHair.current = null; exportedFace.current = null; };
+  }, [exportedScene]);
   const rightGroupRef = useRef<THREE.Group>(null);
 
   useEffect(() => {
@@ -121,6 +131,10 @@ const PlaygroundScene: React.FC<PlaygroundSceneProps> = ({
   }, [wireframe, runtimeChar, exportedScene]);
 
   useFrame((_, delta) => {
+    runtimeChar?.face.update(delta);
+    exportedFace.current?.update(delta);
+    runtimeChar?.hair.update(delta);
+    exportedHair.current?.update(delta);
     if (!turntable) return;
     if (leftGroupRef.current) leftGroupRef.current.rotation.y += delta * 0.65;
     if (rightGroupRef.current) rightGroupRef.current.rotation.y += delta * 0.65;

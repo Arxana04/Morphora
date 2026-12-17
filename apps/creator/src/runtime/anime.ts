@@ -1,5 +1,21 @@
 import * as T from 'three';
 
+export const inspectionModes = [
+  'Composite',
+  'Unlit',
+  'Normals',
+  'Diffuse',
+  'Cel only',
+  'Face planes',
+  'Eye protection',
+  'Outline only',
+  'Neutral',
+  'Face mask',
+  'Atlas detail',
+  'Composite without ink',
+] as const;
+export type FaceMode = (typeof inspectionModes)[number];
+
 // Ink colour, width in CSS pixels, shadow, half-tone, transition, gloss, gloss threshold.
 export const ramps = {
   skin: ['#572f3c', 1.45, 0.52, 0.79, 0.023, 0.035, 0.88],
@@ -33,7 +49,13 @@ const hullVertex = `
 #include <common>
 #include <morphtarget_pars_vertex>
 #include <skinning_pars_vertex>
-uniform vec2 viewportPx;
+#ifdef FACE_HULL
+ #ifndef ANYA_FACE
+ attribute float _facezone;
+ #endif
+ varying float faceFacing;
+ #endif
+ uniform vec2 viewportPx;
 uniform float widthPx;
 void main(){
  #include <morphinstance_vertex>
@@ -47,56 +69,95 @@ void main(){
  #include <project_vertex>
  vec3 n=normalize(normalMatrix*objectNormal);
  vec2 dir=n.xy/max(.27,length(n.xy));
- float w=clamp(.65+0.42/max(.3,gl_Position.w),.7,1.7);
+ float w=clamp(.75+.26/max(.35,gl_Position.w),.78,1.36);
+ #ifdef FACE_HULL
+   // Thin triangles can reverse winding during projected extrusion.
+   // Only silhouette-facing fragments should contribute facial ink.
+   vec3 toEye=isOrthographic?vec3(0.,0.,1.):normalize(-mvPosition.xyz);
+   #ifdef ANYA_FACE
+     float _facezone=anyaPortrait(position,uv);
+   #endif
+   faceFacing=_facezone*dot(n,toEye);
+   w*=mix(1.,.77,_facezone);
+   mvPosition.z-=.0007*_facezone;
+   gl_Position=projectionMatrix*mvPosition;
+ #endif
  gl_Position.xy+=dir*(2.0*widthPx*w/viewportPx)*gl_Position.w;
  gl_Position.z+=.00004*gl_Position.w;
 }`;
 const hullFragment = `
 uniform vec3 ink;
+#ifdef FACE_HULL
+ varying float faceFacing;
+#endif
 void main(){
+ #ifdef FACE_HULL
+   if(faceFacing>.65)discard;
+ #endif
  gl_FragColor=vec4(ink,1.);
  #include <colorspace_fragment>
 }`;
+// Anya's portrait is in the same atlas layout as Alex's. Her body cage
+// samples one flat skin swatch. Derive the mask without editing shared GLBs.
+const anyaPortrait = `
+float anyaPortrait(vec3 p, vec2 st) {
+  return step(.001,distance(st,vec2(.032,.05))) *
+         smoothstep(1.279,1.300,p.y) * smoothstep(-.02,.045,p.z);
+}
+`;
+
 function paint(
   mat: T.MeshStandardMaterial,
   kind: Kind,
-  spring: { value: number },
+  inspection: { value: number },
+  anya: boolean,
 ) {
   const [, , low, mid, soft, spec, threshold] = ramps[kind];
+  const twins = mat.name === 'mat_hair_violet_twins';
   const previous = mat.onBeforeCompile,
     key = mat.customProgramCacheKey;
-  mat.customProgramCacheKey = () => 'morphora-anime-v2-' + kind + mat.name;
+  mat.customProgramCacheKey = () =>
+    'morphora-anime-v2.1-' + (anya ? 'anya-' : '') + kind + mat.name;
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.sway = spring;
+    shader.uniforms.inspection = inspection;
+    const skin = kind === 'skin';
     shader.vertexShader =
-      'varying vec3 bindPoint; varying vec2 atlas; uniform float sway;\n' +
+      (skin
+        ? (anya ? anyaPortrait : 'attribute float _facezone;') +
+          ' varying float portraitMask;\n'
+        : '') +
+      'varying vec3 bindPoint; varying vec2 atlas;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
     bindPoint=position; atlas=uv;
-    ${kind === 'hair' ? 'transformed.x+=sway*pow(uv.y,3.)*smoothstep(.05,.1,length(position.xz));' : ''}`,
+    ${skin ? (anya ? 'portraitMask=anyaPortrait(position,uv);' : 'portraitMask=_facezone;') : ''}
+`,
       );
     shader.fragmentShader =
-      'varying vec3 bindPoint; varying vec2 atlas;\n' +
+      (skin ? 'varying float portraitMask;\n' : '') +
+      'uniform int inspection; varying vec3 bindPoint; varying vec2 atlas;\n' +
       shader.fragmentShader
         .replace(
           '#include <opaque_fragment>',
           `
+    // Three transforms skinned normals and directional lights to view space.
     vec3 N=normalize(normal);
     vec3 V=normalize(vViewPosition);
-    vec3 L=normalize(vec3(0.4,0.6,0.7));
+    vec3 L=normalize(mat3(viewMatrix)*vec3(0.4,0.6,0.7));
     vec3 lightTint=vec3(1.);
     #if NUM_DIR_LIGHTS > 0
-      L=directionalLights[0].direction;
+      L=normalize(directionalLights[0].direction);
       vec3 keyRGB=directionalLights[0].color;
       lightTint=mix(vec3(1.),keyRGB/max(.01,max(keyRGB.r,max(keyRGB.g,keyRGB.b))),.43)
         *clamp(.75+.15*length(keyRGB),.75,1.08);
     #endif
     vec3 base=diffuseColor.rgb;
-    float tone=dot(N,L);
+    float diffuse=dot(N,L);
+    float tone=diffuse;
     float edge=abs(dot(N,V));
     float gloss=max(0.,dot(N,normalize(V+L)));
-    float aa=clamp(.6*fwidth(tone),${soft},.085);
+
     float face=0.;
     float eye=0.;
     float inkMark=0.;
@@ -104,38 +165,42 @@ function paint(
     ${
       kind === 'skin'
         ? `
-      face=smoothstep(1.343,1.37,bindPoint.y)*smoothstep(.018,.07,bindPoint.z);
+      face=clamp(portraitMask,0.,1.);
+      // Keep the original painted bridge, lip and lashes. Lift the eye ink
+      // after quantization so the boundary cannot generate extra shadow bands.
       vec2 q=vec2(abs(atlas.x-.5),atlas.y);
-      eye=face*smoothstep(.045,.079,q.x)*(1.-smoothstep(.30,.37,q.x))*(1.-smoothstep(.069,.091,abs(q.y-.35)));
-      // The atlas carries the lashes and iris. Keep their contrast in side light.
-      tone=mix(tone,tone*.58+.21,face);
-      tone-=face*.42*smoothstep(1.445,1.465,bindPoint.y+.004*sin(190.*bindPoint.x));
-      tone=mix(tone,.84,eye);
-      shade=vec3(1.,.74,.79);
-      float nose=abs(bindPoint.x+.003+(1.418-bindPoint.y)*.10);
-      inkMark+=face*(1.-smoothstep(.001,.004,nose*2.8))*smoothstep(.476,.53,atlas.y)*(1.-smoothstep(.53,.55,atlas.y))*step(bindPoint.x,0.)*.47;
+      vec2 orbit=(q-vec2(.19,.35))/vec2(.158,.115);
+      eye=face*(1.-smoothstep(.63,1.07,length(orbit)));
+      tone=mix(diffuse,diffuse*.74+.18,face);
+      ${anya ? 'tone=max(tone,mix(-1.,-.16,face));' : ''}
+      shade=mix(vec3(1.,.74,.79),vec3(1.,.85,.88),face);
       float joint=min(abs(bindPoint.y-.472),abs(bindPoint.y-.995));
       tone-=.12*(1.-smoothstep(.002,.015,joint));
-      if(bindPoint.y<.705 && abs(bindPoint.x)>.19){
+      if(${anya ? 'false' : 'true'} && bindPoint.y<.705 && abs(bindPoint.x)>.19){
         float crease=min(abs(bindPoint.y-.668),abs(bindPoint.y-.65));
         inkMark+=.32*(1.-smoothstep(.0004,.0015,crease));
       }
     `
         : ''
     }
+    if(inspection==4)tone=diffuse;
+    float aa=clamp(.68*fwidth(tone),mix(${soft},.045,face),.085);
     float halfBand=smoothstep(-.25-aa,-.25+aa,tone);
     float lit=smoothstep(.25-aa,.25+aa,tone);
     vec3 bands=mix(${low}*shade,mix(vec3(${mid}),shade,.22),halfBand);
     bands=mix(bands,vec3(1.),lit);
+    if(inspection!=4 && inspection!=5)
+      bands=mix(bands,vec3(1.),eye*.78);
     vec3 pigment=base*bands;
     ${
       kind === 'hair'
         ? `
       float streak=sin(19.*atlas.x+4.*atlas.y);
+      // The twins use a baked crown and two tail highlights in UV1.
       float stripe=abs(bindPoint.y-.157+.007*streak+.04*bindPoint.x);
       float glint=(1.-smoothstep(.005,.009,stripe))*smoothstep(.15,.54,tone);
       pigment*=1.23;
-      pigment+=vec3(.092,.045,.16)*glint;
+      ${twins ? '' : 'pigment+=vec3(.092,.045,.16)*glint;'}
       inkMark+=.54*(1.-smoothstep(.04,.14,edge));
       inkMark+=.20*(1.-smoothstep(.01,.09,abs(streak)))*smoothstep(.28,.6,atlas.y);
     `
@@ -148,7 +213,13 @@ function paint(
       ${
         /^mat_outfit_(tshirt|shorts)$/.test(mat.name)
           ? `
-      float hem=atlas.x;
+      float hem=${
+        anya
+          ? mat.name === 'mat_outfit_shorts'
+            ? 'abs(y-.602)'
+            : '(abs(bindPoint.x)>.18 ? abs(dot(vec2(abs(bindPoint.x)-.14,y-1.188),vec2(.806,-.592))-.138) : abs(y-.87))'
+          : 'atlas.x'
+      };
       float width=y>1.24?.012:.008;
       float border=clamp(fwidth(hem),.0006,.003);
       inkMark+=.55*(1.-smoothstep(.00065,.00065+border,abs(hem-width)));
@@ -157,12 +228,20 @@ function paint(
           : ''
       }
       inkMark+=.24*(1.-smoothstep(.03,.14,edge));
-      if(y<.9) pigment+=vec3(.008,.010,.019)*lit;
+      ${anya ? (mat.name === 'mat_outfit_shorts' ? 'pigment+=vec3(.008,.010,.019)*lit;' : '') : 'if(y<.9) pigment+=vec3(.008,.010,.019)*lit;'}
     `
         : ''
     }
-    pigment+=base*${spec}*smoothstep(${threshold}-.022,${threshold}+.022,gloss)*(1.-eye);
+    pigment+=base*${spec}*smoothstep(${threshold}-.022,${threshold}+.022,gloss)*(1.-face);
     outgoingLight=mix(pigment*lightTint,base*.17,clamp(inkMark,0.,.88));
+    if(inspection==1)outgoingLight=base;
+    if(inspection==2)outgoingLight=.5+.5*(transpose(mat3(viewMatrix))*N);
+    if(inspection==3)outgoingLight=base*(.24+.76*max(0.,diffuse));
+    if(inspection>=4 && inspection<=6)outgoingLight=base*bands;
+    if(inspection==7)outgoingLight=mix(vec3(.96),vec3(.045),inkMark);
+    if(inspection==8)outgoingLight=vec3(.64)*(.38+.62*max(0.,diffuse));
+    if(inspection==9)outgoingLight=vec3(eye,face,.08);
+    if(inspection==10)outgoingLight=mix(base,base*.17,inkMark);
     #include <opaque_fragment>
   `,
         )
@@ -178,41 +257,31 @@ function paint(
 
 // Outlines live outside the asset subtree so bounds, saves and exports stay clean.
 export function illustrate(root: T.Object3D, parent: T.Object3D) {
+  const anya = Boolean(root.getObjectByName('AnyaBody'));
+  const inspection = { value: 0 };
   const lines = new T.Group(),
-    size = new T.Vector2(1, 1),
-    spring = { value: 0 };
+    size = new T.Vector2(1, 1);
   const restore = new Map<T.MeshStandardMaterial, () => void>();
   const pairs: [T.Mesh, T.Mesh][] = [];
-  const head = root.getObjectByName('Head'),
-    q = new T.Quaternion(),
-    prev = new T.Quaternion();
-  let speed = 0,
-    prior = 0,
-    ready = false;
   root.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return;
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
     const hulls = mats.map((mat: T.MeshStandardMaterial) => {
       const kind = profile(mat.name);
-      if (!restore.has(mat)) restore.set(mat, paint(mat, kind, spring));
+      if (!restore.has(mat))
+        restore.set(mat, paint(mat, kind, inspection, anya));
       const [ink, width] = ramps[kind];
       return new T.ShaderMaterial({
+        defines: kind === 'skin' ? { FACE_HULL: 1, ANYA_FACE: anya } : {},
         side: T.BackSide,
+        depthTest: true,
         depthWrite: false,
         uniforms: {
           ink: { value: new T.Color(ink) },
           viewportPx: { value: size },
           widthPx: { value: width },
-          sway: spring,
         },
-        vertexShader:
-          kind === 'hair'
-            ? 'uniform float sway;\n' +
-              hullVertex.replace(
-                '#include <begin_vertex>',
-                '#include <begin_vertex>\n transformed.x+=sway*pow(uv.y,3.)*smoothstep(.05,.1,length(position.xz));',
-              )
-            : hullVertex,
+        vertexShader: anya && kind === 'skin' ? anyaPortrait + hullVertex : hullVertex,
         fragmentShader: hullFragment,
       });
     });
@@ -230,28 +299,17 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
   parent.add(lines);
   const inverse = new T.Matrix4();
   return {
-    update(width: number, height: number, dt: number, wire = false) {
+    inspect(mode: FaceMode) {
+      inspection.value = inspectionModes.indexOf(mode);
+    },
+    update(width: number, height: number, _dt: number, wire = false, suppressOutline = false) {
       size.set(width, height);
-      lines.visible = !wire;
+      lines.visible =
+        !wire && !suppressOutline && (inspection.value === 0 || inspection.value === 7);
       root.updateWorldMatrix(true, true);
       inverse.copy(parent.matrixWorld).invert();
-      if (head) {
-        head.getWorldQuaternion(q);
-        const step = Math.min(0.033, Math.max(0.001, dt));
-        const yaw = ready ? prev.invert().multiply(q).y : 0;
-        prior =
-          0.72 * prior +
-          0.28 * T.MathUtils.clamp((-yaw * 0.06) / step, -0.0025, 0.0025);
-        speed += ((prior - spring.value) * 145 - speed * 19) * step;
-        spring.value = T.MathUtils.clamp(
-          spring.value + speed * step,
-          -0.0025,
-          0.0025,
-        );
-        prev.copy(q);
-        ready = true;
-      }
       for (const [mesh, hull] of pairs) {
+        hull.geometry = mesh.geometry;
         hull.visible = mesh.visible;
         hull.matrix.multiplyMatrices(inverse, mesh.matrixWorld);
         hull.matrixWorldNeedsUpdate = true;
