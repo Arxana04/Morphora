@@ -24,6 +24,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { BodyAnalysis } from './BodyAnalysis';
 import { ANATOMICAL_REGIONS } from './anatomicalRegions';
 import { DEBUG_POSES } from './DeformationInspector';
 import { buildDiagnosticJsonReport, triggerDownloadBlob } from './DiagnosticReportExporter';
@@ -50,6 +51,7 @@ interface AnatomyInspectorProps {
 }
 
 const TABS: Array<{ id: AnatomyTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { id: 'cloth', label: 'Cloth', icon: Ruler },
   { id: 'display', label: 'Display', icon: Eye },
   { id: 'anatomy', label: 'Anatomy', icon: Layers },
   { id: 'measurements', label: 'Measure', icon: Ruler },
@@ -274,7 +276,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
         </div>
       </div>
 
-      {/* 10-tab grid */}
+      {/* Inspection tabs */}
       <div className="grid grid-cols-5 gap-0.5 p-1 border-b border-[#30333E] bg-[#101116]">
         {TABS.map((t) => {
           const Icon = t.icon;
@@ -300,6 +302,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
 
       {/* Body content */}
       <div className="flex-1 overflow-y-auto p-2 space-y-2 text-[11px]">
+        {s.activeTab === 'cloth' && instance && <BodyAnalysis key={instance.object3D.uuid} instance={instance} />}
         {/* ================= 1. DISPLAY ================= */}
         {s.activeTab === 'display' && (
           <>

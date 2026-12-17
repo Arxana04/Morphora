@@ -16,6 +16,12 @@ export default defineConfig({
   },
   webServer: [
     {
+      command: 'pnpm --filter @character-studio/creator dev --strictPort',
+      port: 5173,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60000,
+    },
+    {
       command: 'pnpm --filter @character-studio/creator preview --port 4173',
       port: 4173,
       reuseExistingServer: true,

@@ -7,7 +7,7 @@ for (const app of ['creator', 'playground']) {
   assert(bundles.some(name => name.endsWith('.js')), 'Missing production build for ' + app);
   for (const file of bundles) {
     assert.doesNotMatch(readFileSync(new URL(file, dir), 'utf8'),
-      /btn-dev-view|toggle-anatomy-view|morphora-anatomy-report|__AnatomyOverlaysRoot|__AnatomyDebugMaterialsGroup|AnatomyInspector|AnatomyController|Dev View/,
+      /btn-dev-view|toggle-anatomy-view|morphora-anatomy-report|__AnatomyOverlaysRoot|__AnatomyDebugMaterialsGroup|AnatomyInspector|AnatomyController|ClothEngine → Body Analysis|cloth-summary|Dev View/,
       'Developer inspection code in ' + app + '/' + file);
   }
   console.log(app, bundles.length, 'production bundles checked');
