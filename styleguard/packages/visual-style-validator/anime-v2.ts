@@ -4,7 +4,12 @@ import profile from '../../standards/anime-v2.standard.json'
 export function reviewAnimeV2(angles: number[], clips: string[], frames: number[]) {
   if (angles.length !== profile.views.length || profile.views.some((v, i) => angles[i] !== v))
     throw new Error('Missing an inspection angle')
-  if (!clips.length || !frames.length || !frames.every(Number.isFinite))
+  if (
+    !clips.length ||
+    clips.some((c) => !c.trim()) ||
+    !frames.length ||
+    !frames.every((ms) => Number.isFinite(ms) && ms > 0)
+  )
     throw new Error('Motion and browser evidence required')
   const sorted = frames.slice().sort((a, b) => a - b)
   return {

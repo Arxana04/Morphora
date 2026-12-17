@@ -109,6 +109,7 @@ export interface Model {
 export type Ref = (typeof catalog.male.presets)[number]
 export type ReferenceLoader = (gender: 'male' | 'female') => Promise<Uint8Array | undefined>
 export interface ValidationContext extends Model {
+  animeV2?: boolean
   bytes?: Uint8Array
   motion?: boolean
   blocked?: boolean

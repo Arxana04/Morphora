@@ -1,0 +1,81 @@
+{
+  "profile": "morphora-anime-v2",
+  "version": "2.1.0",
+  "outcome": "review_required",
+  "criteria": [
+    "Crisp silhouette and selective contours at near and far zoom",
+    "Two or three stable skin tones with protected eyes and controlled facial shadow edges",
+    "Defined lids, bridge, chin and jaw in profile",
+    "Readable limb planes and joints",
+    "Layered tapered locks and stable highlights",
+    "Garment ease, seams and folds through motion",
+    "Material-specific shading without plastic shine",
+    "Six matching camera views",
+    "Smooth skeletal deformation, hair follow-through and clothing contact during continuous playback",
+    "Browser frame intervals and draw calls"
+  ],
+  "angles": [
+    0,
+    45,
+    90,
+    180,
+    -90,
+    -45
+  ],
+  "clips": [
+    "Idle",
+    "Walk_Forward",
+    "Run_Forward",
+    "Sprint_Forward",
+    "Jump"
+  ],
+  "calibration": "missing_reviewed_examples",
+  "frameMs": {
+    "median": 16.69999999999709,
+    "p95": 16.700000000004366
+  },
+  "calls": 8,
+  "triangles": 56520,
+  "renderer": "WebKit WebGL",
+  "materials": [
+    "skin",
+    "eyes",
+    "hair",
+    "cotton",
+    "knitwear",
+    "denim",
+    "leather",
+    "metal",
+    "accessories",
+    "effects"
+  ],
+  "lighting": [
+    "front",
+    "left",
+    "right",
+    "back"
+  ],
+  "distances": [
+    "full",
+    "portrait"
+  ],
+  "subject": "Anya v2",
+  "frames": 165,
+  "hashes": {
+    "assets/bodies/female/female_base_v2.glb": "c0583512e9c1f78ca1a4f9c1a162890f5702d961c6f176716afe5337b1e8446c",
+    "assets/hair/anya_low_twins.glb": "be29caa2a446f3efb686e83a2f74de08e7c7765af51881f4acc287170c6b98dd",
+    "assets/clothing/female/crew_tee.glb": "97a2ecbc3cad3610e9feec177c11a1cbecd7fc290bfaf83cd631739ffd1c8abd",
+    "assets/clothing/female/shorts.glb": "6f62983640994fea45b72fbe809dadd704164327bb1f7acd16abdd9898a61cf5",
+    "assets/clothing/female/hoodie.glb": "58e1006d9f5248134798c80b7a6609d4df8f0a3b9fe1a01534c6d970f52016e3",
+    "apps/creator/src/runtime/anime.ts": "a00fb684ec030be3819a74df9a892886e8212959117acfb025166aa0fae58fd1",
+    "apps/creator/src/runtime/twinTailMotion.ts": "4ef6007305c39737d86553855a629a31b2ec64f5222ce1a925eadb3ee09770cd",
+    "styleguard/standards/anime-v2.standard.json": "6dfe35021b09711b150156408dde1b8fc72548165686f6cc60da0788cfe7ffa2",
+    "styleguard/reference-assets/animations/locomotion.json": "1061d7ecbac1803b9db8bba21c02b41bb8e9ec041945dc26ab1150e62c09d825",
+    "review/anya-anime-v2/comparison.png": "c8cc93e147baa4f472790a4c2e2146311f0aaab33899fbc2943c3b3acee22c11",
+    "review/anya-anime-v2/portrait.png": "7bae89ef949d75a6e3aa97801881dbfe0df395c5d3e3401544139b51bd960254",
+    "review/anya-anime-v2/lighting.png": "1f3f6b73d91b661d1a5f4ddf323561a1c91eee7df6994868d1d97e97412da383",
+    "review/anya-anime-v2/wardrobe.png": "11af99f5fafdb914751011d67560e63850f1226eb702b24c617684a4da3c1176",
+    "review/anya-anime-v2/motion.png": "f3753e6ba04ea7f07c5941e81e74b69c45c40d4da6467ac5089feb8fa42df21c",
+    "review/anya-anime-v2/motion.mp4": "a2a51545f2a5321c54827dac54fa9bd45c57824557641881bb7a216d44221969"
+  }
+}

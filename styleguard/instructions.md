@@ -1,8 +1,12 @@
 # Morphora authoring guide
 
-Profile **morphora_anime_v1** · version **1.0.0** · [machine-readable policy](standards/profile.standard.json)
+Alex v2 and Anya v2 follow the [Anime Rendering and Character Art Direction V2](instructions/anime-v2.md) and its [visual review profile](standards/anime-v2.standard.json). Compare each model with its soft-shaded baseline under identical lighting. Record a fresh artistic decision for each V2 review.
+
+Legacy validation profile **morphora_anime_v1** · version **1.0.0** · [machine-readable policy](standards/profile.standard.json)
 
 Start with this page, then the asset page, then the shared material, motion and physics guidance. Record intentional exceptions in the submission. The validator executes versioned rules. These pages explain design choices and human inspection.
+
+For every new character, follow the [blink authoring and review guide](instructions/blink.md). Check both eyes before approving the body, face or head.
 
 ## Shared construction rules
 
