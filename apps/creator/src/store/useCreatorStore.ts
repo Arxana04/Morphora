@@ -1,3 +1,5 @@
+import { nativeId, type Extra, identify, outfit, profiles, type WardrobeSlot } from '../animeModels/nativeProfiles';
+import { characters } from '../animeModels/catalog';
 import { create } from 'zustand';
 import {
   AssetCapabilities,
@@ -100,6 +102,8 @@ interface CreatorState {
   setSelectedCategory: (category: AssetCategory) => void;
   setName: (name: string) => void;
   setGender: (gender: Gender, bodyAssetId?: string, bodyAssetVersion?: string) => void;
+  setCastTint: (id: string, color: string) => void;
+  toggleCastSlot: (slot: WardrobeSlot | Extra | 'restore' | 'clear') => void;
   setPants: (item: { id: string; version: string } | null) => void;
   setTwinTails: (enabled: boolean) => void;
   setShirt: (assetId: string, assetVersion: string) => void;
@@ -263,6 +267,30 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         };
       });
     }),
+
+  setCastTint: (id,color) => set(state=>applyWithHistory(state,'tint:'+id,prev=>{
+    const refs = [...prev.slots.accessories, prev.slots.hair, prev.slots.upperClothing,
+      prev.slots.lowerClothing, prev.slots.footwear];
+    const item = refs.find(ref=>ref?.assetId===id);
+    if (item) item.tint=color;
+    return prev;
+  })),
+  toggleCastSlot: (slot) => set(state => applyWithHistory(state, 'cast:' + slot, prev => {
+    const name = identify(prev.body.assetId);
+    if (!name) return prev;
+    const original = outfit(name);
+    if (slot === 'mask' || slot === 'protector') {
+      const item = original.accessories.find(ref=>ref.assetId===nativeId(name,slot));
+      if (!item) return prev;
+      const old = prev.slots.accessories;
+      const accessories = old.some(a=>a.assetId===item.assetId) ? old.filter(a=>a.assetId!==item.assetId) : [...old,item];
+      return {...prev,slots:{...prev.slots,accessories}};
+    }
+    const patch = slot === 'restore' ? original : slot === 'clear'
+      ? { accessories:[], hair:null, upperClothing:null, lowerClothing:null, footwear:null }
+      : { [slot]: prev.slots[slot] ? null : original[slot] };
+    return { ...prev, slots: { ...prev.slots, ...patch } };
+  })),
 
   setPants: (item) =>
     set((state) =>
@@ -430,6 +458,13 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     const fresh = newStudioConfig(gender, bodyAssetId);
     if (bodyAssetId) fresh.body.assetId = bodyAssetId;
     if (bodyAssetVersion) fresh.body.assetVersion = bodyAssetVersion;
+    const name = identify(bodyAssetId ?? '');
+    if (name) {
+      fresh.name = characters[name];
+      fresh.appearance.skinTone = profiles[name].skin;
+      fresh.body.height = Number((1.795 * profiles[name].size).toFixed(3));
+      Object.assign(fresh.slots, outfit(name));
+    }
     if (bodyAssetId === 'body_female_anya_v2') {
       fresh.body.morphs = { ...fresh.body.morphs, neckThickness: 0.4 };
       fresh.slots.hair = violetTwins();
@@ -506,13 +541,22 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   },
 
   saveCurrentCharacter: async () => {
-    const record = await saveCharacterRecord(get().config);
+    const config = get().config;
+    const snapshot = import.meta.env.DEV && identify(config.body.assetId)
+      ? (await import('../mesh-sculpt/useSculptStore')).useSculptStore.getState().appliedByCharacter[config.characterId]
+      : undefined;
+    const record = await saveCharacterRecord(config, snapshot);
     set({ hasUnsavedChanges: false });
     await get().refreshSavedCharacters();
     return record;
   },
 
-  openSavedCharacter: (record) => {
+  openSavedCharacter: async (record) => {
+    if (import.meta.env.DEV && identify(record.config.body.assetId)) {
+      const { useSculptStore } = await import('../mesh-sculpt/useSculptStore');
+      const saved = record as SavedCharacterRecord & { appliedSculpt?: import('../mesh-sculpt/SculptSession').SculptAppliedSnapshot };
+      useSculptStore.getState().setAppliedForCharacter(record.id, saved.appliedSculpt ?? null);
+    }
     set({
       hasEnteredStudio: true,
       config: structuredClone(record.config),

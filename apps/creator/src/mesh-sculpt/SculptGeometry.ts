@@ -32,6 +32,14 @@ export function computeTopologyFingerprint(
 }
 
 export function detectBodyProvenance(assetId: string, assetVersion: string): BodyProvenanceInfo {
+  if (assetId.startsWith('cast_')) {
+    return {
+      assetId, assetVersion, classification: 'reconstructed_preview',
+      hasMissingAnatomy: false, missingRegionsNote: null,
+      provenanceLabel: 'Experimental reconstruction · unreviewed fit and portrait seam',
+      editableApproved: false,
+    };
+  }
   if (assetId === 'body_male_alex_v2') {
     return {
       assetId,

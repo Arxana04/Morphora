@@ -13,7 +13,7 @@ export function joint(parent, x = 0, y = 0, z = 0, name = '') {
 
 // A rigid batch per animated joint. Details share vertex colours and do not
 // cost a separate draw for each strand, finger or stitch.
-export function studio(compact = false) {
+export function studio(compact = false, omitSkin) {
   const cloth = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
   cloth.userData.chakra = { value: 0 }
   cloth.userData.moisture = { value: new T.Vector3() }
@@ -69,6 +69,11 @@ export function studio(compact = false) {
   }
   const batches = new Map()
   function add(parent, tint, g, shade) {
+    // Native bodies already supply the exposed neck, limbs, hands and toes.
+    if (omitSkin !== undefined && tint === omitSkin) {
+      g.dispose()
+      return
+    }
     let batch = batches.get(parent)
     if (!batch) {
       batch = { positions: [], normals: [], colors: [], indices: [] }

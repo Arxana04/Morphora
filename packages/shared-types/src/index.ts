@@ -159,7 +159,7 @@ export const ANYA_MORPH_DEFINITIONS: typeof BODY_MORPH_DEFINITIONS = [
 ];
 
 export function bodyMorphDefinitions(assetId: string) {
-  return assetId === 'body_female_anya_v2' ? ANYA_MORPH_DEFINITIONS : BODY_MORPH_DEFINITIONS;
+  return assetId === 'body_female_anya_v2' || assetId.startsWith('cast_female_') ? ANYA_MORPH_DEFINITIONS : BODY_MORPH_DEFINITIONS;
 }
 
 // Presets describe the saved shape. Each revision explicitly declares which
@@ -514,6 +514,7 @@ export const EquippedSlotRefSchema = z.object({
   assetVersion: z.string().min(1).max(32),
   socket: z.string().min(1).max(64).optional(),
   transform: RigidTransformSchema.optional(),
+  tint: HexColorSchema.optional(),
 });
 export type EquippedSlotRef = z.infer<typeof EquippedSlotRefSchema>;
 

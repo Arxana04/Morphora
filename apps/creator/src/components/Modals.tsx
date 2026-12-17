@@ -37,6 +37,7 @@ const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, chi
         <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F1F1F5]">{title}</h2>
         <button
           type="button"
+          aria-label="Close"
           onClick={onClose}
           className="p-1 rounded text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#30333E] cursor-pointer"
         >

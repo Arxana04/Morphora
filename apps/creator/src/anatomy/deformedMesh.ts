@@ -28,6 +28,11 @@ const accNorm = new THREE.Vector3();
  * Uses mesh name, material name, and ancestor names — never hardcodes geometry.
  */
 export function categorizeMesh(mesh: THREE.Mesh): MeshCategory {
+  const nativeId = mesh.userData.nativeId;
+  if (typeof nativeId === 'string' && nativeId.startsWith('cast_')) {
+    if (nativeId.endsWith('_body')) return 'body';
+    if (nativeId.endsWith('_protector') || nativeId.endsWith('_mask')) return 'accessories';
+  }
   const matNames = (Array.isArray(mesh.material) ? mesh.material : [mesh.material])
     .map((m) => m?.name?.toLowerCase() ?? '')
     .join(' ');

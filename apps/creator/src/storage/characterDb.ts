@@ -5,6 +5,9 @@ import {
   sanitizeDisplayText,
 } from '@character-studio/shared-types';
 
+import type { SculptAppliedSnapshot } from '../mesh-sculpt/SculptSession';
+
+type LocalRecord = SavedCharacterRecord & { appliedSculpt?: SculptAppliedSnapshot };
 const DB_NAME = 'character_studio_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'characters';
@@ -62,9 +65,10 @@ export async function listSavedCharacters(): Promise<SavedCharacterRecord[]> {
   }
 }
 
-export async function saveCharacterRecord(config: CharacterConfig): Promise<SavedCharacterRecord> {
+export async function saveCharacterRecord(config: CharacterConfig, appliedSculpt?: SculptAppliedSnapshot): Promise<SavedCharacterRecord> {
   const validated = migrateCharacterConfig(config);
-  const record: SavedCharacterRecord = {
+  const record: LocalRecord = {
+    ...(appliedSculpt ? {appliedSculpt: structuredClone(appliedSculpt)} : {}),
     id: validated.characterId,
     updatedAt: new Date().toISOString(),
     config: validated,
@@ -80,6 +84,7 @@ export async function saveCharacterRecord(config: CharacterConfig): Promise<Save
     });
     return record;
   } catch {
+    if (appliedSculpt) throw Error('Sculpt project requires IndexedDB. The previous save is unchanged.');
     const existing = readFallback().filter((r) => r.id !== record.id);
     existing.unshift(record);
     writeFallback(existing);
@@ -108,7 +113,7 @@ export async function renameCharacterRecord(
   return saveCharacterRecord({
     ...existing.config,
     name: cleanName,
-  });
+  }, (existing as LocalRecord).appliedSculpt);
 }
 
 export async function duplicateCharacterRecord(id: string): Promise<SavedCharacterRecord | null> {
@@ -119,7 +124,7 @@ export async function duplicateCharacterRecord(id: string): Promise<SavedCharact
     ...structuredClone(existing.config),
     characterId: copyId,
     name: `${existing.config.name} (Copy)`,
-  });
+  }, (existing as LocalRecord).appliedSculpt);
 }
 
 export async function deleteCharacterRecord(id: string): Promise<void> {

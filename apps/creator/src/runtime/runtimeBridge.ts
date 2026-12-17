@@ -12,7 +12,7 @@ import { CharacterRuntime } from '@character-studio/character-runtime';
 
 let runtimePromise: Promise<CharacterRuntime> | null = null;
 let sharedAssembler: CharacterAssembler | null = null;
-const sharedLoader = new AssetLoader();
+let sharedLoader = new AssetLoader();
 
 export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
   const variants = [
@@ -49,7 +49,14 @@ export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
 export async function getCreatorRuntime(): Promise<CharacterRuntime> {
   if (!runtimePromise) {
     runtimePromise = AssetRegistry.fromUrl('/assets/registry.json').then(
-      (registry) => new CharacterRuntime(import.meta.env.DEV ? withAlexPreview(registry) : registry, sharedLoader),
+      async (registry) => {
+        if (import.meta.env.DEV) {
+          const { NativeLoader, registerCast } = await import('../animeModels/native');
+          sharedLoader = new NativeLoader();
+          return new CharacterRuntime(registerCast(withAlexPreview(registry)), sharedLoader);
+        }
+        return new CharacterRuntime(registry, sharedLoader);
+      },
     );
   }
   return runtimePromise;

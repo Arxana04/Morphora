@@ -85,7 +85,7 @@ const wardrobe = {
 }
 export const names = [...cast.map(h => h.name), ...Object.keys(wardrobe)]
 
-export function build(name) {
+export function build(name, native = false) {
   let hero = cast.find(h => h.name === name)
   if (!hero) {
     const [hair,, coat,, iris, size] = wardrobe[name]
@@ -99,8 +99,9 @@ export function build(name) {
   actor.name = name
   const s = studio()
   const hair = studio()
-  const clothes = studio()
-  const face = portrait(s, head, hero, hair)
+  const clothes = studio(false, native ? hero.skin : undefined)
+  clothes.native = native
+  const face = portrait(s, head, hero, hair, native)
   let dress
   if (hero.role) {
     costume(clothes, rig, hero)
@@ -118,8 +119,11 @@ export function build(name) {
   bakeLayer('face', s.bake)
   bakeLayer('hair', hair.bake)
   bakeLayer('costume', clothes.bake)
-  bakeLayer('anatomy', () => anatomy(rig, hero))
+  if (!native) bakeLayer('anatomy', () => anatomy(rig, hero))
   face(0, false, 0)
+  if (native && hero.id === 'kakashi') {
+    for (const child of head.children) if (child.name === 'eye') child.visible = true
+  }
   dress?.({time:0, stride:0, air:0}, 0)
   for (const {s, arm, elbow, thigh, shin, foot} of limbs) {
     arm.rotation.z = s * 0.11

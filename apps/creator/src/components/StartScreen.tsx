@@ -1,3 +1,4 @@
+import { nativeId, profiles, version } from '../animeModels/nativeProfiles';
 import { characters, universes, type CastName } from '../animeModels/catalog';
 import React from 'react';
 import { ArrowLeft, ArrowRight, FolderOpen, Lock, Upload, User, Users } from 'lucide-react';
@@ -205,7 +206,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 async function listAnimeModels() {
   const { registry } = await getCreatorRuntime();
   return (['male', 'female'] as const).flatMap((gender) =>
-    registry.listAvailableByCategory('body', gender).map((body) => ({ body, gender })),
+    registry.listAvailableByCategory('body', gender).filter(body => !body.id.startsWith('cast_')).map((body) => ({ body, gender })),
   );
 }
 
@@ -261,7 +262,8 @@ function AnimeModels({ openCast }: { openCast: (name: CastName) => void }) {
           <h2 className="text-[#B5A2F4]">{universe}</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {names.map((name) => (
-              <button key={name} data-testid={'cast-' + name} onClick={() => openCast(name)}
+              <div key={name} className="flex flex-col gap-1">
+              <button data-testid={'cast-' + name} onClick={() => openCast(name)}
                 className="group rounded-xl overflow-hidden text-left bg-[#191921] border border-[#34323F] hover:border-[#B5A2F4] cursor-pointer">
                 <img loading="lazy" alt="" width="400" height="400"
                   className="w-full bg-gradient-to-b from-[#39324D] to-[#211F30]"
@@ -269,10 +271,18 @@ function AnimeModels({ openCast }: { openCast: (name: CastName) => void }) {
                 <span className="block p-3 space-y-1">
                   <small className="block text-[#B5A2F4]">{universe}</small>
                   <strong className="block">{characters[name]}</strong>
-                  <small className="block text-[#BEBBCC]">Experimental · Pose, tint, push &amp; pull</small>
-                  <span className="flex items-center gap-2 pt-2 text-sm text-[#C7ADFF]">Open character <ArrowRight size={14}/></span>
+                  <small className="block text-[#BEBBCC]">{import.meta.env.DEV ? 'Experimental · Morphs, sculpt & outfit' : 'Experimental · Pose, tint, push & pull'}</small>
+                  <span className="flex items-center gap-2 pt-2 text-sm text-[#C7ADFF]">Source preview <ArrowRight size={14}/></span>
                 </span>
               </button>
+              {import.meta.env.DEV && (
+                <button data-testid={'native-' + name}
+                  onClick={() => start(profiles[name].gender, nativeId(name), version)}
+                  className="rounded-lg bg-[#9170dc] text-white py-2 text-sm font-medium cursor-pointer hover:bg-[#a482ef]">
+                  Open in Studio
+                </button>
+              )}
+              </div>
             ))}
           </div>
         </section>

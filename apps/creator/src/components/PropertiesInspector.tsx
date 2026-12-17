@@ -1,3 +1,4 @@
+import { accessories, extras, nativeId, identify, wardrobe, type WardrobeSlot } from '../animeModels/nativeProfiles';
 import React from 'react';
 import {
   type AssetMetadata,
@@ -261,6 +262,10 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   const config = useCreatorStore((s) => s.config);
   const capabilities = useCreatorStore((s) => s.capabilities);
 
+  const cast = identify(config.body.assetId);
+  const setCastTint = useCreatorStore(s=>s.setCastTint);
+  const [pieceStatus,setPieceStatus] = React.useState('');
+  const toggleCastSlot = useCreatorStore(s=>s.toggleCastSlot);
   const setTwinTails = useCreatorStore((s) => s.setTwinTails);
   const setGender = useCreatorStore((s) => s.setGender);
   const setBodyPreset = useCreatorStore((s) => s.setBodyPreset);
@@ -308,7 +313,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
       const runtime = await getCreatorRuntime();
       const bodies = runtime.registry.listAvailableByCategory('body', config.gender);
       const body =
-        (config.gender === 'female'
+        (config.gender === 'female' && !cast
           ? bodies.find((b) => b.id === 'body_female_anya_v2' && b.compatibleBodyPresets.includes(presetId))
           : bodies.find((b) => b.id === config.body.assetId && b.compatibleBodyPresets.includes(presetId))) ?? runtime.registry.getBodyAssetForPreset(config.gender, presetId);
       const ref = config.slots.upperClothing;
@@ -319,6 +324,55 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
       setBodyPreset(presetId);
     }
   };
+
+  if (cast && (Object.hasOwn(wardrobe,selectedCategory) || selectedCategory==='accessories')) {
+    return (
+      <aside style={{width}} className="shrink-0 h-full overflow-auto p-4 space-y-3 border-l border-[#30333E] bg-[#171920]">
+        <h2>{cast} · Outfit</h2>
+        <p className="text-xs text-[#c4b6eb]">Experimental fit · reconstructed body</p>
+        {(Object.keys(wardrobe) as WardrobeSlot[]).map(slot => (
+          <button key={slot} data-testid={'toggle-cast-'+slot} aria-pressed={!!config.slots[slot]}
+            onClick={()=>toggleCastSlot(slot)}
+            className="flex justify-between w-full text-sm p-3 border border-[#403a51] rounded-lg cursor-pointer aria-pressed:bg-[#493872]">
+            <span>{wardrobe[slot]}</span><span>{config.slots[slot] ? 'Remove' : 'Equip'}</span>
+          </button>
+        ))}
+        {accessories(cast).map(slot=>{
+          const active = config.slots.accessories.some(item=>item.assetId===nativeId(cast,slot));
+          return <button key={slot} aria-pressed={active} onClick={()=>toggleCastSlot(slot)}
+            className="flex justify-between w-full text-sm p-3 border border-[#403a51] rounded-lg cursor-pointer aria-pressed:bg-[#493872]">
+            <span>{extras[slot]}</span><span>{active ? 'Remove' : 'Equip'}</span>
+          </button>;
+        })}
+        {cast==='Kakashi' && <small>Reconstructed nose and mouth under the mask</small>}
+        <button className="p-2 text-sm cursor-pointer" onClick={()=>toggleCastSlot('clear')}>Body only</button>
+        <button className="p-2 text-sm cursor-pointer" onClick={()=>toggleCastSlot('restore')}>Restore outfit</button>
+        <h3 className="text-sm">Tint and individual GLB export</h3>
+        {([...Object.keys(wardrobe) as WardrobeSlot[],...accessories(cast)]).map(slot=>{
+          const id=nativeId(cast,slot);
+          const ref=slot==='mask'||slot==='protector'
+            ? config.slots.accessories.find(item=>item.assetId===id) : config.slots[slot];
+          if (!ref) return null;
+          const label={...wardrobe,...extras}[slot];
+          return <div key={id} className="flex items-center justify-between gap-2 text-xs">
+            <label className="flex items-center gap-2">
+              <input type="color" className="w-7" aria-label={label+' tint'} value={ref.tint??'#ffffff'}
+                onChange={e=>setCastTint(id,e.target.value)} />{label}
+            </label>
+            <button type="button" className="cursor-pointer text-[#C7ADFF]" onClick={async()=>{
+              setPieceStatus('Exporting '+label);
+              try {
+                const {downloadPart}=await import('../animeModels/partExport');
+                await downloadPart(id);
+                setPieceStatus(label+' exported');
+              } catch(error){setPieceStatus(String(error));}
+            }}>Export</button>
+          </div>;
+        })}
+        <small role="status">{pieceStatus}</small>
+      </aside>
+    );
+  }
 
   if (
     (selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing') &&

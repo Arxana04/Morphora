@@ -192,7 +192,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       // Acquire any equipped slot assets before swapping
       const pendingSlots = new Map<string, { acquired: AcquiredAssetInstance; meta: AssetMetadata; socket?: string; transform?: RigidTransform }>();
 
-      const slotEntries: Array<{ key: string; ref: { assetId: string; assetVersion: string; socket?: string; transform?: RigidTransform } | null }> = [
+      const slotEntries: Array<{ key: string; ref: { assetId: string; assetVersion: string; socket?: string; transform?: RigidTransform; tint?: string } | null }> = [
         { key: 'face', ref: config.slots.face },
         { key: 'hair', ref: config.slots.hair },
         { key: 'eyes', ref: config.slots.eyes },
@@ -217,6 +217,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
           );
         }
         const acquiredSlot = await this.loader.acquire(slotMeta, { signal: controller.signal });
+        if (entry.ref.tint) applyMaterialProp(acquiredSlot.scene, 'color', entry.ref.tint);
         pendingSlots.set(entry.key, {
           acquired: acquiredSlot,
           meta: slotMeta,

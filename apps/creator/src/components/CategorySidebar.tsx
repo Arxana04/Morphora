@@ -138,6 +138,7 @@ interface CategorySidebarProps {
 }
 
 export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
+  const cast = useCreatorStore(s=>s.config.body.assetId.startsWith('cast_'));
   const anya = useCreatorStore((s) => s.config.body.assetId === 'body_female_anya_v2');
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory);
@@ -156,7 +157,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
 
       <nav className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
         {CUSTOMIZATION_CATEGORIES.map((cat) => {
-          const available = cat.implemented || (anya && cat.id === 'hair');
+          const available = cat.implemented || (cast && (cat.id === 'hair' || cat.id === 'footwear' || cat.id === 'accessories')) || (anya && cat.id === 'hair');
           const Icon = cat.icon;
           const isSelected = selectedCategory === cat.id;
           return (

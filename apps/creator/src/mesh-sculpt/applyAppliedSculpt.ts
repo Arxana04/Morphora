@@ -31,7 +31,7 @@ export function applySculptSnapshotToInstance(
     return false;
   }
 
-  if (snapshot.sourceAssetId !== instance.config.body.assetId) {
+  if (snapshot.sourceAssetId !== instance.config.body.assetId || snapshot.sourceAssetVersion !== instance.config.body.assetVersion) {
     return false;
   }
 

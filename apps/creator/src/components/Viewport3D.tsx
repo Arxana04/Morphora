@@ -133,7 +133,8 @@ function computeCameraTargetAndPosition(
     };
   }
 
-  const dist = Math.max(2.75, height * 1.85);
+  const cast = instance?.config.body.assetId.startsWith('cast_');
+  const dist = Math.max(2.75, height * (cast ? 2.12 : 1.85));
   const target = new THREE.Vector3(0, centerY, 0);
 
   switch (preset) {
@@ -289,6 +290,10 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
           if (snap) applySculptSnapshotToInstance(inst, snap);
         }
 
+        if (!loadedBodyKeyRef.current && config.body.assetId.startsWith('cast_')) {
+          const { position, target } = computeCameraTargetAndPosition('fullBody', inst);
+          transitionRef.current = { active:true, desiredPos:position, desiredTarget:target };
+        }
         loadedBodyKeyRef.current = bodyKey;
         instanceRef.current = inst;
         if (import.meta.env.DEV && onDevInstanceChange) onDevInstanceChange(inst);

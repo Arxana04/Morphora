@@ -689,15 +689,18 @@ export function outfit(s, rig, hero) {
       ])
       if (kakashi) ball(elbow, steel, side * 0.048, -0.292, 0, 0.007, 0.041, 0.032)
     }
-    const glove = kakashi ? navy : sakura ? 0x432e39 : skin
-    ball(elbow, glove, 0, -0.313, 0.009, 0.036, 0.059, 0.049)
-    for (let j = 0; j < 4; j++) {
-      const z = (j - 1.5) * 0.021 + 0.006,
-        y = -0.358 + Math.abs(j - 2) * 0.006
-      ball(elbow, glove, -side * 0.008, y, z, 0.013, 0.036, 0.012, -side * 0.24)
-      ball(elbow, glove, -side * 0.024, y - 0.021, z, 0.024, 0.013, 0.012, side * 0.04)
+    // The editor reconstructs glove shells from the canonical weighted fingers.
+    if (!s.native) {
+      const glove = kakashi ? navy : sakura ? 0x432e39 : skin
+      ball(elbow, glove, 0, -0.313, 0.009, 0.036, 0.059, 0.049)
+      for (let j = 0; j < 4; j++) {
+        const z = (j - 1.5) * 0.021 + 0.006,
+          y = -0.358 + Math.abs(j - 2) * 0.006
+        ball(elbow, glove, -side * 0.008, y, z, 0.013, 0.036, 0.012, -side * 0.24)
+        ball(elbow, glove, -side * 0.024, y - 0.021, z, 0.024, 0.013, 0.012, side * 0.04)
+      }
+      ball(elbow, glove, -side * 0.027, -0.321, 0.05, 0.016, 0.04, 0.018, -side * 0.62)
     }
-    ball(elbow, glove, -side * 0.027, -0.321, 0.05, 0.016, 0.04, 0.018, -side * 0.62)
     if (naruto || kakashi) {
       const o = joint(arm, side * 0.078, -0.095, 0)
       o.rotation.y = (side * Math.PI) / 2

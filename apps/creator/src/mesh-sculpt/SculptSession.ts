@@ -157,7 +157,9 @@ export class SculptSession {
     this.layers.setActiveLayer(this.layers.getLayers()[0]!.id);
 
     // Restore previously applied sculpt build if compatible
-    if (initialApplied && initialApplied.topologyFingerprint === this.geometry.topologyFingerprint) {
+    if (initialApplied && initialApplied.sourceAssetId === instance.config.body.assetId &&
+        initialApplied.sourceAssetVersion === instance.config.body.assetVersion &&
+        initialApplied.topologyFingerprint === this.geometry.topologyFingerprint) {
       this.layers.deserializeSparse(initialApplied.layers);
       const foundAnat = this.layers.getLayers().find((l) => l.name === 'Anatomical Refinements');
       if (foundAnat) this.anatomyLayerId = foundAnat.id;

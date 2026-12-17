@@ -500,7 +500,7 @@ function locks(s, head, { id, hair }) {
   }
 }
 
-export function portrait(s, head, hero, hairStudio = s) {
+export function portrait(s, head, hero, hairStudio = s, native = false) {
   const { ball, seam, rings, lock } = s
   const { id, skin } = hero
   const naruto = id === 'naruto',
@@ -651,13 +651,19 @@ export function portrait(s, head, hero, hairStudio = s) {
       ],
       0.0017,
     )
-    rings(head, 0x20253d, [
+    const mask = native ? joint(head, 0, 0, 0, 'mask') : head
+    if (native) {
+      // Inferred details under the covering. Keep separate from the mask.
+      ball(head, skin, 0, 0.081, 0.117, 0.007, 0.014, 0.009)
+      detail(head, 0x803e42, [[-.016,.044],[0,.043],[.016,.044]], .0012)
+    }
+    rings(mask, 0x20253d, [
       [-0.056, 0.073, 0.077],
       [-0.009, 0.071, 0.108, 0.01],
       [0.037, 0.089, 0.124, 0.009],
       [0.072, 0.112, 0.126],
     ])
-    s.panel(head, 0x20253d, 32, 5, (u, t) => {
+    s.panel(mask, 0x20253d, 32, 5, (u, t) => {
       const a = (u - 0.5) * Math.PI
       return [
         0.112 * Math.sin(a),

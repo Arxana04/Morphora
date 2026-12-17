@@ -234,7 +234,8 @@ export class SculptLayerStack {
         const dx = l.deltas[i * 3]!;
         const dy = l.deltas[i * 3 + 1]!;
         const dz = l.deltas[i * 3 + 2]!;
-        if (dx * dx + dy * dy + dz * dz > 1e-12) {
+        // Sparse storage must preserve even sub-micron brush falloff and symmetry corrections.
+        if (dx !== 0 || dy !== 0 || dz !== 0) {
           indices.push(i);
           deltas.push(dx, dy, dz);
         }
