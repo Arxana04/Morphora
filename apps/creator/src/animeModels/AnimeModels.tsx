@@ -7,7 +7,7 @@ import { editedModel, meshes, type Edit } from './edits'
 import { downloadModel } from './rig'
 import './editor.css'
 
-const joints = ['head','body','hip','arm-l','elbow-l','arm-r','elbow-r','thigh-l','shin-l','foot-l','thigh-r','shin-r','foot-r']
+const joints = ['hand-l','hand-r','toes-l','toes-r','head','body','hip','arm-l','elbow-l','arm-r','elbow-r','thigh-l','shin-l','foot-l','thigh-r','shin-r','foot-r']
 
 export default function AnimeModels({ close }:{close:()=>void}) {
   const [name, select] = useState(names[0]!)
@@ -20,7 +20,7 @@ export default function AnimeModels({ close }:{close:()=>void}) {
 }
 
 function Editor({name}:{name:string}) {
-  const key = 'morphora:cast:v1:' + name
+  const key = 'morphora:cast:v2:' + name
   const [edits, setEdits] = useState<Edit[]>(()=>{
     try { return JSON.parse(localStorage.getItem(key) || '[]') } catch { return [] }
   })
@@ -59,7 +59,7 @@ function Editor({name}:{name:string}) {
   }
   function click(e:ThreeEvent<MouseEvent>) {
     const mesh = e.object as T.Mesh
-    const part = parts.indexOf(mesh)
+    const part = parts.includes(mesh) ? mesh.userData.editIndex : -1
     if (part<0 || !e.face || e.delta>3 || tool==='Orbit') return
     e.stopPropagation()
     if (tool==='Tint') return add({kind:'tint',part,color})
@@ -88,6 +88,17 @@ function Editor({name}:{name:string}) {
       <h2>{name}</h2>
       <small>{parts.length} meshes · {parts.reduce((n,m)=>n+m.geometry.getAttribute('position').count,0).toLocaleString()} vertices</small>
       <div>{['Color','Clay','Wire'].map(v=><button key={v} aria-pressed={view===v} onClick={()=>setView(v)}>{v}</button>)}</div>
+      <h3>Layers</h3>
+      <div>{(['hair','upper','lower','shoes'] as const).map(layer=>
+        <button key={layer} aria-pressed={actor.userData.layers[layer]}
+          onClick={()=>add({kind:'layer',layer,visible:!actor.userData.layers[layer]})}>
+          {layer}</button>)}</div>
+      <button onClick={()=>{
+        setFuture([])
+        setEdits([...edits,...(['hair','upper','lower','shoes'] as const).map(layer=>({kind:'layer' as const,layer,visible:false}))])
+        setView('Clay')
+      }}>Body only · Clay</button>
+      <small>Hand and toe controls affect the uncovered body. Costume sections replace the corresponding body preview.</small>
       <h3>Surface</h3>
       <div>{['Orbit','Pull','Push','Tint'].map(t=><button key={t} aria-pressed={tool===t} onClick={()=>setTool(t)}>{t}</button>)}</div>
       {tool==='Tint' ? <label>Click a mesh to tint it<input type="color" value={color} onChange={e=>setColor(e.target.value)}/></label> :
