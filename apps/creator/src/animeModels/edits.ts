@@ -1,0 +1,55 @@
+import * as T from 'three'
+import { build } from './source/models.js'
+
+export type Edit =
+  | { kind:'pose', joint:string, axis:'x'|'y'|'z', value:number }
+  | { kind:'scale', joint:string, value:number }
+  | { kind:'brush', part:number, point:number[], delta:number[], radius:number }
+  | { kind:'tint', part:number, color:string }
+
+export function meshes(actor:T.Group) {
+  const result:T.Mesh[] = []
+  actor.traverseVisible(o => { if (o instanceof T.Mesh) result.push(o) })
+  return result
+}
+
+export function editedModel(name:string, edits:Edit[]) {
+  const actor = build(name)
+  const parts = meshes(actor)
+  const changed = new Set<T.BufferGeometry>()
+  const v = new T.Vector3()
+  for (const edit of edits) {
+    if (edit.kind === 'pose' || edit.kind === 'scale') {
+      const node = actor.getObjectByName(edit.joint)
+      if (!node) continue
+      if (edit.kind === 'pose') node.rotation[edit.axis] = T.MathUtils.degToRad(edit.value)
+      else node.scale.setScalar(edit.value)
+      continue
+    }
+    const geometry = parts[edit.part]?.geometry
+    if (!geometry) continue
+    if (edit.kind === 'tint') {
+      const colors = geometry.getAttribute('color')
+      const tint = new T.Color(edit.color)
+      for (let i=0; i<colors.count; i++) {
+        v.fromBufferAttribute(colors,i)
+        const light = Math.max(v.x,v.y,v.z)
+        colors.setXYZ(i, light*tint.r, light*tint.g, light*tint.b)
+      }
+      continue
+    }
+    const positions = geometry.getAttribute('position')
+    const center = new T.Vector3().fromArray(edit.point)
+    const delta = new T.Vector3().fromArray(edit.delta)
+    for (let i=0; i<positions.count; i++) {
+      v.fromBufferAttribute(positions,i)
+      const t = v.distanceTo(center)/edit.radius
+      if (t >= 1) continue
+      v.addScaledVector(delta, (1-t*t)**2)
+      positions.setXYZ(i,v.x,v.y,v.z)
+    }
+    changed.add(geometry)
+  }
+  changed.forEach(g => g.computeVertexNormals())
+  return actor
+}
