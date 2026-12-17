@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { build } from './source/models.js'
 
+export type Layer = 'hair'|'upper'|'lower'|'shoes'
 export type Edit =
+  | { kind:'layer', layer:Layer, visible:boolean }
   | { kind:'pose', joint:string, axis:'x'|'y'|'z', value:number }
   | { kind:'scale', joint:string, value:number }
   | { kind:'brush', part:number, point:number[], delta:number[], radius:number }
@@ -16,9 +18,15 @@ export function meshes(actor:T.Group) {
 export function editedModel(name:string, edits:Edit[]) {
   const actor = build(name)
   const parts = meshes(actor)
+  const layers = {hair:true, upper:true, lower:true, shoes:true}
+  parts.forEach((part,i)=>{part.userData.editIndex=i})
   const changed = new Set<T.BufferGeometry>()
   const v = new T.Vector3()
   for (const edit of edits) {
+    if (edit.kind === 'layer') {
+      layers[edit.layer] = edit.visible
+      continue
+    }
     if (edit.kind === 'pose' || edit.kind === 'scale') {
       const node = actor.getObjectByName(edit.joint)
       if (!node) continue
@@ -51,5 +59,19 @@ export function editedModel(name:string, edits:Edit[]) {
     changed.add(geometry)
   }
   changed.forEach(g => g.computeVertexNormals())
+  actor.userData.layers = layers
+  for (const part of parts) {
+    const layer = part.userData.layer
+    if (layer === 'hair') part.visible = layers.hair
+    if (layer !== 'costume' && layer !== 'anatomy') continue
+    let region:Layer = 'upper'
+    for(let node=part.parent;node;node=node.parent) {
+      if (/^foot-/.test(node.name)) {region='shoes';break}
+      if (/^thigh-|^hip$|^hem$/.test(node.name)) {region='lower';break}
+      if (node.name==='body') break
+    }
+    part.userData.region = region
+    part.visible = layer === 'costume' ? layers[region] : !layers[region]
+  }
   return actor
 }
