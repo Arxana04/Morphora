@@ -44,7 +44,7 @@ Local screening only. All garments require independent validation.
 | Trousers | READY_WITH_WARNINGS |  |  |
 | Skirt | READY_WITH_WARNINGS |  |  |
 | Dress | READY_WITH_WARNINGS |  |  |
-| Gloves | REQUIRES_REVIEW | palm |  |
+| Gloves | READY_WITH_WARNINGS |  |  |
 | Footwear | READY_WITH_WARNINGS |  |  |
 | Accessories | BLOCKED |  | neck |
 
@@ -110,14 +110,16 @@ Lengths in mm. A dash means unavailable or ambiguous. Planes and anatomical endp
 | LeftCalfGirth | 295.2 | 315.9 | 336.4 | 356.2 | 340.6 |
 | LeftMidCalfGirth | 260.6 | 277.7 | 292.9 | 307.7 | 294.8 |
 | LeftAnkleGirth | 166.4 | 178.7 | 183.0 | 187.4 | 180.8 |
-| LeftArmpitDepth | 22.2 | 23.4 | 24.1 | 24.8 | 23.6 |
+| LeftPalmGirth | 154.1 | 170.5 | 174.7 | 178.8 | 172.6 |
 | LeftArmholeReference | 203.1 | 215.3 | 224.9 | 234.0 | 223.3 |
+| LeftArmpitDepth | 22.2 | 23.4 | 24.1 | 24.8 | 23.6 |
 | LeftForefootWidth | 73.2 | 81.9 | 83.4 | 85.4 | 82.4 |
 | LeftHeelWidth | 50.5 | 56.5 | 59.4 | 60.8 | 58.7 |
 | LeftInstep | 50.6 | 56.6 | 55.7 | 57.1 | 55.1 |
 | LeftShoulderSlope | 26.9528 | 26.6143 | 25.7734 | 25.1490 | 25.9896 |
 | LeftShoulderSeam | 180.4 | 190.6 | 196.8 | 203.0 | 195.7 |
 | LeftSleeve | 361.0 | 379.6 | 389.1 | 398.7 | 384.5 |
+| LeftBentSleeve | — | — | — | — | — |
 | LeftOutseam | 855.5 | 899.9 | 924.4 | 947.7 | 915.2 |
 | RightUpperArmLength | 213.1 | 224.0 | 229.5 | 235.0 | 226.8 |
 | RightForearmLength | 197.6 | 207.8 | 212.8 | 217.9 | 210.3 |
@@ -141,14 +143,16 @@ Lengths in mm. A dash means unavailable or ambiguous. Planes and anatomical endp
 | RightCalfGirth | 295.2 | 315.9 | 336.4 | 356.2 | 340.6 |
 | RightMidCalfGirth | 260.6 | 277.7 | 292.9 | 307.7 | 294.8 |
 | RightAnkleGirth | 166.4 | 178.7 | 183.0 | 187.4 | 180.8 |
-| RightArmpitDepth | 22.2 | 23.4 | 24.1 | 24.8 | 23.6 |
+| RightPalmGirth | 154.0 | 170.4 | 174.5 | 178.7 | 172.5 |
 | RightArmholeReference | 203.1 | 215.4 | 225.0 | 234.1 | 223.4 |
+| RightArmpitDepth | 22.2 | 23.4 | 24.1 | 24.8 | 23.6 |
 | RightForefootWidth | 73.1 | 81.8 | 83.4 | 85.4 | 82.4 |
 | RightHeelWidth | 50.5 | 56.5 | 59.3 | 60.7 | 58.6 |
 | RightInstep | 50.6 | 56.6 | 55.7 | 57.1 | 55.1 |
 | RightShoulderSlope | 26.9514 | 26.6130 | 25.7721 | 25.1476 | 25.9883 |
 | RightShoulderSeam | 180.4 | 190.7 | 196.8 | 203.1 | 195.8 |
 | RightSleeve | 368.3 | 387.3 | 397.0 | 406.7 | 392.2 |
+| RightBentSleeve | — | — | — | — | — |
 | RightOutseam | 879.7 | 925.5 | 950.3 | 972.2 | 938.6 |
 | shoulderWidth | 387.9 | 410.6 | 425.8 | 440.5 | 422.5 |
 | frontTorso | 181.6 | 191.4 | 196.8 | 202.2 | 195.9 |
@@ -158,10 +162,8 @@ Lengths in mm. A dash means unavailable or ambiguous. Planes and anatomical endp
 | crotchPath | 512.7 | 540.0 | 554.7 | 569.8 | 553.5 |
 | LeftInseam | 674.3 | 708.7 | 726.6 | 744.6 | 718.4 |
 | RightInseam | 674.3 | 708.7 | 726.6 | 744.6 | 718.5 |
-| armhole | — | — | — | — | — |
-| bentSleeve | — | — | — | — | — |
 
-## Synthetic bind edits
+## Bind edits and Mesh Sculpt transactions
 
 | Edit | Original mm | Edited mm |
 |---|---:|---:|
@@ -169,7 +171,9 @@ Lengths in mm. A dash means unavailable or ambiguous. Planes and anatomical endp
 | waist | 546.89 | 531.16 |
 | LeftUpperArmGirth | 201.45 | 214.52 |
 | leftShoulder | 387.95 | 372.63 |
+| Editor waistWidth +10 mm → waist | 546.89 | 564.62 |
+| Editor shoulderWidth +10 mm → shoulderWidth | 387.95 | 397.95 |
 
 ## Single-run timing
 
-Apple M3, Node v24.20.0. Analysis only, excluding adapter and UI. Full audit 173.5 ms. Routine presets in table order took 45.2, 46.1, 62.5, 53.7, 47.9 ms. Process RSS at report time was 452.2 MiB including Vitest and fixtures.
+Apple M3, Node v24.20.0. Analysis only, excluding adapter and UI. Full audit 177.8 ms. Routine presets in table order took 55.1, 53.9, 52.8, 54.2, 66.7 ms. Process RSS at report time was 349.5 MiB including Vitest and fixtures.

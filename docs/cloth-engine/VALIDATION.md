@@ -53,6 +53,20 @@ Anya had no static hair-to-top pairs on the tested V2 presets. Motion peaks belo
 
 Keep local previews separate from technical validation, independent review and publication. A shape edit invalidates the original evidence. Use the [maintainer workflow](../../styleguard/docs/MAINTAINER_WORKFLOW.md) for any future asset candidate. No automatic repair has been authorized by this analysis.
 
-## Outstanding verification
+## Independent profile comparison
 
-The inspector uses authored rest poses. Full retargeted A/T pose equivalence and a complete walk/run invariance matrix have not been demonstrated. The motion scans test existing wardrobe contacts. They do not validate a future garment solver. The UI test did not capture diagnostic images. Fine region masks, layer transport, continuous editor feedback, contact classification and an independently reviewed profile exchange remain open.
+Run from the repository root after building. The optional local export directory must already exist.
+
+```sh
+profiles=$(mktemp -d)
+UCE_PROFILES="$profiles" pnpm exec vitest run tests/unit/cloth-v2.test.ts
+(cd styleguard && node --import tsx audit-cloth-profile.mjs "$profiles"/*.json)
+```
+
+For all ten unedited presets the standalone decoder matched the pinned candidate SHA-256, raw vertex and triangle counts, skin height and posed X span after reversing display scale. The tolerance is 0.01 mm in asset space. This comparison only checks those dimensions and trusts the declared display scale. The full profile round trip requires the authoritative snapshot. Neither check approves a private edit.
+
+## Phase evaluation
+
+Phase 0 covers both V2 bodies on the declared rest reference, including unmasked topology, structural edits, recovery and pose-independent revisions. Phase 1 supports local measurements, readiness, collision queries and reproducible exports for the regions listed in each body report. Tests include every Creator debug pose, including A, T, walking and running snapshots, garment removal and a live bent elbow. Browser coverage includes Mesh Sculpt through applied Anatomy View. Continuous clip contacts remain a separate wardrobe test.
+
+Head and neck joins remain restricted. No source cage, GLB, existing signed evidence or collision threshold was changed. The BVH uses unsigned distances on both skins. Motion findings, ambiguous contours, fine hand landmarks and uncalibrated estimates remain review items. A local draft cannot authorize publication.

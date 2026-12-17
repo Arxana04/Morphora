@@ -1,3 +1,11 @@
+import {
+  DEBUG_POSES,
+  applyDebugPose,
+  captureBoneSnapshot,
+  restoreBoneSnapshot,
+} from '../../apps/creator/src/anatomy/DeformationInspector';
+import { SculptSession } from '../../apps/creator/src/mesh-sculpt/SculptSession';
+import { applySculptSnapshotToInstance } from '../../apps/creator/src/mesh-sculpt/applyAppliedSculpt';
 import { MeshBasicMaterial } from 'three';
 import { BodyVisibility } from '../../packages/character-assembler/src/visibility';
 import { report } from './cloth-report';
@@ -95,6 +103,19 @@ for (const gender of ['male', 'female'] as const)
           expect(readMorphora(actor, 'live').positions).not.toEqual(state.positions);
           bone.quaternion.copy(q);
         }
+        actor.assembler.removeAsset('upperClothing');
+        actor.assembler.setHeight(config.body.height);
+        expect(revision(readMorphora(actor)).shape).toBe(key);
+        const pose = captureBoneSnapshot(actor.allBones);
+        for (const { id } of DEBUG_POSES) {
+          applyDebugPose(id, actor.boneMap, pose);
+          expect(revision(readMorphora(actor)).shape, id).toBe(key);
+          if (id === 'elbowsBent') {
+            const live = analyze(readMorphora(actor, 'live'));
+            expect(live.measurements.find((m) => m.id === 'LeftBentSleeve')?.value).toBeGreaterThan(0);
+          }
+        }
+        restoreBoneSnapshot(pose);
         const layer = {
           id: 'move',
           name: 'move',
@@ -177,6 +198,43 @@ for (const gender of ['male', 'female'] as const)
           mesh.geometry = ref;
           expect(revision(readMorphora(actor)).shape).toBe(key);
         }
+        const editor = new SculptSession(actor),
+          real = new SculptBridge(editor, () => {});
+        expect(revision(real.capture().state).shape).toBe(key);
+        for (const [param, metric] of [
+          ['waistWidth', 'waist'],
+          ['shoulderWidth', 'shoulderWidth'],
+        ] as const) {
+          editor.setAnatomicalParam(param, 10, true);
+          const captured = real.capture();
+          const after = analyze(captured.state);
+          expect(after.layers).toBe(1);
+          const old = p.measurements.find((m) => m.id === metric)!.value;
+          const next = after.measurements.find((m) => m.id === metric)!.value;
+          expect(next).toBeGreaterThan(old!);
+          changes.push({ id: 'Editor ' + param + ' +10 mm → ' + metric, before: old, after: next });
+          expect(revision(real.undo()!.state).shape).toBe(key);
+          expect(editor.getAnatomicalParams()[param]).toBeUndefined();
+          expect(revision(real.redo()!.state).shape).toBe(after.revision.shape);
+          expect(revision(real.reset()!.state).shape).toBe(key);
+        }
+        editor.setAnatomicalParam('shoulderWidth', 10, true);
+        editor.commitRigProposals();
+        const rigged = real.capture();
+        expect(rigged.state.joints.LeftUpperArm).not.toEqual(state.joints.LeftUpperArm);
+        const snapshot = editor.buildAppliedSnapshot();
+        const stale = editor.runFullValidation();
+        editor.revisionMgr.bump();
+        expect((await stale).canApprove).toBe(false);
+        expect(revision(real.reset()!.state).shape).toBe(key);
+        expect(revision(real.undo()!.state).shape).toBe(revision(rigged.state).shape);
+        editor.dispose(false);
+        for (let k = 0; k < 2; k++) {
+          expect(applySculptSnapshotToInstance(actor, snapshot)).toBe(true);
+          expect(revision(readMorphora(actor)).shape).toBe(revision(rigged.state).shape);
+        }
+        expect(applySculptSnapshotToInstance(actor, { ...snapshot, reference: 'stale' })).toBe(false);
+        expect(revision(readMorphora(actor)).shape).toBe(key);
         const presets = [];
         for (const item of BODY_PRESETS.filter((i) => i.gender === gender)) {
           await actor.assembler.setBody(item.id);
@@ -185,6 +243,11 @@ for (const gender of ['male', 'female'] as const)
           const start = performance.now();
           const profile = analyze(current);
           presets.push({ profile, time: performance.now() - start });
+          if (process.env.UCE_PROFILES)
+            fs.writeFileSync(
+              process.env.UCE_PROFILES + '/' + item.id + '.json',
+              JSON.stringify(profile),
+            );
           expect(profile.measurements.find((m) => m.id === 'waist')?.value).toBeGreaterThan(0.2);
         }
         expect(() => bridge.capture()).toThrow(/preset/);

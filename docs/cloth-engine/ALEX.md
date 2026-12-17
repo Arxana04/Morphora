@@ -34,17 +34,17 @@ Local screening only. All garments require independent validation.
 
 | Category | State | Missing | Flagged regions |
 |---|---|---|---|
-| T-shirt | READY_WITH_WARNINGS |  |  |
-| Shirt | BLOCKED |  | neck |
-| Hoodie | BLOCKED |  | neck |
-| Jacket | READY_WITH_WARNINGS |  |  |
-| Sweater | READY_WITH_WARNINGS |  |  |
-| High-collar uniform | BLOCKED |  | neck |
+| T-shirt | REQUIRES_REVIEW | LeftArmholeReference, RightArmholeReference |  |
+| Shirt | BLOCKED | LeftArmholeReference, RightArmholeReference | neck |
+| Hoodie | BLOCKED | LeftArmholeReference, RightArmholeReference | neck |
+| Jacket | REQUIRES_REVIEW | LeftArmholeReference, RightArmholeReference |  |
+| Sweater | REQUIRES_REVIEW | LeftArmholeReference, RightArmholeReference |  |
+| High-collar uniform | BLOCKED | LeftArmholeReference, RightArmholeReference | neck |
 | Shorts | READY_WITH_WARNINGS |  |  |
 | Trousers | READY_WITH_WARNINGS |  |  |
 | Skirt | READY_WITH_WARNINGS |  |  |
-| Dress | READY_WITH_WARNINGS |  |  |
-| Gloves | REQUIRES_REVIEW | palm |  |
+| Dress | REQUIRES_REVIEW | LeftArmholeReference, RightArmholeReference |  |
+| Gloves | READY_WITH_WARNINGS |  |  |
 | Footwear | READY_WITH_WARNINGS |  |  |
 | Accessories | BLOCKED |  | neck |
 
@@ -110,14 +110,16 @@ Lengths in mm. A dash means unavailable or ambiguous. Planes and anatomical endp
 | LeftCalfGirth | 328.1 | 328.2 | 356.4 | 385.3 | 377.1 |
 | LeftMidCalfGirth | 292.5 | 290.4 | 311.3 | 332.3 | 326.3 |
 | LeftAnkleGirth | 176.1 | 178.7 | 184.0 | 188.5 | 187.2 |
-| LeftArmpitDepth | 63.0 | 64.1 | 66.0 | 69.5 | 67.1 |
+| LeftPalmGirth | 168.2 | 168.9 | 173.9 | 178.1 | 176.9 |
 | LeftArmholeReference | — | — | — | — | — |
+| LeftArmpitDepth | 63.0 | 64.1 | 66.0 | 69.5 | 67.1 |
 | LeftForefootWidth | 87.6 | 88.5 | 90.5 | 93.3 | 92.1 |
 | LeftHeelWidth | 63.1 | 62.0 | 65.2 | 65.4 | 66.3 |
 | LeftInstep | 58.2 | 60.4 | 60.2 | 63.7 | 61.2 |
 | LeftShoulderSlope | 25.8642 | 25.8882 | 24.7253 | 23.6600 | 24.2270 |
 | LeftShoulderSeam | 205.5 | 206.3 | 220.6 | 235.0 | 229.8 |
 | LeftSleeve | 532.4 | 542.5 | 559.0 | 573.6 | 569.2 |
+| LeftBentSleeve | — | — | — | — | — |
 | LeftOutseam | 892.8 | 906.8 | 938.9 | 964.8 | 962.4 |
 | RightUpperArmLength | 262.3 | 268.7 | 276.6 | 283.4 | 281.4 |
 | RightForearmLength | 241.4 | 247.3 | 254.6 | 260.8 | 258.9 |
@@ -141,14 +143,16 @@ Lengths in mm. A dash means unavailable or ambiguous. Planes and anatomical endp
 | RightCalfGirth | 328.1 | 328.2 | 356.4 | 385.3 | 377.1 |
 | RightMidCalfGirth | 292.5 | 290.4 | 311.3 | 332.3 | 326.3 |
 | RightAnkleGirth | 176.1 | 178.7 | 184.0 | 188.5 | 187.2 |
-| RightArmpitDepth | 63.0 | 64.1 | 66.0 | 69.5 | 67.1 |
+| RightPalmGirth | 168.2 | 168.9 | 173.9 | 178.1 | 176.9 |
 | RightArmholeReference | — | — | — | — | — |
+| RightArmpitDepth | 63.0 | 64.1 | 66.0 | 69.5 | 67.1 |
 | RightForefootWidth | 87.7 | 88.5 | 90.6 | 93.3 | 92.2 |
 | RightHeelWidth | 63.1 | 62.0 | 65.2 | 65.4 | 66.3 |
 | RightInstep | 58.2 | 60.4 | 60.2 | 63.7 | 61.2 |
 | RightShoulderSlope | 25.8643 | 25.8882 | 24.7253 | 23.6609 | 24.2270 |
 | RightShoulderSeam | 191.2 | 196.5 | 209.6 | 223.1 | 218.0 |
 | RightSleeve | 530.9 | 529.2 | 545.3 | 559.6 | 555.3 |
+| RightBentSleeve | — | — | — | — | — |
 | RightOutseam | 926.8 | 940.7 | 968.8 | 998.3 | 987.6 |
 | shoulderWidth | 386.4 | 383.7 | 414.1 | 444.8 | 435.3 |
 | frontTorso | 156.8 | 161.2 | 166.2 | 195.2 | 168.9 |
@@ -158,10 +162,8 @@ Lengths in mm. A dash means unavailable or ambiguous. Planes and anatomical endp
 | crotchPath | 594.2 | 602.6 | 627.7 | 659.2 | 664.3 |
 | LeftInseam | 709.5 | 722.2 | 743.7 | 762.2 | 756.8 |
 | RightInseam | 709.5 | 722.2 | 743.7 | 762.2 | 756.8 |
-| armhole | — | — | — | — | — |
-| bentSleeve | — | — | — | — | — |
 
-## Synthetic bind edits
+## Bind edits and Mesh Sculpt transactions
 
 | Edit | Original mm | Edited mm |
 |---|---:|---:|
@@ -169,7 +171,9 @@ Lengths in mm. A dash means unavailable or ambiguous. Planes and anatomical endp
 | waist | 615.66 | 597.98 |
 | LeftUpperArmGirth | 241.32 | 257.41 |
 | leftShoulder | 386.41 | 371.30 |
+| Editor waistWidth +10 mm → waist | 615.66 | 634.30 |
+| Editor shoulderWidth +10 mm → shoulderWidth | 386.41 | 396.30 |
 
 ## Single-run timing
 
-Apple M3, Node v24.20.0. Analysis only, excluding adapter and UI. Full audit 639.1 ms. Routine presets in table order took 50.2, 51.6, 52.8, 52.0, 50.7 ms. Process RSS at report time was 411.5 MiB including Vitest and fixtures.
+Apple M3, Node v24.20.0. Analysis only, excluding adapter and UI. Full audit 224.5 ms. Routine presets in table order took 50.1, 51.7, 51.3, 49.9, 50.4 ms. Process RSS at report time was 389.8 MiB including Vitest and fixtures.

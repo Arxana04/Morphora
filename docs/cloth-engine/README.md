@@ -1,22 +1,23 @@
 # ClothEngine foundation
 
-This draft stacks on Anatomy View PR #1 at `5045540`. It covers canonical body preparation and anatomical analysis. Garment generation, automatic fitting, simulation and publication are outside its scope.
+This draft stacks on Anatomy View PR #1 at `5045540`. It covers canonical body preparation and anatomical analysis. The foundation covers local inspection of supported V2 regions. Publication is independently controlled.
 
 ## Inspect a character
 
 1. Run `pnpm install --frozen-lockfile`, `pnpm build` and `pnpm dev:creator` at the repository root. Open the local Creator, select a V2 preview and press **Shift+A**.
 2. Open **Cloth** in Anatomy View. Check the asset ID and revision before using the measurements. A quick analysis omits the contact scan. **Full audit** runs it in a worker. **Rebuild BVH and measurements** clears the local cache.
 3. Choose a measurement to show its path where available. Inspect confidence, landmark sources and anatomical readiness. Enable boundaries or joint distances under **Surface overlays**. Click an issue to focus the view. The panel lists the first 100 issues. The JSON export includes the complete positional findings.
-4. Export the profile, validation report or six-angle sheet. Press **Shift+A** to exit. The panel and debug geometry are development-only.
+4. Use **Shift+S** for [Mesh Sculpt](SCULPT_INTEGRATION.md) and apply a validated edit to compare in Anatomy View.
+5. Export the profile, validation report or six-angle sheet. Press **Shift+A** to exit. The panel and debug geometry are development-only.
 
 ## Delivery status
 
 | Area | Verified | Still open |
 |---|---|---|
-| Phase 0 | Rest and live snapshots, unmasked indices, bind checks, preset and morph changes, indexed and positional audits, reversible sparse edits | Independent review of head and neck defects, approved fitting poses, structural rig corrections, full editor integration |
-| Phase 1 | Contours, bilateral measurements, paths, static BVH, readiness, profile round trip, worker inspector, third humanoid fixture | Verified fine landmarks, calibrated errors, tailored armholes, bent sleeve paths, incremental brush benchmarks |
+| Phase 0 | Rest and live snapshots, unmasked indices, bind checks, preset and morph changes, indexed and positional audits, reversible editor transactions, pose invariance, corrected inverse binds and exact replay | Independent review of head and neck defects. Only the adjusted authored rest is used for fitting |
+| Phase 1 | Contours, bilateral measurements, paths, static BVH, readiness, profile round trip, worker inspector, third humanoid fixture, live bent sleeve paths, local profile reference checks | Verified fine landmarks, calibrated errors and tailored armholes |
 
-[Alex V2](ALEX.md) and [Anya V2](ANYA.md) include geometry findings, all ten preset columns, synthetic edit deltas and timings. On the audited Slim and Petite snapshots the initial rules flag T-shirts, jackets, sweaters, shorts, trousers, skirts, dresses and footwear as **ready with warnings**. Neck-dependent categories are blocked. Gloves need palm references. These are screening results for the region sets in `profile.ts`. Add neck requirements for any design that reaches the collar. No existing or future garment has been approved by this report.
+[Alex V2](ALEX.md) and [Anya V2](ANYA.md) include geometry findings, all ten preset columns, synthetic and real editor deltas and timings. Both first presets screen shorts, trousers, skirts, gloves and footwear with warnings. Glove screening covers hand length, palm and wrist only. Narrow finger fitting needs additional references. Anya also screens T-shirts, jackets, sweaters and dresses with warnings. Alex needs armhole review where the arm contour cannot be isolated. Neck-dependent categories are blocked. Add neck requirements to any design that reaches the collar. These results describe body regions. The [independent wardrobe findings](VALIDATION.md) still apply.
 
 - [Architecture and dependencies](ARCHITECTURE.md)
 - [Body preparation](BODY_PREPARATION.md)

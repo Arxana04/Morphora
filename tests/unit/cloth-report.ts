@@ -143,7 +143,7 @@ export function report(
         ' |',
     ),
     '',
-    '## Synthetic bind edits',
+    '## Bind edits and Mesh Sculpt transactions',
     '',
     '| Edit | Original mm | Edited mm |',
     '|---|---:|---:|',
