@@ -45,6 +45,7 @@ import {
 
 export interface BodyReference {
   readonly sources: ReadonlyMap<THREE.Mesh, THREE.BufferGeometry>;
+  readonly bindWorld: ReadonlyMap<THREE.Object3D, THREE.Matrix4>;
   readonly locals: ReadonlyMap<THREE.Object3D, THREE.Matrix4>;
 }
 
@@ -117,7 +118,11 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private restPoseMap: RestPoseMap = new Map();
   private reference = this.newReference();
   private newReference() {
-    return { sources: new Map<THREE.Mesh, THREE.BufferGeometry>(), locals: new Map<THREE.Object3D, THREE.Matrix4>() };
+    return {
+      sources: new Map<THREE.Mesh, THREE.BufferGeometry>(),
+      bindWorld: new Map<THREE.Object3D, THREE.Matrix4>(),
+      locals: new Map<THREE.Object3D, THREE.Matrix4>(),
+    };
   }
   private baseUnscaledHeight = 1.75;
   private capabilities: AssetCapabilities | null = null;
@@ -237,7 +242,9 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.rootGroup = rootGroup;
       this.bodyInstance = acquiredBody;
       this.reference = this.newReference();
+      acquiredBody.scene.updateMatrixWorld(true);
       acquiredBody.scene.traverse(node => {
+        if (node instanceof THREE.Bone) this.reference.bindWorld.set(node, node.matrixWorld.clone());
         if (node instanceof THREE.Mesh && !Array.isArray(node.material) && node.material.name === 'mat_body_skin') {
           this.reference.sources.set(node, node.geometry);
         }

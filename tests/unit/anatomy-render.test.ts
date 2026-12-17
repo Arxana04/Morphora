@@ -27,7 +27,9 @@ it('restores ink, shader, clipping, material, bone and visibility on successive 
     ink.update(800, 600, 1 / 60);
     expect(lines.visible).toBe(true);
     const pose = captureBoneSnapshot([bone]);
-    const debug = new DebugMaterialManager(renderer, character, scene);
+    const overlays = new T.Group();
+    scene.add(overlays);
+    const debug = new DebugMaterialManager(renderer, character, overlays);
     bone.position.y = 1;
     debug.applyMode({
       mode: 'clay',
@@ -42,6 +44,8 @@ it('restores ink, shader, clipping, material, bone and visibility on successive 
     mesh.visible = false;
     restoreBoneSnapshot(pose);
     debug.dispose();
+    expect(overlays.children).toEqual([]);
+    scene.remove(overlays);
     ink.update(800, 600, 1 / 60);
     expect(bone.position.y).toBe(0);
     expect(renderer.localClippingEnabled).toBe(false);
