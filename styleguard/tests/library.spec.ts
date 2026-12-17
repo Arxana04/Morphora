@@ -113,6 +113,12 @@ test('local registry revalidates the signed Git snapshot and rejects stale or al
     // Even a trusted key cannot publish evidence supplied by a modified validator.
     const receipt = path.join(dir, 'approval.json')
     const saved = fs.readFileSync(receipt)
+    const invalid = JSON.parse(saved.toString())
+    const signature = Buffer.from(invalid.signature, 'base64')
+    signature[0] ^= 1
+    invalid.signature = signature.toString('base64')
+    fs.writeFileSync(receipt, JSON.stringify(invalid))
+    expect(() => publish()).toThrow(/maintainer approval/)
     fs.unlinkSync(receipt)
     report.checks[0].message = 'altered'
     fs.writeFileSync(reportFile, JSON.stringify(report))
