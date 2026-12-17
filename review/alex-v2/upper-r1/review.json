@@ -1,0 +1,428 @@
+{
+  "approval": "review_required",
+  "body": {
+    "shoulderWidth": 439.37,
+    "crown": 1276.93,
+    "capHullMl": 531.05,
+    "chest": 74.99,
+    "waist": 73.52,
+    "upperArm": 40.04,
+    "side": 214.05,
+    "hem": 0,
+    "length": 1317.22,
+    "belowWaist": 1010.22,
+    "belowBand": 937.88,
+    "belowMidHip": 834.32,
+    "triangles": 14769,
+    "drawCalls": 1
+  },
+  "hashes": {
+    "male_base_v2": "a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a",
+    "shorts": "abdac05e6ab70647803bbbba7ca1551c9ffb15494d552066601500657bd57d7a",
+    "Alex-motion": "240e9d0db01d7afca487fa5e6bea20af05d9b96f8be678aae9e3271383dccd3d",
+    "trousers": "8032c02e0e4881904832bfd0635bf90bf4841682964217657d453c2dba0186b8",
+    "fittedTrousers": "89bda27d8eee24abd21978e68d4c41f2b03ae552367f331738460bbafbe6dab6"
+  },
+  "garments": {
+    "crew_tee": {
+      "revision": "upper-r1",
+      "body": "male_base_v2",
+      "bodyHash": "a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a",
+      "sourceHash": "29a1d1236a37664853c6c8e17453fb4bd80cad896ecb9bab160789486f1306a6",
+      "rig": "humanoid_v1",
+      "length": "upper-hip",
+      "construction": "untucked",
+      "material": "cotton jersey",
+      "targetHemMm": 866.55,
+      "approval": "review_required",
+      "sha256": "ffa5e2dbff707ee9caa4067a5995b5ba4ef0f2b28d3749b0779d071ddfbbd904",
+      "before": {
+        "shoulderWidth": 458.41,
+        "crown": 1286.8,
+        "capHullMl": 741.3,
+        "chest": 84.75,
+        "waist": 89.79,
+        "upperArm": 50.05,
+        "side": 224.64,
+        "hem": 905.75,
+        "length": 411.47,
+        "belowWaist": 104.47,
+        "belowBand": 32.13,
+        "belowMidHip": -71.43,
+        "triangles": 1672,
+        "drawCalls": 1,
+        "crownEase": 9.87,
+        "sideEase": 10.59,
+        "upperArmEase": 10.01,
+        "waistEase": 16.27,
+        "chestEase": 9.76
+      },
+      "after": {
+        "shoulderWidth": 447.73,
+        "crown": 1284.61,
+        "capHullMl": 756.85,
+        "chest": 82.33,
+        "waist": 90.55,
+        "upperArm": 49.22,
+        "side": 219.62,
+        "hem": 866.55,
+        "length": 450.66,
+        "belowWaist": 143.66,
+        "belowBand": 71.33,
+        "belowMidHip": -32.23,
+        "triangles": 1672,
+        "drawCalls": 1,
+        "crownEase": 7.68,
+        "sideEase": 5.57,
+        "upperArmEase": 9.18,
+        "waistEase": 17.03,
+        "chestEase": 7.34
+      },
+      "maxDisplacement": 44.86,
+      "maxCollisionShift": 5.01,
+      "presets": {
+        "male_slim": {
+          "frames": 101,
+          "before": {
+            "skin": 0,
+            "shorts": 0,
+            "trousers": 3
+          },
+          "after": {
+            "skin": 0,
+            "shorts": 0,
+            "trousers": 0
+          },
+          "worldHemRangeMm": [
+            703,
+            868
+          ],
+          "contactFrames": []
+        },
+        "male_lean": {
+          "frames": 113,
+          "before": {
+            "skin": 0,
+            "shorts": 0,
+            "trousers": 9
+          },
+          "after": {
+            "skin": 0,
+            "shorts": 0,
+            "trousers": 0
+          },
+          "worldHemRangeMm": [
+            703,
+            868
+          ],
+          "contactFrames": []
+        },
+        "male_athletic": {
+          "frames": 101,
+          "before": {
+            "skin": 0,
+            "shorts": 0,
+            "trousers": 54
+          },
+          "after": {
+            "skin": 0,
+            "shorts": 0,
+            "trousers": 0
+          },
+          "worldHemRangeMm": [
+            702,
+            867
+          ],
+          "contactFrames": []
+        },
+        "male_muscular": {
+          "frames": 101,
+          "before": {
+            "skin": 1,
+            "shorts": 0,
+            "trousers": 101
+          },
+          "after": {
+            "skin": 0,
+            "shorts": 0,
+            "trousers": 0
+          },
+          "worldHemRangeMm": [
+            702,
+            867
+          ],
+          "contactFrames": []
+        },
+        "male_heavy": {
+          "frames": 101,
+          "before": {
+            "skin": 0,
+            "shorts": 0,
+            "trousers": 101
+          },
+          "after": {
+            "skin": 0,
+            "shorts": 0,
+            "trousers": 0
+          },
+          "worldHemRangeMm": [
+            700,
+            867
+          ],
+          "contactFrames": []
+        }
+      },
+      "findings": [],
+      "budget": {
+        "maxTriangles": 6000,
+        "excess": 0
+      }
+    },
+    "charcoal": {
+      "revision": "upper-r1",
+      "body": "male_base_v2",
+      "bodyHash": "a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a",
+      "sourceHash": "2ad6cc8cbda5044d027238d174c137c93159f664aa88aa69fe4ac4dabe5ce041",
+      "rig": "humanoid_v1",
+      "length": "lower-hip",
+      "construction": "open-front",
+      "material": "flannel",
+      "targetHemMm": 790.09,
+      "approval": "review_required",
+      "sha256": "c4d9c659029e9ee38cab3d56340ceae2496ed9be2d05d19ae02676ae70b970e5",
+      "before": {
+        "shoulderWidth": 487.01,
+        "crown": 1297.9,
+        "capHullMl": 850.92,
+        "chest": 106.03,
+        "waist": 102.93,
+        "upperArm": 59.55,
+        "side": 237.21,
+        "hem": 850.72,
+        "length": 466.49,
+        "belowWaist": 159.49,
+        "belowBand": 87.15,
+        "belowMidHip": -16.4,
+        "triangles": 5616,
+        "drawCalls": 1,
+        "crownEase": 20.97,
+        "sideEase": 23.16,
+        "upperArmEase": 19.51,
+        "waistEase": 29.41,
+        "chestEase": 31.04
+      },
+      "after": {
+        "shoulderWidth": 455.82,
+        "crown": 1288.18,
+        "capHullMl": 803.33,
+        "chest": 100.68,
+        "waist": 100.42,
+        "upperArm": 53.5,
+        "side": 223.72,
+        "hem": 790.09,
+        "length": 527.13,
+        "belowWaist": 220.13,
+        "belowBand": 147.79,
+        "belowMidHip": 44.23,
+        "triangles": 5616,
+        "drawCalls": 1,
+        "crownEase": 11.25,
+        "sideEase": 9.67,
+        "upperArmEase": 13.46,
+        "waistEase": 26.9,
+        "chestEase": 25.69
+      },
+      "maxDisplacement": 62.2,
+      "maxCollisionShift": 6.12,
+      "presets": {
+        "male_lean": {
+          "frames": 113,
+          "before": {
+            "skin": 72,
+            "shorts": 0,
+            "trousers": 1
+          },
+          "after": {
+            "skin": 0,
+            "shorts": 0,
+            "trousers": 0
+          },
+          "worldHemRangeMm": [
+            619,
+            790
+          ],
+          "contactFrames": []
+        }
+      },
+      "findings": [],
+      "budget": {
+        "maxTriangles": 6000,
+        "excess": 0
+      }
+    },
+    "gakuran": {
+      "revision": "upper-r1",
+      "body": "male_base_v2",
+      "bodyHash": "a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a",
+      "sourceHash": "dd51fb418a7b25b4fafcbee9431fb7063f762dba664b53e80bf44b1a644a4c0c",
+      "rig": "humanoid_v1",
+      "length": "lower-hip",
+      "construction": "open-front",
+      "material": "uniform suiting",
+      "targetHemMm": 773.09,
+      "approval": "review_required",
+      "sha256": "2674e9c3dce80845650afa1a4a49e5345a31b5218a8529ba30f92905d7a3d2f8",
+      "before": {
+        "shoulderWidth": 474.51,
+        "crown": 1293.74,
+        "capHullMl": 709.38,
+        "chest": 97.43,
+        "waist": 100.09,
+        "upperArm": 60.64,
+        "side": 232.13,
+        "hem": 711.08,
+        "length": 606.14,
+        "belowWaist": 299.14,
+        "belowBand": 226.8,
+        "belowMidHip": 123.25,
+        "triangles": 5536,
+        "drawCalls": 1,
+        "crownEase": 16.81,
+        "sideEase": 18.08,
+        "upperArmEase": 20.6,
+        "waistEase": 26.57,
+        "chestEase": 22.44
+      },
+      "after": {
+        "shoulderWidth": 457.52,
+        "crown": 1287.11,
+        "capHullMl": 701.09,
+        "chest": 93.95,
+        "waist": 99.17,
+        "upperArm": 53.41,
+        "side": 223.48,
+        "hem": 773.09,
+        "length": 544.13,
+        "belowWaist": 237.13,
+        "belowBand": 164.79,
+        "belowMidHip": 61.23,
+        "triangles": 5536,
+        "drawCalls": 1,
+        "crownEase": 10.18,
+        "sideEase": 9.43,
+        "upperArmEase": 13.37,
+        "waistEase": 25.65,
+        "chestEase": 18.96
+      },
+      "maxDisplacement": 67.2,
+      "maxCollisionShift": 7.41,
+      "presets": {
+        "male_lean": {
+          "frames": 113,
+          "before": {
+            "skin": 39,
+            "shorts": 17,
+            "trousers": 36
+          },
+          "after": {
+            "skin": 0,
+            "shorts": 0,
+            "trousers": 0
+          },
+          "worldHemRangeMm": [
+            602,
+            773
+          ],
+          "contactFrames": []
+        }
+      },
+      "findings": [],
+      "budget": {
+        "maxTriangles": 6000,
+        "excess": 0
+      }
+    },
+    "hoodie": {
+      "revision": "upper-r1",
+      "body": "male_base_v2",
+      "bodyHash": "a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a",
+      "sourceHash": "4d6adf5a31d54f59926b54b53335d6876d0b6b634fb8bbd23344299108ad9e69",
+      "rig": "humanoid_v1",
+      "length": "mid-hip",
+      "construction": "untucked",
+      "material": "fleece",
+      "targetHemMm": 815.32,
+      "approval": "review_required",
+      "sha256": "904eb7c7888736ecfa674f7678cb46a28db1208bc84b43c1ad23592fa1c5854c",
+      "before": {
+        "shoulderWidth": 489.24,
+        "crown": 1292.73,
+        "capHullMl": 1191.77,
+        "chest": 108.4,
+        "waist": 117.24,
+        "upperArm": 80.2,
+        "side": 238.63,
+        "hem": 844.92,
+        "length": 472.3,
+        "belowWaist": 165.3,
+        "belowBand": 92.96,
+        "belowMidHip": -10.6,
+        "triangles": 5928,
+        "drawCalls": 1,
+        "crownEase": 15.8,
+        "sideEase": 24.58,
+        "upperArmEase": 40.16,
+        "waistEase": 43.72,
+        "chestEase": 33.41
+      },
+      "after": {
+        "shoulderWidth": 459.41,
+        "crown": 1285.88,
+        "capHullMl": 1035.21,
+        "chest": 94.41,
+        "waist": 99.7,
+        "upperArm": 64.33,
+        "side": 225.25,
+        "hem": 815.32,
+        "length": 501.89,
+        "belowWaist": 194.9,
+        "belowBand": 122.56,
+        "belowMidHip": 19,
+        "triangles": 5928,
+        "drawCalls": 1,
+        "crownEase": 8.95,
+        "sideEase": 11.2,
+        "upperArmEase": 24.29,
+        "waistEase": 26.18,
+        "chestEase": 19.42
+      },
+      "maxDisplacement": 43.93,
+      "maxCollisionShift": 5.92,
+      "presets": {
+        "male_lean": {
+          "frames": 113,
+          "before": {
+            "skin": 11,
+            "shorts": 0,
+            "trousers": 0
+          },
+          "after": {
+            "skin": 0,
+            "shorts": 0,
+            "trousers": 0
+          },
+          "worldHemRangeMm": [
+            646,
+            815
+          ],
+          "contactFrames": []
+        }
+      },
+      "findings": [],
+      "budget": {
+        "maxTriangles": 6000,
+        "excess": 0
+      }
+    }
+  }
+}

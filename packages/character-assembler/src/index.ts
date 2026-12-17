@@ -1,3 +1,8 @@
+import { HairAnimation } from './hair.js';
+export { HairAnimation, hairProfiles, restHairGeometry } from './hair.js';
+export { PreviewWind, type WindProvider } from './wind.js';
+import { FacialAnimation } from './blink.js';
+export { FacialAnimation, blinkWeight } from './blink.js';
 import { BodyVisibility, type BodyMask } from './visibility.js';
 export type { BodyMask } from './visibility.js';
 import * as THREE from 'three';
@@ -25,7 +30,8 @@ import {
   AssetCapabilities,
   AssetMetadata,
   AssetSlot,
-  BODY_MORPH_DEFINITIONS,
+  bodyMorphDefinitions,
+  BodyMorphKey,
   BodyPresetId,
   BodyProportionKey,
   CharacterConfig,
@@ -37,6 +43,8 @@ import {
 } from '@character-studio/shared-types';
 
 export interface CharacterInstance {
+  readonly hair: HairAnimation;
+  readonly face: FacialAnimation;
   readonly object3D: THREE.Group;
   readonly config: CharacterConfig;
   readonly capabilities: AssetCapabilities;
@@ -93,6 +101,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   private config: CharacterConfig | null = null;
   private rootGroup: THREE.Group | null = null;
+  private hair: HairAnimation | null = null;
+  private face: FacialAnimation | null = null;
   private bodyInstance: AcquiredAssetInstance | null = null;
   private slotInstances = new Map<string, AcquiredAssetInstance>();
   private boneMap: Partial<Record<HumanoidBoneName, THREE.Bone>> = {};
@@ -218,6 +228,13 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.boneMap = rigCheck.boneMap;
       this.allBones = rigCheck.allBones;
       this.restPoseMap = captureRestBoneTransforms(rigCheck.boneMap);
+      if (bodyMeta.id === 'body_female_anya_v2') {
+        const preset = getPresetById(config.body.preset);
+        for (const [key, value] of Object.entries(bodyMeta.defaultMorphs)) {
+          config.body.morphs[key] ??= preset?.morphs[key as BodyMorphKey] ?? value;
+        }
+        this.bindArmCorrectives(acquiredBody.scene);
+      }
 
       // Measure unscaled height in neutral rest pose before applying proportions/height
       this.baseUnscaledHeight = measureUnscaledHeight(acquiredBody.scene);
@@ -227,12 +244,16 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         this.attachSlotObject(slotKey, pending.acquired, pending.meta, pending.socket, pending.transform);
       }
 
+      this.hair = new HairAnimation(rootGroup);
+      this.face = new FacialAnimation(rootGroup, bodyMeta.id);
+
       // Compute authentic asset capabilities from the actual loaded GLB
       const discoveredMorphs = acquiredBody.discoveredMorphs;
-      const supportedMorphs = BODY_MORPH_DEFINITIONS.map((m) => m.key).filter((k) =>
+      const morphDefinitions = bodyMorphDefinitions(bodyMeta.id);
+      const supportedMorphs = morphDefinitions.map((m) => m.key).filter((k) =>
         discoveredMorphs.includes(k),
       );
-      const unsupportedMorphs = BODY_MORPH_DEFINITIONS.map((m) => m.key).filter(
+      const unsupportedMorphs = morphDefinitions.map((m) => m.key).filter(
         (k) => !discoveredMorphs.includes(k),
       );
 
@@ -354,7 +375,25 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         };
       });
     }
+    if (slotKey === 'upperClothing' && this.config?.body.assetId === 'body_female_anya_v2') {
+      this.bindArmCorrectives(acquired.scene);
+    }
     this.slotInstances.set(slotKey, acquired);
+    if (slotKey === 'hair' || slotKey === 'upperClothing') this.syncHairFit();
+  }
+
+  private syncHairFit(): void {
+    const hair = this.slotInstances.get('hair');
+    const bob = this.bodyInstance?.scene.getObjectByName('AnyaBody_Hair');
+    if (bob) bob.visible = !hair;
+    const hasHood = this.slotInstances.get('upperClothing')?.metadata.id === 'anya_hoodie_v2';
+    hair?.scene.traverse((node) => {
+      const mesh = node as THREE.Mesh;
+      const index = mesh.morphTargetDictionary?.hoodClearance;
+      if (index !== undefined && mesh.morphTargetInfluences) {
+        mesh.morphTargetInfluences[index] = Number(hasHood);
+      }
+    });
   }
 
   private showBaseShorts(visible: boolean): void {
@@ -471,6 +510,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.removeAsset(slot);
       this.config.slots[slot] = ref;
       this.attachSlotObject(slot, acquired, meta, ref.socket, ref.transform);
+      if (slot === 'hair' || slot === 'upperClothing') this.hair?.rebind();
       for (const [name, value] of Object.entries(this.config.body.morphs)) {
         this.applyMorphToScene(name, value);
       }
@@ -518,8 +558,10 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       existing.release();
       this.slotInstances.delete(slot);
     }
+    if (slot === 'hair' || slot === 'upperClothing') this.syncHairFit();
     if (slot === 'lowerClothing') this.showBaseShorts(true);
     this.config.slots[slot] = null;
+    if (slot === 'hair' || slot === 'upperClothing') this.hair?.rebind();
   }
 
   setMorph(name: string, value: number): void {
@@ -533,6 +575,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.customShape = true;
     this.config.body.morphs[name] = clamped;
     this.applyMorphToScene(name, clamped);
+    if (name === 'shoulderWidth' || name === 'shoulderSlope') this.alignAnyaShoulders();
   }
 
   setProportions(proportions: Record<BodyProportionKey, number>): void {
@@ -553,6 +596,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   setHeight(heightMeters: number): void {
     if (!this.config) return;
+    if (this.config.body.height !== heightMeters) this.hair?.reset();
     this.config.body.height = clamp(
       heightMeters,
       SECURITY_LIMITS.minHeightMeters,
@@ -585,6 +629,43 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     return this.currentInstance;
   }
 
+  private alignAnyaShoulders(): void {
+    if (this.config?.body.assetId !== 'body_female_anya_v2') return;
+    const { shoulderWidth = 0, shoulderSlope = 0 } = this.config.body.morphs;
+    // Local offsets correspond to the residual deltas in refine_body.py.
+    for (const name of ['LeftUpperArm', 'RightUpperArm'] as const) {
+      const joint = this.boneMap[name];
+      const rest = this.restPoseMap.get(name);
+      if (!joint || !rest) continue;
+      joint.position.x = rest.position.x + Math.sign(rest.position.x) * 0.010 * shoulderWidth;
+      joint.position.y = rest.position.y - 0.008 * shoulderSlope;
+    }
+  }
+
+  private bindArmCorrectives(scene: THREE.Object3D): void {
+    scene.traverse((obj) => {
+      const mesh = obj as THREE.SkinnedMesh;
+      const weights = mesh.morphTargetInfluences;
+      if (!mesh.isSkinnedMesh || !weights) return;
+      const drivers = (['Left', 'Right'] as const).flatMap((side) => {
+        const index = mesh.morphTargetDictionary?.['raise' + side];
+        const arm = this.boneMap[`${side}UpperArm`];
+        const shoulder = this.boneMap[`${side}Shoulder`];
+        if (index === undefined || !arm || !shoulder) return [];
+        return [{ index, arm, shoulder }];
+      });
+      if (!drivers.length) return;
+      const axis = new THREE.Vector3();
+      mesh.onBeforeRender = () => {
+        for (const { index, arm, shoulder } of drivers) {
+          // Local elevation ignores torso bends and twist around the humerus.
+          axis.set(0, -1, 0).applyQuaternion(arm.quaternion).applyQuaternion(shoulder.quaternion);
+          weights[index] = THREE.MathUtils.smoothstep(axis.y, -0.56, 0.65);
+        }
+      };
+    });
+  }
+
   private applyMorphToScene(name: string, value: number): void {
     const applyOn = (obj: THREE.Object3D) => {
       obj.traverse((child) => {
@@ -606,6 +687,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     if (!this.config || !this.rootGroup || !this.bodyInstance) return;
 
     applySkeletalProportions(this.boneMap, this.restPoseMap, this.config.body.proportions);
+    this.alignAnyaShoulders();
 
     // Compute exact world-space bounding height after proportions so targetHeight (m) is exact
     this.rootGroup.scale.setScalar(1);
@@ -639,6 +721,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     const allBones = this.allBones;
 
     return {
+      hair: this.hair!,
+      face: this.face!,
       object3D: rootGroup,
       config,
       capabilities,
@@ -692,6 +776,10 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.visibility.clear();
     this.customShape = false;
     if (this.bodyInstance) {
+      this.hair?.dispose();
+      this.hair = null;
+      this.face?.dispose();
+      this.face = null;
       this.bodyInstance.scene.parent?.remove(this.bodyInstance.scene);
       this.bodyInstance.release();
       this.bodyInstance = null;

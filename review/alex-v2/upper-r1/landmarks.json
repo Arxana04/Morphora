@@ -1,0 +1,55 @@
+{
+  "neckBase": 1317.22,
+  "clavicle": [
+    57.0,
+    1288.68,
+    0.0
+  ],
+  "shoulderJoint": [
+    172.0,
+    1253.0,
+    0.0
+  ],
+  "acromion": [
+    171.0,
+    1276.93,
+    -0.72
+  ],
+  "deltoid": [
+    225.61,
+    1168.73,
+    0.04
+  ],
+  "upperArmAxis": [
+    [
+      172.0,
+      1253.0,
+      0.0
+    ],
+    [
+      207.44,
+      996.45,
+      0.0
+    ]
+  ],
+  "armpit": 1155.36,
+  "chest": 1137.59,
+  "upperBack": [
+    -22.18,
+    1205.05,
+    -87.12
+  ],
+  "ribcage": 1073.91,
+  "naturalWaist": 1010.22,
+  "trouserWaistband": 937.88,
+  "shortsWaistband": 956.8900146484375,
+  "upperHip": 892.55,
+  "midHip": 834.32,
+  "lowerHip": 776.09,
+  "pelvis": [
+    0.0,
+    870.68,
+    0.0
+  ],
+  "upperThigh": 750.74
+}

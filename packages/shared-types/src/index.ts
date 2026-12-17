@@ -59,6 +59,10 @@ export const BodyMorphKeySchema = z.enum([
   'waistWidth',
   'hipWidth',
   'neckThickness',
+  'shoulderSlope',
+  'torsoDepth',
+  'chestContour',
+  'waistDefinition',
 ]);
 export type BodyMorphKey = z.infer<typeof BodyMorphKeySchema>;
 
@@ -135,6 +139,28 @@ export const BODY_MORPH_DEFINITIONS: ReadonlyArray<{
     description: 'Radial sternocleidomastoid and trapezius volume (requires asset morph target).',
   },
 ];
+
+// Preserve saved morph keys while giving Anya her own targets and ranges.
+const anyaMorph = (key: BodyMorphKey, label: string, defaultValue: number, description: string) =>
+  ({ key, label, min: 0, max: 1, step: 0.01, defaultValue, description });
+
+export const ANYA_MORPH_DEFINITIONS: typeof BODY_MORPH_DEFINITIONS = [
+  anyaMorph('shoulderWidth', 'Shoulder Width', 0.36, 'Clavicle span and shoulder joint spacing.'),
+  anyaMorph('shoulderSlope', 'Shoulder Slope', 0.3, 'Downward slope from neck to upper arm.'),
+  anyaMorph('chestWidth', 'Ribcage Width', 0.38, 'Side-to-side breadth of the upper ribs.'),
+  anyaMorph('torsoDepth', 'Torso Depth', 0.35, 'Front-to-back depth of the torso.'),
+  anyaMorph('chestContour', 'Chest Contour', 0.35, 'Curvature across the front of the chest.'),
+  anyaMorph('waistDefinition', 'Waist Definition', 0.35, 'Taper between the ribs and pelvis.'),
+  anyaMorph('waistWidth', 'Waist Width', 0.28, 'Overall breadth of the midsection.'),
+  anyaMorph('hipWidth', 'Hip Width', 0.42, 'Pelvic breadth and upper thigh transition.'),
+  anyaMorph('bodyMass', 'Body Softness', 0.24, 'Soft tissue around the torso, hips and limbs.'),
+  anyaMorph('muscularity', 'Muscle Definition', 0.26, 'Definition of the limbs and upper back.'),
+  anyaMorph('neckThickness', 'Neck Thickness', 0.4, 'Neck circumference below the jaw.'),
+];
+
+export function bodyMorphDefinitions(assetId: string) {
+  return assetId === 'body_female_anya_v2' ? ANYA_MORPH_DEFINITIONS : BODY_MORPH_DEFINITIONS;
+}
 
 export const BodyProportionKeySchema = z.enum([
   'torsoProportion',
@@ -347,6 +373,11 @@ export const BODY_PRESETS: ReadonlyArray<BodyPresetDefinition> = [
       chestWidth: 0.26,
       waistWidth: 0.2,
       hipWidth: 0.28,
+      shoulderSlope: 0.32,
+      torsoDepth: 0.22,
+      chestContour: 0.25,
+      waistDefinition: 0.3,
+      neckThickness: 0.4,
     },
     proportions: { ...DEFAULT_PROPORTIONS, handSize: 0.95, footSize: 0.94 },
   },
@@ -364,6 +395,11 @@ export const BODY_PRESETS: ReadonlyArray<BodyPresetDefinition> = [
       chestWidth: 0.38,
       waistWidth: 0.28,
       hipWidth: 0.42,
+      shoulderSlope: 0.3,
+      torsoDepth: 0.35,
+      chestContour: 0.35,
+      waistDefinition: 0.35,
+      neckThickness: 0.4,
     },
     proportions: { ...DEFAULT_PROPORTIONS },
   },
@@ -381,6 +417,11 @@ export const BODY_PRESETS: ReadonlyArray<BodyPresetDefinition> = [
       chestWidth: 0.54,
       waistWidth: 0.38,
       hipWidth: 0.52,
+      shoulderSlope: 0.18,
+      torsoDepth: 0.45,
+      chestContour: 0.35,
+      waistDefinition: 0.38,
+      neckThickness: 0.4,
     },
     proportions: { ...DEFAULT_PROPORTIONS },
   },
@@ -398,6 +439,11 @@ export const BODY_PRESETS: ReadonlyArray<BodyPresetDefinition> = [
       chestWidth: 0.68,
       waistWidth: 0.48,
       hipWidth: 0.62,
+      shoulderSlope: 0.12,
+      torsoDepth: 0.56,
+      chestContour: 0.4,
+      waistDefinition: 0.3,
+      neckThickness: 0.4,
     },
     proportions: { ...DEFAULT_PROPORTIONS },
   },
@@ -415,6 +461,11 @@ export const BODY_PRESETS: ReadonlyArray<BodyPresetDefinition> = [
       chestWidth: 0.78,
       waistWidth: 0.72,
       hipWidth: 0.9,
+      shoulderSlope: 0.36,
+      torsoDepth: 0.65,
+      chestContour: 0.52,
+      waistDefinition: 0.2,
+      neckThickness: 0.4,
     },
     proportions: { ...DEFAULT_PROPORTIONS },
   },
