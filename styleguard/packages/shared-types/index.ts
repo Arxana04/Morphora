@@ -106,7 +106,8 @@ export interface Model {
   bounds: { min: number[]; max: number[]; dimensions: number[] }
   bones: Record<string, number[]>
 }
-export type Ref = (typeof catalog.male.presets)[number] & {
+export type Ref = Omit<(typeof catalog.male.presets)[number], 'morphs'> & {
+  morphs: Record<string, number>
   jointMorphs?: Record<string, number>
   shoulders?: { width: number; slope: number }
 }
