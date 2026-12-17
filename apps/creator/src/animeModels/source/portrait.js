@@ -30,7 +30,8 @@ function surface(x, y) {
   return mix(3) + mix(2) * Math.sqrt(Math.max(0, 1 - (x / mix(1)) ** 2))
 }
 
-function eyes(s, head, hero, side) {
+function eyes(s, head, recipient, side) {
+  const hero = recipient.eye ?? recipient
   const { ball, lock, seam, panel } = s
   const { id, iris } = hero
   const itachi = id === 'itachi',
@@ -38,8 +39,8 @@ function eyes(s, head, hero, side) {
     naruto = id === 'naruto'
   const pale = hero.role === 'witness',
     chief = hero.role === 'commander'
-  const w = pale ? 0.032 : chief ? 0.031 : naruto || sakura || hero.soft ? 0.0305 : 0.029,
-    h = pale
+  const w = hero.studioSakura ? .033 : pale ? 0.032 : chief ? 0.031 : naruto || sakura || hero.soft ? 0.0305 : 0.029,
+    h = hero.emerald ? 0.017 : pale
       ? 0.017
       : chief
         ? 0.0138
@@ -48,9 +49,10 @@ function eyes(s, head, hero, side) {
           : itachi
             ? 0.011
             : 0.012
-  const eye = joint(head, side * 0.048, 0.111, 0.113, 'eye')
+  const eye = joint(head, side * 0.048, hero.studioSakura ? .119 : 0.111, 0.113, 'eye')
   eye.rotation.y = side * 0.39
-  const slope =
+  eye.scale.x=hero.eyeRef?.eyeWidth??1
+  const slope = hero.emerald ? .005 : hero.studioSakura ? .005 :
     hero.role === 'survivor'
       ? -0.0008
       : hero.soft
@@ -74,7 +76,13 @@ function eyes(s, head, hero, side) {
     const pts = Array.from({ length: 13 }, (_, i) => outline(i / 6 - 1, top))
     seam(eye, top ? lash : 0x895856, pts, top ? (sakura ? 0.0028 : 0.00194) : 0.00083)
   }
-  if (sakura || hero.soft || chief)
+  if (hero.emerald) {
+    for (const t of [.46,.66,.84]) {
+      const [x,y,z] = outline(t,true)
+      lock(eye, ink, [x,y,z], [x+side*.005,y+.001,z+.001],
+        [x+side*.009,y+.006,z+.001], .0018,.0012,[0,0,1])
+    }
+  } else if (sakura || hero.soft || chief)
     for (let i = 0; i < 3; i++)
       lock(
         eye,
@@ -89,7 +97,7 @@ function eyes(s, head, hero, side) {
   const normal = joint(eye, -0.002 * side, 0, 0.0052)
   const power = joint(eye, -0.002 * side, 0, 0.0052)
   const r = h * 0.94
-  if (hero.role) eyeDetail(s, eye, normal, hero, side, r, outline)
+  if (hero.role && !hero.emerald) eyeDetail(s, eye, normal, hero, side, r, outline)
   const disk = (o, c, z, k) => ball(o, c, 0, 0, z, r * k, r * k, 0.00065)
   function wheel(o, mangekyo) {
     disk(o, ink, 0, 1.05)
@@ -111,7 +119,22 @@ function eyes(s, head, hero, side) {
     }
     disk(o, ink, 0.0027, 0.31)
   }
-  if (pale) {
+  if (hero.emerald) {
+    disk(normal, 0x07090a, 0, .96)
+    disk(normal, 0x357d5b, .001, .85)
+    panel(normal, 0x72d88b, 24, 3, (u,v) => {
+      const angle = Math.PI * (u * 1.08 - .04)
+      const radius = r * (.36 + .37 * v)
+      return [Math.cos(angle)*radius, -Math.sin(angle)*radius, .0019]
+    })
+    disk(normal, 0x050808, .0024, .22)
+    for (const [x,y,k] of [[-.44,.36,.19],[.5,-.35,.115],[.43,.32,.05]])
+      ball(normal, 0xffffff, x*r, y*r, .0034, k*r, k*r, .0004)
+    for (const t of [.62,.76]) {
+      const [x,y,z] = outline(t,false)
+      seam(eye, ink, [[x,y,z],[x+side*.004,y-.002,z],[x+side*.006,y-.004,z]],.00055)
+    }
+  } else if (pale) {
     disk(normal, 0x766e96, 0, 1.02)
     disk(normal, iris, 0.001, 0.945)
     disk(normal, 0xe4e1f7, 0.0022, 0.47)
@@ -137,8 +160,10 @@ function eyes(s, head, hero, side) {
     disk(power, 0xffbb26, 0.001, 0.91)
     ball(power, ink, 0, 0, 0.002, 0.011, 0.0027, 0.0009)
   } else if (!sakura && id !== 'resident') wheel(power, true)
-  ball(eye, 0xffffff, -0.004, 0.005, 0.0089, 0.00265, 0.00265, 0.00087)
+  if (!hero.emerald) ball(eye, 0xffffff, -0.004, 0.005, 0.0089, 0.00265, 0.00265, 0.00087)
   power.visible = false
+  {
+  const hero=recipient, {id}=hero, sakura=id==='sakura', naruto=id==='naruto', pale=hero.role==='witness',chief=hero.role==='commander'
   const arch = joint(head, side * 0.05, 0.136, 0.112, 'brow')
   const browY = sakura ? 0.144 : 0.136
   const brow = chief
@@ -158,7 +183,13 @@ function eyes(s, head, hero, side) {
     [0.071, browY + 0.008],
     [0.091, browY + 0.004],
   ]
-  for (let j = 0; j < 3; j++) {
+  if (hero.studioSakura) {
+    panel(arch, 0xa84156, 24, 2, (u,v) => {
+      const x=.016+.074*u
+      const y=.141+.015*Math.sin(u*2.08)+.0055*(v-.5)*Math.pow(Math.sin(Math.PI*u),.52)
+      return [(x-.05)*side,y-.136,surface(x,y)-.109]
+    })
+  } else for (let j = 0; j < 3; j++) {
     const a = pts[j],
       b = pts[j + 1]
     seam(
@@ -181,14 +212,15 @@ function eyes(s, head, hero, side) {
     normal.position.x = -0.002 * side + (pale ? 0.005 : 0.008) * gaze
     blink *= 1 + widen * 0.24 - tension * 0.19
 
-    eye.scale.y = Math.max(0.07, blink * (hero.role === 'survivor' ? 0.83 : 1))
+    eye.scale.y = (recipient.eye?.eyeRef?.eyeHeight??1)*Math.max(0.07, blink * (hero.role === 'survivor' ? 0.83 : 1))
     eye.visible = !(id === 'kakashi' && side > 0 && !active)
-    normal.visible = !active || sakura
-    power.visible = active && !sakura
+    normal.visible = hero.emerald || !active || sakura
+    power.visible = active && !sakura && !hero.emerald
     if (active && !naruto) power.rotation.z = time * 0.56
   }
 }
 
+  }
 function plate(s, head, hero) {
   const { id } = hero
   const band = joint(head, 0, 0.19, 0, 'forehead protector')
@@ -508,7 +540,20 @@ export function portrait(s, head, hero, hairStudio = s, native = false) {
     sakura = id === 'sakura'
   let articulate
   if (hero.role) facePlanes(s, head, hero, profile)
-  else rings(head, skin, profile)
+  else if (hero.studioSakura) {
+    // Continuous bridge, nose tip and chin in the editable portrait surface.
+    const rows = [0,.003,.007,.012,.022,.036,.046,.052,.059,.064,.068,.071,.075,.081,.091,.103,.118,.144,.177,.211,.24,.267,.281]
+    s.panel(head,skin,112,rows.length-1,(u,v,i,j)=>{
+      const y=rows[j],a=tau*(u-.5)
+      const k=Math.max(1,profile.findIndex(row=>row[0]>=y))
+      const lo=profile[k-1],hi=profile[k],t=(y-lo[0])/(hi[0]-lo[0])
+      const mix=n=>(lo[n]||0)*(1-t)+(hi[n]||0)*t
+      const x=mix(1)*Math.sin(a),front=Math.max(0,Math.cos(a))
+      const tip=.017*Math.exp(-((x/.010)**2)-(((y-.071)/(y<.071?.007:.021))**2))
+      const chin=.004*Math.exp(-(((y-.015)/.018)**2))
+      return [x,y,mix(3)+mix(2)*Math.cos(a)+(tip+chin)*front]
+    })
+  } else rings(head, skin, profile)
   const detail = (parent, c, p, r) =>
     seam(
       parent,
@@ -560,8 +605,8 @@ export function portrait(s, head, hero, hairStudio = s, native = false) {
   }
   const eyesAt = []
   for (const side of sides) {
-    ball(head, skin, side * 0.114, 0.09, -0.002, 0.021, 0.035, 0.019, -side * 0.36)
-    ball(head, 0xc77c67, side * 0.12, 0.089, 0.009, 0.01, 0.022, 0.008, -side * 0.35)
+    ball(head, skin, side * 0.114, 0.09, hero.studioSakura ? .009 : -0.002, 0.021, 0.035, 0.019, -side * 0.36)
+    ball(head, 0xc77c67, side * 0.12, 0.089, hero.studioSakura ? .021 : 0.009, 0.01, 0.022, 0.008, -side * 0.35)
     eyesAt.push(eyes(s, head, hero, side))
     if (naruto) {
       for (let j = 0; j < 3; j++) {
@@ -618,7 +663,7 @@ export function portrait(s, head, hero, hairStudio = s, native = false) {
     }
   }
   if (naruto || kakashi) {
-    ball(head, 0x212538, 0, 0.152, -0.168, 0.037, 0.027, 0.023)
+    ball(native ? joint(head, 0, 0, 0, 'forehead protector') : head, 0x212538, 0, 0.152, -0.168, 0.037, 0.027, 0.023)
     for (const side of sides) {
       const tie = joint(head, side * 0.018, 0.139, -0.169, 'tie')
       lock(
@@ -671,6 +716,14 @@ export function portrait(s, head, hero, hairStudio = s, native = false) {
         0.127 * Math.cos(a) + 0.011 * t * Math.exp(-2 * Math.abs(a)),
       ]
     })
+  } else if (hero.studioSakura) {
+    for(const side of sides) seam(head,0xad6b5b,[[side*.003,.067,.126],[side*.007,.069,.125]],.0008)
+    const smile = Array.from({length:33},(_,i)=>{
+      const t=i/16-1,x=t*.031,y=.044+.003*t**4
+      return [x,y,surface(x,y)+.0018]
+    })
+    seam(head,0x853f3b,smile,.00084)
+    detail(head,0xe69f8c,[[-.011,.034],[0,.033],[.011,.034]],.00085)
   } else if (hero.role) {
     articulate = speakingMouth(s, head)
   } else {
@@ -708,7 +761,7 @@ export function portrait(s, head, hero, hairStudio = s, native = false) {
         Array.from({ length: 13 }, (_, i) => lip(i / 12, side)),
         0.0012,
       )
-    if (sakura)
+    if (sakura && !native)
       s.patch(
         head,
         0x542b68,
@@ -731,7 +784,7 @@ export function portrait(s, head, hero, hairStudio = s, native = false) {
       [0, 1, 0],
     )
   }
-  if (id !== 'resident') locks(hairStudio, head, hero)
+  if (id !== 'resident' && !(native && sakura)) locks(hairStudio, head, hero)
   const band = !sakura && id !== 'resident' && id !== 'sasuke' ? plate(s, head, hero) : null
   const ties = head.children.filter((o) => o.name === 'tie')
   const lips = head.getObjectByName('lips')

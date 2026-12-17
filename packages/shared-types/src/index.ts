@@ -510,6 +510,8 @@ export const RigidTransformSchema = z.object({
 export type RigidTransform = z.infer<typeof RigidTransformSchema>;
 
 export const EquippedSlotRefSchema = z.object({
+  eyeWidth:z.number().min(.8).max(1.2).optional(),eyeHeight:z.number().min(.7).max(1.3).optional(),
+  bob: z.record(z.string().max(40), z.union([z.number().finite().min(-1).max(1), HexColorSchema])).optional(),
   assetId: z.string().min(1).max(128),
   assetVersion: z.string().min(1).max(32),
   socket: z.string().min(1).max(64).optional(),
@@ -518,7 +520,28 @@ export const EquippedSlotRefSchema = z.object({
 });
 export type EquippedSlotRef = z.infer<typeof EquippedSlotRefSchema>;
 
+const headUnit = z.number().finite().min(0).max(1);
+const signedHeadUnit = z.number().finite().min(-1).max(1);
+export const HeadV1Schema = z.object({
+  version:z.literal('head_v1'),
+  cut:z.string().max(64),
+  strength:headUnit,
+  regions:z.record(z.string().max(32),headUnit),
+  parameters:z.record(z.string().max(32),signedHeadUnit),
+  preserveFeatures:z.boolean(),
+  strokes:z.array(z.object({
+    point:z.tuple([signedHeadUnit,signedHeadUnit,signedHeadUnit]),
+    radius:z.number().min(.04).max(.32),
+    delta:z.tuple([signedHeadUnit,signedHeadUnit,signedHeadUnit]),
+    mirror:z.boolean()
+  }).strict()).max(64),
+}).strict();
+export type HeadV1 = z.infer<typeof HeadV1Schema>;
+export const emptyHead = ():HeadV1=>({version:'head_v1',cut:'Original',strength:1,parameters:{},regions:{},preserveFeatures:true,strokes:[]});
+
 export const CharacterConfigV1Schema = z.object({
+  head:HeadV1Schema.optional(),
+  sharedLook:z.object({version:z.literal(1),recipe:z.string().optional(),bareUpper:z.boolean().optional(),bareHair:z.boolean().optional()}).optional(),
   schemaVersion: z.literal(1),
   assetLibraryVersion: z.string().min(1).max(32),
   characterId: z.string().min(1).max(64),
@@ -557,6 +580,15 @@ export const CharacterConfigV1Schema = z.object({
   }),
   appearance: z.object({
     skinTone: HexColorSchema,
+    sakuraEyes: z.object({
+      iris: z.number().min(.75).max(1.2).optional(),
+      pupil: z.number().min(.5).max(1.5).optional(),
+      lashes: z.number().min(0).max(1.4).optional(),
+      lids: z.number().min(.65).max(1.1).optional(),
+      horizontal: z.number().min(-1).max(1).optional(),
+      vertical: z.number().min(-1).max(1).optional(),
+    }).optional(),
+    eyeStyle: z.enum(['original', 'azure', 'sage', 'emerald', 'sakuraJade']).optional(),
   }),
   slots: z.object({
     face: EquippedSlotRefSchema.nullable(),
@@ -579,7 +611,22 @@ export const CharacterConfigV1Schema = z.object({
 export type CharacterConfig = z.infer<typeof CharacterConfigV1Schema>;
 export const CharacterConfigSchema = CharacterConfigV1Schema;
 
+export const SharedComponentSchema=z.object({
+  id:z.string().regex(/^[a-zA-Z0-9_]+$/),version:z.string().regex(/^\d+\.\d+\.\d+$/),
+  donor:z.enum(['Alex','Anya','Naruto','Sasuke','Kakashi','Sakura','Itachi','Hinata','Tsunade','Annie','Shikamaru']),
+  label:z.string().max(100), category:z.enum(['face','eyes','hair','upperClothing','lowerClothing','footwear','accessories']),
+  part:z.string().regex(/^[a-zA-Z]+$/),occupies:z.array(z.string()).min(1),requires:z.array(z.string()),excludes:z.array(z.string()),
+  payload:z.discriminatedUnion('kind',[
+    z.object({kind:z.literal('mesh'),source:z.enum(['builder','glb','embedded'])}),
+    z.object({kind:z.literal('cut')}),
+    z.object({kind:z.literal('eyes'),iris:HexColorSchema,width:z.number().min(.8).max(1.2),height:z.number().min(.7).max(1.3)})
+  ]),
+  targets:z.array(z.string()), revision:z.string().regex(/^[0-9a-f]{64}$/),
+  validation:z.enum(['experimental','unavailable']),reason:z.string(),builder:z.string(),rights:z.string()
+}).strict();
+export type SharedComponent=z.infer<typeof SharedComponentSchema>;
 export const AssetMetadataSchema = z.object({
+  shared:SharedComponentSchema.optional(),
   id: z.string().min(1).max(128),
   version: z.string().min(1).max(32),
   name: z.string().min(1).max(128),
@@ -615,6 +662,7 @@ export type AssetMetadata = z.infer<typeof AssetMetadataSchema>;
 export const AssetRegistryManifestSchema = z.object({
   libraryVersion: z.string().min(1),
   rigVersion: z.literal(RIG_VERSION),
+
   assets: z.array(AssetMetadataSchema),
 });
 export type AssetRegistryManifest = z.infer<typeof AssetRegistryManifestSchema>;

@@ -1,4 +1,6 @@
-import { accessories, extras, nativeId, identify, wardrobe, type WardrobeSlot } from '../animeModels/nativeProfiles';
+import { BobPanel } from './BobPanel';
+import {HeadPanel} from '../head/HeadPanel';
+import { accessories, isExtra, extras, nativeId, identify, wardrobe, type WardrobeSlot } from '../animeModels/nativeProfiles';
 import React from 'react';
 import {
   type AssetMetadata,
@@ -125,6 +127,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
   React.useEffect(() => {
     void getCreatorRuntime().then(({ registry }) => {
       setItems(registry.listAvailableByCategory(category, gender)
+        .filter((item) => !item.id.startsWith('cast_'))
         .filter((item) => registry.isCompatibleWithPreset(item, body.preset))
         .filter((item) => gender !== 'male' || alexPreview ===
           item.id.endsWith('_v2')));
@@ -263,6 +266,14 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   const capabilities = useCreatorStore((s) => s.capabilities);
 
   const cast = identify(config.body.assetId);
+  const sharedWardrobe = import.meta.env.DEV &&
+    (cast || ['body_male_alex_v2','body_female_anya_v2'].includes(config.body.assetId)) &&
+    (selectedCategory === 'hair' || selectedCategory === 'eyes' || selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing' ||
+     selectedCategory === 'accessories' || selectedCategory === 'footwear')
+      ? <React.Suspense fallback={<p>Loading wardrobe…</p>}>
+          <SharedWardrobe key={selectedCategory} section={selectedCategory} />
+        </React.Suspense>
+      : null;
   const setCastTint = useCreatorStore(s=>s.setCastTint);
   const [pieceStatus,setPieceStatus] = React.useState('');
   const toggleCastSlot = useCreatorStore(s=>s.toggleCastSlot);
@@ -325,9 +336,88 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
     }
   };
 
+  if (selectedCategory === 'eyes') {
+    const supported = cast || /^body_(male_alex|female_anya)(_v2)?$/.test(config.body.assetId);
+    const styles = cast === 'Sakura' ? (['original', 'emerald', 'sakuraJade'] as const)
+      : cast ? (['original', 'emerald'] as const)
+      : config.gender === 'female' ? (['original', 'azure', 'sage', 'emerald'] as const)
+      : (['original', 'azure', 'sage'] as const);
+    const current = config.slots.eyes ? null : config.appearance.eyeStyle ?? 'original';
+    return (
+      <aside style={{ width }} className="shrink-0 h-full overflow-y-auto p-3 space-y-2 border-l border-[#30333E] bg-[#171920]">
+        {sharedWardrobe}
+        <h2 className="text-xs font-semibold text-[#9296A5] uppercase">Eye styles</h2>
+        {cast === 'Sakura' && current === 'sakuraJade' && (
+          <div className="space-y-2 text-xs text-[#ddd]">
+            {([['iris','Iris size',.75,1.2],['pupil','Pupil size',.5,1.5],['lashes','Lash length',0,1.4],['lids','Lid opening',.65,1.1],['horizontal','Gaze horizontally',-1,1],['vertical','Gaze vertically',-1,1]] as const).map(([key,label,min,max]) => (
+              <label key={key} className="block">{label}
+                <input type="range" className="block w-full accent-[#9275E8]" min={min} max={max} step={.01}
+                  value={config.appearance.sakuraEyes?.[key] ?? (min < 0 ? 0 : 1)}
+                  onChange={e => loadNewConfig({...config, appearance: {...config.appearance, sakuraEyes: {...config.appearance.sakuraEyes, [key]: Number(e.target.value)}}})}/>
+              </label>
+            ))}
+            <button type="button" onClick={() => loadNewConfig({...config, appearance: {...config.appearance, sakuraEyes: {}}})}>Reset eye details</button>
+          </div>
+        )}
+        {supported ? styles.map((style) => (
+          <button key={style} type="button" aria-pressed={current === style}
+            onClick={() => current !== style && loadNewConfig({
+              ...config, slots: {...config.slots, eyes:null}, appearance: { ...config.appearance, eyeStyle: style },
+            })}
+            className="flex items-center gap-3 w-full p-3 text-left text-xs rounded-lg border border-[#30333E] text-[#F1F1F5] hover:border-[#9275E8] aria-pressed:border-[#9275E8] aria-pressed:bg-[#9275E8]/20 cursor-pointer">
+            {style === 'azure' && (
+              <svg aria-hidden="true" width="48" height="32" viewBox="0 0 48 32">
+                <path fill="white" stroke="#10121a" d="M2 10Q34 -12 46 25L13 29Z" />
+                <circle cx="26" cy="14" r="11" fill="#174571" stroke="#060d19" strokeWidth="2" />
+                <path d="M19 15Q26 28 33 15" fill="none" stroke="#6495bf" strokeWidth="4" />
+                <circle cx="26" cy="14" r="2" fill="#030911" />
+                <circle cx="20" cy="10" r="2" fill="white" />
+              </svg>
+            )}
+            {style === 'sage' && (
+              <svg aria-hidden="true" width="48" height="32" viewBox="0 0 48 32">
+                <path fill="#eeeaea" stroke="#201d1e" d="M5 9Q32 0 47 23Q12 34 5 9Z" />
+                <circle cx="26" cy="17" r="10" fill="#8ea894" stroke="#20372a" />
+                <circle cx="26" cy="17" r="2.7" fill="#191918" />
+                <circle cx="28" cy="15" r=".8" fill="white" />
+                <path fill="#201d1e" d="M0 5Q5 7 10 5Q36 0 47 23Q33 2 7 10L10 19Z" />
+              </svg>
+            )}
+            {style === 'emerald' && (
+              <svg aria-hidden="true" width="48" height="32" viewBox="0 0 48 32">
+                <path fill="white" stroke="black" d="M5 11Q29 -4 46 25Q8 35 5 11Z"/>
+                <circle cx="25" cy="16" r="10" fill="#32835e" stroke="black"/>
+                <path d="M18 16Q25 30 32 16" fill="none" stroke="#71d58a" strokeWidth="4"/>
+                <circle cx="25" cy="16" r="2.5"/><circle cx="20" cy="12" r="2" fill="white"/>
+                <circle cx="30" cy="20" r="1.3" fill="white"/>
+                <path d="M1 8L9 9L5 4L14 7L11 2L20 5Q38 3 46 25Q28 0 6 13L8 21Z"/>
+              </svg>
+            )}
+            {style === 'sakuraJade' && (
+              <svg aria-hidden="true" width="48" height="32" viewBox="0 0 48 32">
+                <path fill="#faf8f7" stroke="black" d="M5 10Q31 -5 46 25Q9 34 5 10Z"/>
+                <circle cx="24" cy="16" r="10" fill="#327455" stroke="black"/>
+                <path d="M17 16Q24 30 31 16" fill="none" stroke="#77d493" strokeWidth="4"/>
+                <circle cx="24" cy="16" r="2.4"/><circle cx="19" cy="12" r="2" fill="white"/>
+                <circle cx="30" cy="20" r="1.3" fill="white"/>
+                <path d="M1 8L8 8L4 4L13 6L10 2L18 5Q37 1 46 25Q33 0 6 12L8 21Z"/>
+              </svg>
+            )}
+            {style === 'sakuraJade' ? 'Sakura Jade' : style === 'emerald' ? 'Emerald' : style === 'sage' ? 'Sage'  : style === 'azure' ? 'Azure' : 'Original'}
+            <span className="ml-auto text-xs text-[#C4B6EB]">
+              {current === style ? 'Equipped' : 'Equip'}
+            </span>
+          </button>
+        )) : <p className="text-xs text-[#9296A5]">Eye styles are available for Alex and Anya.</p>}
+      </aside>
+    );
+  }
+
+  if(selectedCategory==='face')return <HeadPanel width={width}/>;
   if (cast && (Object.hasOwn(wardrobe,selectedCategory) || selectedCategory==='accessories')) {
     return (
       <aside style={{width}} className="shrink-0 h-full overflow-auto p-4 space-y-3 border-l border-[#30333E] bg-[#171920]">
+        {sharedWardrobe}
         <h2>{cast} · Outfit</h2>
         <p className="text-xs text-[#c4b6eb]">Experimental fit · reconstructed body</p>
         {(Object.keys(wardrobe) as WardrobeSlot[]).map(slot => (
@@ -337,11 +427,12 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
             <span>{wardrobe[slot]}</span><span>{config.slots[slot] ? 'Remove' : 'Equip'}</span>
           </button>
         ))}
+        {cast==='Sakura' && config.slots.hair?.assetId===nativeId('Sakura','hair') && <BobPanel />}
         {accessories(cast).map(slot=>{
           const active = config.slots.accessories.some(item=>item.assetId===nativeId(cast,slot));
           return <button key={slot} aria-pressed={active} onClick={()=>toggleCastSlot(slot)}
             className="flex justify-between w-full text-sm p-3 border border-[#403a51] rounded-lg cursor-pointer aria-pressed:bg-[#493872]">
-            <span>{extras[slot]}</span><span>{active ? 'Remove' : 'Equip'}</span>
+            <span>{cast==='Sakura' && slot==='protector' ? 'Headband' : extras[slot]}</span><span>{active ? 'Remove' : 'Equip'}</span>
           </button>;
         })}
         {cast==='Kakashi' && <small>Reconstructed nose and mouth under the mask</small>}
@@ -350,9 +441,9 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
         <h3 className="text-sm">Tint and individual GLB export</h3>
         {([...Object.keys(wardrobe) as WardrobeSlot[],...accessories(cast)]).map(slot=>{
           const id=nativeId(cast,slot);
-          const ref=slot==='mask'||slot==='protector'
+          const ref=isExtra(slot)
             ? config.slots.accessories.find(item=>item.assetId===id) : config.slots[slot];
-          if (!ref) return null;
+          if (ref?.assetId !== id) return null;
           const label={...wardrobe,...extras}[slot];
           return <div key={id} className="flex items-center justify-between gap-2 text-xs">
             <label className="flex items-center gap-2">
@@ -389,6 +480,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   ) {
     return (
       <aside style={{ width }} className="shrink-0 h-full overflow-y-auto border-l border-[#30333E] bg-[#171920]">
+        {sharedWardrobe && <div className="p-4">{sharedWardrobe}</div>}
         <ClothingPicker key={selectedCategory} category={selectedCategory} />
       </aside>
     );
@@ -397,12 +489,13 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   if (selectedCategory === 'hair' && config.body.assetId === 'body_female_anya_v2') {
     const twins = config.slots.hair?.assetId === 'anya_low_twins';
     return (
-      <aside style={{ width }} className="shrink-0 h-full p-3 space-y-2 border-l border-[#30333E] bg-[#171920]">
+      <aside style={{ width }} className="shrink-0 h-full overflow-y-auto p-3 space-y-2 border-l border-[#30333E] bg-[#171920]">
+        {sharedWardrobe}
         <h2 className="text-xs font-semibold text-[#9296A5] uppercase">Anya · Hair</h2>
         {['Layered bob', 'Violet low twin tails'].map((name, i) => (
-          <button key={name} type="button" aria-pressed={twins === Boolean(i)}
+          <button key={name} type="button" aria-pressed={i ? twins : !config.slots.hair && !config.sharedLook?.bareHair}
             data-testid={i ? 'anya_low_twins' : 'anya_bob'}
-            onClick={() => twins !== Boolean(i) && setTwinTails(Boolean(i))}
+            onClick={() => setTwinTails(Boolean(i))}
             className="block w-full p-3 text-left text-xs rounded-lg border border-[#30333E] text-[#F1F1F5] hover:border-[#9275E8] aria-pressed:border-[#9275E8] aria-pressed:bg-[#9275E8]/20 cursor-pointer">
             {name}
           </button>
@@ -410,6 +503,12 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
       </aside>
     );
   }
+
+  if (sharedWardrobe) return (
+    <aside style={{width}} className="shrink-0 h-full overflow-y-auto border-l border-[#30333E] bg-[#171920] p-4">
+      {sharedWardrobe}
+    </aside>
+  );
 
   if (selectedCategory === 'animations' && config.body.assetId === 'body_male_alex_v2') {
     return <AnimationInspector width={width} />;
@@ -758,3 +857,5 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
     </aside>
   );
 };
+
+const SharedWardrobe = React.lazy(() => import('./SharedLibrary').then(m => ({default: m.SharedLibrary})));

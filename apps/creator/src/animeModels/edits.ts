@@ -6,8 +6,8 @@ export type Edit =
   | { kind:'layer', layer:Layer, visible:boolean }
   | { kind:'pose', joint:string, axis:'x'|'y'|'z', value:number }
   | { kind:'scale', joint:string, value:number }
-  | { kind:'brush', part:number, point:number[], delta:number[], radius:number }
-  | { kind:'tint', part:number, color:string }
+  | { kind:'brush', part:number, partId?:string,topologyVersion?:1,point:number[], delta:number[], radius:number }
+  | { kind:'tint', part:number, partId?:string,topologyVersion?:1,color:string }
 
 export function meshes(actor:T.Group) {
   const result:T.Mesh[] = []
@@ -41,7 +41,12 @@ export function editedModel(name:string, edits:Edit[], original?:T.Group) {
       else node.scale.setScalar(edit.value)
       continue
     }
-    const geometry = parts[edit.part]?.geometry
+    const matched=edit.partId?parts.filter(p=>p.userData.partId===edit.partId&&p.userData.topologyVersion===edit.topologyVersion):[parts[edit.part]]
+    if(edit.partId&&matched.length!==1){
+      actor.userData.editWarning='Skipped an edit with an incompatible or ambiguous mesh. Original project retained.'
+      continue
+    }
+    const geometry = matched[0]?.geometry
     if (!geometry) continue
     if (edit.kind === 'tint') {
       const colors = geometry.getAttribute('color')

@@ -14,9 +14,11 @@ import { Viewport3D } from './components/Viewport3D';
 import { useMotion } from './runtime/alexMotion';
 import { useCreatorStore } from './store/useCreatorStore';
 
+const SharedLibrary=React.lazy(()=>import('./components/SharedLibrary').then(m=>({default:m.SharedLibrary})));
 const CastTools = React.lazy(() => import('./animeModels/CastTools'));
 
 export const App: React.FC = () => {
+  const libraryOpen=useCreatorStore(s=>s.libraryOpen);
   const [cast, setCast] = useState<{ name: CastName; project?: CastProject } | null>(null);
   const [leftWidth, setLeftWidth] = useState(210);
   const [rightWidth, setRightWidth] = useState(320);
@@ -53,7 +55,6 @@ export const App: React.FC = () => {
   const wasInStudioRef = useRef(hasEnteredStudio);
   useEffect(() => {
     if (wasInStudioRef.current && !hasEnteredStudio) {
-      setPreStudioView('create');
       useMotion.setState({ clip: '', playing: false, fraction: 0, seek: null });
       if (import.meta.env.DEV && devAnatomyMod) {
         devAnatomyMod.useAnatomyStore.getState().setEnabled(false);
@@ -230,6 +231,10 @@ export const App: React.FC = () => {
       ) : (
         <div className="h-screen w-screen flex flex-col bg-[#101116] text-[#F1F1F5] overflow-hidden">
           <TopNavBar
+            onNewCharacter={() => {
+              setPreStudioView('create');
+              useCreatorStore.getState().returnToStartScreen();
+            }}
             onOpenLibrary={() => setModal('library')}
             onOpenImport={() => setModal('import')}
             onOpenExport={() => setModal('export')}
@@ -300,7 +305,7 @@ export const App: React.FC = () => {
                     setCameraProjection={setCameraProjection}
                   />
                 ) : (
-                  <PropertiesInspector width={rightWidth} />
+                  import.meta.env.DEV&&libraryOpen?<React.Suspense fallback={<p>Loading library…</p>}><SharedLibrary width={rightWidth}/></React.Suspense>:<PropertiesInspector width={rightWidth} />
                 )}
               </main>
 

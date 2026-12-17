@@ -39,10 +39,11 @@ export default function CastTools({name,close,project}:{name:CastName,project?:C
 
 function Inspector({name,project}:{name:CastName,project?:CastProject}) {
   const [title,setTitle] = useState<string>(project?.title ?? characters[name])
-  const key = 'morphora:cast:v2:' + name
+  const legacyKey='morphora:cast:v2:'+name
+  const key = 'morphora:cast:v3:' + name
   const [edits, setEdits] = useState<Edit[]>(()=>{
     if (project) return project.edits
-    try { return JSON.parse(localStorage.getItem(key) || '[]') } catch { return [] }
+    try { return JSON.parse(localStorage.getItem(key) ?? localStorage.getItem(legacyKey) ?? '[]') } catch { return [] }
   })
   const [future, setFuture] = useState<Edit[]>([])
   const [tool, setTool] = useState('Orbit')
@@ -89,10 +90,11 @@ function Inspector({name,project}:{name:CastName,project?:CastProject}) {
     const part = parts.includes(mesh) ? mesh.userData.editIndex : -1
     if (part<0 || !e.face || e.delta>3 || tool==='Orbit') return
     e.stopPropagation()
-    if (tool==='Tint') return add({kind:'tint',part,color})
+    const target={part,partId:mesh.userData.partId,topologyVersion:1 as const}
+    if (tool==='Tint') return add({kind:'tint',...target,color})
     const normal = e.face.normal.clone()
     if (normal.clone().transformDirection(mesh.matrixWorld).dot(e.ray.direction)>0) normal.negate()
-    add({kind:'brush',part,point:mesh.worldToLocal(e.point.clone()).toArray(),
+    add({kind:'brush',...target,point:mesh.worldToLocal(e.point.clone()).toArray(),
       delta:normal.multiplyScalar((tool==='Push'?-1:1)*strength/1000).toArray(), radius:radius/1000})
   }
   async function save() {
@@ -114,6 +116,8 @@ function Inspector({name,project}:{name:CastName,project?:CastProject}) {
     </div>
     <aside>
       <h2>{name}</h2>
+      {actor.userData.editWarning&&<p role="alert">{actor.userData.editWarning}</p>}
+      {edits.some(e=>'part' in e&&!e.partId)&&<p>Legacy indexed edits stay on this source revision. Brush strokes cannot be verified on the Studio mesh.</p>}
       <label>Project<input className="w-40 p-1 bg-[#242332]" maxLength={80} value={title} onChange={e=>setTitle(e.target.value)}/></label>
       <button onClick={()=>{
         try { saveProject(name,title,edits); setStatus('Copy saved to Saved projects') }

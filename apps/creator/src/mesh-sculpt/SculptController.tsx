@@ -1,3 +1,4 @@
+import {evaluateHead,restoreHead} from '@character-studio/character-assembler';
 import React, { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { OrbitControls } from '@react-three/drei';
@@ -173,6 +174,7 @@ export const SculptController: React.FC<SculptControllerProps> = ({
     if (!mount || !instance) return;
 
     const existingApplied = useSculptStore.getState().appliedByCharacter[instance.config.characterId] ?? null;
+    restoreHead(instance.object3D);
     const session = new SculptSession(instance, existingApplied);
     sessionRef.current = session;
     session.mask.updateAutoProtection(useSculptStore.getState().maskProtection, instance.allBones, instance.boneMap);
@@ -306,6 +308,7 @@ export const SculptController: React.FC<SculptControllerProps> = ({
       if (origPoseRef.current) restoreBoneSnapshot(origPoseRef.current);
 
       matMgr.dispose();
+      if(instance.object3D.parent) evaluateHead(instance.object3D,instance.config);
       skelOverlay.dispose();
       ringGeo.dispose();
       (cursorPrimary.material as THREE.Material).dispose();

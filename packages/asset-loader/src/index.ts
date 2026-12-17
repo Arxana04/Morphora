@@ -175,6 +175,9 @@ export class AssetLoader {
     if (options?.signal?.aborted) {
       throw new DOMException('Asset load aborted', 'AbortError');
     }
+    if(metadata.shared && (metadata.shared.payload.kind!=='mesh'||metadata.shared.payload.source!=='glb')){
+      throw Error('Component requires the native creator adapter: '+metadata.id);
+    }
     if (metadata.status !== 'available') {
       throw new Error(
         `Asset "${metadata.id}" (v${metadata.version}) is not available (status: ${metadata.status}).`,

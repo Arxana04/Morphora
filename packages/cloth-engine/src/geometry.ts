@@ -275,3 +275,146 @@ export class Surface {
     this.geometry.dispose();
   }
 }
+
+// Both inputs are in recipient bind space (meters). Only the freshly cloned garment
+// is writable. Local normal separation estimates clearance on open render skin.
+export function fitGarmentClearance(garment: BufferGeometry, skin: BufferGeometry, ease: number) {
+  if (garment === skin || !skin.index || !Number.isFinite(ease) || ease <= 0 || ease > .02)
+    throw Error('Invalid garment fit inputs');
+  const dst = garment.getAttribute('position');
+  const src = skin.getAttribute('position');
+  if (dst.array === src.array) throw Error('Garment shares recipient positions');
+  const options = { indirect: true, maxLeafTris: 8 };
+  const tree = new MeshBVH(skin, options);
+  const point = new V(), normal = new V(), offset = new V(), tri = new Triangle();
+  const ids = skin.index;
+  let adjusted = 0;
+  // Iterate only penetrating vertices. A second contact can occur at the
+  // axilla or between the legs after resolving the nearest triangle.
+  function solve(start:number,subset?:Map<number,V>){
+  for (let i = start; i < dst.count; i++) {
+    if(subset&&!subset.has(i))continue;
+    point.fromBufferAttribute(dst, i);
+    let moved = false;
+    for (let pass = 0; pass < 8; pass++) {
+      const hit = tree.closestPointToPoint(point);
+      if (!hit) throw Error('Missing fitting surface');
+      const j = hit.faceIndex * 3;
+      tri.a.fromBufferAttribute(src, ids.getX(j));
+      tri.b.fromBufferAttribute(src, ids.getX(j + 1));
+      tri.c.fromBufferAttribute(src, ids.getX(j + 2));
+      tri.getNormal(normal);
+      if (!normal.lengthSq()) break;
+      const separation = offset.subVectors(point, hit.point).dot(normal);
+      if (separation >= 0 && hit.distance >= ease - .00001) break;
+      // Ignore tangential projections beyond an open boundary.
+      if (separation >= 0 && hit.distance > ease) break;
+      if (separation < 0) point.copy(hit.point).addScaledVector(normal, ease);
+      else if (hit.distance > .00001) point.copy(hit.point).addScaledVector(offset, ease / hit.distance);
+      else point.addScaledVector(normal,ease);
+      moved = true;
+    }
+    // At opposing surfaces the requested ease may exceed the gap. Search
+    // locally for the smallest outward correction with positive clearance.
+    if (moved) {
+      const hit = tree.closestPointToPoint(point);
+      if (hit) {
+        const j = hit.faceIndex * 3;
+        tri.a.fromBufferAttribute(src,ids.getX(j));
+        tri.b.fromBufferAttribute(src,ids.getX(j+1));
+        tri.c.fromBufferAttribute(src,ids.getX(j+2));
+        if (offset.subVectors(point,hit.point).dot(tri.getNormal(normal)) < 0) {
+          const trial = new V();
+          search: for (const step of [.001,.002,.004,.008,.012]) {
+            for (const axis of [0,1,2]) for (const sign of [-1,1]) {
+              trial.copy(point).setComponent(axis,point.getComponent(axis)+step*sign);
+              const sample = tree.closestPointToPoint(trial);
+              if (!sample) continue;
+              const k = sample.faceIndex*3;
+              tri.a.fromBufferAttribute(src,ids.getX(k));
+              tri.b.fromBufferAttribute(src,ids.getX(k+1));
+              tri.c.fromBufferAttribute(src,ids.getX(k+2));
+              if (offset.subVectors(trial,sample.point).dot(tri.getNormal(normal)) > .0005) {
+                point.copy(trial);
+                break search;
+              }
+            }
+          }
+        }
+      }
+      dst.setXYZ(i, point.x, point.y, point.z);
+      adjusted++;
+    }
+  }
+  }
+  solve(0);
+  // Resolve broad panels without altering authored topology or morph indices.
+  // Reproject after the face correction so a second nearby limb stays clear.
+  const offsets=new Map<number,V>();
+  scanGarment(tree,garment,(a,b,c,n)=>{
+    for(const i of [a,b,c]){
+      const sum = offsets.get(i);
+      if(sum)sum.add(n);else offsets.set(i,n.clone());
+    }
+  });
+  for(const [i,n] of offsets){
+    point.fromBufferAttribute(dst,i).addScaledVector(n.normalize(),.004);
+    dst.setXYZ(i,point.x,point.y,point.z);
+    adjusted++;
+  }
+  if(offsets.size)solve(0,offsets);
+  if (adjusted) {
+    dst.needsUpdate = true;
+    garment.computeVertexNormals();
+    garment.computeBoundingBox();
+    garment.computeBoundingSphere();
+  }
+  return adjusted;
+}
+
+function scanGarment(tree:MeshBVH, garment:BufferGeometry, visit?:(a:number,b:number,c:number,n:V)=>void) {
+  const p=garment.getAttribute('position'), idx=garment.index;
+  const face=new Triangle(), box=new Box3(), n=new V();
+  let hits=0;
+  for(let i=0;i<(idx?.count??p.count);i+=3){
+    const a=idx?idx.getX(i):i,b=idx?idx.getX(i+1):i+1,c=idx?idx.getX(i+2):i+2;
+    face.a.fromBufferAttribute(p,a);face.b.fromBufferAttribute(p,b);face.c.fromBufferAttribute(p,c);
+    box.makeEmpty().expandByPoint(face.a).expandByPoint(face.b).expandByPoint(face.c);
+    tree.shapecast({
+      intersectsBounds: bounds=>bounds.intersectsBox(box),
+      intersectsTriangle: surface=>{
+        if(!surface.intersectsTriangle(face))return false;
+        hits++;
+        visit?.(a,b,c,surface.getNormal(n));
+        return true;
+      }
+    });
+  }
+  return hits;
+}
+
+// Neutral-pose audit in common bind coordinates. Negative gaps are local estimates.
+export function garmentProbe(skin: BufferGeometry) {
+  const options = { indirect: true, maxLeafTris: 8 };
+  const bvh = new MeshBVH(skin, options);
+  const src = skin.getAttribute('position'), ids = skin.index!;
+  const tri = new Triangle(), normal = new V(), delta = new V();
+  return (garment: BufferGeometry) => {
+    const p = garment.getAttribute('position'), v = new V();
+    let inside = 0, nearest = Infinity, deepest = 0;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p,i);
+      const hit = bvh.closestPointToPoint(v);
+      if (!hit) throw Error('Missing garment contact');
+      nearest = Math.min(nearest, hit.distance);
+      const j = hit.faceIndex * 3;
+      tri.a.fromBufferAttribute(src,ids.getX(j));
+      tri.b.fromBufferAttribute(src,ids.getX(j+1));
+      tri.c.fromBufferAttribute(src,ids.getX(j+2));
+      const gap = delta.subVectors(v,hit.point).dot(tri.getNormal(normal));
+      if (gap < -.0005) inside++;
+      deepest = Math.min(deepest,gap);
+    }
+    return {crossings:scanGarment(bvh,garment),inside, mm: Math.round(deepest*1000), closest: Math.round(nearest*1000), count:p.count};
+  };
+}

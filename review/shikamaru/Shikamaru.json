@@ -1,0 +1,108 @@
+{
+  "head": {
+    "version": "head_v1",
+    "cut": "Shikamaru",
+    "strength": 1,
+    "regions": {},
+    "parameters": {},
+    "preserveFeatures": true,
+    "strokes": []
+  },
+  "sharedLook": {
+    "version": 1,
+    "recipe": "shikamaru@1.0.0"
+  },
+  "schemaVersion": 1,
+  "assetLibraryVersion": "1.0.0",
+  "characterId": "char_mxs3or9b",
+  "name": "Shikamaru",
+  "gender": "male",
+  "body": {
+    "assetId": "body_male_alex_v2",
+    "assetVersion": "2.0.0",
+    "preset": "male_lean",
+    "height": 1.7,
+    "morphs": {
+      "bodyMass": 0,
+      "muscularity": 0,
+      "shoulderWidth": 0,
+      "chestWidth": 0,
+      "waistWidth": 0,
+      "hipWidth": 0,
+      "neckThickness": 0
+    },
+    "proportions": {
+      "torsoProportion": 1,
+      "armProportion": 1,
+      "legProportion": 1,
+      "neckProportion": 1,
+      "handSize": 1,
+      "footSize": 1
+    }
+  },
+  "rig": {
+    "version": "humanoid_v1"
+  },
+  "appearance": {
+    "skinTone": "#FFD1B6"
+  },
+  "slots": {
+    "face": {
+      "assetId": "shikamaru_face",
+      "assetVersion": "1.0.0"
+    },
+    "hair": {
+      "assetId": "shikamaru_hair",
+      "assetVersion": "1.0.0"
+    },
+    "eyes": {
+      "assetId": "shikamaru_eyes",
+      "assetVersion": "1.0.0"
+    },
+    "upperClothing": {
+      "assetId": "shikamaru_upperClothing",
+      "assetVersion": "1.0.0"
+    },
+    "lowerClothing": {
+      "assetId": "shikamaru_lowerClothing",
+      "assetVersion": "1.0.0"
+    },
+    "footwear": {
+      "assetId": "shikamaru_footwear",
+      "assetVersion": "1.0.0"
+    },
+    "accessories": [
+      {
+        "assetId": "shikamaru_mesh",
+        "assetVersion": "1.0.0"
+      },
+      {
+        "assetId": "shikamaru_vest",
+        "assetVersion": "1.0.0"
+      },
+      {
+        "assetId": "shikamaru_armband",
+        "assetVersion": "1.0.0"
+      },
+      {
+        "assetId": "shikamaru_studs",
+        "assetVersion": "1.0.0"
+      },
+      {
+        "assetId": "shikamaru_straps",
+        "assetVersion": "1.0.0"
+      },
+      {
+        "assetId": "shikamaru_pouch",
+        "assetVersion": "1.0.0"
+      }
+    ],
+    "weapon": null
+  },
+  "physics": {
+    "profile": null
+  },
+  "animation": {
+    "profile": null
+  }
+}

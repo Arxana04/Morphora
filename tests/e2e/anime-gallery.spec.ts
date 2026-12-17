@@ -9,7 +9,7 @@ test('opens each experimental character from the existing gallery', async ({ pag
   page.on('requestfailed', r => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') errors.push(r.url()); });
   await page.goto(process.env.CI ? 'http://localhost:4175' : 'http://localhost:5173');
   await page.getByTestId('home-anime-models').click();
-  await expect(page.locator('[data-testid^="cast-"]')).toHaveCount(8);
+  await expect(page.locator('[data-testid^="cast-"]')).toHaveCount(9);
   for (const name of ['Naruto','Sasuke','Kakashi','Sakura','Itachi','Hinata','Tsunade','Annie']) {
     const card = page.getByTestId('cast-' + name);
     await card.scrollIntoViewIfNeeded();
@@ -51,4 +51,19 @@ test('opens each experimental character from the existing gallery', async ({ pag
   await page.getByRole('button',{ name: /Annie test/ }).click();
   await expect(page.getByRole('button',{ name:'hair',exact:true })).toHaveAttribute('aria-pressed','false');
   expect(errors).toEqual([]);
+});
+
+test('Shikamaru opens the editable Alex rig and restores the vest',async ({page})=>{
+  await page.goto(process.env.CI ? 'http://localhost:4175' : 'http://localhost:5173');
+  await page.getByTestId('home-anime-models').click();
+  await page.getByTestId('cast-Shikamaru').click();
+  await expect(page.getByTestId('render-stats-bar')).toContainText('Bones 62',{timeout:60000});
+  const button=(name:string)=>page.getByRole('button',{name,exact:true}).last();
+  await button('Shared library').click();
+  await button('Accessories').click();
+  await page.getByLabel('Source character').selectOption('Shikamaru');
+  await button('Shikamaru Olive field vest Remove').click();
+  await expect(button('Shikamaru Olive field vest Equip')).toBeVisible();
+  await page.getByTestId('btn-undo').click();
+  await expect(button('Shikamaru Olive field vest Remove')).toBeVisible();
 });

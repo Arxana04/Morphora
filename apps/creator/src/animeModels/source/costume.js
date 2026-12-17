@@ -1,4 +1,4 @@
-import { sides, tau } from './sculpt.js'
+import { joint, sides, tau } from './sculpt.js'
 
 const ink = 0x272337,
   leather = 0x493238,
@@ -145,23 +145,24 @@ function hyuga(s, body, coat) {
     )
   }
   ball(body, buckle, 0, 0.322, 0.157, 0.006, 0.015, 0.003)
-  rings(body, 0x35354a, [
+  const neckPlate=s.native?joint(body,0,0,0,'item:neckPlate'):body
+  rings(neckPlate, 0x35354a, [
     [0.45, 0.096, 0.112, 0.036],
     [0.51, 0.091, 0.109, 0.036],
   ])
   const plate = (x, y, d = 0) => [x, y, 0.16 - 3 * x * x + d]
-  s.panel(body, 0xb7bfcc, 18, 3, (u, v) => plate((u - 0.5) * 0.142, 0.453 + v * 0.052))
+  s.panel(neckPlate, 0xb7bfcc, 18, 3, (u, v) => plate((u - 0.5) * 0.142, 0.453 + v * 0.052))
   for (const k of sides)
     for (let j = 0; j < 3; j++)
-      ball(body, 0x52576a, ...plate(k * 0.062, 0.462 + j * 0.016, 0.002), 0.0027, 0.0027, 0.002)
+      ball(neckPlate, 0x52576a, ...plate(k * 0.062, 0.462 + j * 0.016, 0.002), 0.0027, 0.0027, 0.002)
   const leaf = Array.from({ length: 25 }, (_, i) => {
     const t = i / 24,
       a = t * 7.2
     return plate(-0.003 + 0.02 * t * Math.sin(a), 0.479 - 0.016 * t * Math.cos(a), 0.002)
   })
-  seam(body, ink, [...leaf, plate(0.026, 0.498, 0.002)], 0.0018)
+  seam(neckPlate, ink, [...leaf, plate(0.026, 0.498, 0.002)], 0.0018)
   seam(
-    body,
+    neckPlate,
     ink,
     [plate(-0.017, 0.483, 0.002), plate(-0.032, 0.467, 0.002), plate(-0.004, 0.465, 0.002)],
     0.0017,
@@ -207,16 +208,18 @@ function hokage(s, body, coat) {
     strip(s, body, 0x544f54, lapel, 0.026)
     seam(body, 0x847a72, lapel, 0.002)
   }
-  rings(body, 0x383748, [
+  const belt=s.native?joint(body,0,0,0,'item:belt'):body
+  rings(belt, 0x383748, [
     [0.072, 0.169, 0.127],
     [0.14, 0.154, 0.126],
     [0.217, 0.162, 0.132],
   ])
   for (let i = 0; i < 3; i++)
-    rings(body, 0x514f61, [
+    rings(belt, 0x514f61, [
       [0.093 + i * 0.04, 0.17 - i * 0.004, 0.131],
       [0.1 + i * 0.04, 0.17 - i * 0.004, 0.132],
     ])
+  const outerwear=s.native?joint(body,0,0,0,'item:outerwear'):body
   const levels = [
     [-0.392, 0.279, 0.204],
     [-0.33, 0.268, 0.197],
@@ -228,12 +231,12 @@ function hokage(s, body, coat) {
     [0.464, 0.199, 0.117],
     [0.5, 0.104, 0.082],
   ]
-  rings(body, coat, levels, 0.026, 0.64, tau - 1.28)
+  rings(outerwear, coat, levels, 0.026, 0.64, tau - 1.28)
   for (const k of sides) {
     const hem = levels.map(([y, w, d]) => [k * w * 0.597, y, d * 0.806])
-    seam(body, sage, hem, 0.012)
+    seam(outerwear, sage, hem, 0.012)
     seam(
-      body,
+      outerwear,
       0x77a080,
       hem.map(([x, y, z]) => [x + k * 0.012, y, z + 0.001]),
       0.003,
@@ -241,7 +244,7 @@ function hokage(s, body, coat) {
   }
   // 賭 badge on the back of the coat. Draw each brush stroke on the curved surface.
   const xy = (x, y, z) => [-x, 0.31 + y, -0.166 + 1.65 * x * x + z]
-  s.panel(body, 0xbe4640, 40, 7, (u, v) =>
+  s.panel(outerwear, 0xbe4640, 40, 7, (u, v) =>
     xy(0.094 * v * Math.sin(tau * u), 0.099 * v * Math.cos(tau * u), 0),
   )
   const strokes = [
@@ -259,7 +262,7 @@ function hokage(s, body, coat) {
   ]
   for (const path of strokes)
     seam(
-      body,
+      outerwear,
       ink,
       Array.from({ length: path.length / 2 }, (_, i) =>
         xy(path[i * 2] * 0.011, path[i * 2 + 1] * 0.011, -0.003),
@@ -314,18 +317,19 @@ function police(s, body, coat) {
     ],
     0.014,
   )
-  rings(body, leather, [
+  const belt=s.native?joint(body,0,0,0,'item:belt'):body
+  rings(belt, leather, [
     [-0.047, 0.18, 0.136],
     [0.042, 0.17, 0.128],
     [0.091, 0.156, 0.122],
   ])
-  rings(body, ink, [
+  rings(belt, ink, [
     [0.04, 0.172, 0.131],
     [0.077, 0.161, 0.128],
   ])
   for (const k of sides) {
     seam(
-      body,
+      belt,
       buckle,
       [
         [k * 0.027, 0.075, 0.132],
@@ -437,7 +441,7 @@ function lower(s, l, hero) {
   )
   ball(shin, pants, 0, 0, 0, 0.072, 0.073, 0.073)
   rings(
-    shin,
+    s.native&&boots?joint(shin,0,0,0,'item:shoes'):shin,
     boots ? leather : pants,
     [
       [boots ? -0.457 : -0.238, 0.056],
@@ -449,17 +453,18 @@ function lower(s, l, hero) {
     0.027,
   )
   if (boots) {
+  const harness=s.native?joint(thigh,0,0,0,'item:harness'):thigh
     for (const y of [-0.309, -0.209]) {
       const r = y < -0.25 ? 0.091 : 0.097
-      rings(thigh, ink, [
+      rings(harness, ink, [
         [y, r, r + 0.009],
         [y + 0.031, r + 0.003, r + 0.012],
       ])
-      ball(thigh, buckle, k * r, y + 0.016, 0, 0.006, 0.015, 0.022)
+      ball(harness, buckle, k * r, y + 0.016, 0, 0.006, 0.015, 0.022)
     }
     for (const side of sides)
       seam(
-        thigh,
+        harness,
         leather,
         [
           [k * 0.066, -0.317, side * 0.068],
@@ -469,12 +474,12 @@ function lower(s, l, hero) {
         ],
         0.011,
       )
-    rings(shin, 0x382729, [
+    rings(s.native?joint(shin,0,0,0,"item:shoes"):shin, 0x382729, [
       [-0.058, 0.082],
       [-0.022, 0.08],
       [0.016, 0.079],
     ])
-    rings(shin, 0x573730, [
+    rings(s.native?joint(shin,0,0,0,"item:shoes"):shin, 0x573730, [
       [-0.425, 0.062],
       [-0.392, 0.066],
     ])
@@ -490,7 +495,7 @@ function lower(s, l, hero) {
       ])
       if (k < 0)
         for (let j = 0; j < 5; j++)
-          rings(thigh, j % 2 ? 0xd0cbd0 : 0xe9e6e1, [
+          rings(s.native?joint(thigh,0,0,0,'item:wraps'):thigh, j % 2 ? 0xd0cbd0 : 0xe9e6e1, [
             [-0.323 + j * 0.022, 0.094 + j * 0.001, 0.106],
             [-0.3 + j * 0.022, 0.095 + j * 0.001, 0.107],
           ])
@@ -520,8 +525,10 @@ export function costume(s, rig, hero) {
   else if (chief) hokage(s, body, coat)
   else police(s, body, coat)
   for (const l of limbs) {
-    const { s: k, arm, elbow, thigh } = l
-    arm.position.x = k * (chief ? 0.195 : 0.181)
+    const { s: k, thigh } = l
+    const sleeveJoint=parent=>s.native&&chief?joint(parent,0,0,0,'item:outerwear'):parent
+    const arm=sleeveJoint(l.arm), elbow=sleeveJoint(l.elbow)
+    l.arm.position.x = k * (chief ? 0.195 : 0.181)
     thigh.position.x = k * 0.091
     const sleeve = witness ? 0xe6e0e5 : coat,
       w = chief ? 0.091 : witness ? 0.08 : 0.067

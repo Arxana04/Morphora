@@ -1,3 +1,5 @@
+import {evaluateHead,isolateHair,releaseHead} from './head.js';
+export * from './head.js';
 import { HairAnimation } from './hair.js';
 export { HairAnimation, hairProfiles, restHairGeometry } from './hair.js';
 export { PreviewWind, type WindProvider } from './wind.js';
@@ -27,6 +29,7 @@ import {
   validateHumanoidRig,
 } from '@character-studio/rigging';
 import {
+  emptyHead,
   AssetCapabilities,
   AssetMetadata,
   AssetSlot,
@@ -170,27 +173,29 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       );
     }
 
-    const acquiredBody = await this.loader.acquire(bodyMeta, { signal: controller.signal });
+    const eyes=config.slots.eyes;
+    const eyeItem=eyes && this.registry.getById(eyes.assetId,eyes.assetVersion)?.shared;
+    const bodyOptions = { signal: controller.signal, eyeStyle: config.appearance.eyeStyle,eyeDonor:eyeItem?.donor,eyeRef:eyes };
+    const acquiredBody = await this.loader.acquire(bodyMeta, bodyOptions);
+    const pendingSlots = new Map<string, { acquired: AcquiredAssetInstance; meta: AssetMetadata; socket?: string; transform?: RigidTransform }>();
 
     try {
       if (myGen !== this.generation || controller.signal.aborted) {
-        acquiredBody.release();
         throw new DOMException('Character load superseded', 'AbortError');
       }
 
       // Validate rig before mutating active scene state
       const rigCheck = validateHumanoidRig(acquiredBody.scene, bodyMeta.boneMapping);
       if (!rigCheck.valid) {
-        acquiredBody.release();
         throw new Error(
           `Asset "${bodyMeta.id}" failed humanoid_v1 rig validation: ${rigCheck.errors.join(' | ')}`,
         );
       }
 
-      config.slots.upperClothing ??= defaultUpperClothing(bodyMeta.id);
+      if(!config.sharedLook?.bareUpper)config.slots.upperClothing ??= defaultUpperClothing(bodyMeta.id);
 
       // Acquire any equipped slot assets before swapping
-      const pendingSlots = new Map<string, { acquired: AcquiredAssetInstance; meta: AssetMetadata; socket?: string; transform?: RigidTransform }>();
+
 
       const slotEntries: Array<{ key: string; ref: { assetId: string; assetVersion: string; socket?: string; transform?: RigidTransform; tint?: string } | null }> = [
         { key: 'face', ref: config.slots.face },
@@ -203,6 +208,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         ...config.slots.accessories.map((acc, idx) => ({ key: `accessories:${idx}`, ref: acc })),
       ];
 
+      const occupied=new Set<string>();
+      const ids=new Set(slotEntries.map(x=>x.ref?.assetId));
       for (const entry of slotEntries) {
         if (!entry.ref) continue;
         const slotMeta = this.registry.getById(entry.ref.assetId, entry.ref.assetVersion);
@@ -211,12 +218,26 @@ export class ModularCharacterAssembler implements CharacterAssembler {
             `Missing slot asset "${entry.ref.assetId}" (version ${entry.ref.assetVersion}) for slot "${entry.key}".`,
           );
         }
-        if (!slotMeta.gender.includes(config.gender)) {
+        const shared=slotMeta.shared;
+        if(shared){
+          const slot=entry.key.split(':')[0];
+          if(shared.occupies.some(k=>occupied.has(k))||shared.excludes.some(k=>ids.has(k)))throw Error('Conflicting shared component '+shared.label);
+          if(shared.requires.some(k=>!ids.has(k)))throw Error('Missing dependency for '+shared.label);
+          for(const key of shared.occupies)occupied.add(key);
+          if(slot!==shared.category || !shared.targets.includes(bodyMeta.id)||shared.validation==='unavailable')
+            throw Error('Unavailable shared component '+shared.label+' for '+bodyMeta.id);
+          if(shared.payload.kind==='cut'||shared.payload.kind==='eyes')continue;
+        }
+        if (!shared && !slotMeta.gender.includes(config.gender)) {
           throw new Error(
             `Asset "${slotMeta.id}" in slot "${entry.key}" is incompatible with gender "${config.gender}".`,
           );
         }
-        const acquiredSlot = await this.loader.acquire(slotMeta, { signal: controller.signal });
+        const template=this.registry.getById(config.gender==='female'?'body_female_anya_v2':'body_male_alex_v2','2.0.0');
+        const origin=shared?.donor==='Alex'||shared?.donor==='Shikamaru'?'body_male_alex_v2':'body_female_anya_v2';
+        const options = { signal: controller.signal, recipient:bodyMeta.id,template,sourceBody:this.registry.getById(origin,'2.0.0'),legacy:!config.sharedLook&&!config.slots.accessories.some(x=>/_(pouch|gloves|beltPouch|belt|wraps)$/.test(x.assetId)),hairSettings: entry.key === 'hair' ? config.slots.hair?.bob : undefined,
+          headband: config.slots.accessories.some(item => item.assetId === 'cast_female_sakura_protector') };
+        const acquiredSlot = await this.loader.acquire(slotMeta, options);
         if (entry.ref.tint) applyMaterialProp(acquiredSlot.scene, 'color', entry.ref.tint);
         pendingSlots.set(entry.key, {
           acquired: acquiredSlot,
@@ -227,8 +248,6 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       }
 
       if (myGen !== this.generation || controller.signal.aborted) {
-        acquiredBody.release();
-        for (const p of pendingSlots.values()) p.acquired.release();
         throw new DOMException('Character load superseded', 'AbortError');
       }
 
@@ -252,6 +271,21 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       });
       this.boneMap = rigCheck.boneMap;
       this.allBones = rigCheck.allBones;
+      if (bodyMeta.id === 'cast_female_sakura_body') {
+        // Set the relaxed stance in world space, preserving the shared inverse binds.
+        for (const side of ['Left', 'Right'] as const) {
+          for (const segment of ['UpperArm', 'UpperLeg', 'Foot'] as const) {
+            const joint = this.boneMap[`${side}${segment}`];
+            if (!joint?.parent) continue;
+            const parent = joint.parent.getWorldQuaternion(new THREE.Quaternion());
+            const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(parent.invert());
+            const angle = segment === 'UpperArm' ? -0.57 : segment === 'Foot' ? -0.076 : 0.076;
+            joint.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(
+              axis, side === 'Left' ? angle : -angle,
+            ));
+          }
+        }
+      }
       this.restPoseMap = captureRestBoneTransforms(rigCheck.boneMap);
       if (bodyMeta.id === 'body_female_anya_v2') {
         const preset = getPresetById(config.body.preset);
@@ -269,8 +303,18 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         this.attachSlotObject(slotKey, pending.acquired, pending.meta, pending.socket, pending.transform);
       }
 
+      rootGroup.userData.equipped=structuredClone(config.slots);
+      if(config.sharedLook?.bareHair)this.bodyInstance.scene.traverse(obj=>{if(obj instanceof THREE.Mesh&&/Body_Hair$/.test(obj.name))obj.visible=false;});
+      isolateHair(rootGroup);
       this.hair = new HairAnimation(rootGroup);
       this.face = new FacialAnimation(rootGroup, bodyMeta.id);
+      this.face.setEyeStyle(config.appearance.eyeStyle);
+      if(eyeItem?.payload.kind==='eyes'){
+        const profile={...eyeItem.payload,iris:eyes?.tint??eyeItem.payload.iris,
+          width:eyes?.eyeWidth??eyeItem.payload.width,height:eyes?.eyeHeight??eyeItem.payload.height};
+        this.face.setSharedEyes(profile.iris,profile.width,profile.height);
+        acquiredBody.scene.traverse(node=>{if(node.userData.blinkAtlas)node.userData.sharedEye=profile;});
+      }
 
       // Compute authentic asset capabilities from the actual loaded GLB
       const discoveredMorphs = acquiredBody.discoveredMorphs;
@@ -308,11 +352,13 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.applyProportionsAndHeight();
       applySkinTone(rootGroup, config.appearance.skinTone);
 
+      evaluateHead(rootGroup,config);
       const instance = this.buildInstanceHandle();
       this.currentInstance = instance;
       return instance;
     } catch (error) {
-      if ((error as Error)?.name !== 'AbortError') {
+      if(this.bodyInstance!==acquiredBody){
+        for(const entry of pendingSlots.values())entry.acquired.release();
         acquiredBody.release();
       }
       throw error;
@@ -410,7 +456,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   private syncHairFit(): void {
     const hair = this.slotInstances.get('hair');
-    const bob = this.bodyInstance?.scene.getObjectByName('AnyaBody_Hair');
+    const bob = this.bodyInstance?.scene.getObjectByName('AnyaBody_Hair')??this.bodyInstance?.scene.getObjectByName('AlexBody_Hair');
     if (bob) bob.visible = !hair;
     const hasHood = this.slotInstances.get('upperClothing')?.metadata.id === 'anya_hoodie_v2';
     hair?.scene.traverse((node) => {
@@ -452,7 +498,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     const lower = this.config.slots.lowerClothing;
     if (lower) {
       const meta = this.registry.getById(lower.assetId, lower.assetVersion);
-      if (meta && !this.registry.isCompatibleWithPreset(meta, preset.id)) this.removeAsset('lowerClothing');
+      if (meta && !meta.shared?.targets.includes(bodyMeta.id) && !this.registry.isCompatibleWithPreset(meta, preset.id)) this.removeAsset('lowerClothing');
     }
     const nextConfig: CharacterConfig = {
       ...this.config,
@@ -503,6 +549,18 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     const meta = this.registry.getById(assetId);
     if (!meta) {
       throw new Error(`Asset "${assetId}" is not registered.`);
+    }
+    const originalFit = meta.shared?.payload.kind === 'mesh' && meta.shared.payload.source === 'glb' &&
+      this.config.body.assetId === 'body_' + this.config.gender + '_' + meta.shared.donor.toLowerCase() + '_v2';
+    if(meta.shared && !originalFit && slot!=='body'){
+      if(meta.category!==slot)throw Error('Wrong component category');
+      const next=structuredClone(this.config);
+      const ref={assetId:meta.id,assetVersion:meta.version,...options};
+      if(slot==='accessories')next.slots.accessories.push(ref);
+      else next.slots[slot]=ref;
+      if(slot==='face')next.head={...(next.head??emptyHead()),cut:meta.shared.donor,strength:1};
+      await this.loadCharacter(next);
+      return;
     }
     if (!meta.gender.includes(this.config.gender)) {
       throw new Error(`Asset "${assetId}" is incompatible with gender "${this.config.gender}".`);
@@ -805,6 +863,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   }
 
   private releaseCurrentResources(): void {
+    if(this.rootGroup) releaseHead(this.rootGroup);
     this.visibility.clear();
     this.customShape = false;
     if (this.bodyInstance) {

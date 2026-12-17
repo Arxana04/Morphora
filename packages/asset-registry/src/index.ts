@@ -1,4 +1,5 @@
 import {
+  type SharedComponent,
   AssetCategory,
   AssetMetadata,
   AssetRegistryManifest,
@@ -12,6 +13,7 @@ import {
 
 export class AssetRegistry {
   private readonly libraryVersion: string;
+  readonly components:SharedComponent[];
   private readonly assets: AssetMetadata[] = [];
   private readonly byId = new Map<string, AssetMetadata[]>();
 
@@ -25,6 +27,14 @@ export class AssetRegistry {
     }
 
     this.libraryVersion = parsed.data.libraryVersion;
+    this.components=parsed.data.assets.flatMap(a=>a.shared?[a.shared]:[]);
+    const keys=new Set<string>();
+    for(const c of this.components){
+      if(keys.has(c.id+'@'+c.version))throw Error('Duplicate shared item '+c.id);
+      keys.add(c.id+'@'+c.version);
+    }
+    for(const c of this.components)for(const id of [...c.requires,...c.excludes])
+      if(!this.components.some(other=>other.id===id))throw Error('Unknown shared reference '+id);
 
     for (const rawAsset of parsed.data.assets) {
       if (!isSafeAssetUrl(rawAsset.modelUrl)) {
@@ -46,6 +56,7 @@ export class AssetRegistry {
 
       this.assets.push(sanitized);
       const list = this.byId.get(sanitized.id) ?? [];
+      if(rawAsset.shared && (rawAsset.shared.id!==rawAsset.id || rawAsset.shared.version!==rawAsset.version ||rawAsset.shared.category!==rawAsset.category))throw Error('Shared payload identity mismatch '+rawAsset.id);
       list.push(sanitized);
       this.byId.set(sanitized.id, list);
     }

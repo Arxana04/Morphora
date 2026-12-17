@@ -158,7 +158,7 @@ export function hairstyle(s, rig, hero, shine) {
           0.024,
         )
       }
-      s.ball(sway, 0x363338, 0.085 * k, -0.072, -0.033, 0.033, 0.019, 0.035)
+      s.ball(s.native?joint(sway,0,0,0,'item:ties'):sway, 0x363338, 0.085 * k, -0.072, -0.033, 0.033, 0.019, 0.035)
       ribbon(sway, hair, [
         [-0.496, 0.011, 0.015, -0.124, k * 0.126],
         [-0.448, 0.031, 0.026, -0.141, k * 0.134],

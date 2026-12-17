@@ -19,6 +19,27 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await expect(actions).toBeVisible();
   });
 
+  test('Back returns from the female body editor to the previous selection screen', async ({ page }) => {
+    await page.goto(CREATOR_URL);
+    const back = page.getByRole('banner').getByRole('button', { name: 'Back', exact: true });
+    await page.getByTestId('home-create-character').click();
+    await page.getByTestId('choose-archetype-female').click();
+    await back.click();
+    await expect(page.getByTestId('choose-archetype-female')).toBeVisible();
+
+    await page.getByTestId('start-back-home-btn').click();
+    await page.getByTestId('home-anime-models').click();
+    await page.getByTestId('anime-body_female_anya').click();
+    const name = page.getByTestId('character-name-input');
+    await name.fill('Ada');
+    page.once('dialog', (dialog) => dialog.dismiss());
+    await back.click();
+    await expect(name).toHaveValue('Ada');
+    page.once('dialog', (dialog) => dialog.accept());
+    await back.click();
+    await expect(page.getByTestId('anime-body_female_anya')).toBeVisible();
+  });
+
   test('Anime models includes Alex v2 in development', async ({ page }) => {
     await page.goto(process.env.CI ? 'http://localhost:4175' : 'http://localhost:5173');
     await page.getByTestId('home-anime-models').click();

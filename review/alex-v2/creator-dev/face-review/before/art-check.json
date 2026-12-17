@@ -1,0 +1,68 @@
+{
+  "profile": "morphora-anime-v2",
+  "version": "2.0.0",
+  "outcome": "review_required",
+  "criteria": [
+    "Crisp silhouette and selective contours at near and far zoom",
+    "Two or three distinct skin tones without facial flicker",
+    "Defined lids, bridge, chin and jaw in profile",
+    "Readable limb planes and joints",
+    "Layered tapered locks and stable highlights",
+    "Garment ease, seams and folds through motion",
+    "Material-specific shading without plastic shine",
+    "Six matching camera views",
+    "Continuous motion and collision review",
+    "Browser frame intervals and draw calls"
+  ],
+  "angles": [
+    0,
+    45,
+    90,
+    180,
+    -90,
+    -45
+  ],
+  "clips": [
+    "Idle",
+    "Walk_Forward",
+    "Run_Forward",
+    "Sprint_Forward",
+    "Jump"
+  ],
+  "calibration": "missing_reviewed_examples",
+  "frameMs": {
+    "median": 16.699999999999818,
+    "p95": 16.700000000000728
+  },
+  "calls": 8,
+  "triangles": 45538,
+  "renderer": "WebKit WebGL",
+  "manifest": {
+    "male_base_v2": {
+      "sha256": "74d0c17c58d6c8a93332da69afc3d341c4d49e284416a9934e720ca1f3c21839",
+      "errors": 0,
+      "warnings": 0
+    },
+    "crew_tee": {
+      "sha256": "29a1d1236a37664853c6c8e17453fb4bd80cad896ecb9bab160789486f1306a6",
+      "errors": 0,
+      "warnings": 0
+    },
+    "shorts": {
+      "sha256": "abdac05e6ab70647803bbbba7ca1551c9ffb15494d552066601500657bd57d7a",
+      "errors": 0,
+      "warnings": 0
+    },
+    "Alex-motion": {
+      "sha256": "f05d24440a6bc05f38412b7d76531c1278efbf254dacb2dda03aa67d7d0df0b2",
+      "errors": 0,
+      "warnings": 0
+    },
+    "soft/Alex-motion": {
+      "sha256": "a3229416558d6f094ade901da29086e78372d3aa9fbee0de771d7f93f8d25a57",
+      "errors": 0,
+      "warnings": 0
+    }
+  },
+  "shader": "85de77e13dce0e1aa038d3c1e8bda6ed727e71a4d5b55eb0c3bc495e4a50921f"
+}

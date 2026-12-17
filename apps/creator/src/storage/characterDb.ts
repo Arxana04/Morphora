@@ -7,7 +7,9 @@ import {
 
 import type { SculptAppliedSnapshot } from '../mesh-sculpt/SculptSession';
 
-type LocalRecord = SavedCharacterRecord & { appliedSculpt?: SculptAppliedSnapshot };
+type History = {undoStack: CharacterConfig[]; redoStack: CharacterConfig[]};
+type LocalRecord = SavedCharacterRecord & { history?:History;
+ appliedSculpt?: SculptAppliedSnapshot };
 const DB_NAME = 'character_studio_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'characters';
@@ -65,9 +67,10 @@ export async function listSavedCharacters(): Promise<SavedCharacterRecord[]> {
   }
 }
 
-export async function saveCharacterRecord(config: CharacterConfig, appliedSculpt?: SculptAppliedSnapshot): Promise<SavedCharacterRecord> {
+export async function saveCharacterRecord(config: CharacterConfig, appliedSculpt?: SculptAppliedSnapshot, history?:History): Promise<SavedCharacterRecord> {
   const validated = migrateCharacterConfig(config);
   const record: LocalRecord = {
+    ...(history ? {history: readHistory({history}, validated)} : {}),
     ...(appliedSculpt ? {appliedSculpt: structuredClone(appliedSculpt)} : {}),
     id: validated.characterId,
     updatedAt: new Date().toISOString(),
@@ -113,7 +116,7 @@ export async function renameCharacterRecord(
   return saveCharacterRecord({
     ...existing.config,
     name: cleanName,
-  }, (existing as LocalRecord).appliedSculpt);
+  }, (existing as LocalRecord).appliedSculpt, (existing as LocalRecord).history);
 }
 
 export async function duplicateCharacterRecord(id: string): Promise<SavedCharacterRecord | null> {
@@ -124,7 +127,7 @@ export async function duplicateCharacterRecord(id: string): Promise<SavedCharact
     ...structuredClone(existing.config),
     characterId: copyId,
     name: `${existing.config.name} (Copy)`,
-  }, (existing as LocalRecord).appliedSculpt);
+  }, (existing as LocalRecord).appliedSculpt, (existing as LocalRecord).history);
 }
 
 export async function deleteCharacterRecord(id: string): Promise<void> {
@@ -140,4 +143,15 @@ export async function deleteCharacterRecord(id: string): Promise<void> {
     const remaining = readFallback().filter((r) => r.id !== id);
     writeFallback(remaining);
   }
+}
+
+export function readHistory(record: {history?: History}, current: CharacterConfig):History {
+  const read=(values?:CharacterConfig[])=>Array.isArray(values)?values.slice(-50).flatMap(value=>{
+    try {
+      const config=migrateCharacterConfig(value);
+      if(config.body.assetId!==current.body.assetId)return [];
+      return [{...config,characterId:current.characterId,name:current.name}];
+    }catch{return []}
+  }):[];
+  return {undoStack:read(record.history?.undoStack),redoStack:read(record.history?.redoStack)};
 }

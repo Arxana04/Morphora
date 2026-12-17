@@ -89,6 +89,18 @@ export async function prepareReference(
       referenceVersion,
       referenceHash: hash,
     };
+    if (mesh.userData.head_v1) {
+      const head = mesh.userData.head_v1;
+      const transform = mapping[node.skeleton.bones.findIndex((b) => b.name === 'Head')]!.matrix;
+      const points = Object.entries(head.landmarks as Record<string, number[]>);
+      mesh.userData.head_v1 = {
+        ...head,
+        span: head.span * new T.Vector3().setFromMatrixScale(transform).y,
+        landmarks: Object.fromEntries(
+          points.map(([k, v]) => [k, new T.Vector3().fromArray(v).applyMatrix4(transform).toArray()]),
+        ),
+      };
+    }
     mesh.bind(target, new T.Matrix4());
     if (node.morphTargetDictionary) {
       mesh.morphTargetDictionary = { ...node.morphTargetDictionary };

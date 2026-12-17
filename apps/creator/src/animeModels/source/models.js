@@ -85,8 +85,9 @@ const wardrobe = {
 }
 export const names = [...cast.map(h => h.name), ...Object.keys(wardrobe)]
 
-export function build(name, native = false) {
+export function build(name, native = false, emerald = false, eyeDonor,eyeRef) {
   let hero = cast.find(h => h.name === name)
+  if (native && name === 'Sakura') hero = { ...hero, studioSakura: true, skin: 0xffdaca, iris: 0x438b66 }
   if (!hero) {
     const [hair,, coat,, iris, size] = wardrobe[name]
     hero = { id: 'resident', hair, coat, iris, size,
@@ -94,11 +95,19 @@ export function build(name, native = false) {
       role: {Hinata:'witness', Tsunade:'commander', Annie:'survivor'}[name],
       soft: name !== 'Tsunade' }
   }
+  if (emerald) hero = { ...hero, emerald }
+  if(native && eyeDonor){
+    const eye=cast.find(h=>h.name===eyeDonor) ?? (wardrobe[eyeDonor] ?
+      {id:'resident',iris:wardrobe[eyeDonor][4],role:{Hinata:'witness',Tsunade:'commander',Annie:'survivor'}[eyeDonor],soft:eyeDonor!=='Tsunade'} :
+      {id:'resident',iris:eyeDonor==='Alex'?0x355a96:0x649467,soft:eyeDonor==='Anya'})
+    hero={...hero,eye:{...eye,...(eyeRef?.tint?{iris:eyeRef.tint}:{}),eyeRef,studioSakura:eyeDonor==='Sakura',skin:hero.skin}}
+  }
   const rig = skeleton(hero)
   const { actor, head, limbs } = rig
   actor.name = name
   const s = studio()
   const hair = studio()
+  hair.native=native
   const clothes = studio(false, native ? hero.skin : undefined)
   clothes.native = native
   const face = portrait(s, head, hero, hair, native)
@@ -130,5 +139,19 @@ export function build(name, native = false) {
     for (const [key, part] of Object.entries({arm, elbow, thigh, shin, foot}))
       part.name = key + (s > 0 ? '-l' : '-r')
   }
+  // Keep legacy traversal intact. New edits address a named component and a
+  // fingerprint of its bind positions and topology, independent of sibling order.
+  actor.traverse(o=>{
+    if(!o.isMesh)return
+    let hash=2166136261
+    for(const attr of [o.geometry.attributes.position,o.geometry.index])if(attr){
+      const data=new Uint8Array(attr.array.buffer,attr.array.byteOffset,attr.array.byteLength)
+      for(const value of data) hash=Math.imul(hash^value,16777619)
+    }
+    const path=[]
+    for(let n=o.parent;n&&n!==actor;n=n.parent)if(n.name)path.unshift(n.name)
+    o.userData.partId=[name,o.userData.layer,...path,(hash>>>0).toString(16)].join('/')
+    o.userData.topologyVersion=1
+  })
   return actor
 }

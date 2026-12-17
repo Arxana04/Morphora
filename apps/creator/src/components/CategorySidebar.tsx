@@ -39,7 +39,7 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
     id: 'face',
     label: 'Face',
     phase: 2,
-    implemented: false,
+    implemented: true,
     icon: Smile,
     summary: 'Facial anatomy, nose, jawline, lips, eyebrows, and facial morphs.',
   },
@@ -55,7 +55,7 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
     id: 'eyes',
     label: 'Eyes',
     phase: 2,
-    implemented: false,
+    implemented: true,
     icon: Eye,
     summary: 'Iris geometry, sclera tint, highlights, and stylized eye shapes.',
   },
@@ -138,7 +138,9 @@ interface CategorySidebarProps {
 }
 
 export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
+  const library=useCreatorStore(s=>s.libraryOpen),show=useCreatorStore(s=>s.showLibrary);
   const cast = useCreatorStore(s=>s.config.body.assetId.startsWith('cast_'));
+  const sharedBody = useCreatorStore(s => import.meta.env.DEV && ['body_male_alex_v2','body_female_anya_v2'].includes(s.config.body.assetId));
   const anya = useCreatorStore((s) => s.config.body.assetId === 'body_female_anya_v2');
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory);
@@ -156,16 +158,17 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
       </div>
 
       <nav className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
+        {import.meta.env.DEV&&<button className="w-full rounded-lg p-3 text-left bg-[#30283e] aria-pressed:bg-[#644998]" aria-pressed={library} onClick={()=>show(!library)}>Shared library</button>}
         {CUSTOMIZATION_CATEGORIES.map((cat) => {
-          const available = cat.implemented || (cast && (cat.id === 'hair' || cat.id === 'footwear' || cat.id === 'accessories')) || (anya && cat.id === 'hair');
+          const available = cat.implemented || (sharedBody && ['hair','footwear','accessories'].includes(cat.id)) || (cast && (cat.id === 'hair' || cat.id === 'footwear' || cat.id === 'accessories')) || (anya && cat.id === 'hair');
           const Icon = cat.icon;
-          const isSelected = selectedCategory === cat.id;
+          const isSelected = !library && selectedCategory === cat.id;
           return (
             <button
               key={cat.id}
               type="button"
               data-testid={`category-${cat.id}`}
-              onClick={() => setSelectedCategory(cat.id)}
+              onClick={() => {show(false);setSelectedCategory(cat.id)}}
               className={`w-full flex items-center justify-between px-2.5 py-2 rounded text-left text-xs transition-colors cursor-pointer ${
                 isSelected
                   ? 'bg-[#9275E8]/18 text-[#F1F1F5] border border-[#9275E8]/50'

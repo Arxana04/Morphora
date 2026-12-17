@@ -42,7 +42,8 @@ export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
   return new AssetRegistry({
     libraryVersion: registry.getLibraryVersion(),
     rigVersion: 'humanoid_v1',
-    assets: [...assets, ...registry.getAllAssets()],
+
+    assets: [...assets.map(a=>({...a,shared:registry.getById(a.id)?.shared})), ...registry.getAllAssets().filter(item=>!assets.some(a=>a.id===item.id))],
   });
 }
 

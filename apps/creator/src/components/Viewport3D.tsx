@@ -1,6 +1,10 @@
+import { sculptBob } from '../animeModels/bobBrush';
+import {HeadView,useHeadView} from '../head/HeadView';
+import {evaluateHead,restoreHead} from '@character-studio/character-assembler';
 import { HairPanel } from './HairPanel';
 import { previewMotion, useMotion } from '../runtime/alexMotion';
-import { illustrate, inspectionModes, type FaceMode } from '../runtime/anime';
+import { illustrate } from '../runtime/illustrateCharacter';
+import { inspectionModes, type FaceMode } from '../runtime/anime';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
@@ -184,6 +188,7 @@ interface CharacterSceneProps {
 }
 
 const isIllustratedBody = (id: string) =>
+  id === 'cast_female_sakura_body' ||
   id === 'body_male_alex_v2' || id === 'body_female_anya_v2';
 
 const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
@@ -205,11 +210,19 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
   const characterMountRef = useRef<THREE.Group>(null);
   const skeletonHelperRef = useRef<THREE.SkeletonHelper | null>(null);
 
+  const editingHead = useCreatorStore(s=>s.selectedCategory==='face');
   const config = useCreatorStore((s) => s.config);
   const wireframe = useCreatorStore((s) => s.wireframe);
   const showSkeleton = useCreatorStore((s) => s.showSkeleton);
   const showGrid = useCreatorStore((s) => s.showGrid);
   const gridColor = useCreatorStore((s) => s.gridColor);
+  const whiteRoom = useCreatorStore((s) => s.viewportBackground === '#ffffff');
+  // Keep the grid visible when white lines and a white room are selected together.
+  const [cellColor, sectionColor] =
+    gridColor === 'black' ? ['#191a20', '#000000'] :
+    whiteRoom ? ['#cbd0da', '#8992a4'] :
+    gridColor === 'white' ? ['#ffffff', '#ffffff'] :
+    ['#262936', '#3a3f54'];
   const showShadows = useCreatorStore((s) => s.showShadows);
   const lightingPreset = useCreatorStore((s) => s.lightingPreset);
   const cameraRequest = useCreatorStore((s) => s.cameraRequest);
@@ -245,12 +258,23 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     let cancelled = false;
 
     async function syncCharacter() {
-      const bodyKey = `${config.gender}:${config.body.assetId}@${config.body.assetVersion}:${JSON.stringify(config.slots)}`;
+      const bodyKey = (config.body.assetId.startsWith('cast_') ? (config.appearance.eyeStyle ?? 'original') : '') + `${config.gender}:${config.body.assetId}@${config.body.assetVersion}:${JSON.stringify(config.slots)}`;
       try {
         const assembler = await getCreatorAssembler();
         const existing = assembler.getInstance();
 
         if (existing && loadedBodyKeyRef.current === bodyKey) {
+          if(existing.config.head!==undefined || config.head!==undefined){
+            const {head:oldHead,...oldBody}=existing.config;
+            const {head:nextHead,...nextBody}=config;
+            if(JSON.stringify(oldBody)===JSON.stringify(nextBody)){
+              if(cancelled)return;
+              existing.config.head=structuredClone(config.head);
+              evaluateHead(existing.object3D,config);
+              return;
+            }
+            restoreHead(existing.object3D);
+          }
           // Fast incremental updates without reloading GLB
           for (const [k, v] of Object.entries(config.body.morphs)) {
             assembler.setMorph(k, v);
@@ -258,6 +282,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
           assembler.setProportions(config.body.proportions);
           assembler.setHeight(config.body.height);
           assembler.setSkinTone(config.appearance.skinTone);
+          existing.face.setEyeStyle(config.appearance.eyeStyle);
           existing.setWireframe(useCreatorStore.getState().wireframe);
 
           // Sync config reference on instance
@@ -270,6 +295,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
             const snap = useSculptStore.getState().appliedByCharacter[config.characterId];
             if (snap) applySculptSnapshotToInstance(existing, snap);
           }
+          if(!cancelled && !devSculptEnabled) evaluateHead(existing.object3D,config);
           if (!cancelled) {
             const stats = existing.getStats();
             setRenderStats(stats);
@@ -287,7 +313,11 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
             import('../mesh-sculpt/applyAppliedSculpt'),
           ]);
           const snap = useSculptStore.getState().appliedByCharacter[config.characterId];
-          if (snap) applySculptSnapshotToInstance(inst, snap);
+          if (snap) {
+            restoreHead(inst.object3D);
+            applySculptSnapshotToInstance(inst,snap);
+            evaluateHead(inst.object3D,config);
+          }
         }
 
         if (!loadedBodyKeyRef.current && config.body.assetId.startsWith('cast_')) {
@@ -370,6 +400,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       cameraRequest.preset,
       instanceRef.current,
     );
+    if(cameraRequest.preset==='face'&&useHeadView.getState().side)position.copy(target).add(new THREE.Vector3(.56,.02,0));
     transitionRef.current = {
       active: true,
       desiredPos: position,
@@ -388,6 +419,8 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     } else if (useMotion.getState().clip) {
       motion.current?.update(delta);
     }
+    const closure = instanceRef.current?.face.closure;
+    if (closure) anime.current?.eyes?.update(closure.x, closure.y, config.appearance.sakuraEyes);
     anime.current?.inspect(faceMode);
     anime.current?.update(_.size.width, _.size.height, delta, wireframe || (import.meta.env.DEV && suppressOutlineRef.current));
     // Camera preset smooth lerp
@@ -432,6 +465,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
 
   return (
     <>
+      {editingHead&&!devSculptEnabled&&<HeadView instance={instanceRef.current}/>}
       {cameraProjection === 'perspective' ? (
         <PerspectiveCamera makeDefault position={[0, 0.96, 3.25]} fov={38} near={0.05} far={100} />
       ) : (
@@ -528,14 +562,14 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
 
       {showGrid && (
         <Grid
-          key={`ground-grid-${gridColor}`}
+          key={`ground-grid-${cellColor}`}
           args={[10, 10]}
           cellSize={0.25}
           cellThickness={0.5}
-          cellColor={gridColor === 'white' ? '#c8cddc' : gridColor === 'black' ? '#191a20' : '#262936'}
+          cellColor={cellColor}
           sectionSize={1}
           sectionThickness={1}
-          sectionColor={gridColor === 'white' ? '#ffffff' : gridColor === 'black' ? '#000000' : '#3a3f54'}
+          sectionColor={sectionColor}
           fadeDistance={9}
           fadeStrength={1.5}
           position={[0, 0, 0]}
@@ -543,7 +577,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       )}
 
       {/* Character Mount Root */}
-      <group ref={characterMountRef} name="CharacterViewportMount" />
+      <group ref={characterMountRef} name="CharacterViewportMount" onPointerDown={import.meta.env.DEV && config.body.assetId === 'cast_female_sakura_body' ? sculptBob : undefined} />
 
       {/* Developer-only Anatomy View 3D Controller */}
       {import.meta.env.DEV && devAnatomyEnabled && !devSculptEnabled && DevAnatomyController && (
@@ -687,6 +721,9 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   const showShadows = useCreatorStore((s) => s.showShadows);
   const setShowShadows = useCreatorStore((s) => s.setShowShadows);
   const viewportBackground = useCreatorStore((s) => s.viewportBackground);
+  const setViewportBackground = useCreatorStore((s) => s.setViewportBackground);
+  const previousRoom = useRef('#101116');
+  const isWhiteRoom = viewportBackground === '#ffffff';
   const isLoadingCharacter = useCreatorStore((s) => s.isLoadingCharacter);
   const errorMessage = useCreatorStore((s) => s.errorMessage);
   const setErrorMessage = useCreatorStore((s) => s.setErrorMessage);
@@ -989,6 +1026,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
                   <button
                     type="button"
                     data-testid="grid-color-black"
+                    aria-pressed={gridColor === 'black'}
                     onClick={() => setGridColor(gridColor === 'black' ? 'default' : 'black')}
                     title="Set Ground Grid Color to Black (click again for default)"
                     className={`px-1 py-0.5 text-[10px] rounded leading-none cursor-pointer ${
@@ -1003,7 +1041,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
                     type="button"
                     data-testid="grid-color-white"
                     onClick={() => setGridColor(gridColor === 'white' ? 'default' : 'white')}
-                    title="Set Ground Grid Color to White (click again for default)"
+                    aria-pressed={gridColor === 'white'}
+                    title="White grid lines (click again for default)"
                     className={`px-1 py-0.5 text-[10px] rounded leading-none cursor-pointer ${
                       gridColor === 'white'
                         ? 'bg-[#ffffff] text-[#101116] font-semibold'
@@ -1106,6 +1145,23 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
                 )}
               </div>
             )}
+            <button
+              type="button"
+              data-testid="btn-white-room"
+              aria-pressed={isWhiteRoom}
+              onClick={() => {
+                if (!isWhiteRoom) previousRoom.current = viewportBackground;
+                setViewportBackground(isWhiteRoom ? previousRoom.current : '#ffffff');
+              }}
+              className={`pointer-events-auto flex items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-medium cursor-pointer transition-colors ${
+                isWhiteRoom
+                  ? 'border-[#9275E8] bg-white text-[#101116]'
+                  : 'border-[#30333E] bg-[#171920]/90 text-[#F1F1F5] hover:border-[#9275E8]'
+              }`}
+            >
+              <span className="h-2 w-2 rounded-full border border-[#9296A5] bg-white" />
+              White room
+            </button>
           </div>
         </div>
 

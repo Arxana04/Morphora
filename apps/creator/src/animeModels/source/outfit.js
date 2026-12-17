@@ -255,6 +255,7 @@ function skirt(s, hip, id) {
 export function outfit(s, rig, hero) {
   const { id, skin } = hero
   const { hip, body, limbs } = rig
+  const component=(parent,key)=>s.native?joint(parent,0,0,0,'item:'+key):parent
   const { rings, ball, seam } = s
   const naruto = id === 'naruto',
     sakura = id === 'sakura',
@@ -308,6 +309,7 @@ export function outfit(s, rig, hero) {
       tau - 1.74,
     )
     const scroll = joint(back, 0, 0.217, -0.238)
+    if(s.native)scroll.name='item:scroll'
     scroll.rotation.z = 1.47
     rings(scroll, 0xffdca0, [
       [-0.374, 0.098],
@@ -347,7 +349,7 @@ export function outfit(s, rig, hero) {
       [-0.013, 0.211, 0.164],
       [0.137, 0.189, 0.153],
     ])
-    rope(s, hip)
+    rope(s, component(hip,"belt"))
   } else {
     rings(body, upper, jacket, 0.024)
   }
@@ -514,7 +516,7 @@ export function outfit(s, rig, hero) {
       )
   }
   if (naruto || kakashi || sakura)
-    pouch(s, hip, 0.106, 0.009, -0.149, 0.165, 0.136, 0.081, 0xb7987f)
+    pouch(s, component(hip,"beltPouch"), 0.106, 0.009, -0.149, 0.165, 0.136, 0.081, 0xb7987f)
   for (const { s: side, thigh, shin, foot, arm, elbow } of limbs) {
     const sandal = kakashi || naruto ? navy : 0x302936
     const wide = kakashi || naruto ? 0.094 : 0.087
@@ -543,12 +545,12 @@ export function outfit(s, rig, hero) {
     if (side < 0 && !itachi && !sasuke) {
       for (let j = 0; j < 2; j++) {
         const y = -0.314 + 0.077 * j
-        rings(thigh, bandage, [
+        rings(component(thigh,"wraps"), bandage, [
           [y, wide * 1.046],
           [y + 0.052, wide * 1.06],
         ])
       }
-      pouch(s, thigh, -wide, -0.258, 0.004, 0.069, 0.166, 0.113, 0x39333b)
+      pouch(s, component(thigh,"pouch"), -wide, -0.258, 0.004, 0.069, 0.166, 0.113, 0x39333b)
     }
     const bottom = itachi || kakashi ? bandage : sandal
     ball(shin, sakura ? skin : lower, 0, 0, 0, 0.073, 0.078, 0.078)
@@ -558,7 +560,7 @@ export function outfit(s, rig, hero) {
         [0, 0.07],
       ])
     rings(
-      shin,
+      component(shin,kakashi||itachi?'shinWraps':'shoes'),
       bottom,
       [
         [-0.452, 0.047],
@@ -586,12 +588,12 @@ export function outfit(s, rig, hero) {
       for (let j = 0; j < 10; j++) {
         const y = -0.374 + j * 0.024,
           r = 0.05 + 0.0029 * j
-        rings(shin, 0xc7c5bc, [
+        rings(component(shin,"shinWraps"), 0xc7c5bc, [
           [y, r],
           [y + 0.004, r],
         ])
       }
-    rings(shin, sandal, [
+    rings(component(shin,"shoes"), sandal, [
       [-0.462, 0.062],
       [-0.341, 0.062],
     ])
@@ -682,12 +684,13 @@ export function outfit(s, rig, hero) {
       )
     if (sasuke || kakashi || sakura || naruto) {
       const guard = naruto || sasuke ? black : sakura ? 0x432e39 : navy
-      rings(elbow, guard, [
+      const bracer = component(elbow,'bracers')
+      rings(bracer, guard, [
         [-0.285, 0.05],
         [-0.224, 0.054],
         [sasuke ? -0.016 : -0.179, sasuke ? 0.071 : 0.059],
       ])
-      if (kakashi) ball(elbow, steel, side * 0.048, -0.292, 0, 0.007, 0.041, 0.032)
+      if (kakashi) ball(bracer, steel, side * 0.048, -0.292, 0, 0.007, 0.041, 0.032)
     }
     // The editor reconstructs glove shells from the canonical weighted fingers.
     if (!s.native) {

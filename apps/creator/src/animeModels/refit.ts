@@ -20,7 +20,7 @@ export function refitCast(
   edited: Float32Array,
   params: Record<string, number>,
 ) {
-  if (!instance.config.body.assetId.startsWith('cast_')) return;
+
   const scale = instance.object3D.scale.y || 1;
   const mm = (k: string) => (params[k] ?? 0) / (1000 * scale);
   const jaw = instance.config.gender === 'female' ? 1.247 : 1.325;

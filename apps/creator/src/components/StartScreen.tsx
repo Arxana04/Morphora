@@ -244,6 +244,10 @@ function AnimeModels({ openCast }: { openCast: (name: CastName) => void }) {
       <h2 className="text-[#B5A2F4]">Base Models</h2>
       {failed ? <p role="alert">Could not load base models.</p> : !models && <p>Loading…</p>}
       <div className={grid}>
+        {import.meta.env.DEV && <button className={card} data-testid="cast-Shikamaru" onClick={()=>start('male','shikamaru')}>
+          <strong className="block">Shikamaru</strong>
+          <span className="text-xs text-[#B5A2F4]">Experimental · Alex v2 · Editable outfit</span>
+        </button>}
         {models?.map(({ body, gender }) => (
           <button
             key={body.id + body.version}
@@ -263,11 +267,13 @@ function AnimeModels({ openCast }: { openCast: (name: CastName) => void }) {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {names.map((name) => (
               <div key={name} className="flex flex-col gap-1">
-              <button data-testid={'cast-' + name} onClick={() => openCast(name)}
+              <button data-testid={'cast-'+name} onClick={()=>openCast(name)}
                 className="group rounded-xl overflow-hidden text-left bg-[#191921] border border-[#34323F] hover:border-[#B5A2F4] cursor-pointer">
                 <img loading="lazy" alt="" width="400" height="400"
                   className="w-full bg-gradient-to-b from-[#39324D] to-[#211F30]"
-                  src={new URL(`../animeModels/previews/${name}.webp`, import.meta.url).href} />
+                  src={import.meta.env.DEV && name === 'Sakura'
+                    ? new URL('../animeModels/previews/SakuraStudio.webp', import.meta.url).href
+                    : new URL(`../animeModels/previews/${name}.webp`, import.meta.url).href} />
                 <span className="block p-3 space-y-1">
                   <small className="block text-[#B5A2F4]">{universe}</small>
                   <strong className="block">{characters[name]}</strong>
@@ -276,7 +282,7 @@ function AnimeModels({ openCast }: { openCast: (name: CastName) => void }) {
                 </span>
               </button>
               {import.meta.env.DEV && (
-                <button data-testid={'native-' + name}
+                <button data-testid={'native-'+name}
                   onClick={() => start(profiles[name].gender, nativeId(name), version)}
                   className="rounded-lg bg-[#9170dc] text-white py-2 text-sm font-medium cursor-pointer hover:bg-[#a482ef]">
                   Open in Studio

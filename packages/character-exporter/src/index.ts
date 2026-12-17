@@ -1,3 +1,4 @@
+import { bakePortrait } from './portrait.js';
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -76,7 +77,7 @@ function exportPose(instance: CharacterInstance) {
     if (dict?.blinkLeft !== undefined || dict?.blinkRight !== undefined) native = true;
   });
   const animations = [...instance.animations];
-  if (!native && !dynamicHair) return { root: instance.object3D, animations };
+  if (!native && !dynamicHair && !instance.config?.slots?.eyes) return { root: instance.object3D, animations };
   const root = clone(instance.object3D);
   const tracks: THREE.KeyframeTrack[] = [];
   const times = Array.from({ length: 41 }, (_, i) => i / 200);
@@ -123,9 +124,11 @@ export async function exportCharacterGlb(
   });
 
   setWireframeMode(instance.object3D, false);
+  let disposePortrait:()=>void=()=>{};
 
   try {
     const { root, animations } = exportPose(instance);
+    disposePortrait=bakePortrait(root);
     root.updateMatrixWorld(true);
     const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
       exporter.parse(
@@ -154,6 +157,7 @@ export async function exportCharacterGlb(
       filename: `${safeFilename(instance.config.name)}.glb`,
     };
   } finally {
+    disposePortrait();
     // Restore original material wireframe state
     for (const [mat, wasWireframe] of previousWireframes.entries()) {
       if ('wireframe' in mat) {
