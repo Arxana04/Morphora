@@ -13,7 +13,7 @@ import {
   migrateMaleBodyV1ToV2,
 } from '@character-studio/shared-types';
 import { withAlexPreview } from '../../apps/creator/src/runtime/runtimeBridge';
-import { readMorphora, analyze, revision } from '@character-studio/cloth-engine';
+import { readMorphora, analyze, revision, SculptBridge } from '@character-studio/cloth-engine';
 
 const registry = withAlexPreview(
   new AssetRegistry(JSON.parse(fs.readFileSync('assets/registry.json', 'utf8'))),
@@ -95,6 +95,35 @@ for (const gender of ['male', 'female'] as const)
           expect(readMorphora(actor, 'live').positions).not.toEqual(state.positions);
           bone.quaternion.copy(q);
         }
+        const layer = {
+          id: 'move',
+          name: 'move',
+          visible: true,
+          enabled: true,
+          strength: 1,
+          symmetryEnabled: false,
+          indices: [] as number[],
+          deltas: [] as number[],
+        };
+        const bridge = new SculptBridge(
+          {
+            instance: actor,
+            bodyMesh: mesh,
+            geometry: { topologyFingerprint: key },
+            revisionMgr: { getRevision: () => 1 },
+            buildAppliedSnapshot: () => ({
+              sourceAssetId: config.body.assetId,
+              sourceAssetVersion: config.body.assetVersion,
+              topologyFingerprint: key,
+              rigCorrections: {},
+              layers: [layer],
+            }),
+            undo: () => false,
+            redo: () => false,
+            performReset: () => false,
+          },
+          () => {},
+        );
         const changes = [];
         for (const [id, axis] of [
           ['shoulderWidth', 0],
@@ -106,6 +135,8 @@ for (const gender of ['male', 'female'] as const)
           const old = p.measurements.find((m) => m.id === metric)!;
           const center = old.path![0]!;
           mesh.geometry = ref.clone();
+          layer.indices = [];
+          layer.deltas = [];
           const attr = mesh.geometry.getAttribute('position');
           for (let i = 0; i < attr.count; i++) {
             const x = state.positions[i * 3]!,
@@ -116,13 +147,21 @@ for (const gender of ['male', 'female'] as const)
               (id === 'leftShoulder' && x <= 0)
             )
               continue;
+            const delta = [0, 0, 0];
+            delta[axis] = attr.getComponent(i, axis) * (id.startsWith('Left') ? 0.12 : -0.08);
+            layer.indices.push(i);
+            layer.deltas.push(...delta);
             attr.setComponent(
               i,
               axis,
               attr.getComponent(i, axis) * (id.startsWith('Left') ? 1.12 : 0.92),
             );
           }
-          const edited = readMorphora(actor);
+          const edited = bridge.capture().state;
+          expect(revision(edited).sculpt).not.toBe(p.revision.sculpt);
+          layer.enabled = false;
+          expect(() => bridge.capture()).toThrow(/differ/);
+          layer.enabled = true;
           const after = analyze(edited);
           expect(after.revision.collision).not.toBe(p.revision.collision);
           const next = after.measurements.find((m) => m.id === metric)!;
@@ -148,6 +187,7 @@ for (const gender of ['male', 'female'] as const)
           presets.push({ profile, time: performance.now() - start });
           expect(profile.measurements.find((m) => m.id === 'waist')?.value).toBeGreaterThan(0.2);
         }
+        expect(() => bridge.capture()).toThrow(/preset/);
         let seed = 734;
         for (const weight of [0, 1, 0.5, null, null]) {
           for (const name of actor.capabilities.supportedMorphs) {
