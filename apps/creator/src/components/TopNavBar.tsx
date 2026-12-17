@@ -18,6 +18,9 @@ interface TopNavBarProps {
   onOpenExport: () => void;
   devAnatomyEnabled?: boolean;
   onToggleDevAnatomy?: () => void;
+  devSculptEnabled?: boolean;
+  onToggleDevSculpt?: () => void;
+  onOpenDevSection?: (section: 'anatomy' | 'sculpt' | 'skeleton' | 'weights' | 'measurements' | 'clothing' | 'animation') => void;
 }
 
 export const TopNavBar: React.FC<TopNavBarProps> = ({
@@ -26,6 +29,9 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   onOpenExport,
   devAnatomyEnabled,
   onToggleDevAnatomy,
+  devSculptEnabled,
+  onToggleDevSculpt,
+  onOpenDevSection,
 }) => {
   const config = useCreatorStore((s) => s.config);
   const hasUnsavedChanges = useCreatorStore((s) => s.hasUnsavedChanges);
@@ -34,6 +40,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   const dpr = useCreatorStore((s) => s.dpr);
   const viewportBackground = useCreatorStore((s) => s.viewportBackground);
   const showStats = useCreatorStore((s) => s.showStats);
+  const gridColor = useCreatorStore((s) => s.gridColor);
 
   const setName = useCreatorStore((s) => s.setName);
   const returnToStartScreen = useCreatorStore((s) => s.returnToStartScreen);
@@ -43,6 +50,8 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   const setDpr = useCreatorStore((s) => s.setDpr);
   const setViewportBackground = useCreatorStore((s) => s.setViewportBackground);
   const setShowStats = useCreatorStore((s) => s.setShowStats);
+  const setGridColor = useCreatorStore((s) => s.setGridColor);
+  const setShowGrid = useCreatorStore((s) => s.setShowGrid);
 
   const [showSettings, setShowSettings] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
@@ -252,10 +261,40 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
               />
             </label>
 
+            <div className="space-y-1">
+              <span className="text-[11px] text-[#9296A5] block">Grid Color</span>
+              <div className="grid grid-cols-3 gap-1 text-[10px]">
+                {(
+                  [
+                    ['default', 'Default'],
+                    ['black', 'Black'],
+                    ['white', 'White'],
+                  ] as const
+                ).map(([val, lbl]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    data-testid={`settings-grid-color-${val}`}
+                    onClick={() => {
+                      setShowGrid(true);
+                      setGridColor(val);
+                    }}
+                    className={`py-1 rounded border cursor-pointer ${
+                      gridColor === val
+                        ? 'border-[#9275E8] bg-[#9275E8]/20 text-[#F1F1F5] font-medium'
+                        : 'border-[#30333E] bg-[#101116] text-[#9296A5] hover:text-[#F1F1F5]'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {import.meta.env.DEV && onToggleDevAnatomy && (
               <div className="pt-2 border-t border-[#30333E] space-y-1.5">
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-[#B5A2F4]">
-                  Developer
+                  Developer Options
                 </div>
                 <label className="flex items-center justify-between text-[11px] text-[#F1F1F5] cursor-pointer">
                   <span>Anatomy View (Shift+A)</span>
@@ -267,6 +306,44 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                     className="accent-[#9275E8]"
                   />
                 </label>
+                {onToggleDevSculpt && (
+                  <label className="flex items-center justify-between text-[11px] text-[#F1F1F5] cursor-pointer">
+                    <span>Mesh Sculpt (Shift+S)</span>
+                    <input
+                      type="checkbox"
+                      data-testid="toggle-mesh-sculpt"
+                      checked={Boolean(devSculptEnabled)}
+                      onChange={() => onToggleDevSculpt()}
+                      className="accent-[#9275E8]"
+                    />
+                  </label>
+                )}
+                {onOpenDevSection && (
+                  <div className="grid grid-cols-2 gap-1 pt-1">
+                    {(
+                      [
+                        ['skeleton', 'Skeleton'],
+                        ['weights', 'Skin Weights'],
+                        ['measurements', 'Measurements'],
+                        ['clothing', 'Clothing Diag'],
+                        ['animation', 'Anim Diag'],
+                      ] as const
+                    ).map(([sec, lbl]) => (
+                      <button
+                        key={sec}
+                        type="button"
+                        data-testid={`dev-option-${sec}`}
+                        onClick={() => {
+                          onOpenDevSection(sec);
+                          setShowSettings(false);
+                        }}
+                        className="px-1.5 py-1 rounded border border-[#30333E] bg-[#101116] hover:border-[#9275E8] text-[10px] text-left text-[#F1F1F5] cursor-pointer"
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

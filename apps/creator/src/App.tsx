@@ -29,6 +29,15 @@ export const App: React.FC = () => {
     }>;
     useAnatomyStore: typeof import('./anatomy/useAnatomyStore').useAnatomyStore;
   }>(null);
+  const [devSculptOpen, setDevSculptOpen] = useState(false);
+  const [devSculptClay, setDevSculptClay] = useState(false);
+  const [devSculptMod, setDevSculptMod] = useState<null | {
+    MeshSculptWorkspace: React.ComponentType<{
+      children: React.ReactNode;
+      onExitSculpt: () => void;
+    }>;
+    useSculptStore: typeof import('./mesh-sculpt/useSculptStore').useSculptStore;
+  }>(null);
 
   const cameraProjection = useCreatorStore((s) => s.cameraProjection);
   const setCameraProjection = useCreatorStore((s) => s.setCameraProjection);
@@ -44,40 +53,99 @@ export const App: React.FC = () => {
       if (import.meta.env.DEV && devAnatomyMod) {
         devAnatomyMod.useAnatomyStore.getState().setEnabled(false);
       }
+      if (import.meta.env.DEV && devSculptMod) {
+        devSculptMod.useSculptStore.getState().set({ enabled: false });
+      }
     }
     wasInStudioRef.current = hasEnteredStudio;
-  }, [hasEnteredStudio, devAnatomyMod]);
+  }, [hasEnteredStudio, devAnatomyMod, devSculptMod]);
 
-  // Developer-only Anatomy View bootstrap (completely dead-code eliminated in production builds)
+  // Developer-only Anatomy View & Mesh Sculpt bootstrap (completely dead-code eliminated in production builds)
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    let unsub: (() => void) | undefined;
+    let unsubAnat: (() => void) | undefined;
+    let unsubSculpt: (() => void) | undefined;
     let cancelled = false;
     void Promise.all([
       import('./anatomy/useAnatomyStore'),
       import('./anatomy/AnatomyInspector'),
-    ]).then(([storeMod, inspMod]) => {
+      import('./mesh-sculpt/useSculptStore'),
+      import('./mesh-sculpt/MeshSculptWorkspace'),
+    ]).then(([storeMod, inspMod, sculptStoreMod, sculptWsMod]) => {
       if (cancelled) return;
       setDevAnatomyMod({
         useAnatomyStore: storeMod.useAnatomyStore,
         AnatomyInspector: inspMod.AnatomyInspector,
       });
-      unsub = storeMod.useAnatomyStore.subscribe((st) => {
+      setDevSculptMod({
+        useSculptStore: sculptStoreMod.useSculptStore,
+        MeshSculptWorkspace: sculptWsMod.MeshSculptWorkspace,
+      });
+      unsubAnat = storeMod.useAnatomyStore.subscribe((st) => {
         setDevAnatomyOpen(st.enabled);
         setDevAnatomyClay(st.enabled && st.mode === 'clay');
+      });
+      unsubSculpt = sculptStoreMod.useSculptStore.subscribe((st) => {
+        setDevSculptOpen(st.enabled);
+        setDevSculptClay(st.enabled && !st.keepOriginalSkin && (st.viewportMode === 'clay' || st.viewportMode === 'solid'));
       });
     });
     return () => {
       cancelled = true;
-      unsub?.();
+      unsubAnat?.();
+      unsubSculpt?.();
     };
   }, []);
 
   const toggleDevAnatomy = useCallback(() => {
     if (import.meta.env.DEV && devAnatomyMod) {
-      devAnatomyMod.useAnatomyStore.getState().toggleEnabled();
+      const next = !devAnatomyMod.useAnatomyStore.getState().enabled;
+      if (next && devSculptMod?.useSculptStore.getState().enabled) {
+        devSculptMod.useSculptStore.getState().set({ enabled: false });
+      }
+      devAnatomyMod.useAnatomyStore.getState().setEnabled(next);
     }
-  }, [devAnatomyMod]);
+  }, [devAnatomyMod, devSculptMod]);
+
+  const toggleDevSculpt = useCallback(() => {
+    if (import.meta.env.DEV && devSculptMod) {
+      const st = devSculptMod.useSculptStore.getState();
+      if (st.enabled && st.hasUnsavedChanges) {
+        st.set({ unsavedExitModalOpen: true });
+        return;
+      }
+      const next = !st.enabled;
+      if (next && devAnatomyMod?.useAnatomyStore.getState().enabled) {
+        devAnatomyMod.useAnatomyStore.getState().setEnabled(false);
+      }
+      st.set({ enabled: next });
+    }
+  }, [devSculptMod, devAnatomyMod]);
+
+  const openDevSection = useCallback(
+    (section: 'anatomy' | 'sculpt' | 'skeleton' | 'weights' | 'measurements' | 'clothing' | 'animation') => {
+      if (!import.meta.env.DEV) return;
+      if (section === 'sculpt') {
+        toggleDevSculpt();
+        return;
+      }
+      if (devSculptMod?.useSculptStore.getState().enabled) {
+        devSculptMod.useSculptStore.getState().set({ enabled: false });
+      }
+      if (devAnatomyMod) {
+        const tabMap = {
+          anatomy: 'display',
+          skeleton: 'skeleton',
+          weights: 'weights',
+          measurements: 'measurements',
+          clothing: 'clothing',
+          animation: 'animation',
+        } as const;
+        devAnatomyMod.useAnatomyStore.getState().set({ enabled: true, inspectorOpen: true, activeTab: tabMap[section] });
+      }
+    },
+    [devAnatomyMod, devSculptMod, toggleDevSculpt],
+  );
   const refreshSavedCharacters = useCreatorStore((s) => s.refreshSavedCharacters);
   const saveCurrentCharacter = useCreatorStore((s) => s.saveCurrentCharacter);
   const undo = useCreatorStore((s) => s.undo);
@@ -102,11 +170,16 @@ export const App: React.FC = () => {
       if (import.meta.env.DEV && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'a') {
         e.preventDefault();
         toggleDevAnatomy();
+        return;
+      }
+      if (import.meta.env.DEV && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        toggleDevSculpt();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hasEnteredStudio, undo, redo, toggleDevAnatomy]);
+  }, [hasEnteredStudio, undo, redo, toggleDevAnatomy, toggleDevSculpt]);
 
   // Resizable panel drag handlers
   useEffect(() => {
@@ -151,52 +224,78 @@ export const App: React.FC = () => {
             onOpenExport={() => setModal('export')}
             devAnatomyEnabled={import.meta.env.DEV ? devAnatomyOpen : undefined}
             onToggleDevAnatomy={import.meta.env.DEV ? toggleDevAnatomy : undefined}
+            devSculptEnabled={import.meta.env.DEV ? devSculptOpen : undefined}
+            onToggleDevSculpt={import.meta.env.DEV ? toggleDevSculpt : undefined}
+            onOpenDevSection={import.meta.env.DEV ? openDevSection : undefined}
           />
 
-          <main className="flex-1 min-h-0 flex overflow-hidden">
-            <CategorySidebar width={leftWidth} />
-
-            {/* Left Resize Handle */}
-            <div
-              role="separator"
-              aria-orientation="vertical"
-              onMouseDown={() => {
-                draggingRef.current = 'left';
-              }}
-              className="w-1 shrink-0 bg-transparent hover:bg-[#9275E8]/60 cursor-col-resize transition-colors"
-            />
-
-            <Viewport3D
-              onQuickSave={() => void saveCurrentCharacter()}
-              onQuickExport={() => setModal('export')}
-              devAnatomyEnabled={import.meta.env.DEV && devAnatomyOpen}
-              devAnatomyClay={import.meta.env.DEV && devAnatomyClay}
-              onToggleDevAnatomy={import.meta.env.DEV ? toggleDevAnatomy : undefined}
-              onDevInstanceChange={import.meta.env.DEV ? setDevInstance : undefined}
-            />
-
-            {/* Right Resize Handle */}
-            <div
-              role="separator"
-              aria-orientation="vertical"
-              onMouseDown={() => {
-                draggingRef.current = 'right';
-              }}
-              className="w-1 shrink-0 bg-transparent hover:bg-[#9275E8]/60 cursor-col-resize transition-colors"
-            />
-
-            {import.meta.env.DEV && devAnatomyOpen && devAnatomyMod ? (
-              <devAnatomyMod.AnatomyInspector
-                instance={devInstance}
-                cameraProjection={cameraProjection}
-                setCameraProjection={setCameraProjection}
+          {import.meta.env.DEV && devSculptOpen && devSculptMod ? (
+            <devSculptMod.MeshSculptWorkspace
+              onExitSculpt={() => devSculptMod.useSculptStore.getState().set({ enabled: false })}
+            >
+              <Viewport3D
+                onQuickSave={() => void saveCurrentCharacter()}
+                onQuickExport={() => setModal('export')}
+                devAnatomyEnabled={false}
+                devAnatomyClay={false}
+                onToggleDevAnatomy={import.meta.env.DEV ? toggleDevAnatomy : undefined}
+                devSculptEnabled
+                devSculptClay={devSculptClay}
+                onToggleDevSculpt={import.meta.env.DEV ? toggleDevSculpt : undefined}
+                onDevInstanceChange={import.meta.env.DEV ? setDevInstance : undefined}
               />
-            ) : (
-              <PropertiesInspector width={rightWidth} />
-            )}
-          </main>
+            </devSculptMod.MeshSculptWorkspace>
+          ) : (
+            <>
+              <main className="flex-1 min-h-0 flex overflow-hidden">
+                <CategorySidebar width={leftWidth} />
 
-          <BottomToolbar />
+                {/* Left Resize Handle */}
+                <div
+                  role="separator"
+                  aria-orientation="vertical"
+                  onMouseDown={() => {
+                    draggingRef.current = 'left';
+                  }}
+                  className="w-1 shrink-0 bg-transparent hover:bg-[#9275E8]/60 cursor-col-resize transition-colors"
+                />
+
+                <Viewport3D
+                  onQuickSave={() => void saveCurrentCharacter()}
+                  onQuickExport={() => setModal('export')}
+                  devAnatomyEnabled={import.meta.env.DEV && devAnatomyOpen}
+                  devAnatomyClay={import.meta.env.DEV && devAnatomyClay}
+                  onToggleDevAnatomy={import.meta.env.DEV ? toggleDevAnatomy : undefined}
+                  devSculptEnabled={false}
+                  devSculptClay={false}
+                  onToggleDevSculpt={import.meta.env.DEV ? toggleDevSculpt : undefined}
+                  onDevInstanceChange={import.meta.env.DEV ? setDevInstance : undefined}
+                />
+
+                {/* Right Resize Handle */}
+                <div
+                  role="separator"
+                  aria-orientation="vertical"
+                  onMouseDown={() => {
+                    draggingRef.current = 'right';
+                  }}
+                  className="w-1 shrink-0 bg-transparent hover:bg-[#9275E8]/60 cursor-col-resize transition-colors"
+                />
+
+                {import.meta.env.DEV && devAnatomyOpen && devAnatomyMod ? (
+                  <devAnatomyMod.AnatomyInspector
+                    instance={devInstance}
+                    cameraProjection={cameraProjection}
+                    setCameraProjection={setCameraProjection}
+                  />
+                ) : (
+                  <PropertiesInspector width={rightWidth} />
+                )}
+              </main>
+
+              <BottomToolbar />
+            </>
+          )}
         </div>
       )}
 

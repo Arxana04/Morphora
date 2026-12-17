@@ -79,6 +79,7 @@ interface CreatorState {
   wireframe: boolean;
   showSkeleton: boolean;
   showGrid: boolean;
+  gridColor: 'default' | 'white' | 'black';
   showShadows: boolean;
   viewportBackground: string;
   dpr: number;
@@ -125,6 +126,7 @@ interface CreatorState {
   setWireframe: (enabled: boolean) => void;
   setShowSkeleton: (enabled: boolean) => void;
   setShowGrid: (enabled: boolean) => void;
+  setGridColor: (color: 'default' | 'white' | 'black') => void;
   setShowShadows: (enabled: boolean) => void;
   setViewportBackground: (hex: string) => void;
   setDpr: (dpr: number) => void;
@@ -191,6 +193,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   wireframe: false,
   showSkeleton: false,
   showGrid: true,
+  gridColor: 'default',
   showShadows: true,
   viewportBackground: '#101116',
   dpr: typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1,
@@ -482,6 +485,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   setWireframe: (enabled) => set({ wireframe: enabled }),
   setShowSkeleton: (enabled) => set({ showSkeleton: enabled }),
   setShowGrid: (enabled) => set({ showGrid: enabled }),
+  setGridColor: (color) => set({ gridColor: color }),
   setShowShadows: (enabled) => set({ showShadows: enabled }),
   setViewportBackground: (hex) => set({ viewportBackground: hex }),
   setDpr: (dpr) => set({ dpr: Math.min(2, Math.max(0.75, dpr)) }),

@@ -1,5 +1,5 @@
 import { HairPanel } from './HairPanel';
-import { previewMotion } from '../runtime/alexMotion';
+import { previewMotion, useMotion } from '../runtime/alexMotion';
 import { illustrate, inspectionModes, type FaceMode } from '../runtime/anime';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -171,6 +171,13 @@ interface CharacterSceneProps {
   devAnatomyEnabled?: boolean;
   devAnatomyClay?: boolean;
   devAnatomyController?: React.ComponentType<import('../anatomy/AnatomyController').AnatomyControllerProps> | null;
+  devSculptEnabled?: boolean;
+  devSculptClay?: boolean;
+  devSculptController?: React.ComponentType<import('../mesh-sculpt/SculptController').SculptControllerProps> | null;
+  onSculptOverlayChange?: (overlay: {
+    box: { x0: number; y0: number; x1: number; y1: number } | null;
+    lasso: Array<[number, number]>;
+  }) => void;
   activeInstance: CharacterInstance | null;
   onDevInstanceChange?: (inst: CharacterInstance | null) => void;
 }
@@ -185,6 +192,10 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     faceMode,
     devAnatomyEnabled,
     devAnatomyClay,
+    devSculptEnabled,
+    devSculptClay,
+    devSculptController: DevSculptController,
+    onSculptOverlayChange,
     activeInstance,
     onDevInstanceChange,
   } = props;
@@ -197,6 +208,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
   const wireframe = useCreatorStore((s) => s.wireframe);
   const showSkeleton = useCreatorStore((s) => s.showSkeleton);
   const showGrid = useCreatorStore((s) => s.showGrid);
+  const gridColor = useCreatorStore((s) => s.gridColor);
   const showShadows = useCreatorStore((s) => s.showShadows);
   const lightingPreset = useCreatorStore((s) => s.lightingPreset);
   const cameraRequest = useCreatorStore((s) => s.cameraRequest);
@@ -249,6 +261,14 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
 
           // Sync config reference on instance
           Object.assign(existing.config, structuredClone(config));
+          if (import.meta.env.DEV && !devSculptEnabled) {
+            const [{ useSculptStore }, { applySculptSnapshotToInstance }] = await Promise.all([
+              import('../mesh-sculpt/useSculptStore'),
+              import('../mesh-sculpt/applyAppliedSculpt'),
+            ]);
+            const snap = useSculptStore.getState().appliedByCharacter[config.characterId];
+            if (snap) applySculptSnapshotToInstance(existing, snap);
+          }
           if (!cancelled) {
             const stats = existing.getStats();
             setRenderStats(stats);
@@ -259,6 +279,15 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
         setLoadingState(true, 0.25);
         const inst = await assembler.loadCharacter(config);
         if (cancelled) return;
+
+        if (import.meta.env.DEV && !devSculptEnabled) {
+          const [{ useSculptStore }, { applySculptSnapshotToInstance }] = await Promise.all([
+            import('../mesh-sculpt/useSculptStore'),
+            import('../mesh-sculpt/applyAppliedSculpt'),
+          ]);
+          const snap = useSculptStore.getState().appliedByCharacter[config.characterId];
+          if (snap) applySculptSnapshotToInstance(inst, snap);
+        }
 
         loadedBodyKeyRef.current = bodyKey;
         instanceRef.current = inst;
@@ -347,9 +376,13 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
   const perfRef = useRef({ frames: 0, elapsed: 0 });
 
   useFrame((_, delta) => {
-    motion.current?.update(delta);
-    instanceRef.current?.face.update(delta);
-    instanceRef.current?.hair.update(delta, _.camera.position.length());
+    if (!devSculptEnabled) {
+      motion.current?.update(delta);
+      instanceRef.current?.face.update(delta);
+      instanceRef.current?.hair.update(delta, _.camera.position.length());
+    } else if (useMotion.getState().clip) {
+      motion.current?.update(delta);
+    }
     anime.current?.inspect(faceMode);
     anime.current?.update(_.size.width, _.size.height, delta, wireframe || (import.meta.env.DEV && suppressOutlineRef.current));
     // Camera preset smooth lerp
@@ -417,7 +450,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       />
 
       {/* Local GPU Environment (no external network HDRI fetch); disabled in Solid Clay View */}
-      {!devAnatomyClay && (
+      {!(devAnatomyClay || devSculptClay) && (
         <>
           <Environment resolution={128} frames={1} environmentIntensity={lightCfg.envIntensity}>
             <Lightformer
@@ -490,13 +523,14 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
 
       {showGrid && (
         <Grid
+          key={`ground-grid-${gridColor}`}
           args={[10, 10]}
           cellSize={0.25}
           cellThickness={0.5}
-          cellColor="#262936"
+          cellColor={gridColor === 'white' ? '#c8cddc' : gridColor === 'black' ? '#191a20' : '#262936'}
           sectionSize={1}
           sectionThickness={1}
-          sectionColor="#3a3f54"
+          sectionColor={gridColor === 'white' ? '#ffffff' : gridColor === 'black' ? '#000000' : '#3a3f54'}
           fadeDistance={9}
           fadeStrength={1.5}
           position={[0, 0, 0]}
@@ -507,7 +541,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       <group ref={characterMountRef} name="CharacterViewportMount" />
 
       {/* Developer-only Anatomy View 3D Controller */}
-      {import.meta.env.DEV && devAnatomyEnabled && DevAnatomyController && (
+      {import.meta.env.DEV && devAnatomyEnabled && !devSculptEnabled && DevAnatomyController && (
         <DevAnatomyController
           instance={activeInstance}
           characterMount={characterMountRef}
@@ -515,6 +549,19 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
           suppressAnimeOutline={suppressAnimeOutline}
           setCameraProjection={setCameraProjection}
           cameraProjection={cameraProjection}
+        />
+      )}
+
+      {/* Developer-only Mesh Sculpt 3D Controller */}
+      {import.meta.env.DEV && devSculptEnabled && DevSculptController && (
+        <DevSculptController
+          instance={activeInstance}
+          characterMount={characterMountRef}
+          controlsRef={controlsRef}
+          suppressAnimeOutline={suppressAnimeOutline}
+          setCameraProjection={setCameraProjection}
+          cameraProjection={cameraProjection}
+          onViewportSelectionOverlay={onSculptOverlayChange}
         />
       )}
     </>
@@ -527,6 +574,9 @@ interface Viewport3DProps {
   devAnatomyEnabled?: boolean;
   devAnatomyClay?: boolean;
   onToggleDevAnatomy?: () => void;
+  devSculptEnabled?: boolean;
+  devSculptClay?: boolean;
+  onToggleDevSculpt?: () => void;
   onDevInstanceChange?: (inst: CharacterInstance | null) => void;
 }
 
@@ -536,6 +586,9 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   devAnatomyEnabled,
   devAnatomyClay,
   onToggleDevAnatomy,
+  devSculptEnabled,
+  devSculptClay,
+  onToggleDevSculpt,
   onDevInstanceChange,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -545,6 +598,19 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     Controller: React.ComponentType<import('../anatomy/AnatomyController').AnatomyControllerProps>;
     Labels: React.ComponentType;
   }>(null);
+  const [devSculptMods, setDevSculptMods] = useState<null | {
+    Controller: React.ComponentType<import('../mesh-sculpt/SculptController').SculptControllerProps>;
+    Overlay: React.ComponentType<{
+      selectionOverlay: {
+        box: { x0: number; y0: number; x1: number; y1: number } | null;
+        lasso: Array<[number, number]>;
+      };
+    }>;
+  }>(null);
+  const [sculptSelectionOverlay, setSculptSelectionOverlay] = useState<{
+    box: { x0: number; y0: number; x1: number; y1: number } | null;
+    lasso: Array<[number, number]>;
+  }>({ box: null, lasso: [] });
   const handleDevInst = React.useCallback((inst: CharacterInstance | null) => {
     setDevActiveInst(inst);
     onDevInstanceChange?.(inst);
@@ -566,6 +632,23 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     });
     return () => { cancelled = true; };
   }, [devAnatomyEnabled, devViewportMods]);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV || !devSculptEnabled || devSculptMods) return;
+    let cancelled = false;
+    void Promise.all([
+      import('../mesh-sculpt/SculptController'),
+      import('../mesh-sculpt/SculptViewportOverlay'),
+    ]).then(([ctrlMod, ovMod]) => {
+      if (!cancelled) {
+        setDevSculptMods({
+          Controller: ctrlMod.SculptController,
+          Overlay: ovMod.SculptViewportOverlay,
+        });
+      }
+    });
+    return () => { cancelled = true; };
+  }, [devSculptEnabled, devSculptMods]);
   const controlsRef = useRef<React.ComponentRef<typeof OrbitControls> | null>(null);
   const bodyId = useCreatorStore((s) => s.config.body.assetId);
   const inspectionLabel = bodyId === 'body_female_anya_v2' ? 'Anya shading inspection' : 'Alex shading inspection';
@@ -584,6 +667,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   const setShowSkeleton = useCreatorStore((s) => s.setShowSkeleton);
   const showGrid = useCreatorStore((s) => s.showGrid);
   const setShowGrid = useCreatorStore((s) => s.setShowGrid);
+  const gridColor = useCreatorStore((s) => s.gridColor);
+  const setGridColor = useCreatorStore((s) => s.setGridColor);
   const showShadows = useCreatorStore((s) => s.showShadows);
   const setShowShadows = useCreatorStore((s) => s.setShowShadows);
   const viewportBackground = useCreatorStore((s) => s.viewportBackground);
@@ -730,12 +815,19 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
             devAnatomyEnabled={devAnatomyEnabled}
             devAnatomyClay={devAnatomyClay}
             {...(import.meta.env.DEV && { devAnatomyController: devViewportMods?.Controller ?? null })}
+            devSculptEnabled={devSculptEnabled}
+            devSculptClay={devSculptClay}
+            devSculptController={devSculptMods?.Controller ?? null}
+            onSculptOverlayChange={setSculptSelectionOverlay}
             activeInstance={devActiveInst}
             onDevInstanceChange={import.meta.env.DEV ? handleDevInst : undefined}
           />
         </Canvas>
 
-        {import.meta.env.DEV && devAnatomyEnabled && devViewportMods && <devViewportMods.Labels />}
+        {import.meta.env.DEV && devAnatomyEnabled && !devSculptEnabled && devViewportMods && <devViewportMods.Labels />}
+        {import.meta.env.DEV && devSculptEnabled && devSculptMods && (
+          <devSculptMods.Overlay selectionOverlay={sculptSelectionOverlay} />
+        )}
 
         {/* Top Viewport Controls Overlay */}
         <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-start justify-between gap-2">
@@ -882,6 +974,37 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
                 <Grid3X3 className="w-3.5 h-3.5" />
               </button>
 
+              {showGrid && (
+                <div className="flex items-center gap-0.5 border border-[#30333E] rounded p-0.5 bg-[#101116]">
+                  <button
+                    type="button"
+                    data-testid="grid-color-black"
+                    onClick={() => setGridColor(gridColor === 'black' ? 'default' : 'black')}
+                    title="Set Ground Grid Color to Black (click again for default)"
+                    className={`px-1 py-0.5 text-[10px] rounded leading-none cursor-pointer ${
+                      gridColor === 'black'
+                        ? 'bg-[#000000] text-[#F1F1F5] border border-[#9275E8]'
+                        : 'text-[#9296A5] hover:text-[#F1F1F5]'
+                    }`}
+                  >
+                    B
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="grid-color-white"
+                    onClick={() => setGridColor(gridColor === 'white' ? 'default' : 'white')}
+                    title="Set Ground Grid Color to White (click again for default)"
+                    className={`px-1 py-0.5 text-[10px] rounded leading-none cursor-pointer ${
+                      gridColor === 'white'
+                        ? 'bg-[#ffffff] text-[#101116] font-semibold'
+                        : 'text-[#9296A5] hover:text-[#F1F1F5]'
+                    }`}
+                  >
+                    W
+                  </button>
+                </div>
+              )}
+
               <button
                 type="button"
                 data-testid="toggle-shadows"
@@ -938,21 +1061,40 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
             </div>
 
             {import.meta.env.DEV && onToggleDevAnatomy && (
-              <button
-                type="button"
-                data-testid="btn-dev-view"
-                aria-pressed={Boolean(devAnatomyEnabled)}
-                onClick={onToggleDevAnatomy}
-                title="Toggle Developer Anatomy View (Shift+A)"
-                className={`flex items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm transition-colors cursor-pointer ${
-                  devAnatomyEnabled
-                    ? 'border-[#B5A2F4] bg-[#9275E8] text-[#101116]'
-                    : 'border-[#30333E] bg-[#171920]/90 text-[#B5A2F4] hover:border-[#9275E8] hover:text-[#F1F1F5]'
-                }`}
-              >
-                <span className={`h-1.5 w-1.5 rounded-full ${devAnatomyEnabled ? 'bg-[#101116]' : 'bg-[#9275E8]'}`} />
-                <span>Dev View</span>
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  data-testid="btn-dev-view"
+                  aria-pressed={Boolean(devAnatomyEnabled)}
+                  onClick={onToggleDevAnatomy}
+                  title="Toggle Developer Anatomy View (Shift+A)"
+                  className={`flex items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm transition-colors cursor-pointer ${
+                    devAnatomyEnabled
+                      ? 'border-[#B5A2F4] bg-[#9275E8] text-[#101116]'
+                      : 'border-[#30333E] bg-[#171920]/90 text-[#B5A2F4] hover:border-[#9275E8] hover:text-[#F1F1F5]'
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${devAnatomyEnabled ? 'bg-[#101116]' : 'bg-[#9275E8]'}`} />
+                  <span>Dev View</span>
+                </button>
+                {onToggleDevSculpt && (
+                  <button
+                    type="button"
+                    data-testid="btn-mesh-sculpt"
+                    aria-pressed={Boolean(devSculptEnabled)}
+                    onClick={onToggleDevSculpt}
+                    title="Toggle Mesh Sculpt Engine (Shift+S)"
+                    className={`flex items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm transition-colors cursor-pointer ${
+                      devSculptEnabled
+                        ? 'border-[#B5A2F4] bg-[#9275E8] text-[#101116]'
+                        : 'border-[#30333E] bg-[#171920]/90 text-[#B5A2F4] hover:border-[#9275E8] hover:text-[#F1F1F5]'
+                    }`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${devSculptEnabled ? 'bg-[#101116]' : 'bg-[#9275E8]'}`} />
+                    <span>Mesh Sculpt</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>

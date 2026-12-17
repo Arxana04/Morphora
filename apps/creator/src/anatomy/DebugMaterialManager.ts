@@ -657,6 +657,69 @@ export class DebugMaterialManager {
     return Array.from(this.overlays.values()).map((e) => e.overlayMesh);
   }
 
+  /**
+   * Invalidates cached barycentric wireframe and vertex AO buffers for `geometry`
+   * (e.g., after sculpt deformation ends so AO/overlays recompute cleanly).
+   */
+  invalidateGeometry(geometry: THREE.BufferGeometry): void {
+    const cachedBary = this.baryCache.get(geometry);
+    if (cachedBary) {
+      cachedBary.dispose();
+      this.baryCache.delete(geometry);
+    }
+    this.aoCache.delete(geometry);
+  }
+
+  /**
+   * Fast in-place synchronization of overlay vertex positions & normals during interactive sculpting
+   * without reallocating GPU buffers or shaders.
+   */
+  syncEditedPositions(sourceMesh: THREE.Mesh): void {
+    const entry = this.overlays.get(sourceMesh);
+    if (!entry) return;
+    const srcPos = sourceMesh.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+    const srcNorm = sourceMesh.geometry.getAttribute('normal') as THREE.BufferAttribute | undefined;
+    if (!srcPos) return;
+
+    const dstPos = entry.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+    const dstNorm = entry.geometry.getAttribute('normal') as THREE.BufferAttribute | undefined;
+    if (!dstPos) return;
+
+    if (entry.kind === 'wireframe') {
+      const indices = getTriangleIndices(sourceMesh.geometry);
+      const count = Math.min(indices.length, dstPos.count);
+      const srcPArr = srcPos.array as Float32Array;
+      const dstPArr = dstPos.array as Float32Array;
+      for (let i = 0; i < count; i++) {
+        const vi = indices[i]!;
+        dstPArr[i * 3] = srcPArr[vi * 3]!;
+        dstPArr[i * 3 + 1] = srcPArr[vi * 3 + 1]!;
+        dstPArr[i * 3 + 2] = srcPArr[vi * 3 + 2]!;
+      }
+      dstPos.needsUpdate = true;
+      if (srcNorm && dstNorm) {
+        const srcNArr = srcNorm.array as Float32Array;
+        const dstNArr = dstNorm.array as Float32Array;
+        for (let i = 0; i < count; i++) {
+          const vi = indices[i]!;
+          dstNArr[i * 3] = srcNArr[vi * 3]!;
+          dstNArr[i * 3 + 1] = srcNArr[vi * 3 + 1]!;
+          dstNArr[i * 3 + 2] = srcNArr[vi * 3 + 2]!;
+        }
+        dstNorm.needsUpdate = true;
+      }
+    } else if (dstPos.count === srcPos.count) {
+      (dstPos.array as Float32Array).set(srcPos.array as Float32Array);
+      dstPos.needsUpdate = true;
+      if (srcNorm && dstNorm && dstNorm.count === srcNorm.count) {
+        (dstNorm.array as Float32Array).set(srcNorm.array as Float32Array);
+        dstNorm.needsUpdate = true;
+      }
+    }
+    entry.geometry.computeBoundingBox();
+    entry.geometry.computeBoundingSphere();
+  }
+
   dispose(): void {
     this.restoreMaterials();
     this.renderer.localClippingEnabled = this.origLocalClipping;
