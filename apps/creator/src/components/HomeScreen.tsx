@@ -8,6 +8,7 @@ import { useCreatorStore } from '../store/useCreatorStore';
 
 interface HomeScreenProps {
   onCreateNew: () => void;
+  onAnimeModels: () => void;
   onOpenSaved: () => void;
 }
 
@@ -47,6 +48,7 @@ const WhiteDiamond: React.FC = () => {
  */
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onCreateNew,
+  onAnimeModels,
   onOpenSaved,
 }) => {
   const savedCount = useCreatorStore((s) => s.savedCharacters.length);
@@ -75,7 +77,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   return (
     <div
       data-testid="home-screen"
-      className="relative h-screen w-screen overflow-hidden bg-[#0E0B18] text-[#F1F1F5] select-none"
+      className="relative h-screen w-screen overflow-y-auto bg-[#0E0B18] text-[#F1F1F5] select-none"
     >
       {/* Seamless looping mountain topology pulse background */}
       <video
@@ -101,7 +103,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       />
 
       {/* Centered Top Hero Content */}
-      <div className="relative z-10 h-full w-full flex flex-col items-center px-6 pt-28 sm:pt-36">
+      <div className="relative z-10 min-h-full w-full flex flex-col items-center px-6 pt-28 sm:pt-36">
         {/* Exact MORPHORA logo wordmark at top center */}
         <header className="flex flex-col items-center">
           <img
@@ -126,6 +128,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <WhiteDiamond />
             <span className="morphora-nav-heading text-sm sm:text-base md:text-lg">
               Create new character
+            </span>
+            <WhiteDiamond />
+          </button>
+
+          <button
+            type="button"
+            data-testid="home-anime-models"
+            onClick={onAnimeModels}
+            className="group inline-flex items-center justify-center gap-4 sm:gap-5 px-4 py-1.5 bg-transparent border-0 cursor-pointer focus:outline-none"
+          >
+            <WhiteDiamond />
+            <span className="morphora-nav-heading text-sm sm:text-base md:text-lg">
+              Anime models
             </span>
             <WhiteDiamond />
           </button>

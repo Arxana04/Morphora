@@ -17,7 +17,7 @@ export const App: React.FC = () => {
   const [rightWidth, setRightWidth] = useState(320);
   const [modal, setModal] = useState<'library' | 'import' | 'export' | null>(null);
   const [showIntro, setShowIntro] = useState(true);
-  const [preStudioView, setPreStudioView] = useState<'home' | 'create'>('home');
+  const [preStudioView, setPreStudioView] = useState<'home' | 'create' | 'anime'>('home');
   const [devInstance, setDevInstance] = useState<CharacterInstance | null>(null);
   const [devAnatomyOpen, setDevAnatomyOpen] = useState(false);
   const [devAnatomyClay, setDevAnatomyClay] = useState(false);
@@ -206,11 +206,13 @@ export const App: React.FC = () => {
       {!hasEnteredStudio ? (
         preStudioView === 'home' ? (
           <HomeScreen
+            onAnimeModels={() => setPreStudioView('anime')}
             onCreateNew={() => setPreStudioView('create')}
             onOpenSaved={() => setModal('library')}
           />
         ) : (
           <StartScreen
+            animeOnly={preStudioView === 'anime'}
             onOpenLibrary={() => setModal('library')}
             onOpenImport={() => setModal('import')}
             onBackToHome={() => setPreStudioView('home')}
