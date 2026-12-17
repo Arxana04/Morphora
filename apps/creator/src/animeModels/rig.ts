@@ -26,7 +26,7 @@ export function bindModel(actor: T.Group) {
       geometry.setAttribute('skinIndex', new T.Uint16BufferAttribute(indices, 4))
       geometry.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4))
       const mesh = new T.SkinnedMesh(geometry, material)
-      mesh.name = parent.name + '_mesh_' + parts.length
+      mesh.name = node.name + '_' + parent.name + '_mesh_' + parts.length
       parts.push(mesh)
       root.add(mesh)
       return
