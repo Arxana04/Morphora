@@ -24,13 +24,15 @@ export interface BodyState {
   primitives: { name: string; vertex: number; triangle: number; visibleTriangles: number }[];
   influences?: Record<string, number>;
   bindEdit?: string;
+  bindLayerCount?: number;
   floorOffset?: number;
+  scale?: number;
   layers?: SculptLayer[];
 }
 export interface BodyAdapter<T> {
   read(input: T): BodyState;
 }
-export const version = '0.1.0';
+export const version = '0.2.0';
 // Local change detector only. Asset approval requires an independent cryptographic digest.
 export function fingerprint(...parts: unknown[]) {
   let a = 2166136261,

@@ -327,6 +327,26 @@ export function measure(surface: Surface, revision: string, mapping: ReturnType<
         o ? [[0, o.y, o.z]] : [],
       );
     }
+    const tip = landmarks[side + 'Tip']?.position;
+    const hand = j[wrist];
+    const distal = tip && hand ? new V(...tip).sub(new V(...hand)) : undefined;
+    cut(
+      side + 'PalmGirth',
+      side + 'Forearm',
+      hand && distal ? new V(...hand).addScaledVector(distal, 0.38) : undefined,
+      distal,
+    );
+    const armCenter = mix(arm, elbow, 0.2);
+    cut(
+      side + 'ArmholeReference',
+      arm,
+      armCenter,
+      armCenter ? new V(...j[elbow]!).sub(new V(...shoulder!)) : undefined,
+      armCenter ? [[0, armCenter.y, armCenter.z]] : [],
+    );
+    const armhole = measurements.at(-1)!;
+    armhole.method = 'proximal arm contour at 20% of humerus, excludes tailoring ease';
+    armhole.confidence = armhole.value === null ? 0 : 0.5;
     // Bracket the axillary junction between the merged trunk and a distinct arm.
     const chest = j.Chest;
     if (shoulder && chest && j[elbow] && chest[1] < shoulder[1] && j[elbow][1] < shoulder[1]) {
@@ -357,14 +377,6 @@ export function measure(surface: Surface, revision: string, mapping: ReturnType<
     }
     if (!landmarks[side + 'Armpit'])
       add(side + 'ArmpitDepth', undefined, arm, 'no isolated upper limb transition');
-    const proximal = mix(arm, elbow, 0.2);
-    cut(
-      side + 'ArmholeReference',
-      arm,
-      proximal,
-      proximal ? new V(...j[elbow]!).sub(new V(...j[arm]!)) : undefined,
-      proximal ? [[0, proximal.y, 0]] : [],
-    );
     const heel = landmarks[side + 'Heel']?.position,
       toe = landmarks[side + 'Toe']?.position;
     for (const [label, t] of [
@@ -442,6 +454,40 @@ export function measure(surface: Surface, revision: string, mapping: ReturnType<
     path(side + 'Sleeve', side + 'OuterShoulder', side + 'WristSurface', arm, (_, r) =>
       [arm, side + 'Shoulder', side + 'Forearm'].includes(r),
     );
+    const lower = j[elbow];
+    const flexion =
+      shoulder && lower && hand
+        ? new V(...lower).sub(new V(...shoulder)).angleTo(new V(...hand).sub(new V(...lower)))
+        : 0;
+    if (surface.state.pose === 'live' && flexion > Math.PI / 6 && lower && shoulder && hand) {
+      const apex = new V(...lower)
+        .multiplyScalar(2)
+        .sub(new V(...shoulder))
+        .sub(new V(...hand))
+        .normalize();
+      extreme(
+        side + 'ElbowSurface',
+        arm,
+        (p) => {
+          const d = p.clone().sub(new V(...lower));
+          return d.dot(apex) - d.lengthSq() * 20;
+        },
+        [...(regions[arm] ?? []), ...(regions[side + 'Forearm'] ?? [])],
+      );
+      const allow = (_: V, r: string) => [arm, side + 'Shoulder', side + 'Forearm'].includes(r);
+      path(side + 'UpperSleeve', side + 'OuterShoulder', side + 'ElbowSurface', arm, allow);
+      path(side + 'LowerSleeve', side + 'ElbowSurface', side + 'WristSurface', side + 'Forearm', allow);
+      const [upper, fore] = measurements.slice(-2);
+      const valid = upper?.path && fore?.path;
+      add(
+        side + 'BentSleeve',
+        valid ? upper!.value! + fore!.value! : undefined,
+        arm,
+        'live surface path over flexed elbow',
+        0.5,
+        valid ? [...upper!.path!, ...fore!.path!.slice(1)] : undefined,
+      );
+    } else add(side + 'BentSleeve', undefined, arm, 'requires live elbow flexion above 30 degrees');
     path(
       side + 'Outseam',
       side + 'HipSurface',
@@ -527,15 +573,9 @@ export function measure(surface: Surface, revision: string, mapping: ReturnType<
       }
     }
   }
-  for (const id of [
-    'armhole',
-    'bentSleeve',
-    'frontRise',
-    'backRise',
-    'crotchPath',
-    'LeftInseam',
-    'RightInseam',
-  ].filter((id) => !measurements.some((m) => m.id === id)))
+  for (const id of ['frontRise', 'backRise', 'crotchPath', 'LeftInseam', 'RightInseam'].filter(
+    (id) => !measurements.some((m) => m.id === id),
+  ))
     add(id, undefined, 'unresolved', 'requires verified surface references');
   return { measurements, landmarks, crossSections, anchors };
 }

@@ -1,5 +1,5 @@
 import type { Mesh } from 'three';
-import { readMorphora } from './adapter.js';
+import { readMorphora, recordBindLayers } from './adapter.js';
 import { revision, type BodyState, type Edit } from './state.js';
 
 /** Structural interface for the development editor. Keep all history in the editor. */
@@ -69,18 +69,23 @@ export class SculptBridge {
         for (let c = 0; c < 3; c++) {
           const d = layer.deltas[3 * k + c]!;
           if (!Number.isFinite(d)) throw Error('Invalid editor displacement');
-          if (layer.visible && layer.enabled)
+          if (layer.visible && layer.enabled && Math.abs(layer.strength) >= 1e-6)
             expected[3 * i + c] = expected[3 * i + c]! + layer.strength * d;
         }
       });
     }
     const attr = session.bodyMesh.geometry.getAttribute('position');
-    // The editor drops sparse offsets <= 1 micrometre during serialization.
-    if (!expected.every((v, i) => Math.abs(v - attr.getComponent(Math.floor(i / 3), i % 3)) <= 2e-6))
+    // Reproduce the editor’s Float32 accumulation, including sub-micrometre edits.
+    if (!expected.every((v, i) => v === attr.getComponent(Math.floor(i / 3), i % 3)))
       throw Error('Editor layers and rendered skin differ');
+    recordBindLayers(session.bodyMesh.geometry, snapshot.layers);
     const state = readMorphora(session.instance);
-    if (Object.keys(snapshot.rigCorrections).length)
-      state.diagnostics.push('Structural rig corrections need a new rest capture');
+    if (
+      Object.keys(snapshot.rigCorrections).length &&
+      state.rig === base.rig &&
+      JSON.stringify(state.joints) === JSON.stringify(base.joints)
+    )
+      throw Error('Structural rig corrections did not reach the rest capture');
     if (ticket !== session.revisionMgr.getRevision()) throw Error('Stale editor transaction');
     this.publish(event, state);
     return {

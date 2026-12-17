@@ -10,6 +10,7 @@ export interface ThreeInput {
   locals: ReadonlyMap<Object3D, Matrix4>;
   bones: Record<string, Object3D | undefined>;
   morphNames: string[];
+  inverses?: ReadonlyMap<Mesh, readonly Matrix4[]>;
   pose?: 'rest' | 'live';
   original?: boolean;
 }
@@ -148,7 +149,7 @@ export function readThree(input: ThreeInput): BodyState {
       throw Error('Unsupported skin ' + mesh.name);
     const palette = skinned
       ? mesh.skeleton.bones.map((bone, i) => {
-          const inverse = mesh.skeleton.boneInverses[i];
+          const inverse = input.inverses?.get(mesh)?.[i] ?? mesh.skeleton.boneInverses[i];
           if (!inverse || !bone) throw Error('Missing bind ' + i);
           const bind = input.bindWorld?.get(bone);
           if (
@@ -206,6 +207,7 @@ export function readThree(input: ThreeInput): BodyState {
   return {
     descriptor,
     floorOffset: floor,
+    scale: root.scale.y,
     bindEdit: edits.length ? fingerprint(edits) : undefined,
     positions: new Float32Array(positions),
     indices: new Uint32Array(indices),
@@ -226,11 +228,39 @@ interface Actor {
   boneMap: ThreeInput['bones'];
   capabilities: { supportedMorphs: readonly string[] };
 }
+// Rig adapters register per-instance changes without mutating the captured rest pose.
+interface RigOverride {
+  locals: ReadonlyMap<Object3D, Matrix4>;
+  originalInverses: ReadonlyMap<Mesh, readonly Matrix4[]>;
+  bindWorld: ReadonlyMap<Object3D, Matrix4>;
+}
+const overrides = new WeakMap<Object3D, RigOverride>();
+export function registerRigOverride(root: Object3D, value: RigOverride | null) {
+  if (value) overrides.set(root, value);
+  else overrides.delete(root);
+}
+const editorLayers = new WeakMap<BufferGeometry, number>();
+export function recordBindLayers(
+  geometry: BufferGeometry,
+  layers: readonly {
+    enabled: boolean;
+    visible: boolean;
+    strength: number;
+    indices: readonly number[];
+  }[],
+) {
+  editorLayers.set(
+    geometry,
+    layers.filter((l) => l.enabled && l.visible && Math.abs(l.strength) >= 1e-6 && l.indices.length)
+      .length,
+  );
+}
 export function readMorphora(actor: Actor, pose: BodyState['pose'] = 'rest', original = false) {
   const ref = actor.bodyReference;
   if (!ref) throw Error('Missing assembly reference');
   const { assetId, assetVersion, preset } = actor.config.body;
   const sources = ref.sources;
+  const rig = overrides.get(actor.object3D);
   const state = readThree({
     descriptor: {
       bodyId: assetId,
@@ -241,13 +271,16 @@ export function readMorphora(actor: Actor, pose: BodyState['pose'] = 'rest', ori
     },
     root: actor.object3D,
     sources,
-    bindWorld: ref.bindWorld,
-    locals: ref.locals,
+    bindWorld: original ? ref.bindWorld : (rig?.bindWorld ?? ref.bindWorld),
+    inverses: original ? rig?.originalInverses : undefined,
+    locals: original ? ref.locals : (rig?.locals ?? ref.locals),
     bones: actor.boneMap,
     morphNames: [...actor.capabilities.supportedMorphs],
     pose,
     original,
   });
+  if (state.bindEdit && sources.size === 1)
+    state.bindLayerCount = editorLayers.get([...sources.keys()][0]!.geometry);
   if (!state.joints.Head || !state.joints.Hips || state.joints.Head[1] <= state.joints.Hips[1])
     state.diagnostics.push('Check up axis');
   if (

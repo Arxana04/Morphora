@@ -7,7 +7,16 @@ import { revision, version, type BodyState } from './state.js';
 
 const arms = ['LeftUpperArmGirth', 'RightUpperArmGirth'],
   wrists = ['LeftWristGirth', 'RightWristGirth'];
-const top = ['chest', 'waist', 'shoulderWidth', 'LeftArmpitDepth', 'RightArmpitDepth', ...arms],
+const top = [
+    'chest',
+    'waist',
+    'shoulderWidth',
+    'LeftArmpitDepth',
+    'RightArmpitDepth',
+    'LeftArmholeReference',
+    'RightArmholeReference',
+    ...arms,
+  ],
   long = [...top, ...wrists, 'LeftSleeve', 'RightSleeve'];
 const hip = ['waist', 'fullHip'],
   shorts = [...hip, 'LeftUpperThighGirth', 'RightUpperThighGirth', 'crotchPath'];
@@ -22,7 +31,7 @@ const categories: Record<string, string[]> = {
   Trousers: [...shorts, 'LeftInseam', 'RightInseam', 'LeftKneeGirth', 'RightKneeGirth'],
   Skirt: hip,
   Dress: [...top, ...hip],
-  Gloves: [...wrists, 'LeftHandLength', 'RightHandLength', 'palm'],
+  Gloves: [...wrists, 'LeftHandLength', 'RightHandLength', 'LeftPalmGirth', 'RightPalmGirth'],
   Footwear: [
     'LeftFootLength',
     'RightFootLength',
@@ -165,6 +174,7 @@ function buildProfile(surface: Surface, mapping = mapBody(surface)) {
     revision: rev,
     coordinateSystem: 'metres +Y up +Z forward +X left',
     geometry: {
+      displayScale: state.scale,
       vertices: mapping.weights.length,
       triangles: state.indices.length / 3,
       primitives: state.primitives,
@@ -175,7 +185,7 @@ function buildProfile(surface: Surface, mapping = mapBody(surface)) {
     },
     morphs: state.morphs,
     skinCoverage: state.influences ?? {},
-    layers: state.layers?.length ?? 0,
+    layers: state.bindLayerCount ?? state.layers?.length ?? 0,
     regions,
     ...data,
     symmetry,

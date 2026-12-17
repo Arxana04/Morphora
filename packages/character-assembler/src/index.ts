@@ -717,14 +717,14 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     applySkeletalProportions(this.boneMap, this.restPoseMap, this.config.body.proportions);
     this.alignAnyaShoulders();
 
-    // Compute exact world-space bounding height after proportions so targetHeight (m) is exact
+    // Establish body scale independently of attached wardrobe and debug overlays.
     this.rootGroup.scale.setScalar(1);
     this.rootGroup.position.set(0, 0, 0);
     this.rootGroup.updateMatrixWorld(true);
 
     // Snapshot adjusted local transforms before the animation mixer runs.
     this.bodyInstance.scene.traverse(node => this.reference.locals.set(node, node.matrix.clone()));
-    const restBox = new THREE.Box3().setFromObject(this.rootGroup);
+    const restBox = new THREE.Box3().setFromObject(this.bodyInstance.scene);
     const currentNominalHeight =
       !restBox.isEmpty() && restBox.max.y - restBox.min.y > 0.2
         ? restBox.max.y - restBox.min.y
@@ -735,7 +735,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.rootGroup.updateMatrixWorld(true);
 
     // Ground feet cleanly at Y = 0
-    const box = new THREE.Box3().setFromObject(this.rootGroup);
+    const box = new THREE.Box3().setFromObject(this.bodyInstance.scene);
     if (!box.isEmpty() && Number.isFinite(box.min.y)) {
       this.rootGroup.position.y = -box.min.y;
       this.rootGroup.updateMatrixWorld(true);
