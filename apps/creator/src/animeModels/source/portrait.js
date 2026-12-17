@@ -500,7 +500,7 @@ function locks(s, head, { id, hair }) {
   }
 }
 
-export function portrait(s, head, hero) {
+export function portrait(s, head, hero, hairStudio = s) {
   const { ball, seam, rings, lock } = s
   const { id, skin } = hero
   const naruto = id === 'naruto',
@@ -725,7 +725,7 @@ export function portrait(s, head, hero) {
       [0, 1, 0],
     )
   }
-  if (id !== 'resident') locks(s, head, hero)
+  if (id !== 'resident') locks(hairStudio, head, hero)
   const band = !sakura && id !== 'resident' && id !== 'sasuke' ? plate(s, head, hero) : null
   const ties = head.children.filter((o) => o.name === 'tie')
   const lips = head.getObjectByName('lips')
