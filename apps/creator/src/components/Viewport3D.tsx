@@ -350,7 +350,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = ({
     instanceRef.current?.face.update(delta);
     instanceRef.current?.hair.update(delta, _.camera.position.length());
     anime.current?.inspect(faceMode);
-    anime.current?.update(_.size.width, _.size.height, delta, wireframe, suppressOutlineRef.current);
+    anime.current?.update(_.size.width, _.size.height, delta, wireframe || (import.meta.env.DEV && suppressOutlineRef.current));
     // Camera preset smooth lerp
     if (transitionRef.current.active && controlsRef.current) {
       const alpha = Math.min(1, delta * 9);

@@ -208,7 +208,7 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
   const origPoseRef = useRef<BonePoseSnapshot | null>(null);
   const origMorphsRef = useRef<Map<THREE.Mesh, number[]>>(new Map());
   const origVisibleRef = useRef<Map<THREE.Mesh, boolean>>(new Map());
-  const origMotionRef = useRef<{ clip: string; playing: boolean; fraction: number } | null>(null);
+  const origMotionRef = useRef<{ clip: string; playing: boolean; fraction: number; speed: number } | null>(null);
   const origCameraRef = useRef<{
     pos: THREE.Vector3;
     target: THREE.Vector3;
@@ -252,6 +252,7 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
   // Save initial camera state ONCE when Anatomy View mounts, restore on unmount
   useEffect(() => {
     const ctrl = controlsRef.current;
+    const rotation = ctrl && { enableRotate: ctrl.enableRotate, autoRotate: ctrl.autoRotate, autoRotateSpeed: ctrl.autoRotateSpeed };
     origCameraRef.current = {
       pos: camera.position.clone(),
       target: ctrl ? ctrl.target.clone() : new THREE.Vector3(0, 0.9, 0),
@@ -264,7 +265,7 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
       projection: cameraProjection,
     };
     const mState = useMotion.getState();
-    origMotionRef.current = { clip: mState.clip, playing: mState.playing, fraction: mState.fraction };
+    origMotionRef.current = { clip: mState.clip, playing: mState.playing, fraction: mState.fraction, speed: mState.speed };
 
     return () => {
       suppressAnimeOutline(false);
@@ -281,9 +282,9 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
         }
         if (controlsRef.current) {
           controlsRef.current.target.copy(orig.target);
-          controlsRef.current.enableRotate = true;
           controlsRef.current.autoRotate = false;
           controlsRef.current.update();
+          if (rotation) Object.assign(controlsRef.current, rotation);
         }
       }
       if (origMotionRef.current) {
@@ -291,7 +292,7 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
           clip: origMotionRef.current.clip,
           playing: origMotionRef.current.playing,
           seek: origMotionRef.current.fraction,
-          speed: 1,
+          speed: origMotionRef.current.speed,
         });
       }
     };
@@ -450,6 +451,7 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
         }
       }
       matMgr.dispose();
+      for (const [mesh, visible] of origVisible) mesh.visible = visible;
       skeletonRef.current?.dispose();
       landmarksRef.current?.dispose();
       guidesRef.current?.dispose();
@@ -616,7 +618,7 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
   // Suppress anime outline hulls whenever we aren't in original mode or cross-section clipping is active
   useEffect(() => {
     suppressAnimeOutline(mode !== 'original' || crossSectionEnabled);
-  }, [mode, crossSectionEnabled, suppressAnimeOutline]);
+  }, [instance, mode, crossSectionEnabled, suppressAnimeOutline]);
 
   // Main frame loop: sync overlays, handle on-demand analyses & camera presets
   useFrame((_, delta) => {

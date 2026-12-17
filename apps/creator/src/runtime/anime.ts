@@ -302,10 +302,10 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
     inspect(mode: FaceMode) {
       inspection.value = inspectionModes.indexOf(mode);
     },
-    update(width: number, height: number, _dt: number, wire = false, suppressOutline = false) {
+    update(width: number, height: number, _dt: number, hideOutline = false) {
       size.set(width, height);
       lines.visible =
-        !wire && !suppressOutline && (inspection.value === 0 || inspection.value === 7);
+        !hideOutline && (inspection.value === 0 || inspection.value === 7);
       root.updateWorldMatrix(true, true);
       inverse.copy(parent.matrixWorld).invert();
       for (const [mesh, hull] of pairs) {
