@@ -369,6 +369,15 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
             }}>Export</button>
           </div>;
         })}
+        <button type="button" className="text-sm text-[#C7ADFF] cursor-pointer" onClick={async()=>{
+          setPieceStatus('Preparing neutral reference rig');
+          try {
+            const {downloadPart}=await import('../animeModels/partExport');
+            await downloadPart('',true);
+            setPieceStatus('Exported in v1 bind pose');
+          } catch(error){setPieceStatus(String(error));}
+        }}>Export StyleGuard reference GLB</button>
+        <p className="text-xs">Uses the v1 rest skeleton without Studio height, pose or animation. Keeps sculpted geometry and morphs.</p>
         <small role="status">{pieceStatus}</small>
       </aside>
     );

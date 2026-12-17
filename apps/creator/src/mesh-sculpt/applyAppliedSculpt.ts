@@ -1,3 +1,4 @@
+import {refitCast} from '../animeModels/refit';
 import type { CharacterInstance } from '@character-studio/character-assembler';
 import { findPrimaryBodyMesh } from '../anatomy/deformedMesh';
 import { RigAdaptation } from './RigAdaptation';
@@ -25,6 +26,8 @@ export function applySculptSnapshotToInstance(
     if (srcGeo && bodyMesh.geometry !== srcGeo) {
       const iso = bodyMesh.userData.__sculptIsolatedGeometry as import('three').BufferGeometry | undefined;
       bodyMesh.geometry = srcGeo;
+      const rest=srcGeo.getAttribute('position').array as Float32Array;
+      refitCast(instance,rest,rest,{});
       if (iso && iso !== srcGeo) iso.dispose();
       delete bodyMesh.userData.__sculptIsolatedGeometry;
     }
@@ -54,5 +57,6 @@ export function applySculptSnapshotToInstance(
     weights.applySerializedWeights(snapshot.skinWeightCorrections);
   }
 
+  refitCast(instance,geo.originalBindPositions,geo.resolvedBindPositions,snapshot.anatomicalParams);
   return true;
 }

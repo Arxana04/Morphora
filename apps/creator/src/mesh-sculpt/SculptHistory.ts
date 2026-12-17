@@ -3,6 +3,7 @@ import type { SculptHistoryMetaEntry, SculptLayerData } from './types';
 export type HistoryDeltaCommand =
   | {
       kind: 'layerDelta';
+      anatomy?: {before: Record<string,number>; after: Record<string,number>};
       layerId: string;
       indices: Uint32Array;
       before: Float32Array;
@@ -16,6 +17,7 @@ export type HistoryDeltaCommand =
     }
   | {
       kind: 'layerStackSnapshot';
+      anatomy?: {before: Record<string,number>; after: Record<string,number>};
       beforeLayers: SculptLayerData[];
       beforeActiveId: string;
       afterLayers: SculptLayerData[];

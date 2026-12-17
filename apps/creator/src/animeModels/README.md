@@ -8,11 +8,19 @@ The loader acquires the exact v2 reference through the shared loader. It copies 
 
 **Outfit controls** are in Hair, Upper Clothing, Lower Clothing, Footwear and Accessories. Each slot has an independent asset ID, material tint and GLB export. Body only clears the slots. Use the main GLB export in this state for the protected base. Restore outfit reapplies the initial outfit. The dark training suit is permanent vertex color. Costume batches exclude the original proxy skin. The Kakashi and Sakura hand coverings follow the native fingers. Kakashi's nose and mouth under the mask are reconstructed.
 
-The fit maps each limb into its corresponding bind segment and copies skin weights and named morph deltas from nearby body samples. This is an initial correspondence. It does not guarantee clearance or separate every garment in a layered outfit. Hair uses the Head joint. No secondary simulation is certified. The developer inspection and sculpt tools use the same body object as the main viewport. Applied native sculpt layers are stored in the local IndexedDB project alongside the config and gated by asset ID, version and topology. Config JSON alone does not carry sculpt buffers.
+The fit maps each limb into its corresponding bind segment and copies skin weights and named morph deltas from nearby body samples. This is an initial correspondence. It does not guarantee clearance or separate every garment in a layered outfit. Hair uses the Head joint and a per-lock flexibility field that pins the scalp and grades exposed tips. No secondary simulation is certified. The developer inspection and sculpt tools use the same body object as the main viewport. Applied native sculpt layers are stored in the local IndexedDB project alongside the config and gated by asset ID, version and topology. Config JSON alone does not carry sculpt buffers.
+
+### Sculpting and fitting
+
+Use **Shift+S** to open the sculpt workspace. Head and face sliders deform the portrait from its original coordinates. The same field updates hair, masks and forehead protectors. The face remains a separate mesh. Freehand brushes operate on the body surface. Outfit vertices follow the displacement of their original skin sample during edits and snapshot replay. This method preserves the initial offset but cannot guarantee clearance at folds, intersecting panels or extreme poses.
+
+### StyleGuard reference export
+
+The outfit panel's **Export StyleGuard reference GLB** creates a neutral 0.2.1 candidate. The Studio project, regular GLB export and individual item exports retain their existing v2 setup. The reference exporter checks the SHA-256 digest of the pinned v1 asset, keeps only its skeleton and transforms each position, normal and relative morph delta into that skeleton's rest frame using the original skin influences. It remaps joint indices by name. The reference skeleton intentionally omits the live height scale, skeletal proportions, posed transforms and animation clips. It is for technical review. Save the Studio project to continue editing.
 
 ## Technical review
 
-Run the following from the repository root with an empty output directory. The output includes the equipped GLBs, protected bases, individual wardrobe parts and metadata for validation. These are review candidates only.
+Run the following from the repository root with an empty output directory. The output uses the reference exporter and includes the equipped GLBs, protected bases, individual wardrobe parts and metadata for validation. These are review candidates only.
 
 ```sh
 export NATIVE_CAST_DIR="$(mktemp -d)"

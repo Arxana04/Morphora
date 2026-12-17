@@ -22,13 +22,20 @@ export async function exportPart(instance: CharacterInstance, id: string) {
   return buffer;
 }
 
-export async function downloadPart(id: string) {
+export async function downloadPart(id: string, reference = false) {
   const instance = getActiveCharacterInstance();
   if (!instance) throw Error('No active character');
-  const buffer = await exportPart(instance, id);
+  let buffer: ArrayBuffer;
+  if (reference) {
+    const { prepareReference } = await import('./referenceExport');
+    const exportReference = await prepareReference(instance);
+    buffer = await exportReference(id || undefined);
+  } else {
+    buffer = await exportPart(instance, id);
+  }
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([buffer], { type: 'model/gltf-binary' }));
-  link.download = id + '.glb';
+  link.download = (id || instance.config.name) + (reference ? '-reference' : '') + '.glb';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }

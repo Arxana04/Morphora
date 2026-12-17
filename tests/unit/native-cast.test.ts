@@ -7,6 +7,7 @@ import { spawnCharacter } from '@character-studio/character-runtime';
 import { createDefaultCharacterConfig } from '@character-studio/shared-types';
 import { validateHumanoidRig } from '@character-studio/rigging';
 import { exportCharacterGlb, validateExportedGlb } from '@character-studio/character-exporter';
+import { prepareReference, referenceVersion } from '../../apps/creator/src/animeModels/referenceExport';
 import { exportPart } from '../../apps/creator/src/animeModels/partExport';
 import { NativeLoader, registerCast } from '../../apps/creator/src/animeModels/native';
 import {
@@ -86,6 +87,17 @@ it.each(castNames)(
       const report = await validateExportedGlb(buffer);
       expect(report.errors).toEqual([]);
       expect(report.boneCount).toBe(62);
+      const reference = await prepareReference(
+        instance,
+        async (url) => new Uint8Array(fs.readFileSync(url.slice(1))).buffer,
+      );
+      const neutral = await reference();
+      expect((await validateExportedGlb(neutral)).boneCount).toBe(62);
+      const length = new DataView(neutral).getUint32(12, true);
+      const json = JSON.parse(new TextDecoder().decode(new Uint8Array(neutral, 20, length)));
+      const nodes = json.nodes.filter((n: { mesh?: number }) => n.mesh !== undefined);
+      expect(nodes.every((n: { skin?: number }) => n.skin !== undefined)).toBe(true);
+      expect(nodes.map((n: { name: string }) => n.name)).not.toContain('AlexBody_Hair');
       if (process.env.NATIVE_CAST_DIR) {
         const dir = process.env.NATIVE_CAST_DIR;
         const parts = path.join(dir, 'parts');
@@ -95,7 +107,8 @@ it.each(castNames)(
           if (node.userData.nativeId) ids.add(node.userData.nativeId);
         });
         for (const id of ids) {
-          const part = await exportPart(instance, id);
+          await exportPart(instance, id);
+          const part = await reference(id);
           fs.writeFileSync(path.join(parts, id + '.glb'), new Uint8Array(part));
           const kind = id.split('_').at(-1)!;
           const category =
@@ -115,12 +128,15 @@ it.each(castNames)(
               id,
               name: name + ' ' + kind,
               category,
-              version,
+              version: referenceVersion,
               bodyTypes: [config.body.preset],
               skeleton: 'humanoid_v1',
               sockets: [],
               materialProfile: category === 'hair' ? 'hair' : category === 'body' ? 'mixed' : 'fabric',
               physicsProfile: 'none',
+              ...(category === 'body'
+                ? { materialProfiles: { mat_body_skin: 'skin', [name + '_face']: 'skin' } }
+                : {}),
               requiredMorphs:
                 category === 'body' || category.includes('clothing')
                   ? Object.keys(body.morphTargetDictionary!)
@@ -131,7 +147,7 @@ it.each(castNames)(
             }),
           );
         }
-        fs.writeFileSync(path.join(dir, name + '.glb'), new Uint8Array(buffer));
+        fs.writeFileSync(path.join(dir, name + '.glb'), new Uint8Array(neutral));
         fs.writeFileSync(
           path.join(dir, name + '.json'),
           JSON.stringify(
@@ -140,7 +156,7 @@ it.each(castNames)(
               id: nativeId(name),
               name,
               category: 'body',
-              version,
+              version: referenceVersion,
               bodyTypes: [config.body.preset],
               skeleton: 'humanoid_v1',
               sockets: [],
@@ -166,7 +182,20 @@ it.each(castNames)(
           ),
         );
       }
+      const portrait = instance.object3D.getObjectByName(name + '_face') as SkinnedMesh;
+      const coords = (mesh: SkinnedMesh) => mesh.geometry.getAttribute('position').array.slice();
+      const originalFace = coords(portrait);
+      const faceNormals = portrait.geometry.getAttribute('normal').array.slice();
+      const originalTop = coords(shirt);
       const session = new SculptSession(instance);
+      session.setAnatomicalParam('headWidth', 10, true);
+      const widened = coords(portrait);
+      expect(widened.some((v, i) => v !== originalFace[i])).toBe(true);
+      expect(session.undo()).toBe(true);
+      expect(coords(portrait).every((v, i) => v === originalFace[i])).toBe(true);
+      expect(faceNormals.every((v, i) => v === portrait.geometry.getAttribute('normal').array[i])).toBe(true);
+      expect(session.redo()).toBe(true);
+      expect(coords(portrait).every((v, i) => v === widened[i])).toBe(true);
       const pos = session.geometry.computeWorldSpacePositions();
       for (const region of ['LeftUpperArm', 'Spine'] as const) {
         const target = instance.boneMap[region]!.getWorldPosition(new Vector3());
@@ -200,11 +229,17 @@ it.each(castNames)(
         expect(session.undo()).toBe(true);
         expect(session.redo()).toBe(true);
       }
+      const fitted = coords(shirt);
+      expect(fitted.some((v, i) => v !== originalTop[i])).toBe(true);
       const snapshot = session.buildAppliedSnapshot();
       const before = session.geometry.resolvedBindPositions.slice();
       session.dispose(true);
+      expect(coords(shirt).every((v, i) => v === originalTop[i])).toBe(true);
+      expect(coords(portrait).every((v, i) => v === originalFace[i])).toBe(true);
       expect(applySculptSnapshotToInstance(instance, snapshot)).toBe(true);
       expect(body.geometry.getAttribute('position').array).toEqual(before);
+      expect(coords(shirt).every((v, i) => v === fitted[i])).toBe(true);
+      expect(coords(portrait).every((v, i) => v === widened[i])).toBe(true);
     } finally {
       instance.dispose();
       loader.disposeAll();

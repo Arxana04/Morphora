@@ -1,4 +1,4 @@
-# Native Studio candidates · 0.1.0
+# Native Studio 0.1.0 and reference exports 0.2.1
 
 These results cover the local development action **Open in Studio**. The original source-preview results are recorded separately below. PASS applies only to the named check.
 
@@ -21,9 +21,14 @@ These results cover the local development action **Open in Studio**. The origina
 | Automatic garment fitting | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL |
 | Saved project and morph reload | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
 | Equipped and per-slot GLB round trips | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
-| StyleGuard publication | FAILED | FAILED | FAILED | FAILED | FAILED | FAILED | FAILED | FAILED |
+| Portrait width, undo, redo and replay | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| Garment response and exact position replay | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| StyleGuard technical validation of reference exports | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| StyleGuard publication review | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
 | Visual verification | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL |
 | Full motion and clearance matrix | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+
+Motion checks sampled 105 frames each for Naruto, Sakura, Itachi, Tsunade and Annie. All ten clips on each need review. Sasuke, Hinata and Kakashi exceeded the motion safety budget and were skipped.
 
 ## Measurements from exported skin primitives
 
@@ -38,7 +43,11 @@ Clothing results cover the named slots. Coats, belts, gloves and several decorat
 
 Use the native export test to produce eight equipped characters, eight protected bases, 32 wardrobe items and four head accessories. StyleGuard results apply only to those candidate files. The registry stays development-only.
 
-All 52 exports passed Khronos glTF and rig.skin validation. All 52 failed compatibility.bind against the pinned references. Material profile and hair input checks also flagged individual assets. No exemption was added.
+### Technical review of reference exports
+
+All 52 revision 0.2.1 reference candidates returned PASS_TECHNICAL and REVIEW_REQUIRED. The validator checked the pinned v1 binds. This result applies only to the neutral candidate files. The earlier direct v2 exports failed the v1 compatibility check and remain separate. No validation rule or reference was changed.
+
+The eight equipped candidates produced 96 StyleGuard renders across six production and six geometry views per character. The review still requires independent artistic approval, provenance checks and clearance review. There were triangle-budget warnings on 39 candidates, topology warnings on 21, self-contact warnings on 24 and surface-contact warnings on 23. Some reference sleeves touch skin. Layered clothing and the rigidly weighted portraits still have disconnected surfaces.
 
 ## Legacy source preview review
 

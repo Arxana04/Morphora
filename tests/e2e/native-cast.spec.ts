@@ -25,6 +25,10 @@ test('native cast loads weighted bodies, retains identity and exports', async ({
     await page.screenshot({ path: info.outputPath(name + '-body.png') });
     await page.getByText('Restore outfit', { exact: true }).click();
     await expect(stats).toContainText('Meshes ' + (6 + accessories(name).length), { timeout: 12000 });
+    const neutral = page.waitForEvent('download', { timeout: 45000 });
+    await page.getByRole('button', { name: 'Export StyleGuard reference GLB' }).click();
+    await (await neutral).saveAs(info.outputPath(name + '-reference.glb'));
+    await expect(page.getByText('Exported in v1 bind pose')).toBeVisible();
     await id('btn-save-character').click();
     await expect(id('unsaved-indicator')).toHaveCount(0);
     await page.reload();

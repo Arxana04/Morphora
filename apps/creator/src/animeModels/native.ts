@@ -1,3 +1,4 @@
+import { bindCastSurface } from './refit';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { AssetLoader, type AcquiredAssetInstance } from '@character-studio/asset-loader';
@@ -275,6 +276,7 @@ function transfer(g: T.BufferGeometry, body: T.SkinnedMesh, portrait: boolean) {
         delta.name = a.name;
         return delta;
       });
+  const correspondence = portrait ? undefined : new Uint32Array(dst.count);
   const samples = new Map<number, number[]>();
   const bin = (y: number) => Math.floor(y / 0.04);
   if (!portrait)
@@ -303,6 +305,7 @@ function transfer(g: T.BufferGeometry, body: T.SkinnedMesh, portrait: boolean) {
         }
       }
     if (nearest < 0) throw Error('Costume outside body projection range');
+    correspondence![i] = nearest;
     for (let c = 0; c < 4; c++) {
       joints.setComponent(i, c, index.getComponent(nearest, c));
       weights.setComponent(i, c, weight.getComponent(nearest, c));
@@ -312,6 +315,7 @@ function transfer(g: T.BufferGeometry, body: T.SkinnedMesh, portrait: boolean) {
       delta.setXYZ(i, d.getX(nearest), d.getY(nearest), d.getZ(nearest));
     });
   }
+  bindCastSurface(g, correspondence);
   g.setAttribute('skinIndex', joints);
   g.setAttribute('skinWeight', weights);
   if (targets.length) {
@@ -350,6 +354,27 @@ export function reconstruct(instance: AcquiredAssetInstance, name: CastName, slo
   const parts = meshes(actor).filter((m) => (m.userData.region ?? m.userData.layer) === tag);
   const buffers = parts.map((m) => place(m, body, name));
   if (slot === 'upperClothing' && (name === 'Sakura' || name === 'Kakashi')) buffers.push(gloves(body, name));
+  // Measure each lock from the scalp. Keep cap vertices fixed and grade exposed tips.
+  if (slot === 'hair') {
+    const center = new T.Vector3(0, (profiles[name].gender === 'female' ? 1.247 : 1.325) * 1.115, 0);
+    for (const buffer of buffers) {
+      const p = buffer.getAttribute('position');
+      const flex = new Float32Array(p.count);
+      const point = new T.Vector3();
+      let near = Infinity,
+        far = 0;
+      for (let i = 0; i < p.count; i++) {
+        const d = point.fromBufferAttribute(p, i).distanceTo(center);
+        flex[i] = d;
+        near = Math.min(near, d);
+        far = Math.max(far, d);
+      }
+      const root = Math.max(near + 0.002, 0.136);
+      for (let i = 0; i < p.count; i++)
+        flex[i] = far > root + 0.012 ? T.MathUtils.smoothstep(flex[i]!, root, far) : 0;
+      buffer.setAttribute('_hairflex', new T.BufferAttribute(flex, 1));
+    }
+  }
   const g = mergeGeometries(buffers);
   buffers.forEach((b) => b.dispose());
   if (!g) throw Error('Missing ' + slot + ' geometry for ' + name);
@@ -368,6 +393,19 @@ export function reconstruct(instance: AcquiredAssetInstance, name: CastName, slo
   }
   piece.bind(body.skeleton, body.bindMatrix);
   piece.userData = { nativeId: nativeId(name, slot), sourceRevision: '6022936', fit: 'experimental' };
+  if (slot === 'hair')
+    piece.userData.hairAnimation = {
+      profile: {
+        Naruto: 'short',
+        Sasuke: 'short',
+        Kakashi: 'short',
+        Sakura: 'medium',
+        Itachi: 'ponytail',
+        Hinata: 'long',
+        Tsunade: 'twins',
+        Annie: 'bun',
+      }[name],
+    };
   if (slot !== 'body') {
     body.removeFromParent();
     (body.material as T.Material).dispose();

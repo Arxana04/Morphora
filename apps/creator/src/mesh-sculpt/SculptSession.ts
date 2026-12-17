@@ -1,3 +1,4 @@
+import {refitCast} from '../animeModels/refit';
 import * as THREE from 'three';
 import type { CharacterInstance } from '@character-studio/character-assembler';
 import { applySkeletalProportions, captureRestBoneTransforms, resetToRestPose } from '@character-studio/rigging';
@@ -101,6 +102,7 @@ export class SculptSession {
   private cachedAttachmentReport: AttachmentSyncReport;
   private cachedLandmarks: LandmarkItem[] = [];
   private cachedMeasurements: MeasurementValue[] = [];
+  private sessionParams: Record<string, number>;
   private sessionStartLayers: SculptLayerData[];
   private sessionStartActiveId: string;
   private dirtyUnsaved = false;
@@ -176,12 +178,14 @@ export class SculptSession {
     this.geometry.sessionStartBindPositions.set(this.geometry.resolvedBindPositions);
     this.geometry.sessionStartBindNormals.set(this.geometry.resolvedBindNormals);
 
+    this.sessionParams = {...this.anatomicalParams};
     this.sessionStartLayers = this.layers.cloneAllLayers();
     this.sessionStartActiveId = this.layers.getActiveLayerId();
     this.lastValidLayers = this.layers.cloneAllLayers();
     this.lastValidActiveId = this.layers.getActiveLayerId();
 
     this.cachedRigStatus = this.rigAdaptation.computeProposals(this.anatomicalParams);
+    refitCast(this.instance, this.geometry.originalBindPositions, this.geometry.resolvedBindPositions, this.anatomicalParams);
     this.cachedAttachmentReport = this.attachmentAdaptation.synchronize(this.anatomicalParams);
     this.cachedValidation = validateSculptState({
       geometry: this.geometry,
@@ -300,6 +304,7 @@ export class SculptSession {
     }
 
     this.cachedRigStatus = this.rigAdaptation.computeProposals(this.anatomicalParams);
+    refitCast(this.instance, this.geometry.originalBindPositions, this.geometry.resolvedBindPositions, this.anatomicalParams);
     this.cachedAttachmentReport = this.attachmentAdaptation.synchronize(this.anatomicalParams);
     this.recomputeLandmarksAndMeasurements();
     this.dirtyUnsaved = true;
@@ -557,7 +562,11 @@ export class SculptSession {
   commitAnatomicalDrag(key?: string): boolean {
     const layer = this.layers.getLayerById(this.anatomyLayerId);
     if (!layer || !this.preAnatomySliderDeltas) return false;
-    const cmd = buildSparseLayerDeltaCommand(layer.id, this.preAnatomySliderDeltas, layer.deltas);
+    let cmd = buildSparseLayerDeltaCommand(layer.id, this.preAnatomySliderDeltas, layer.deltas);
+    if (this.preAnatomyParams && JSON.stringify(this.preAnatomyParams)!==JSON.stringify(this.anatomicalParams)) {
+      cmd ??= {kind:'layerDelta',layerId:layer.id,indices:new Uint32Array(),before:new Float32Array(),after:new Float32Array()};
+      if(cmd.kind==='layerDelta')cmd.anatomy={before:this.preAnatomyParams,after:{...this.anatomicalParams}};
+    }
     this.preAnatomySliderDeltas = null;
     this.preAnatomyParams = null;
     if (!cmd) return false;
@@ -638,6 +647,7 @@ export class SculptSession {
   // ======================== UNDO / REDO / HISTORY JUMP ========================
 
   private applyHistoryCommand(cmd: HistoryDeltaCommand, dir: 'undo' | 'redo'): void {
+    if ('anatomy' in cmd && cmd.anatomy) this.anatomicalParams={...(dir==='undo'?cmd.anatomy.before:cmd.anatomy.after)};
     switch (cmd.kind) {
       case 'layerDelta': {
         const layer = this.layers.getLayerById(cmd.layerId);
@@ -721,6 +731,7 @@ export class SculptSession {
     this.revisionMgr.cancelAsyncJobs();
     const beforeLayers = this.layers.cloneAllLayers();
     const beforeActiveId = this.layers.getActiveLayerId();
+    const previousParams = {...this.anatomicalParams};
     const beforeRig = this.rigAdaptation.getAppliedCorrections();
 
     switch (options.scope) {
@@ -782,6 +793,7 @@ export class SculptSession {
         this.finalizeGeometryChange(undefined, { skipRollBackGuard: true });
         this.history.push('Reset All Sculpt Layers', 'reset', {
           kind: 'layerStackSnapshot',
+          anatomy: {before:previousParams, after:{...this.anatomicalParams}},
           beforeLayers,
           beforeActiveId,
           afterLayers: this.layers.cloneAllLayers(),
@@ -792,9 +804,11 @@ export class SculptSession {
 
       case 'sessionStart': {
         this.layers.replaceAllLayers(this.sessionStartLayers, this.sessionStartActiveId);
+        this.anatomicalParams={...this.sessionParams};
         this.finalizeGeometryChange(undefined, { skipRollBackGuard: true });
         this.history.push('Reset to Session Start', 'reset', {
           kind: 'layerStackSnapshot',
+          anatomy: {before:previousParams, after:{...this.anatomicalParams}},
           beforeLayers,
           beforeActiveId,
           afterLayers: this.layers.cloneAllLayers(),
@@ -816,6 +830,7 @@ export class SculptSession {
           commands: [
             {
               kind: 'layerStackSnapshot',
+          anatomy: {before:previousParams, after:{...this.anatomicalParams}},
               beforeLayers,
               beforeActiveId,
               afterLayers: this.layers.cloneAllLayers(),
@@ -881,6 +896,7 @@ export class SculptSession {
 
     const beforeLayers = this.layers.cloneAllLayers();
     const beforeActiveId = this.layers.getActiveLayerId();
+    const previousParams = {...this.anatomicalParams};
     const beforeRig = this.rigAdaptation.getAppliedCorrections();
 
     this.layers.deserializeSparse(preset.layers);
@@ -904,6 +920,7 @@ export class SculptSession {
       commands: [
         {
           kind: 'layerStackSnapshot',
+          anatomy: {before:previousParams, after:{...this.anatomicalParams}},
           beforeLayers,
           beforeActiveId,
           afterLayers: this.layers.cloneAllLayers(),
@@ -963,12 +980,14 @@ export class SculptSession {
     this.revisionMgr.cancelAsyncJobs();
     if (discardChanges) {
       this.layers.replaceAllLayers(this.sessionStartLayers, this.sessionStartActiveId);
+        this.anatomicalParams={...this.sessionParams};
       this.geometry.applyLayers(this.layers.getLayers());
       this.rigAdaptation.restoreOriginalRig();
       this.weightAdaptation.restoreOriginalWeights();
       this.attachmentAdaptation.restoreOriginals();
       this.garmentBridge.restoreReferenceGarments();
     }
+    if(discardChanges) refitCast(this.instance,this.geometry.originalBindPositions,this.geometry.resolvedBindPositions,this.sessionParams);
     this.instance.hair.enabled = this.prevHairEnabled;
     this.instance.face.automatic = this.prevFaceAuto;
     this.instance.face.suppressed = this.prevFaceSuppressed;
