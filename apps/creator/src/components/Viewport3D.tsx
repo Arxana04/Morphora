@@ -178,16 +178,17 @@ interface CharacterSceneProps {
 const isIllustratedBody = (id: string) =>
   id === 'body_male_alex_v2' || id === 'body_female_anya_v2';
 
-const CharacterScene: React.FC<CharacterSceneProps> = ({
-  instanceRef,
-  controlsRef,
-  faceMode,
-  devAnatomyEnabled,
-  devAnatomyClay,
-  devAnatomyController: DevAnatomyController,
-  activeInstance,
-  onDevInstanceChange,
-}) => {
+const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
+  const {
+    instanceRef,
+    controlsRef,
+    faceMode,
+    devAnatomyEnabled,
+    devAnatomyClay,
+    activeInstance,
+    onDevInstanceChange,
+  } = props;
+  const DevAnatomyController = import.meta.env.DEV ? props.devAnatomyController : null;
   const { gl, camera } = useThree();
   const characterMountRef = useRef<THREE.Group>(null);
   const skeletonHelperRef = useRef<THREE.SkeletonHelper | null>(null);
@@ -728,7 +729,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
             controlsRef={controlsRef}
             devAnatomyEnabled={devAnatomyEnabled}
             devAnatomyClay={devAnatomyClay}
-            devAnatomyController={devViewportMods?.Controller ?? null}
+            {...(import.meta.env.DEV && { devAnatomyController: devViewportMods?.Controller ?? null })}
             activeInstance={devActiveInst}
             onDevInstanceChange={import.meta.env.DEV ? handleDevInst : undefined}
           />
