@@ -3,6 +3,8 @@ import { ArrowRight, FolderOpen, Lock, Sparkles, Upload, User, Users } from 'luc
 import { getCreatorRuntime } from '../runtime/runtimeBridge';
 import { useCreatorStore } from '../store/useCreatorStore';
 
+const AnimeModels = React.lazy(() => import('../animeModels/AnimeModels'));
+
 interface StartScreenProps {
   onOpenLibrary: () => void;
   onOpenImport: () => void;
@@ -14,6 +16,11 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 }) => {
   const enterStudioWithGender = useCreatorStore((s) => s.enterStudioWithGender);
   const savedCount = useCreatorStore((s) => s.savedCharacters.length);
+
+  const [anime, setAnime] = React.useState(false);
+  if (anime) return <React.Suspense fallback={<div>Loading Anime Models…</div>}>
+    <AnimeModels close={() => setAnime(false)} />
+  </React.Suspense>;
 
   const handleSelectHuman = async (gender: 'male' | 'female') => {
     try {
@@ -149,6 +156,12 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                 <span>Open Base Body Studio</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
               </div>
+            </button>
+
+            <button type="button" data-testid="choose-anime-models" onClick={() => setAnime(true)}
+              className="md:col-span-3 md:row-start-2 flex items-center justify-between text-left rounded-xl border border-[#60478e] bg-[#211c32] hover:bg-[#302543] p-5">
+              <span><strong>Anime Models</strong><span className="block text-xs text-[#c1b8d5] mt-1">8 editable characters · Sculpt, pose and export GLB</span></span>
+              <ArrowRight size={18} />
             </button>
 
             {/* Non-Human (Unavailable until non-human rigs/GLBs exist) */}
