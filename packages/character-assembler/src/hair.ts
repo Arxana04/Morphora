@@ -381,6 +381,10 @@ export class HairAnimation {
     this.elapsed = 0;
     this.preview.reset();
     for (const { mesh, source, locks } of this.surfaces) {
+      for (const key of ['turnLeft', 'turnRight']) {
+        const index = mesh.morphTargetDictionary?.[key];
+        if (index !== undefined && mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = 0;
+      }
       for (const key of ['position', 'normal']) {
         const attr = mesh.geometry.getAttribute(key);
         attr.array.set(source.getAttribute(key).array);
