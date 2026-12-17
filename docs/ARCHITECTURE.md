@@ -43,3 +43,11 @@ apps/playground ───┘        │
 - `CharacterAssembler` clones skeletons using `SkeletonUtils.clone` and tracks cloned materials/geometries per `CharacterInstance`.
 - Switching body presets or genders uses an incrementing request generation token (`AbortController`) to discard stale async loads before mutating the scene.
 - Disposing a `CharacterInstance` releases cloned materials and decrements template reference counts without evicting resources still referenced by another live character.
+
+## Universal ClothEngine
+
+The assembler captures the original skin primitives and adjusted rest matrices.
+The [cloth-engine package](cloth-engine/ARCHITECTURE.md) evaluates a snapshot
+on request. Creator loads its inspection panel and worker in development.
+The package has no UI dependency. See [local validation](cloth-engine/VALIDATION.md)
+for the independent StyleGuard checks.
