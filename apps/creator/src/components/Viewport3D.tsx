@@ -568,6 +568,16 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
   );
 };
 
+export function StudioCanvas({ children, camera }: React.PropsWithChildren<Pick<React.ComponentProps<typeof Canvas>, 'camera'>>) {
+  const dpr = useCreatorStore((s) => s.dpr);
+  return (
+    <Canvas shadows dpr={dpr} camera={camera}
+      gl={{ antialias: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping }}>
+      {children}
+    </Canvas>
+  );
+}
+
 interface Viewport3DProps {
   onQuickSave?: () => void;
   onQuickExport?: () => void;
@@ -672,7 +682,6 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   const showShadows = useCreatorStore((s) => s.showShadows);
   const setShowShadows = useCreatorStore((s) => s.setShowShadows);
   const viewportBackground = useCreatorStore((s) => s.viewportBackground);
-  const dpr = useCreatorStore((s) => s.dpr);
   const isLoadingCharacter = useCreatorStore((s) => s.isLoadingCharacter);
   const errorMessage = useCreatorStore((s) => s.errorMessage);
   const setErrorMessage = useCreatorStore((s) => s.setErrorMessage);
@@ -802,11 +811,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         className="relative flex-1 min-h-0 rounded-xl border border-[#30333E] overflow-hidden"
         style={{ backgroundColor: viewportBackground }}
       >
-        <Canvas
-          shadows
-          dpr={dpr}
-          gl={{ antialias: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping }}
-        >
+        <StudioCanvas>
           <color attach="background" args={[viewportBackground]} />
           <CharacterScene
             faceMode={faceMode}
@@ -822,7 +827,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
             activeInstance={devActiveInst}
             onDevInstanceChange={import.meta.env.DEV ? handleDevInst : undefined}
           />
-        </Canvas>
+        </StudioCanvas>
 
         {import.meta.env.DEV && devAnatomyEnabled && !devSculptEnabled && devViewportMods && <devViewportMods.Labels />}
         {import.meta.env.DEV && devSculptEnabled && devSculptMods && (

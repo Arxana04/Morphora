@@ -1,3 +1,4 @@
+import { characters, universes, type CastName } from '../animeModels/catalog';
 import React from 'react';
 import { ArrowLeft, ArrowRight, FolderOpen, Lock, Upload, User, Users } from 'lucide-react';
 import { MorphoraLogo } from './MorphoraLogo';
@@ -5,14 +6,14 @@ import { getCreatorRuntime } from '../runtime/runtimeBridge';
 import { useCreatorStore } from '../store/useCreatorStore';
 
 interface StartScreenProps {
-  animeOnly?: boolean;
+  onOpenCast?: (name: CastName) => void;
   onOpenLibrary: () => void;
   onOpenImport: () => void;
   onBackToHome?: () => void;
 }
 
 export const StartScreen: React.FC<StartScreenProps> = ({
-  animeOnly = false,
+  onOpenCast,
   onOpenLibrary,
   onOpenImport,
   onBackToHome,
@@ -80,8 +81,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       </header>
 
       {/* Main Selection Canvas */}
-      <main className="flex-1 flex flex-col items-center justify-center px-6 py-10">
-        {animeOnly ? <AnimeModels /> : (
+      <main className="flex-1 flex flex-col items-center justify-center px-6 py-10 shrink-0">
+        {onOpenCast ? <AnimeModels openCast={onOpenCast} /> : (
         <div className="w-full max-w-4xl space-y-8">
           <div className="space-y-2 text-center">
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#B5A2F4]">
@@ -208,7 +209,7 @@ async function listAnimeModels() {
   );
 }
 
-function AnimeModels() {
+function AnimeModels({ openCast }: { openCast: (name: CastName) => void }) {
   const [models, setModels] = React.useState<Awaited<ReturnType<typeof listAnimeModels>>>();
   const [failed, setFailed] = React.useState(false);
   const saved = useCreatorStore((s) => s.savedCharacters);
@@ -239,7 +240,7 @@ function AnimeModels() {
           </div>
         </>
       )}
-      <h2 className="text-[#B5A2F4]">Base models</h2>
+      <h2 className="text-[#B5A2F4]">Base Models</h2>
       {failed ? <p role="alert">Could not load base models.</p> : !models && <p>Loading…</p>}
       <div className={grid}>
         {models?.map(({ body, gender }) => (
@@ -255,6 +256,27 @@ function AnimeModels() {
           </button>
         ))}
       </div>
+      {Object.entries(universes).map(([universe, names]) => (
+        <section key={universe} className="space-y-3">
+          <h2 className="text-[#B5A2F4]">{universe}</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {names.map((name) => (
+              <button key={name} data-testid={'cast-' + name} onClick={() => openCast(name)}
+                className="group rounded-xl overflow-hidden text-left bg-[#191921] border border-[#34323F] hover:border-[#B5A2F4] cursor-pointer">
+                <img loading="lazy" alt="" width="400" height="400"
+                  className="w-full bg-gradient-to-b from-[#39324D] to-[#211F30]"
+                  src={new URL(`../animeModels/previews/${name}.webp`, import.meta.url).href} />
+                <span className="block p-3 space-y-1">
+                  <small className="block text-[#B5A2F4]">{universe}</small>
+                  <strong className="block">{characters[name]}</strong>
+                  <small className="block text-[#BEBBCC]">Experimental · Pose, tint, push &amp; pull</small>
+                  <span className="flex items-center gap-2 pt-2 text-sm text-[#C7ADFF]">Open character <ArrowRight size={14}/></span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

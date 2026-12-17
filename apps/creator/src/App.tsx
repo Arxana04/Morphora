@@ -1,3 +1,4 @@
+import type { CastName } from './animeModels/catalog';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { CharacterInstance } from '@character-studio/character-assembler';
 import { BottomToolbar } from './components/BottomToolbar';
@@ -12,7 +13,10 @@ import { Viewport3D } from './components/Viewport3D';
 import { useMotion } from './runtime/alexMotion';
 import { useCreatorStore } from './store/useCreatorStore';
 
+const CastTools = React.lazy(() => import('./animeModels/CastTools'));
+
 export const App: React.FC = () => {
+  const [cast, setCast] = useState<CastName | null>(null);
   const [leftWidth, setLeftWidth] = useState(210);
   const [rightWidth, setRightWidth] = useState(320);
   const [modal, setModal] = useState<'library' | 'import' | 'export' | null>(null);
@@ -203,7 +207,11 @@ export const App: React.FC = () => {
 
   return (
     <>
-      {!hasEnteredStudio ? (
+      {cast ? (
+        <React.Suspense fallback={<p role="status">Loading {cast}…</p>}>
+          <CastTools name={cast} close={() => setCast(null)} />
+        </React.Suspense>
+      ) : !hasEnteredStudio ? (
         preStudioView === 'home' ? (
           <HomeScreen
             onAnimeModels={() => setPreStudioView('anime')}
@@ -212,7 +220,7 @@ export const App: React.FC = () => {
           />
         ) : (
           <StartScreen
-            animeOnly={preStudioView === 'anime'}
+            onOpenCast={preStudioView === 'anime' ? setCast : undefined}
             onOpenLibrary={() => setModal('library')}
             onOpenImport={() => setModal('import')}
             onBackToHome={() => setPreStudioView('home')}
