@@ -31,8 +31,8 @@
   ],
   "calibration": "missing_reviewed_examples",
   "frameMs": {
-    "median": 16.69999999999709,
-    "p95": 16.700000000004366
+    "median": 16.69999999999891,
+    "p95": 16.799999999999272
   },
   "calls": 8,
   "triangles": 56520,
@@ -60,22 +60,40 @@
     "portrait"
   ],
   "subject": "Anya v2",
+  "presets": [
+    "female_petite",
+    "female_slim",
+    "female_athletic",
+    "female_strong",
+    "female_full_bodied"
+  ],
   "frames": 165,
   "hashes": {
-    "assets/bodies/female/female_base_v2.glb": "c0583512e9c1f78ca1a4f9c1a162890f5702d961c6f176716afe5337b1e8446c",
-    "assets/hair/anya_low_twins.glb": "be29caa2a446f3efb686e83a2f74de08e7c7765af51881f4acc287170c6b98dd",
-    "assets/clothing/female/crew_tee.glb": "97a2ecbc3cad3610e9feec177c11a1cbecd7fc290bfaf83cd631739ffd1c8abd",
-    "assets/clothing/female/shorts.glb": "6f62983640994fea45b72fbe809dadd704164327bb1f7acd16abdd9898a61cf5",
-    "assets/clothing/female/hoodie.glb": "58e1006d9f5248134798c80b7a6609d4df8f0a3b9fe1a01534c6d970f52016e3",
-    "apps/creator/src/runtime/anime.ts": "a00fb684ec030be3819a74df9a892886e8212959117acfb025166aa0fae58fd1",
-    "apps/creator/src/runtime/twinTailMotion.ts": "4ef6007305c39737d86553855a629a31b2ec64f5222ce1a925eadb3ee09770cd",
+    "assets/bodies/female/female_base_v2.glb": "613d4f533fd4c18f510ae250b520b3d9d9c371060a3ddf4bb02b3a7966c0e437",
+    "assets/hair/anya_low_twins.glb": "b9e18d64cad9405f0d644073f3817af37b265af3c206792c9a1fe0e188ae9718",
+    "assets/clothing/female/crew_tee.glb": "e140ee62ccccedd60bd7b68e7e00f2071481bb8558bdbeabdfc75e368509c8b2",
+    "assets/clothing/female/shorts.glb": "f2cda027ba3a93d814435513fd149f6ec5334feeabeabd4d3356a5a26ddbf3f1",
+    "assets/clothing/female/hoodie.glb": "0958d912f348c1a9064ad767b8e3f0bf806156dde735ac8f59c5922e3eeb3517",
+    "apps/creator/src/runtime/anime.ts": "45ec356b95ece975251532b538cf3b3fbba6e44c09ff88f6a0c9360c10a2f87c",
+    "apps/creator/src/runtime/twinTailMotion.ts": "e9854a6f64c853252c854d5f71d535b578c55b2b36fd2458116abe182524e927",
+    "packages/character-assembler/src/hair.ts": "d99fc9273ae1e1d91fac2e48db03d61faed17eb345037f9e4381d261f9fb96a1",
+    "packages/character-assembler/src/wind.ts": "8b29ab4fd4452016297df822df395a10ebd2ba362ba139d1b8b7691af4c6de63",
+    "scripts/anya/anime-review.mjs": "fb3c708b47beaef8117733e4f2d14989e7873daa94536911fb1553a9d3abd04a",
+    "scripts/anya/fit_twins.py": "fdcf557a71f8bda8a2ba8776577eeff00da640fa21ad7ddc172fd9081d94dd0e",
+    "styleguard/reference-assets/base-bodies/catalog.json": "832ba820f0cd05b39aad0a86e83b7babe00f6e794af01cb889f52767df6f254c",
+    "styleguard/packages/shared-types/preset.ts": "b2215a020260315f8908c0f675bbc50f1eea20919ea876a1ff7e3a6ab8b0e016",
+    "styleguard/packages/physics-validator/clips.ts": "4a43b5ad994c75a7f8354d5d60c08a513fc29a0a50de20812f4cd5292e4e7675",
+    "styleguard/packages/visual-style-validator/anime-v2.ts": "454b33f852666a8dea137e1afb4093b73fe93810a14ac38af293a071835afda0",
     "styleguard/standards/anime-v2.standard.json": "6dfe35021b09711b150156408dde1b8fc72548165686f6cc60da0788cfe7ffa2",
     "styleguard/reference-assets/animations/locomotion.json": "1061d7ecbac1803b9db8bba21c02b41bb8e9ec041945dc26ab1150e62c09d825",
-    "review/anya-anime-v2/comparison.png": "c8cc93e147baa4f472790a4c2e2146311f0aaab33899fbc2943c3b3acee22c11",
-    "review/anya-anime-v2/portrait.png": "7bae89ef949d75a6e3aa97801881dbfe0df395c5d3e3401544139b51bd960254",
-    "review/anya-anime-v2/lighting.png": "1f3f6b73d91b661d1a5f4ddf323561a1c91eee7df6994868d1d97e97412da383",
-    "review/anya-anime-v2/wardrobe.png": "11af99f5fafdb914751011d67560e63850f1226eb702b24c617684a4da3c1176",
-    "review/anya-anime-v2/motion.png": "f3753e6ba04ea7f07c5941e81e74b69c45c40d4da6467ac5089feb8fa42df21c",
-    "review/anya-anime-v2/motion.mp4": "a2a51545f2a5321c54827dac54fa9bd45c57824557641881bb7a216d44221969"
+    "review/anya-anime-v2/comparison.png": "f2491afc5bf1e2dafb0fea498843f3fc7465c40619a175fd4f00af7487bee1f6",
+    "review/anya-anime-v2/portrait.png": "e92a0cf8be6c9fcb1fdf0ea3926d3c179ccf469a51702e4010e226ad7d5f4a93",
+    "review/anya-anime-v2/lighting.png": "30cb247cc3679e9729e12a9d6e92c69520a209badd4cc91146d54595392efcec",
+    "review/anya-anime-v2/wardrobe.png": "5af18a2e7d7dc57adf7296f78dbd6492af919c171fbe69eb2f523515fda47355",
+    "review/anya-anime-v2/geometry.png": "a1ed7b426f98e0fdd2a1395b842484481520ec663029a1fa1263d8f3cac3666e",
+    "review/anya-anime-v2/skeleton.png": "50cd94d6a13387ac5b86f1c224463114084e207607c3d80f4daddc01d31a21c0",
+    "review/anya-anime-v2/presets.png": "1ebb528b2f83102c2d33e740ea9ab681362c10ddbc869bdeec8a8cdf21f8a7e5",
+    "review/anya-anime-v2/motion.png": "ca416ac81a6162557a7a54fd4ead98da05ab32306742a15d48d9247ca6874aae",
+    "review/anya-anime-v2/motion.mp4": "60c68daaecbd1cdd88a8f7ce14c20e797301b069f578cae1be520fecb0839818"
   }
 }
