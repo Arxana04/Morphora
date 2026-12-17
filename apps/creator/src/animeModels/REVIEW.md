@@ -1,4 +1,46 @@
-# Experimental character review
+# Native Studio candidates · 0.1.0
+
+These results cover the local development action **Open in Studio**. The original source-preview results are recorded separately below. PASS applies only to the named check.
+
+| Capability | Naruto | Sasuke | Kakashi | Sakura | Itachi | Hinata | Tsunade | Annie |
+|---|---|---|---|---|---|---|---|---|
+| Gallery and Studio entry | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| Original portrait geometry | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| Native anatomical reconstruction | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL |
+| Closed trunk and limb edge incidence | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| Clay and wireframe controls | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| 62-bone skeleton | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| Normalized weights and multibone deformation inputs | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| Manual shoulder and waist strokes, undo and redo | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| Applied sculpt replay against exact bind positions | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| Removable hair | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| Removable upper outfit | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| Removable lower outfit | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| Removable footwear batch | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| Independent accessories | PARTIAL | NOT IMPLEMENTED | PARTIAL | NOT IMPLEMENTED | PARTIAL | NOT IMPLEMENTED | NOT IMPLEMENTED | NOT IMPLEMENTED |
+| Automatic garment fitting | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL |
+| Saved project and morph reload | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| Equipped and per-slot GLB round trips | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| StyleGuard publication | FAILED | FAILED | FAILED | FAILED | FAILED | FAILED | FAILED | FAILED |
+| Visual verification | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL |
+| Full motion and clearance matrix | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+
+## Measurements from exported skin primitives
+
+| Reference | Characters | Vertices | Triangles | Multi-influence vertices | Morph channels |
+|---|---|---:|---:|---:|---:|
+| Alex v2 | Naruto, Sasuke, Kakashi, Itachi | 5,195 | 10,386 | 3,173 | 7 |
+| Anya v2 | Sakura, Hinata, Tsunade, Annie | 4,455 | 8,906 | 2,643 | 13 |
+
+Each edge in the protected trunk and limbs has two opposite directed uses. The original head is attached separately and the extended neck is sealed inside it. These measurements exclude portrait, hair and clothing. They do not imply a welded head seam. The four profile variants per reference have different height, width and depth settings. Individual anatomy and dimensions still need artist review.
+
+Clothing results cover the named slots. Coats, belts, gloves and several decorations remain grouped. Fit transfers morph deltas and skin weights from nearby surface samples. Some joins, shoulders and footwear show gaps or intersections. No approval is claimed for arbitrary poses, morph extremes, secondary hair motion or automatic refitting after every sculpt.
+
+Use the native export test to produce eight equipped characters, eight protected bases, 32 wardrobe items and four head accessories. StyleGuard results apply only to those candidate files. The registry stays development-only.
+
+All 52 exports passed Khronos glTF and rig.skin validation. All 52 failed compatibility.bind against the pinned references. Material profile and hair input checks also flagged individual assets. No exemption was added.
+
+## Legacy source preview review
 
 These results apply to the existing Anime models gallery on localhost. Each row uses the same source revision. The visual review covers the neutral dressed character at six angles. It excludes deformation, animated clearance, and artist approval.
 

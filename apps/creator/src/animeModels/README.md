@@ -1,4 +1,29 @@
-# Experimental cast
+# Anime models in Creator
+
+## Studio integration
+
+In the local development server, choose **Anime models → Open in Studio**. Each entry is an experimental revision (0.1.0) with a stable body ID. Source preview remains available for the earlier projects. Existing preview edits keep their original joint and mesh addressing. They cannot be replayed on a different topology.
+
+The loader acquires the exact v2 reference through the shared loader. It copies the retained skin streams, including UVs, weights, joints and relative morphs. It removes the donor portrait and hair, extends the final complete neck loop inside the source head and caps it. The original portrait is a separate head-bound mesh. This seam has not had artist review. Character heights and skin palettes use the source definitions. Torso cross sections are estimated. No change is written to the donor meshes, original cages, rig or animation files.
+
+**Outfit controls** are in Hair, Upper Clothing, Lower Clothing, Footwear and Accessories. Each slot has an independent asset ID, material tint and GLB export. Body only clears the slots. Use the main GLB export in this state for the protected base. Restore outfit reapplies the initial outfit. The dark training suit is permanent vertex color. Costume batches exclude the original proxy skin. The Kakashi and Sakura hand coverings follow the native fingers. Kakashi's nose and mouth under the mask are reconstructed.
+
+The fit maps each limb into its corresponding bind segment and copies skin weights and named morph deltas from nearby body samples. This is an initial correspondence. It does not guarantee clearance or separate every garment in a layered outfit. Hair uses the Head joint. No secondary simulation is certified. The developer inspection and sculpt tools use the same body object as the main viewport. Applied native sculpt layers are stored in the local IndexedDB project alongside the config and gated by asset ID, version and topology. Config JSON alone does not carry sculpt buffers.
+
+## Technical review
+
+Run the following from the repository root with an empty output directory. The output includes the equipped GLBs, protected bases, individual wardrobe parts and metadata for validation. These are review candidates only.
+
+```sh
+export NATIVE_CAST_DIR="$(mktemp -d)"
+pnpm exec vitest run tests/unit/native-cast.test.ts
+node styleguard/bin.mjs validate "$NATIVE_CAST_DIR" --recursive --json > "$NATIVE_CAST_DIR/report.json"
+pnpm test:e2e native-cast --workers=1
+```
+
+The native test checks the closed edge incidence of the torso and limbs, bone count, normalized weights, morph correspondence, shoulder and torso brush strokes, undo, redo, exact snapshot replay and GLB reimport. The browser test exercises each gallery entry, body-only state, original outfit, Saved Projects reload, export, clay and wireframe. See [review results](REVIEW.md). Development candidates are excluded from the production registry.
+
+## Source preview and attribution
 
 The existing Anime models gallery lazily loads a joint-based scene in the Creator canvas. Preview images are neutral renders of the procedural meshes. The body underneath the costume is an inferred, segmented preview with a training layer. It has no reviewed anatomical continuity, canonical weights, or garment fit. Layer controls switch joint batches, including skin in some costume sections. They are not independent wardrobe assets.
 
@@ -6,7 +31,7 @@ Recovered from Morphora 6022936, derived from [JayDev-27/anime-world at 15c0cca]
 
 The typed adapter calls the neutral builders derived from leaf/cast/shinobi and story/ensemble. It deliberately excludes game effects and clips. The preview uses a Three.js shader. GLB uses standard vertex-colored materials and the edited pose as rest pose with one influence per vertex. These exports do not satisfy humanoid_v1. Keep them outside the publication registry.
 
-## Review status
+## Source preview review status
 
 The two source pipelines use head and limb groups with per-joint colored geometry. Costume builders also supply exposed skin. A visibility change exchanges batches with prebuilt inferred anatomy. Pull, push and tint act on the selected batch. Local drafts and named Saved projects copies preserve the ordered edits against the exact source revision. A named copy is a snapshot. Choose Save a copy again after changing it.
 
@@ -21,4 +46,4 @@ The active development reference sources are review/alex-v2/creator-dev/male_bas
 | Alex v2 | 7,509 | 14,769 | 7 | 62 | 3,185 |
 | Anya v2 | 7,065 | 13,784 | 13 | 62 | 2,667 |
 
-Both have weight sum errors below 0.00000005. Their arm bind frames differ. The source cast uses a hip pivot at local y=0.957 m under a character-specific scale, a single body pivot and no comparable weighted spine. Renaming joints or substituting one reference's bind matrices for the other's would invalidate the rest pose. A native skin, garment retopology and independent review are outstanding. Do not route these scenes through production animation, anatomical measurements or garment fitting as validated bodies.
+Both have weight sum errors below 0.00000005. Their arm bind frames differ. The source cast uses a hip pivot at local y=0.957 m under a character-specific scale, a single body pivot and no comparable weighted spine. Renaming joints or substituting one reference's bind matrices for the other's would invalidate the rest pose. The native path uses the weighted v2 meshes. Garment retopology and independent review remain outstanding. Do not route these scenes through production animation, anatomical measurements or garment fitting as validated bodies.
