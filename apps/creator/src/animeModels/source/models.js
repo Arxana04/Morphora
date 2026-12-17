@@ -1,3 +1,4 @@
+import { anatomy } from './anatomy.js'
 import * as T from 'three'
 import { studio, joint, sides } from './sculpt.js'
 import { portrait } from './portrait.js'
@@ -97,13 +98,27 @@ export function build(name) {
   const { actor, head, limbs } = rig
   actor.name = name
   const s = studio()
-  const face = portrait(s, head, hero)
+  const hair = studio()
+  const clothes = studio()
+  const face = portrait(s, head, hero, hair)
   let dress
   if (hero.role) {
-    costume(s, rig, hero)
-    hairstyle(s, rig, hero, wardrobe[name][1])
-  } else dress = outfit(s, rig, hero)
-  s.bake()
+    costume(clothes, rig, hero)
+    hairstyle(hair, rig, hero, wardrobe[name][1])
+  } else dress = outfit(clothes, rig, hero)
+  function bakeLayer(name, bake) {
+    bake()
+    actor.traverse(o => {
+      if (o.isMesh && !o.userData.layer) {
+        o.userData.layer = name
+        o.name = name + '_' + (o.parent.name || 'detail')
+      }
+    })
+  }
+  bakeLayer('face', s.bake)
+  bakeLayer('hair', hair.bake)
+  bakeLayer('costume', clothes.bake)
+  bakeLayer('anatomy', () => anatomy(rig, hero))
   face(0, false, 0)
   dress?.({time:0, stride:0, air:0}, 0)
   for (const {s, arm, elbow, thigh, shin, foot} of limbs) {
