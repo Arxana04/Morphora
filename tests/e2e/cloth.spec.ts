@@ -5,7 +5,7 @@ test('developer analysis uses the same rest skin across display modes and dispos
   test.setTimeout(150000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('http://localhost:5173');
+  await page.goto(process.env.CI ? "http://localhost:4175" : "http://localhost:5173");
   await page.getByTestId('home-create-character').click();
   await page.getByTestId('choose-archetype-female').click();
   await expect(page.getByTestId('render-stats-bar')).toContainText('Bones 62', { timeout: 35000 });
