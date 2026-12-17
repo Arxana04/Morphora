@@ -43,7 +43,13 @@ import {
   SECURITY_LIMITS,
 } from '@character-studio/shared-types';
 
+export interface BodyReference {
+  readonly sources: ReadonlyMap<THREE.Mesh, THREE.BufferGeometry>;
+  readonly locals: ReadonlyMap<THREE.Object3D, THREE.Matrix4>;
+}
+
 export interface CharacterInstance {
+  readonly bodyReference?: BodyReference;
   readonly hair: HairAnimation;
   readonly face: FacialAnimation;
   readonly object3D: THREE.Group;
@@ -109,6 +115,10 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private boneMap: Partial<Record<HumanoidBoneName, THREE.Bone>> = {};
   private allBones: THREE.Bone[] = [];
   private restPoseMap: RestPoseMap = new Map();
+  private reference = this.newReference();
+  private newReference() {
+    return { sources: new Map<THREE.Mesh, THREE.BufferGeometry>(), locals: new Map<THREE.Object3D, THREE.Matrix4>() };
+  }
   private baseUnscaledHeight = 1.75;
   private capabilities: AssetCapabilities | null = null;
   private currentInstance: CharacterInstance | null = null;
@@ -226,6 +236,12 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.config = config;
       this.rootGroup = rootGroup;
       this.bodyInstance = acquiredBody;
+      this.reference = this.newReference();
+      acquiredBody.scene.traverse(node => {
+        if (node instanceof THREE.Mesh && !Array.isArray(node.material) && node.material.name === 'mat_body_skin') {
+          this.reference.sources.set(node, node.geometry);
+        }
+      });
       this.boneMap = rigCheck.boneMap;
       this.allBones = rigCheck.allBones;
       this.restPoseMap = captureRestBoneTransforms(rigCheck.boneMap);
@@ -456,7 +472,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     ) {
       this.visibility.clear();
       this.customShape = false;
-      this.config = nextConfig;
+      Object.assign(this.config, nextConfig);
       // Leave animation correctives to their drivers. Body sliders are absolute.
       for (const morph of this.capabilities!.supportedMorphs) {
         this.applyMorphToScene(morph, nextConfig.body.morphs[morph] ?? 0);
@@ -643,6 +659,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       if (!joint || !rest) continue;
       joint.position.x = rest.position.x + Math.sign(rest.position.x) * ANYA_SHOULDER_OFFSETS.width * shoulderWidth;
       joint.position.y = rest.position.y + ANYA_SHOULDER_OFFSETS.slope * shoulderSlope;
+      this.reference.locals.get(joint)?.setPosition(joint.position);
     }
   }
 
@@ -698,6 +715,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.rootGroup.position.set(0, 0, 0);
     this.rootGroup.updateMatrixWorld(true);
 
+    // Snapshot adjusted local transforms before the animation mixer runs.
+    this.bodyInstance.scene.traverse(node => this.reference.locals.set(node, node.matrix.clone()));
     const restBox = new THREE.Box3().setFromObject(this.rootGroup);
     const currentNominalHeight =
       !restBox.isEmpty() && restBox.max.y - restBox.min.y > 0.2
@@ -725,6 +744,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     const allBones = this.allBones;
 
     return {
+      bodyReference: this.reference,
       hair: this.hair!,
       face: this.face!,
       object3D: rootGroup,
@@ -787,6 +807,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.bodyInstance.scene.parent?.remove(this.bodyInstance.scene);
       this.bodyInstance.release();
       this.bodyInstance = null;
+      this.reference = this.newReference();
     }
     for (const inst of this.slotInstances.values()) {
       inst.scene.parent?.remove(inst.scene);
