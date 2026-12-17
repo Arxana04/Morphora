@@ -1,3 +1,4 @@
+import type { CastProject } from './animeModels/projects';
 import type { CastName } from './animeModels/catalog';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { CharacterInstance } from '@character-studio/character-assembler';
@@ -16,7 +17,7 @@ import { useCreatorStore } from './store/useCreatorStore';
 const CastTools = React.lazy(() => import('./animeModels/CastTools'));
 
 export const App: React.FC = () => {
-  const [cast, setCast] = useState<CastName | null>(null);
+  const [cast, setCast] = useState<{ name: CastName; project?: CastProject } | null>(null);
   const [leftWidth, setLeftWidth] = useState(210);
   const [rightWidth, setRightWidth] = useState(320);
   const [modal, setModal] = useState<'library' | 'import' | 'export' | null>(null);
@@ -208,8 +209,8 @@ export const App: React.FC = () => {
   return (
     <>
       {cast ? (
-        <React.Suspense fallback={<p role="status">Loading {cast}…</p>}>
-          <CastTools name={cast} close={() => setCast(null)} />
+        <React.Suspense fallback={<p role="status">Loading {cast.name}…</p>}>
+          <CastTools name={cast.name} project={cast.project} close={() => { setPreStudioView('anime'); setCast(null); }} />
         </React.Suspense>
       ) : !hasEnteredStudio ? (
         preStudioView === 'home' ? (
@@ -220,7 +221,7 @@ export const App: React.FC = () => {
           />
         ) : (
           <StartScreen
-            onOpenCast={preStudioView === 'anime' ? setCast : undefined}
+            onOpenCast={preStudioView === 'anime' ? (name) => setCast({ name }) : undefined}
             onOpenLibrary={() => setModal('library')}
             onOpenImport={() => setModal('import')}
             onBackToHome={() => setPreStudioView('home')}
@@ -309,7 +310,11 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {modal === 'library' && <SavedLibraryModal onClose={() => setModal(null)} />}
+      {modal === 'library' && <SavedLibraryModal onOpenCast={(project) => {
+        useCreatorStore.getState().returnToStartScreen();
+        setCast({ name: project.character, project });
+        setModal(null);
+      }} onClose={() => setModal(null)} />}
       {modal === 'import' && <ImportModal onClose={() => setModal(null)} />}
       {modal === 'export' && <ExportModal onClose={() => setModal(null)} />}
       {showIntro && <MorphoraIntroSplash onComplete={() => setShowIntro(false)} />}

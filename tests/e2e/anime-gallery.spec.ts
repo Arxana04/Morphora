@@ -23,7 +23,32 @@ test('opens each experimental character from the existing gallery', async ({ pag
       return sample.getImageData(50, 50, 1, 1).data[3];
     }), { timeout: 15000 }).toBe(255);
     await page.screenshot({ path: info.outputPath(name + '.png') });
-    await page.getByRole('button', { name: 'Anime models' }).click();
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    if (process.env.CAST_VIEWS) {
+      for (const view of ['Front ¾','Left','Right','Rear ¾','Back']) {
+        await button(view).click();
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        await canvas.screenshot({ path: info.outputPath(name + '-' + view + '.png') });
+      }
+    }
+    await button('Reconstructed body · Clay').click();
+    await expect(button('hair')).toHaveAttribute('aria-pressed','false');
+    await button('Wire').click();
+    await button('Restore outfit').click();
+    await expect(button('upper')).toHaveAttribute('aria-pressed','true');
+    await button('hair').click();
+    await button('Undo').click();
+    await expect(button('hair')).toHaveAttribute('aria-pressed','true');
+    await button('Redo').click();
+    await page.getByLabel('Project').fill(name + ' test');
+    await button('Save a copy').click();
+    await expect(page.getByRole('status')).toHaveText('Copy saved to Saved projects');
+    await button('Reset').click();
+    await button('← Anime models').click();
   }
+  await page.reload();
+  await page.getByTestId('home-saved-projects').click();
+  await page.getByRole('button',{ name: /Annie test/ }).click();
+  await expect(page.getByRole('button',{ name:'hair',exact:true })).toHaveAttribute('aria-pressed','false');
   expect(errors).toEqual([]);
 });

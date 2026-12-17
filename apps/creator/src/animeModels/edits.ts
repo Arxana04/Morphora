@@ -15,8 +15,15 @@ export function meshes(actor:T.Group) {
   return result
 }
 
-export function editedModel(name:string, edits:Edit[]) {
-  const actor = build(name)
+export function editedModel(name:string, edits:Edit[], original?:T.Group) {
+  const actor = original ? original.clone() : build(name)
+  // A session keeps one neutral source. Only editable buffers are copied.
+  if (original) {
+    if (original.name !== name) throw Error('Character source mismatch')
+    actor.traverse(node => {
+      if (node instanceof T.Mesh) node.geometry = node.geometry.clone()
+    })
+  }
   const parts = meshes(actor)
   const layers = {hair:true, upper:true, lower:true, shoes:true}
   parts.forEach((part,i)=>{part.userData.editIndex=i})

@@ -1,3 +1,4 @@
+import { listProjects, type CastProject } from '../animeModels/projects';
 import React, { useEffect, useState } from 'react';
 import {
   exportCharacterConfigJson,
@@ -47,7 +48,8 @@ const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, chi
   </div>
 );
 
-export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const SavedLibraryModal: React.FC<{ onClose: () => void; onOpenCast: (project: CastProject) => void }> = ({ onClose, onOpenCast }) => {
+  const [projects] = useState(listProjects);
   const savedCharacters = useCreatorStore((s) => s.savedCharacters);
   const refreshSavedCharacters = useCreatorStore((s) => s.refreshSavedCharacters);
   const openSavedCharacter = useCreatorStore((s) => s.openSavedCharacter);
@@ -70,7 +72,14 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
 
   return (
     <ModalWrapper title="Saved Characters (Local Library)" testId="saved-library-modal" onClose={onClose}>
-      {savedCharacters.length === 0 ? (
+      {projects.map(project => (
+        <button key={project.id} onClick={() => onOpenCast(project)}
+          className="w-full rounded border border-[#393448] p-3 text-left mb-2 hover:border-[#B5A2F4]">
+          <strong className="block">{project.title}</strong>
+          <small>{project.character} · Experimental · {new Date(project.savedAt).toLocaleString()}</small>
+        </button>
+      ))}
+      {savedCharacters.length + projects.length === 0 ? (
         <div className="py-8 text-center text-xs text-[#9296A5]">
           No saved characters yet. Use <strong>Save</strong> in the top bar to store your current
           character locally in IndexedDB.

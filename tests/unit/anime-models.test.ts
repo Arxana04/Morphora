@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest'
 import { SkinnedMesh, Vector3 } from 'three'
-import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
+import { writeFileSync } from 'node:fs'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { names } from '../../apps/creator/src/animeModels/source/models.js'
 import { editedModel, meshes } from '../../apps/creator/src/animeModels/edits'
-import { bindModel } from '../../apps/creator/src/animeModels/rig'
+import { bindModel, exportPreview } from '../../apps/creator/src/animeModels/rig'
 
 it('includes the entire episode lineup', () => {
   expect(names).toEqual(['Naruto','Sasuke','Kakashi','Sakura','Itachi','Hinata','Tsunade','Annie'])
@@ -12,6 +12,9 @@ it('includes the entire episode lineup', () => {
 
 it.each(names)('preserves edited %s geometry and joints through GLB', async name => {
   const original = editedModel(name, [])
+  if (process.env.CAST_EVIDENCE_DIR) {
+    writeFileSync(process.env.CAST_EVIDENCE_DIR + '/' + name + '.glb', new Uint8Array(await exportPreview(bindModel(original))))
+  }
   const first = meshes(original)[0]!
   const point = new Vector3().fromBufferAttribute(first.geometry.getAttribute('position'),0)
   const actor = editedModel(name, [
@@ -23,7 +26,7 @@ it.each(names)('preserves edited %s geometry and joints through GLB', async name
   expect(source[0]!.geometry.getAttribute('position').getZ(0)).toBeCloseTo(point.z+0.004,6)
   expect(first.geometry.getAttribute('position').getZ(0)).toBe(point.z)
   const model = bindModel(actor)
-  const bytes = await new GLTFExporter().parseAsync(model,{binary:true})
+  const bytes = await exportPreview(model)
   if (!(bytes instanceof ArrayBuffer)) throw Error('Invalid GLB')
   const {scene} = await new GLTFLoader().parseAsync(bytes,'')
   scene.updateMatrixWorld(true)
@@ -60,7 +63,7 @@ it.each(names)('separates %s hair, costume regions and body geometry', async nam
   const body = editedModel(name,layers.map(layer=>({kind:'layer',layer,visible:false})))
   expect(body.getObjectByName('hand-r')).toBeTruthy()
   expect(body.getObjectByName('toes-l')).toBeTruthy()
-  const data = await new GLTFExporter().parseAsync(bindModel(body),{binary:true})
+  const data = await exportPreview(bindModel(body))
   if (!(data instanceof ArrayBuffer)) throw Error('Invalid body GLB')
   const {scene} = await new GLTFLoader().parseAsync(data,'')
   expect(meshes(scene).every(m=>/^(face|anatomy)_/.test(m.name))).toBe(true)

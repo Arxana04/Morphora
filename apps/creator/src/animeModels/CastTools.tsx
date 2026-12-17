@@ -1,7 +1,9 @@
+import { saveProject, type CastProject } from './projects'
 import React, { useEffect, useMemo, useState } from 'react'
-import { type ThreeEvent } from '@react-three/fiber'
+import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as T from 'three'
+import { build } from './source/models.js'
 import { StudioCanvas } from '../components/Viewport3D'
 import { MorphoraLogo } from '../components/MorphoraLogo'
 import { characters, type CastName } from './catalog'
@@ -11,17 +13,35 @@ import './editor.css'
 
 const joints = ['hand-l','hand-r','toes-l','toes-r','head','body','hip','arm-l','elbow-l','arm-r','elbow-r','thigh-l','shin-l','foot-l','thigh-r','shin-r','foot-r']
 
-export default function CastTools({name,close}:{name:CastName,close:()=>void}) {
+const angles = { Front: 0, 'Front ¾': 45, Left: 90, Right: -90, 'Rear ¾': 135, Back: 180 }
+
+function CameraView({angle}:{angle:{degrees:number}}) {
+  const camera = useThree(s=>s.camera)
+  const controls = useThree(s=>s.controls)
+  useEffect(()=>{
+    const a = T.MathUtils.degToRad(angle.degrees)
+    camera.position.set(Math.sin(a)*3.65,.92,Math.cos(a)*3.65)
+    camera.lookAt(0,.92,0)
+    if (controls && 'target' in controls && controls.target instanceof T.Vector3) {
+      controls.target.set(0,.92,0)
+    }
+  },[angle, camera, controls])
+  return null
+}
+
+export default function CastTools({name,close,project}:{name:CastName,project?:CastProject,close:()=>void}) {
   return <main className="cast-editor">
     <header><button onClick={close}>← Anime models</button><MorphoraLogo size="md" />
       <strong>{characters[name]}</strong><span>Experimental · Rigid joints · Reconstructed body preview</span></header>
-    <Inspector key={name} name={name}/>
+    <Inspector key={project?.id ?? name} name={name} project={project}/>
   </main>
 }
 
-function Inspector({name}:{name:CastName}) {
+function Inspector({name,project}:{name:CastName,project?:CastProject}) {
+  const [title,setTitle] = useState<string>(project?.title ?? characters[name])
   const key = 'morphora:cast:v2:' + name
   const [edits, setEdits] = useState<Edit[]>(()=>{
+    if (project) return project.edits
     try { return JSON.parse(localStorage.getItem(key) || '[]') } catch { return [] }
   })
   const [future, setFuture] = useState<Edit[]>([])
@@ -33,24 +53,31 @@ function Inspector({name}:{name:CastName}) {
   const [view, setView] = useState('Color')
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
-  const actor = useMemo(()=>editedModel(name,edits),[name,edits])
+  const [angle,setAngle] = useState({degrees:0})
+  const [light,setLight] = useState(35)
+  const original = useMemo(()=>build(name),[name])
+  const actor = useMemo(()=>editedModel(name,edits,original),[name,edits,original])
+  useEffect(()=>()=>original.traverse(node=>{
+    if (node instanceof T.Mesh) { node.geometry.dispose(); node.material.dispose() }
+  }),[original])
   const parts = useMemo(()=>meshes(actor),[actor])
   const pivot = actor.getObjectByName(joint)!
   useEffect(()=>{
+    if (project) { setStatus('Save a copy to keep changes'); return }
     try { localStorage.setItem(key,JSON.stringify(edits)); setStatus('Saved on this device') }
     catch { setStatus('Local save failed. Export before leaving.') }
-  },[key,edits])
+  },[key,edits,project])
   useEffect(()=>{
-    const materials = new Set<T.Material>()
+
     actor.traverse(o=>{
       if (o instanceof T.Mesh) {
-        o.material.vertexColors = view !== 'Clay'
-        o.material.wireframe = view === 'Wire'
+        o.material.vertexColors = !view.includes('Clay')
+        o.material.wireframe = view.includes('Wire')
         o.material.needsUpdate = true
-        materials.add(o.material)
+
       }
     })
-    return ()=>{ materials.forEach(m=>m.dispose()) }
+
   },[actor,view])
   useEffect(()=>()=>actor.traverse(o=>{if(o instanceof T.Mesh) o.geometry.dispose()}),[actor])
   function add(edit:Edit) {
@@ -78,7 +105,8 @@ function Inspector({name}:{name:CastName}) {
     <div className="cast-stage">
       <StudioCanvas camera={{position:[0,0.92,3.5],fov:34,near:0.01}}>
         <hemisphereLight intensity={1.65} groundColor="#aaa0c2"/>
-        <directionalLight position={[3,5,4]} intensity={1.8}/>
+        <CameraView angle={angle}/>
+        <directionalLight position={[5*Math.sin(light*Math.PI/180),5,5*Math.cos(light*Math.PI/180)]} intensity={1.8}/>
         <primitive object={actor} onClick={click}/>
         <OrbitControls makeDefault target={[0,0.92,0]} minDistance={0.15} maxDistance={7}/>
       </StudioCanvas>
@@ -86,8 +114,17 @@ function Inspector({name}:{name:CastName}) {
     </div>
     <aside>
       <h2>{name}</h2>
+      <label>Project<input className="w-40 p-1 bg-[#242332]" maxLength={80} value={title} onChange={e=>setTitle(e.target.value)}/></label>
+      <button onClick={()=>{
+        try { saveProject(name,title,edits); setStatus('Copy saved to Saved projects') }
+        catch { setStatus('Could not save a copy. Check available browser storage.') }
+      }}>Save a copy</button>
+      <small role="status">{status}</small>
       <small>{parts.length} meshes · {parts.reduce((n,m)=>n+m.geometry.getAttribute('position').count,0).toLocaleString()} vertices</small>
-      <div>{['Color','Clay','Wire'].map(v=><button key={v} aria-pressed={view===v} onClick={()=>setView(v)}>{v}</button>)}</div>
+      <div>{['Color','Clay','Wire','Clay + Wire'].map(v=><button key={v} aria-pressed={view===v} onClick={()=>setView(v)}>{v}</button>)}</div>
+      <div>{Object.entries(angles).map(([label,degrees])=>
+        <button key={label} onClick={()=>setAngle({degrees})}>{label}</button>)}</div>
+      <label>Light direction<input type="range" min="-180" max="180" value={light} onChange={e=>setLight(+e.target.value)}/></label>
       <h3>Costume visibility</h3>
       <div>{(['hair','upper','lower','shoes'] as const).map(layer=>
         <button key={layer} aria-pressed={actor.userData.layers[layer]}
@@ -98,6 +135,11 @@ function Inspector({name}:{name:CastName}) {
         setEdits([...edits,...(['hair','upper','lower','shoes'] as const).map(layer=>({kind:'layer' as const,layer,visible:false}))])
         setView('Clay')
       }}>Reconstructed body · Clay</button>
+      <button onClick={()=>{
+        setFuture([])
+        setEdits([...edits,...(['hair','upper','lower','shoes'] as const).map(layer=>({kind:'layer' as const,layer,visible:true}))])
+        setView('Color')
+      }}>Restore outfit</button>
       <small>Hand and toe controls affect the uncovered body. Costume sections replace the corresponding body preview.</small>
       <h3>Surface</h3>
       <div>{['Orbit','Pull','Push','Tint'].map(t=><button key={t} aria-pressed={tool===t} onClick={()=>setTool(t)}>{t}</button>)}</div>
@@ -118,7 +160,6 @@ function Inspector({name}:{name:CastName}) {
       <button disabled={!future.length} onClick={()=>{setEdits([...edits,future.at(-1)!]);setFuture(future.slice(0,-1))}}>Redo</button>
       <button disabled={!edits.length} onClick={()=>{setFuture([...edits].reverse());setEdits([])}}>Reset</button></div>
       <button className="cast-export" disabled={busy} onClick={save}>{busy?'Exporting…':'Export rigid GLB'}</button>
-      <small role="status">{status}</small>
     </aside>
   </section>
 }
