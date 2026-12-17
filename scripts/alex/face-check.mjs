@@ -1,13 +1,18 @@
 import { chromium } from '@playwright/test';
 import { build } from '../../styleguard/node_modules/esbuild/lib/main.js';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 const dir = new URL('../../review/alex-v2/creator-dev/', import.meta.url);
-const output = new URL('face-review/', dir);
+const still = process.argv.includes('--still');
+const output = new URL(
+  still ? 'face-review/preview/' : 'face-review/pending/',
+  dir,
+);
+await mkdir(output, { recursive: true });
 const hash = async (path) =>
   createHash('sha256')
     .update(await readFile(path))
@@ -179,6 +184,7 @@ try {
         mode = 'Composite',
         lighting = 'studio',
         dist = 0.61,
+        height = 1.49,
       ) {
         const a = (angle * Math.PI) / 180;
         const [x, y, z, c = 0xffffff, intensity = 1.65] = lights[lighting];
@@ -188,10 +194,10 @@ try {
         model.rotation.y = rotate ? -a : 0;
         cam.position.set(
           rotate ? 0 : dist * Math.sin(a),
-          1.49,
+          height,
           rotate ? dist : dist * Math.cos(a),
         );
-        cam.lookAt(0, 1.49, 0);
+        cam.lookAt(0, height, 0);
         ink.inspect?.(mode);
         ink.update(W, W, 1 / 60);
         r.render(scene, cam);
@@ -417,6 +423,12 @@ try {
     }
     r.setPixelRatio(1);
     await zoom.save('zoom');
+    const body = sheet(3, 2);
+    for (const [i, a] of [0, -45, -90, 180, 90, 45].entries()) {
+      now.draw(a, false, 'Composite', 'studio', 3.15, 0.78);
+      body.put(i, String(a));
+    }
+    await body.save('body');
     if (movie) {
       const film = sheet(2, 2, 352);
       for (let i = 0; i < 180; i++) {
@@ -451,22 +463,46 @@ try {
     assert.equal((await done)[0], 0);
   }
   assert.deepEqual(errors, []);
-  const hashes = {};
-  for (const name of [
-    'apps/creator/src/runtime/anime.ts',
-    'scripts/alex/portrait.py',
-    'scripts/alex/illustrate.py',
-    'review/alex-v2/creator-dev/face-review/before/anime.ts',
-    'review/alex-v2/creator-dev/face-review/before/male_base_v2.glb',
-    'review/alex-v2/creator-dev/face-review/before/Alex-motion.glb',
-    'review/alex-v2/creator-dev/male_base_v2.glb',
-    'review/alex-v2/creator-dev/Alex-motion.glb',
-  ])
-    hashes[name] = await hash(name);
-  await writeFile(
-    new URL('checks.json', output),
-    JSON.stringify({ ...result, hashes }, null, 2),
-  );
+  if (!still) {
+    const hashes = {};
+    for (const name of [
+      'comparison.png',
+      'orbit.png',
+      'model.png',
+      'diagnostics.png',
+      'lights.png',
+      'shader.png',
+      'poses.png',
+      'isolation.png',
+      'zoom.png',
+      'body.png',
+      'turntable.mp4',
+    ]) {
+      hashes['review/alex-v2/creator-dev/face-review/pending/' + name] =
+        await hash(new URL(name, output));
+    }
+    for (const name of [
+      'apps/creator/src/runtime/anime.ts',
+      'scripts/alex/face-check.mjs',
+      'packages/character-assembler/src/hair.ts',
+      'scripts/alex/portrait.py',
+      'scripts/alex/illustrate.py',
+      'review/alex-v2/creator-dev/face-review/before/anime.ts',
+      'review/alex-v2/creator-dev/face-review/before/male_base_v2.glb',
+      'review/alex-v2/creator-dev/face-review/before/Alex-motion.glb',
+      'review/alex-v2/creator-dev/male_base_v2.glb',
+      'review/alex-v2/creator-dev/Alex-motion.glb',
+    ])
+      hashes[name] = await hash(name);
+    await writeFile(
+      new URL('face-review/checks.json', dir),
+      JSON.stringify(
+        { ...result, outcome: 'review_required', hashes },
+        null,
+        2,
+      ),
+    );
+  }
   console.log(result.intrusion);
   console.log(
     result.anchorDelta.map((x) => x.range),
