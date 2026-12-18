@@ -61,6 +61,8 @@ export const metadata = z.strictObject({
   source: text,
   license: text,
   exceptions: z.record(text, text).optional(),
+  // Body revision the asset is built for, when it is not the gender's default reference.
+  bodyRevision: version.optional(),
   materialProfiles: z
     .record(text, z.enum(Object.keys(materials.profiles).filter((k) => k !== 'mixed')))
     .optional(),
@@ -111,7 +113,26 @@ export type Ref = Omit<(typeof catalog.male.presets)[number], 'morphs'> & {
   jointMorphs?: Record<string, number>
   shoulders?: { width: number; slope: number }
 }
-export type ReferenceLoader = (gender: 'male' | 'female') => Promise<Uint8Array | undefined>
+export type Gender = 'male' | 'female'
+export interface ReferenceBody {
+  gender: Gender
+  version: string
+  body: string
+  sha256: string
+  /** File stem under public/references: `female`, or `female-2.0.0` for another revision. */
+  file: string
+}
+/** The pinned reference body for a gender and body revision (default: the gender's catalog entry). */
+export function referenceBody(gender: Gender, version?: string): ReferenceBody | undefined {
+  const entry = catalog[gender]
+  if (!version || version === entry.version)
+    return { gender, version: entry.version, body: entry.body, sha256: entry.sha256, file: gender }
+  const revision = (entry.revisions as Record<string, { body?: string; sha256?: string }>)[version]
+  if (!revision?.body || !revision.sha256) return undefined
+  return { gender, version, body: revision.body, sha256: revision.sha256, file: gender + '-' + version }
+}
+export const genderOf = (presetId: string): Gender => (presetId.startsWith('male_') ? 'male' : 'female')
+export type ReferenceLoader = (gender: Gender, version?: string) => Promise<Uint8Array | undefined>
 export interface ValidationContext extends Model {
   animeV2?: boolean
   bytes?: Uint8Array
@@ -167,8 +188,8 @@ export const sha = async (b: Uint8Array) =>
     .join('')
 export const maxBytes = 32 * 1024 * 1024
 import { resolvePreset } from './preset.ts'
-export const preset = (id: string) => {
+export const preset = (id: string, version?: string) => {
   const entry = Object.values(catalog).find((group) => group.presets.some((p) => p.id === id))
-  return entry && resolvePreset(id, entry.version).ref
+  return entry && resolvePreset(id, version ?? entry.version).ref
 }
 export type Outcome = 'PASS_TECHNICAL' | 'CHANGES_REQUIRED' | 'REVIEW_REQUIRED' | 'APPROVED'

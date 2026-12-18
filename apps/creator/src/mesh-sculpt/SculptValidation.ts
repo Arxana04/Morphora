@@ -70,7 +70,6 @@ export function validateSculptState(params: {
   const start = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const { geometry, revision, instance, checkSelfIntersections = false } = params;
   const pos = geometry.resolvedBindPositions;
-  const norm = geometry.resolvedBindNormals;
   const orig = geometry.originalBindPositions;
   const idx = geometry.indices;
   const vCount = geometry.vertexCount;

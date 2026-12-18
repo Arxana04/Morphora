@@ -106,7 +106,7 @@ export function computeAnatomicalRegionColors(
 
     const boneName = getDominantBoneName(data.mesh, i) ?? '';
     const bn = boneName.toLowerCase();
-    let region: AnatomicalRegionId = 'chest';
+    let region: AnatomicalRegionId;
 
     if (data.category === 'hair' || bn === 'head' || bn === 'lefteye' || bn === 'righteye' || bn === 'jaw' || bn === 'hair' || y > headPos.y + 0.005) {
       if (z < headPos.z - 0.015) {

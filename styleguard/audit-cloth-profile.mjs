@@ -12,7 +12,7 @@ const sources = {
   ],
   body_female_anya_v2: [
     'assets/bodies/female/female_base_v2.glb',
-    '613d4f533fd4c18f510ae250b520b3d9d9c371060a3ddf4bb02b3a7966c0e437',
+    'da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9',
   ],
 }
 assert(process.argv.length > 2, 'Pass one or more local V2 profiles')

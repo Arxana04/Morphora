@@ -1,0 +1,415 @@
+// Studio commands invoked by AI agents through the MCP bridge. Every handler
+// validates its arguments, goes through the same store actions as the UI, and
+// returns plain JSON.
+import {
+  BODY_MORPH_DEFINITIONS,
+  BODY_PRESETS,
+  BODY_PROPORTION_DEFINITIONS,
+  BodyMorphKeySchema,
+  BodyProportionKeySchema,
+  HexColorSchema,
+  SECURITY_LIMITS,
+  SKIN_TONE_SWATCHES,
+  getPresetById,
+  type BodyMorphKey,
+  type BodyPresetId,
+  type BodyProportionKey,
+  type CharacterConfig,
+  type Gender,
+} from '@character-studio/shared-types';
+import { exportCharacterConfigJson } from '@character-studio/character-exporter';
+import { exportCurrentCharacterGlb } from '../runtime/runtimeBridge';
+import { PROP_PLACEMENTS, isPropPlacement, propManager } from '../runtime/props';
+import { changeBodyPreset, changeGender, enterStudio, listClothing } from '../runtime/studioActions';
+import { useCreatorStore, type CameraViewPreset } from '../store/useCreatorStore';
+import { captureViewport, waitForCameraToSettle } from './viewportHandle';
+import { navigate, parseRoute } from '../site/router';
+
+type Args = Record<string, unknown>;
+export type CommandHandler = (args: Args) => Promise<unknown>;
+
+const VIEWS: CameraViewPreset[] = [
+  'front', 'left', 'right', 'back', 'threeQuarterLeft', 'threeQuarterRight', 'top', 'face', 'upperBody', 'fullBody',
+];
+const BLOB_ID = /^[a-f0-9-]{36}$/;
+const BRIDGE = '/__morphora/agent';
+
+class CommandError extends Error {}
+
+function fail(message: string): never {
+  throw new CommandError(message);
+}
+
+function optionalNumber(args: Args, key: string): number | undefined {
+  const value = args[key];
+  if (value === undefined) return undefined;
+  if (typeof value !== 'number' || !Number.isFinite(value)) fail(`"${key}" must be a finite number.`);
+  return value;
+}
+
+function optionalString(args: Args, key: string): string | undefined {
+  const value = args[key];
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string') fail(`"${key}" must be a string.`);
+  return value;
+}
+
+function numberRecord(args: Args, key: string): Record<string, number> | undefined {
+  const value = args[key];
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail(`"${key}" must be an object of numbers.`);
+  for (const [k, v] of Object.entries(value)) {
+    if (typeof v !== 'number' || !Number.isFinite(v)) fail(`"${key}.${k}" must be a finite number.`);
+  }
+  return value as Record<string, number>;
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Waits until the viewport has finished (re)loading the character. */
+export async function waitForStudioIdle(timeoutMs = 30_000): Promise<void> {
+  const started = Date.now();
+  await sleep(50);
+  while (useCreatorStore.getState().isLoadingCharacter && Date.now() - started < timeoutMs) {
+    await sleep(60);
+  }
+}
+
+async function ensureStudio(gender?: Gender): Promise<void> {
+  // The agent may reach a tab that is showing the landing page.
+  if (typeof window !== 'undefined' && parseRoute(window.location.hash) !== 'studio') {
+    navigate('studio');
+    await sleep(200);
+  }
+  const state = useCreatorStore.getState();
+  if (state.hasEnteredStudio) return;
+  await enterStudio(gender ?? state.config.gender);
+  await sleep(150);
+  await waitForStudioIdle();
+}
+
+function characterSummary(config: CharacterConfig) {
+  return {
+    name: config.name,
+    gender: config.gender,
+    preset: config.body.preset,
+    bodyAsset: `${config.body.assetId}@${config.body.assetVersion}`,
+    heightMeters: config.body.height,
+    morphs: config.body.morphs,
+    proportions: config.body.proportions,
+    skinTone: config.appearance.skinTone,
+    upperClothing: config.slots.upperClothing?.assetId ?? null,
+    lowerClothing: config.slots.lowerClothing?.assetId ?? null,
+  };
+}
+
+async function fetchBlob(blobId: unknown): Promise<Blob> {
+  if (typeof blobId !== 'string' || !BLOB_ID.test(blobId)) fail('Invalid upload id.');
+  const response = await fetch(`${BRIDGE}/blobs/${blobId}`);
+  if (!response.ok) fail('The upload expired. Retry the tool call.');
+  return response.blob();
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error('Could not read the image.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+async function resolveClothing(category: 'upperClothing' | 'lowerClothing', assetId: string) {
+  const options = await listClothing(category);
+  const match = options.find((item) => item.id === assetId);
+  if (!match) {
+    fail(
+      `"${assetId}" is not available as ${category} for the current body. Options: ${options.map((o) => o.id).join(', ') || 'none'}.`,
+    );
+  }
+  return match;
+}
+
+export const COMMANDS: Record<string, CommandHandler> = {
+  async get_state() {
+    const state = useCreatorStore.getState();
+    return {
+      studioOpen: state.hasEnteredStudio,
+      loading: state.isLoadingCharacter,
+      error: state.errorMessage,
+      character: characterSummary(state.config),
+      characterId: state.config.characterId,
+      unsavedChanges: state.hasUnsavedChanges,
+      canUndo: state.undoStack.length > 0,
+      canRedo: state.redoStack.length > 0,
+      supportedMorphs: state.capabilities?.supportedMorphs ?? null,
+      unsupportedMorphs: state.capabilities?.unsupportedMorphs ?? null,
+      props: state.props,
+      referenceImage: state.reference ? { name: state.reference.name } : null,
+    };
+  },
+
+  async list_assets() {
+    const { config } = useCreatorStore.getState();
+    const [upper, lower] = await Promise.all([listClothing('upperClothing'), listClothing('lowerClothing')]);
+    return {
+      presets: BODY_PRESETS.map((p) => ({ id: p.id, gender: p.gender, name: p.name, description: p.description, heightMeters: p.defaultHeight })),
+      clothingForCurrentBody: {
+        gender: config.gender,
+        upperClothing: upper.map((a) => ({ id: a.id, name: a.name })),
+        lowerClothing: lower.map((a) => ({ id: a.id, name: a.name })),
+        note: 'Clothing depends on gender and preset; call again after changing them.',
+      },
+      morphs: BODY_MORPH_DEFINITIONS.map((m) => ({ key: m.key, label: m.label, min: m.min, max: m.max, default: m.defaultValue, description: m.description })),
+      proportions: BODY_PROPORTION_DEFINITIONS.map((p) => ({ key: p.key, label: p.label, min: p.min, max: p.max, default: p.defaultValue })),
+      heightMeters: { min: SECURITY_LIMITS.minHeightMeters, max: SECURITY_LIMITS.maxHeightMeters },
+      skinToneSwatches: SKIN_TONE_SWATCHES,
+      views: VIEWS,
+      propPlacements: PROP_PLACEMENTS.map(({ id, label, defaultSize }) => ({ id, label, defaultSizeMeters: defaultSize })),
+    };
+  },
+
+  async update_character(args) {
+    const gender = optionalString(args, 'gender');
+    if (gender !== undefined && gender !== 'male' && gender !== 'female') fail('"gender" must be "male" or "female".');
+    const preset = optionalString(args, 'preset');
+    const name = optionalString(args, 'name');
+    const height = optionalNumber(args, 'height');
+    const skinTone = optionalString(args, 'skinTone');
+    const morphs = numberRecord(args, 'morphs');
+    const proportions = numberRecord(args, 'proportions');
+    for (const key of ['upperClothing', 'lowerClothing'] as const) {
+      const value = args[key];
+      if (value !== undefined && value !== null && typeof value !== 'string') fail(`"${key}" must be an asset id or null.`);
+    }
+    if (skinTone !== undefined && !HexColorSchema.safeParse(skinTone).success) fail('"skinTone" must look like #RRGGBB.');
+    const unknownKeys = Object.keys(args).filter(
+      (k) => !['gender', 'preset', 'name', 'height', 'skinTone', 'morphs', 'proportions', 'upperClothing', 'lowerClothing'].includes(k),
+    );
+    if (unknownKeys.length) fail(`Unknown field(s): ${unknownKeys.join(', ')}.`);
+
+    await ensureStudio(gender as Gender | undefined);
+    const before = useCreatorStore.getState();
+    const beforeConfig = structuredClone(before.config);
+    const beforeUndo = before.undoStack;
+    const applied: string[] = [];
+    const warnings: string[] = [];
+    const store = () => useCreatorStore.getState();
+
+    if (gender && gender !== store().config.gender) {
+      await changeGender(gender as Gender);
+      applied.push(`gender → ${gender}`);
+    }
+    if (preset !== undefined) {
+      const def = getPresetById(preset as BodyPresetId);
+      if (!def) fail(`Unknown preset "${preset}". See morphora_list_assets.`);
+      if (def.gender !== store().config.gender) fail(`Preset "${preset}" is for ${def.gender} bodies; set gender first.`);
+      await changeBodyPreset(def.id);
+      applied.push(`preset → ${def.id}`);
+    }
+    if (name !== undefined) {
+      store().setName(name);
+      applied.push(`name → ${store().config.name}`);
+    }
+    if (height !== undefined) {
+      store().setHeight(height);
+      applied.push(`height → ${store().config.body.height} m`);
+      if (store().config.body.height !== Number(height.toFixed(2))) warnings.push(`height clamped to ${store().config.body.height} m`);
+    }
+    if (morphs) {
+      const unsupported = new Set(store().capabilities?.unsupportedMorphs ?? []);
+      for (const [key, value] of Object.entries(morphs)) {
+        if (!BodyMorphKeySchema.safeParse(key).success) {
+          warnings.push(`ignored unknown morph "${key}"`);
+          continue;
+        }
+        if (unsupported.has(key)) warnings.push(`morph "${key}" is not supported by this body asset and has no visible effect`);
+        store().setMorph(key as BodyMorphKey, value);
+        applied.push(`morph ${key} → ${store().config.body.morphs[key]}`);
+      }
+    }
+    if (proportions) {
+      for (const [key, value] of Object.entries(proportions)) {
+        if (!BodyProportionKeySchema.safeParse(key).success) {
+          warnings.push(`ignored unknown proportion "${key}"`);
+          continue;
+        }
+        store().setProportion(key as BodyProportionKey, value);
+        applied.push(`proportion ${key} → ${store().config.body.proportions[key as BodyProportionKey]}`);
+      }
+    }
+    if (skinTone !== undefined) {
+      store().setSkinTone(skinTone);
+      applied.push(`skinTone → ${store().config.appearance.skinTone}`);
+    }
+    if (args.upperClothing !== undefined) {
+      if (args.upperClothing === null) {
+        const first = (await listClothing('upperClothing'))[0];
+        if (first) store().setShirt(first.id, first.version);
+        applied.push(`upperClothing → ${first?.id ?? 'none'}`);
+      } else {
+        const item = await resolveClothing('upperClothing', args.upperClothing as string);
+        store().setShirt(item.id, item.version);
+        applied.push(`upperClothing → ${item.id}`);
+      }
+    }
+    if (args.lowerClothing !== undefined) {
+      if (args.lowerClothing === null) {
+        store().setPants(null);
+        applied.push('lowerClothing → default');
+      } else {
+        const item = await resolveClothing('lowerClothing', args.lowerClothing as string);
+        store().setPants({ id: item.id, version: item.version });
+        applied.push(`lowerClothing → ${item.id}`);
+      }
+    }
+
+    // Collapse everything this call did into one undo step.
+    if (JSON.stringify(store().config) !== JSON.stringify(beforeConfig)) {
+      useCreatorStore.setState({
+        undoStack: [...beforeUndo.slice(-49), beforeConfig],
+        redoStack: [],
+        lastActionKey: null,
+      });
+    }
+    await waitForStudioIdle();
+    const after = store();
+    return {
+      applied,
+      warnings,
+      loadError: after.errorMessage,
+      character: characterSummary(after.config),
+      hint: 'Call morphora_screenshot to check the result.',
+    };
+  },
+
+  async history(args) {
+    const action = args.action;
+    if (action !== 'undo' && action !== 'redo') fail('"action" must be "undo" or "redo".');
+    const state = useCreatorStore.getState();
+    const available = action === 'undo' ? state.undoStack.length : state.redoStack.length;
+    if (!available) return { done: false, message: `Nothing to ${action}.` };
+    if (action === 'undo') state.undo();
+    else state.redo();
+    await waitForStudioIdle();
+    return { done: true, character: characterSummary(useCreatorStore.getState().config) };
+  },
+
+  async save() {
+    await ensureStudio();
+    const record = await useCreatorStore.getState().saveCurrentCharacter();
+    return { saved: true, id: record.id, name: record.config.name, updatedAt: record.updatedAt };
+  },
+
+  async screenshot(args) {
+    const view = optionalString(args, 'view');
+    if (view !== undefined && !VIEWS.includes(view as CameraViewPreset)) fail(`Unknown view "${view}".`);
+    await ensureStudio();
+    await waitForStudioIdle();
+    if (view) {
+      useCreatorStore.getState().triggerCameraPreset(view as CameraViewPreset);
+      await waitForCameraToSettle();
+    }
+    const shot = await captureViewport();
+    const { config, props } = useCreatorStore.getState();
+    return {
+      dataUrl: shot.dataUrl,
+      summary: `${view ?? 'current'} view, ${shot.width}×${shot.height}px — ${config.name} (${config.body.preset}, ${config.body.height} m)${props.length ? `, ${props.length} prop(s)` : ''}.`,
+    };
+  },
+
+  async set_reference_image(args) {
+    const blob = await fetchBlob(args.blobId);
+    if (!/^image\/(png|jpeg|webp)$/.test(blob.type)) fail('Reference must be a PNG, JPEG or WebP image.');
+    const name = typeof args.name === 'string' ? args.name : 'Reference';
+    useCreatorStore.getState().setReference(blob, decodeURIComponent(name));
+    return { shown: true, name: useCreatorStore.getState().reference?.name };
+  },
+
+  async get_reference_image() {
+    const reference = useCreatorStore.getState().reference;
+    if (!reference) {
+      fail('No reference photo is loaded. Ask the user to drop one into Image → 3D, or call morphora_set_reference_image.');
+    }
+    return { name: reference.name, dataUrl: await blobToDataUrl(reference.blob) };
+  },
+
+  async import_model(args) {
+    const placement = args.placement ?? 'ground';
+    if (!isPropPlacement(placement)) fail(`Unknown placement "${String(placement)}".`);
+    const size = optionalNumber(args, 'size');
+    await ensureStudio();
+    const blob = await fetchBlob(args.blobId);
+    const name = typeof args.name === 'string' ? decodeURIComponent(args.name) : 'Imported model';
+    const prop = await propManager.add(await blob.arrayBuffer(), { name, placement, size, source: 'agent' });
+    return { imported: prop, hint: 'Use morphora_screenshot to check placement, morphora_update_prop to adjust.' };
+  },
+
+  async update_prop(args) {
+    const id = optionalString(args, 'id');
+    if (!id) fail('"id" is required.');
+    if (args.remove === true) {
+      if (!propManager.remove(id)) fail(`No imported model with id "${id}".`);
+      return { removed: id };
+    }
+    const placement = args.placement;
+    if (placement !== undefined && !isPropPlacement(placement)) fail(`Unknown placement "${String(placement)}".`);
+    return { updated: propManager.update(id, { placement, size: optionalNumber(args, 'size') }) };
+  },
+
+  async export_character(args) {
+    const { config } = useCreatorStore.getState();
+    if (args.format === 'json') return { json: exportCharacterConfigJson(config) };
+    if (args.format !== 'glb') fail('"format" must be "json" or "glb".');
+    await ensureStudio();
+    await waitForStudioIdle();
+    const result = await exportCurrentCharacterGlb();
+    return { filename: result.filename, byteLength: result.byteLength, base64: arrayBufferToBase64(result.buffer) };
+  },
+};
+
+export function describeCommand(command: string, args: Args): string {
+  switch (command) {
+    case 'update_character': {
+      const keys = Object.keys(args);
+      return keys.length ? `Edited ${keys.join(', ')}` : 'Edited character';
+    }
+    case 'screenshot':
+      return `Captured ${typeof args.view === 'string' ? args.view : 'current'} view`;
+    case 'import_model':
+      return `Imported ${typeof args.name === 'string' ? decodeURIComponent(args.name) : 'model'}`;
+    case 'set_reference_image':
+      return 'Set reference photo';
+    case 'get_reference_image':
+      return 'Read reference photo';
+    case 'history':
+      return args.action === 'redo' ? 'Redo' : 'Undo';
+    case 'update_prop':
+      return args.remove ? 'Removed a prop' : 'Adjusted a prop';
+    case 'export_character':
+      return `Exported ${String(args.format ?? '').toUpperCase()}`;
+    case 'save':
+      return 'Saved character';
+    case 'list_assets':
+      return 'Listed assets';
+    case 'get_state':
+      return 'Read character';
+    default:
+      return command;
+  }
+}
+
+export async function runCommand(command: string, args: Args): Promise<unknown> {
+  const handler = COMMANDS[command];
+  if (!handler) fail(`Unknown command "${command}".`);
+  return handler(args && typeof args === 'object' ? args : {});
+}

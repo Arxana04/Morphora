@@ -14,7 +14,7 @@ type SplashPhase = 'flowing' | 'cutting' | 'opening' | 'done';
  * splits the symbol cleanly down its vertical centerline when the doors part.
  */
 const CenteredSymbolHalf: React.FC = () => (
-  <div className="h-full w-full relative flex items-center justify-center bg-[#101116]">
+  <div className="h-full w-full relative flex items-center justify-center bg-[#07060b]">
     {/* Soft ambient atmospheric glow */}
     <div
       className="morphora-aura-pulse absolute h-80 w-80 rounded-full pointer-events-none"
@@ -52,13 +52,13 @@ const CenteredSymbolHalf: React.FC = () => (
         <defs>
           <linearGradient id="morphoraArcLeft" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#E9E4FF" stopOpacity="0.9" />
-            <stop offset="50%" stopColor="#9275E8" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#9275E8" stopOpacity="0" />
+            <stop offset="50%" stopColor="#7C5CFF" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#7C5CFF" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="morphoraArcRight" x1="0%" y1="100%" x2="0%" y2="0%">
             <stop offset="0%" stopColor="#E9E4FF" stopOpacity="0.9" />
-            <stop offset="50%" stopColor="#9275E8" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#9275E8" stopOpacity="0" />
+            <stop offset="50%" stopColor="#7C5CFF" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#7C5CFF" stopOpacity="0" />
           </linearGradient>
         </defs>
       </svg>
@@ -145,6 +145,23 @@ export const MorphoraIntroSplash: React.FC<MorphoraIntroSplashProps> = ({ onComp
       return () => window.clearTimeout(fastTimer);
     }
 
+    // Any key or click skips straight to the doors opening.
+    let skipped = false;
+    const skip = () => {
+      if (skipped) return;
+      skipped = true;
+      window.clearTimeout(cutTimer);
+      window.clearTimeout(openTimer);
+      window.clearTimeout(doneTimer);
+      setPhase('opening');
+      window.setTimeout(() => {
+        setPhase('done');
+        onCompleteRef.current();
+      }, 720);
+    };
+    window.addEventListener('keydown', skip);
+    window.addEventListener('pointerdown', skip);
+
     const cutTimer = window.setTimeout(() => setPhase('cutting'), 1280);
     const openTimer = window.setTimeout(() => setPhase('opening'), 1560);
     const doneTimer = window.setTimeout(() => {
@@ -153,6 +170,8 @@ export const MorphoraIntroSplash: React.FC<MorphoraIntroSplashProps> = ({ onComp
     }, 2300);
 
     return () => {
+      window.removeEventListener('keydown', skip);
+      window.removeEventListener('pointerdown', skip);
       window.clearTimeout(cutTimer);
       window.clearTimeout(openTimer);
       window.clearTimeout(doneTimer);

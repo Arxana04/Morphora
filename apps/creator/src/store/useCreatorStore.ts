@@ -1,7 +1,9 @@
 import { create } from 'zustand';
+import type { SculptAppliedSnapshot } from '../mesh-sculpt/SculptSession';
 import {
   AssetCapabilities,
   AssetCategory,
+  BODY_MORPH_DEFINITIONS,
   BodyMorphKey,
   BodyPresetId,
   BodyProportionKey,
@@ -12,8 +14,10 @@ import {
   migrateMaleBodyV1ToV2,
   Gender,
   getPresetById,
+  HexColorSchema,
   SavedCharacterRecord,
   sanitizeDisplayText,
+  SECURITY_LIMITS,
 } from '@character-studio/shared-types';
 import {
   deleteCharacterRecord,
@@ -27,7 +31,8 @@ const violetTwins = () => ({ assetId: 'anya_low_twins', assetVersion: '1.0.0' })
 
 function newStudioConfig(gender: Gender, bodyAssetId?: string) {
   const fresh = createDefaultCharacterConfig(gender);
-  return import.meta.env.DEV && gender === 'male' && (!bodyAssetId || bodyAssetId === 'body_male_alex_v2')
+  // Alex v2 is the default male body in every build (served as an in-review preview on the web).
+  return gender === 'male' && (!bodyAssetId || bodyAssetId === 'body_male_alex_v2')
     ? migrateMaleBodyV1ToV2(fresh).config
     : fresh;
 }
@@ -54,6 +59,41 @@ export type LightingPreset =
 
 export type CameraProjection = 'perspective' | 'orthographic';
 
+/** Sidebar sections: asset categories plus studio tools that are not assets. */
+export type StudioTool = 'imageTo3d' | 'assistant';
+export type StudioSection = AssetCategory | StudioTool;
+
+export type PropPlacement = 'ground' | 'hand_r' | 'hand_l' | 'back' | 'head_top' | 'hips_l' | 'hips_r';
+
+export interface PropSummary {
+  id: string;
+  name: string;
+  placement: PropPlacement;
+  size: number;
+  triangles: number;
+  source: 'upload' | 'agent';
+}
+
+export interface ReferenceImage {
+  blob: Blob;
+  url: string;
+  name: string;
+  opacity: number;
+  mode: 'card' | 'overlay';
+  visible: boolean;
+}
+
+export type AgentBridgeState = 'checking' | 'unavailable' | 'connecting' | 'ready';
+
+export interface AgentLogEntry {
+  id: string;
+  at: number;
+  command: string;
+  summary: string;
+  status: 'running' | 'ok' | 'error';
+  detail?: string;
+}
+
 export interface CameraRequest {
   preset: CameraViewPreset;
   nonce: number;
@@ -72,7 +112,7 @@ interface CreatorState {
   lastActionTime: number;
 
   // UI navigation & inspection state
-  selectedCategory: AssetCategory;
+  selectedCategory: StudioSection;
   cameraProjection: CameraProjection;
   cameraRequest: CameraRequest;
   lightingPreset: LightingPreset;
@@ -92,12 +132,27 @@ interface CreatorState {
   capabilities: AssetCapabilities | null;
   renderStats: CharacterRenderStats;
 
+  // Image → 3D: reference photo and imported props (session only)
+  reference: ReferenceImage | null;
+  props: PropSummary[];
+
+  // AI agent bridge (MCP)
+  agentBridge: AgentBridgeState;
+  agentInfo: { mcpServerPath: string; projectRoot: string } | null;
+  agentLog: AgentLogEntry[];
+
   // Local saved library
   savedCharacters: SavedCharacterRecord[];
   activeExportSignal: number;
 
   // Actions
-  setSelectedCategory: (category: AssetCategory) => void;
+  setSelectedCategory: (category: StudioSection) => void;
+  setReference: (blob: Blob, name: string) => void;
+  updateReference: (patch: Partial<Pick<ReferenceImage, 'opacity' | 'mode' | 'visible'>>) => void;
+  clearReference: () => void;
+  setProps: (props: PropSummary[]) => void;
+  setAgentBridge: (state: AgentBridgeState, info?: { mcpServerPath: string; projectRoot: string } | null) => void;
+  logAgent: (entry: AgentLogEntry) => void;
   setName: (name: string) => void;
   setGender: (gender: Gender, bodyAssetId?: string, bodyAssetVersion?: string) => void;
   setPants: (item: { id: string; version: string } | null) => void;
@@ -145,6 +200,12 @@ interface CreatorState {
   renameSavedCharacter: (id: string, name: string) => Promise<void>;
   duplicateSavedCharacter: (id: string) => Promise<void>;
   deleteSavedCharacter: (id: string) => Promise<void>;
+}
+
+/** Rounds and clamps a slider value; returns null for non-finite input so callers can no-op. */
+export function normalizeSliderValue(value: number, min: number, max: number, decimals: number): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  return Math.min(max, Math.max(min, Number(value.toFixed(decimals))));
 }
 
 const MAX_UNDO_HISTORY = 50;
@@ -195,7 +256,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   showGrid: true,
   gridColor: 'default',
   showShadows: true,
-  viewportBackground: '#101116',
+  viewportBackground: '#0A0910',
   dpr: typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1,
   showStats: true,
 
@@ -213,10 +274,57 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     estimatedTextureBytes: 0,
   },
 
+  reference: null,
+  props: [],
+  agentBridge: 'checking',
+  agentInfo: null,
+  agentLog: [],
+
   savedCharacters: [],
   activeExportSignal: 0,
 
   setSelectedCategory: (category) => set({ selectedCategory: category }),
+
+  setReference: (blob, name) =>
+    set((state) => {
+      if (state.reference) URL.revokeObjectURL(state.reference.url);
+      return {
+        reference: {
+          blob,
+          url: URL.createObjectURL(blob),
+          name: sanitizeDisplayText(name).slice(0, 120) || 'Reference',
+          opacity: state.reference?.opacity ?? 0.5,
+          mode: state.reference?.mode ?? 'card',
+          visible: true,
+        },
+      };
+    }),
+  updateReference: (patch) =>
+    set((state) =>
+      state.reference
+        ? {
+            reference: {
+              ...state.reference,
+              ...patch,
+              opacity: Math.min(1, Math.max(0.05, patch.opacity ?? state.reference.opacity)),
+            },
+          }
+        : {},
+    ),
+  clearReference: () =>
+    set((state) => {
+      if (state.reference) URL.revokeObjectURL(state.reference.url);
+      return { reference: null };
+    }),
+  setProps: (props) => set({ props }),
+  setAgentBridge: (agentBridge, info) =>
+    set((state) => ({ agentBridge, agentInfo: info === undefined ? state.agentInfo : info })),
+  logAgent: (entry) =>
+    set((state) => {
+      const index = state.agentLog.findIndex((e) => e.id === entry.id);
+      const next = index >= 0 ? state.agentLog.map((e, i) => (i === index ? entry : e)) : [entry, ...state.agentLog];
+      return { agentLog: next.slice(0, 40) };
+    }),
 
   setName: (name) =>
     set((state) =>
@@ -316,35 +424,34 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     ),
 
   setHeight: (height) =>
-    set((state) =>
-      applyWithHistory(state, 'height', (prev) => ({
+    set((state) => {
+      const next = normalizeSliderValue(height, SECURITY_LIMITS.minHeightMeters, SECURITY_LIMITS.maxHeightMeters, 2);
+      if (next === null) return {};
+      return applyWithHistory(state, 'height', (prev) => ({
         ...prev,
-        body: {
-          ...prev.body,
-          height: Math.min(2.2, Math.max(1.3, Number(height.toFixed(2)))),
-        },
-      })),
-    ),
+        body: { ...prev.body, height: next },
+      }));
+    }),
 
   setMorph: (key, value) =>
-    set((state) =>
-      applyWithHistory(state, `morph:${key}`, (prev) => ({
+    set((state) => {
+      const next = normalizeSliderValue(value, SECURITY_LIMITS.minMorphValue, SECURITY_LIMITS.maxMorphValue, 3);
+      if (next === null) return {};
+      return applyWithHistory(state, `morph:${key}`, (prev) => ({
         ...prev,
         body: {
           ...prev.body,
-          morphs: {
-            ...prev.body.morphs,
-            [key]: Math.min(1, Math.max(0, Number(value.toFixed(3)))),
-          },
+          morphs: { ...prev.body.morphs, [key]: next },
         },
-      })),
-    ),
+      }));
+    }),
 
   resetMorph: (key) =>
     set((state) =>
       applyWithHistory(state, `resetMorph:${key}`, (prev) => {
         const preset = getPresetById(prev.body.preset);
-        const defaultVal = preset?.morphs[key] ?? 0.5;
+        const defaultVal =
+          preset?.morphs[key] ?? BODY_MORPH_DEFINITIONS.find((def) => def.key === key)?.defaultValue ?? 0.5;
         return {
           ...prev,
           body: {
@@ -359,18 +466,22 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     ),
 
   setProportion: (key, value) =>
-    set((state) =>
-      applyWithHistory(state, `proportion:${key}`, (prev) => ({
+    set((state) => {
+      const next = normalizeSliderValue(
+        value,
+        SECURITY_LIMITS.minProportionMultiplier,
+        SECURITY_LIMITS.maxProportionMultiplier,
+        3,
+      );
+      if (next === null) return {};
+      return applyWithHistory(state, `proportion:${key}`, (prev) => ({
         ...prev,
         body: {
           ...prev.body,
-          proportions: {
-            ...prev.body.proportions,
-            [key]: Math.min(1.3, Math.max(0.75, Number(value.toFixed(3)))),
-          },
+          proportions: { ...prev.body.proportions, [key]: next },
         },
-      })),
-    ),
+      }));
+    }),
 
   resetProportion: (key) =>
     set((state) =>
@@ -391,15 +502,16 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     ),
 
   setSkinTone: (hexColor) =>
-    set((state) =>
-      applyWithHistory(state, 'skinTone', (prev) => ({
+    set((state) => {
+      const parsed = HexColorSchema.safeParse(typeof hexColor === 'string' ? hexColor.trim() : hexColor);
+      if (!parsed.success) return { errorMessage: `Invalid skin tone "${String(hexColor)}". Use #RRGGBB.` };
+      const skinTone = parsed.data.toUpperCase();
+      if (skinTone === state.config.appearance.skinTone.toUpperCase()) return {};
+      return applyWithHistory(state, 'skinTone', (prev) => ({
         ...prev,
-        appearance: {
-          ...prev.appearance,
-          skinTone: hexColor,
-        },
-      })),
-    ),
+        appearance: { ...prev.appearance, skinTone },
+      }));
+    }),
 
   loadNewConfig: (nextConfig, options) =>
     set((state) => ({
@@ -506,13 +618,26 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   },
 
   saveCurrentCharacter: async () => {
-    const record = await saveCharacterRecord(get().config);
-    set({ hasUnsavedChanges: false });
+    const savedConfig = get().config;
+    // Dev builds keep an applied Mesh Sculpt with the saved project.
+    const sculpt = import.meta.env.DEV
+      ? (await import('../mesh-sculpt/useSculptStore')).useSculptStore.getState().appliedByCharacter[savedConfig.characterId]
+      : undefined;
+    const record = await saveCharacterRecord(savedConfig, sculpt);
+    // Edits made while the save was in flight are still unsaved.
+    if (get().config === savedConfig) set({ hasUnsavedChanges: false });
     await get().refreshSavedCharacters();
     return record;
   },
 
   openSavedCharacter: (record) => {
+    if (import.meta.env.DEV) {
+      const saved = record as SavedCharacterRecord & { appliedSculpt?: SculptAppliedSnapshot };
+      // The sculpt module is already loaded in dev, so this lands before the character mounts.
+      void import('../mesh-sculpt/useSculptStore').then(({ useSculptStore }) =>
+        useSculptStore.getState().setAppliedForCharacter(record.config.characterId, saved.appliedSculpt ?? null),
+      );
+    }
     set({
       hasEnteredStudio: true,
       config: structuredClone(record.config),

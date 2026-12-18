@@ -2,10 +2,13 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
     "jsx": "react-jsx",
+    "allowImportingTsExtensions": true,
     "paths": {
       "@character-studio/*": ["./packages/*/src/index.ts"]
     }
   },
-  "include": ["tests/**/*.ts", "apps/creator/node_modules/vite/client.d.ts"]
+  "include": ["tests/**/*.ts", "apps/creator/node_modules/vite/client.d.ts", "packages/character-runtime/src/validator.d.ts"]
 }

@@ -1,0 +1,52 @@
+# Morphora MCP server
+
+Lets AI coding assistants — **Claude Code, Codex, Antigravity**, or any client that speaks the
+[Model Context Protocol](https://modelcontextprotocol.io) — drive the Morphora character studio:
+read and edit the character, take viewport screenshots to check their work, and import 3D models
+(for example ones built from a photo with [img2threejs](https://github.com/img2threejs/img2threejs)).
+
+No dependencies; needs Node.js 18+.
+
+## How it fits together
+
+```
+assistant ──stdio/MCP──▶ morphora-mcp ──HTTP + token──▶ Vite dev/preview server ──SSE──▶ studio tab
+```
+
+1. `pnpm dev:creator` starts the studio and writes `<repo>/.morphora/agent.json` (URL + a random
+   per-session token, mode 0600, git-ignored).
+2. Open http://localhost:5173 — the tab connects to the bridge (sidebar → **AI Assistant** shows a green dot).
+3. Your assistant launches `morphora-mcp`, which reads that file and relays tool calls to the tab.
+
+Agent requests need the token; the endpoints the tab uses accept only same-origin browser requests.
+A static production build has no bridge.
+
+## Connect an assistant
+
+| Assistant | Setup |
+| --- | --- |
+| Claude Code | Inside this repo: approve the `morphora` server from `.mcp.json`. Anywhere: `claude mcp add --scope user morphora -- node /abs/path/packages/morphora-mcp/bin/morphora-mcp.mjs` |
+| Codex | `codex mcp add morphora -- node /abs/path/packages/morphora-mcp/bin/morphora-mcp.mjs`, or `[mcp_servers.morphora]` with `command = "node"`, `args = ["/abs/path/…/morphora-mcp.mjs"]` in `~/.codex/config.toml` |
+| Antigravity | Agent panel menu → MCP Servers → Manage MCP Servers → View raw config, add `{"mcpServers":{"morphora":{"command":"node","args":["/abs/path/…/morphora-mcp.mjs"]}}}` |
+
+The studio's **AI Assistant** panel shows these snippets with your real path filled in.
+
+Environment overrides: `MORPHORA_BRIDGE_FILE=/path/agent.json`, or `MORPHORA_URL` + `MORPHORA_TOKEN`.
+
+## Tools
+
+| Tool | What it does |
+| --- | --- |
+| `morphora_status` | Is the studio running and a tab connected? |
+| `morphora_get_character` | Current config, supported morphs, props, unsaved state |
+| `morphora_list_assets` | Presets, clothing ids, morph/proportion ranges, views, placements |
+| `morphora_update_character` | Name, gender, preset, height, skin tone, morphs, proportions, clothing — one undo step |
+| `morphora_history` | Undo / redo |
+| `morphora_save` | Save to the user's local library |
+| `morphora_screenshot` | PNG of the viewport, optionally from a preset view |
+| `morphora_set_reference_image` / `morphora_get_reference_image` | Push a photo into the studio, or fetch the user's (also saved to a temp file for img2threejs) |
+| `morphora_import_model` / `morphora_update_prop` | Load a self-contained `.glb` onto a socket (hand, back, head, hips) or beside the character; move, resize, remove |
+| `morphora_export_character` | Validated JSON inline, or a rigged `.glb` written to disk |
+
+Imported models are checked like registry assets (≤ 50 MB, ≤ 250k triangles, textures ≤ 4096 px)
+and must not reference external files.

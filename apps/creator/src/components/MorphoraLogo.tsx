@@ -33,7 +33,7 @@ export const MorphoraLogo: React.FC<MorphoraLogoProps> = ({
         className={`${wordmarkClass} w-auto object-contain shrink-0`}
       />
       {showPhaseBadge && (
-        <span className="ml-0.5 text-[10px] px-1.5 py-0.5 rounded bg-[#1D2029] border border-[#30333E] text-[#9296A5]">
+        <span className="ml-0.5 text-[10px] px-1.5 py-0.5 rounded bg-[#17141F] border border-[#2A2638] text-[#A19CB5]">
           PHASE 1
         </span>
       )}

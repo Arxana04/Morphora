@@ -3,14 +3,15 @@ import {
   Download,
   FilePlus2,
   FolderOpen,
+  Home,
   Redo2,
   Save,
   Settings,
   Undo2,
   Upload,
 } from 'lucide-react';
+import { MorphoraWordmark } from '../brand/MorphoraLogo';
 import { useCreatorStore } from '../store/useCreatorStore';
-import { MorphoraLogo } from './MorphoraLogo';
 
 interface TopNavBarProps {
   onOpenLibrary: () => void;
@@ -69,15 +70,31 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   };
 
   return (
-    <header className="h-11 shrink-0 border-b border-[#30333E] bg-[#171920] px-3 flex items-center justify-between gap-3">
+    <header className="h-14 shrink-0 bg-[#07060b] px-4 flex items-center justify-between gap-3">
       {/* Left: Logo + Character Name */}
       <div className="flex items-center gap-3 min-w-0">
-        <MorphoraLogo size="sm" />
+        <a
+          href="#/"
+          data-testid="studio-home-link"
+          title="Morphora home"
+          aria-label="Morphora home"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[#A19CB5] hover:bg-white/[0.05] hover:text-[#F5F3FB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF]"
+        >
+          <Home className="h-4 w-4" />
+        </a>
+        <button
+          type="button"
+          onClick={returnToStartScreen}
+          title="Back to start"
+          className="rounded-md cursor-pointer hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF]"
+        >
+          <MorphoraWordmark size={26} subtitle="" />
+        </button>
 
-        <span className="h-4 w-px bg-[#30333E]" />
+        <span className="h-4 w-px bg-[#2A2638]" />
 
         <div className="flex items-center gap-2 min-w-0">
-          <label htmlFor="char-name-input" className="text-[11px] text-[#9296A5] shrink-0">
+          <label htmlFor="char-name-input" className="text-[11px] text-[#A19CB5] shrink-0">
             Name
           </label>
           <input
@@ -87,12 +104,12 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             value={config.name}
             maxLength={64}
             onChange={(e) => setName(e.target.value)}
-            className="w-44 bg-[#101116] border border-[#30333E] rounded px-2 py-1 text-xs text-[#F1F1F5] focus:outline-none focus:border-[#9275E8]"
+            className="w-48 bg-[#0F0D16] border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-xs text-[#F5F3FB] focus:outline-none focus:border-[#7C5CFF] focus:ring-2 focus:ring-[#7C5CFF]/25"
           />
           {hasUnsavedChanges && (
             <span
               data-testid="unsaved-indicator"
-              className="text-[10px] text-[#B5A2F4] shrink-0"
+              className="text-[10px] text-[#B4A2FF] shrink-0"
               title="Unsaved changes"
             >
               • Unsaved
@@ -110,40 +127,40 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
           type="button"
           data-testid="btn-new-character"
           onClick={returnToStartScreen}
-          className="px-2 py-1 rounded text-xs text-[#F1F1F5] hover:bg-[#1D2029] border border-transparent hover:border-[#30333E] flex items-center gap-1.5 cursor-pointer"
+          className="h-8 px-2.5 rounded-lg text-xs text-[#F5F3FB] hover:bg-white/[0.05] flex items-center gap-1.5 cursor-pointer transition-colors"
           title="Select Base Archetype (Male / Female / Non-Human)"
         >
-          <FilePlus2 className="w-3.5 h-3.5 text-[#9296A5]" /> New
+          <FilePlus2 className="w-3.5 h-3.5 text-[#A19CB5]" /> New
         </button>
 
         <button
           type="button"
           data-testid="btn-open-character"
           onClick={onOpenLibrary}
-          className="px-2 py-1 rounded text-xs text-[#F1F1F5] hover:bg-[#1D2029] border border-transparent hover:border-[#30333E] flex items-center gap-1.5 cursor-pointer"
+          className="h-8 px-2.5 rounded-lg text-xs text-[#F5F3FB] hover:bg-white/[0.05] flex items-center gap-1.5 cursor-pointer transition-colors"
           title="Open Saved Character"
         >
-          <FolderOpen className="w-3.5 h-3.5 text-[#9296A5]" /> Open
+          <FolderOpen className="w-3.5 h-3.5 text-[#A19CB5]" /> Open
         </button>
 
         <button
           type="button"
           data-testid="btn-save-character"
           onClick={handleSave}
-          className="px-2.5 py-1 rounded text-xs bg-[#1D2029] border border-[#30333E] hover:border-[#9275E8] text-[#F1F1F5] flex items-center gap-1.5 cursor-pointer"
+          className="h-8 px-3 rounded-lg text-xs bg-white/[0.04] border border-white/[0.08] hover:border-[#7C5CFF]/60 text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer transition-colors"
           title="Save Character to Local Library"
         >
-          <Save className="w-3.5 h-3.5 text-[#9275E8]" /> Save
+          <Save className="w-3.5 h-3.5 text-[#7C5CFF]" /> Save
         </button>
 
-        <span className="h-4 w-px bg-[#30333E] mx-0.5" />
+        <span className="h-4 w-px bg-[#2A2638] mx-0.5" />
 
         <button
           type="button"
           data-testid="btn-undo"
           disabled={undoCount === 0}
           onClick={undo}
-          className="p-1.5 rounded text-[#F1F1F5] hover:bg-[#1D2029] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+          className="grid h-8 w-8 place-items-center rounded-lg text-[#F5F3FB] hover:bg-white/[0.05] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
           title={`Undo (${undoCount})`}
         >
           <Undo2 className="w-3.5 h-3.5" />
@@ -154,28 +171,28 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
           data-testid="btn-redo"
           disabled={redoCount === 0}
           onClick={redo}
-          className="p-1.5 rounded text-[#F1F1F5] hover:bg-[#1D2029] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+          className="grid h-8 w-8 place-items-center rounded-lg text-[#F5F3FB] hover:bg-white/[0.05] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
           title={`Redo (${redoCount})`}
         >
           <Redo2 className="w-3.5 h-3.5" />
         </button>
 
-        <span className="h-4 w-px bg-[#30333E] mx-0.5" />
+        <span className="h-4 w-px bg-[#2A2638] mx-0.5" />
 
         <button
           type="button"
           data-testid="btn-import"
           onClick={onOpenImport}
-          className="px-2 py-1 rounded text-xs text-[#F1F1F5] hover:bg-[#1D2029] border border-[#30333E] flex items-center gap-1.5 cursor-pointer"
+          className="h-8 px-3 rounded-lg text-xs text-[#F5F3FB] hover:bg-white/[0.05] border border-white/[0.08] flex items-center gap-1.5 cursor-pointer transition-colors"
         >
-          <Upload className="w-3.5 h-3.5 text-[#9296A5]" /> Import
+          <Upload className="w-3.5 h-3.5 text-[#A19CB5]" /> Import
         </button>
 
         <button
           type="button"
           data-testid="btn-export"
           onClick={onOpenExport}
-          className="px-2.5 py-1 rounded text-xs bg-[#9275E8] hover:bg-[#B5A2F4] text-[#101116] font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+          className="btn-primary h-8 px-3.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" /> Export
         </button>
@@ -184,10 +201,10 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
           type="button"
           data-testid="btn-settings"
           onClick={() => setShowSettings((v) => !v)}
-          className={`p-1.5 rounded border cursor-pointer ${
+          className={`grid h-8 w-8 place-items-center rounded-lg border cursor-pointer transition-colors ${
             showSettings
-              ? 'border-[#9275E8] bg-[#1D2029] text-[#B5A2F4]'
-              : 'border-transparent text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#1D2029]'
+              ? 'border-[#7C5CFF] bg-[#1A1724] text-[#B4A2FF]'
+              : 'border-transparent text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#1A1724]'
           }`}
           title="Viewport & Performance Settings"
         >
@@ -197,14 +214,14 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
         {showSettings && (
           <div
             data-testid="settings-popover"
-            className="absolute right-0 top-10 z-40 w-64 rounded border border-[#30333E] bg-[#171920] p-3 shadow-xl space-y-3"
+            className="absolute right-0 top-11 z-40 w-64 rounded-xl border border-white/[0.08] bg-[#110F18]/95 backdrop-blur-xl p-3.5 shadow-2xl shadow-black/50 space-y-3"
           >
-            <div className="flex items-center justify-between border-b border-[#30333E] pb-1.5">
-              <span className="text-xs font-medium text-[#F1F1F5]">Viewport Settings</span>
+            <div className="flex items-center justify-between border-b border-[#2A2638] pb-1.5">
+              <span className="text-xs font-medium text-[#F5F3FB]">Viewport Settings</span>
               <button
                 type="button"
                 onClick={() => setShowSettings(false)}
-                className="text-[11px] text-[#9296A5] hover:text-[#F1F1F5] cursor-pointer"
+                className="text-[11px] text-[#A19CB5] hover:text-[#F5F3FB] cursor-pointer"
               >
                 Close
               </button>
@@ -212,8 +229,8 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px]">
-                <span className="text-[#9296A5]">Device Pixel Ratio</span>
-                <span className="font-mono text-[#F1F1F5]">{dpr.toFixed(2)}x</span>
+                <span className="text-[#A19CB5]">Device Pixel Ratio</span>
+                <span className="font-mono text-[#F5F3FB]">{dpr.toFixed(2)}x</span>
               </div>
               <input
                 type="range"
@@ -227,15 +244,15 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-[11px] text-[#9296A5] block">Background Color</span>
+              <span className="text-[11px] text-[#A19CB5] block">Background Color</span>
               <div className="flex items-center gap-1.5">
-                {['#101116', '#171920', '#232733', '#0a0b0e', '#2d313d'].map((hex) => (
+                {['#0A0910', '#110F18', '#232733', '#0a0b0e', '#2d313d'].map((hex) => (
                   <button
                     key={hex}
                     type="button"
                     onClick={() => setViewportBackground(hex)}
                     className={`w-5 h-5 rounded border cursor-pointer ${
-                      viewportBackground === hex ? 'border-[#9275E8]' : 'border-[#30333E]'
+                      viewportBackground === hex ? 'border-[#7C5CFF]' : 'border-[#2A2638]'
                     }`}
                     style={{ backgroundColor: hex }}
                     title={hex}
@@ -246,23 +263,23 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                   type="color"
                   value={viewportBackground}
                   onChange={(e) => setViewportBackground(e.target.value)}
-                  className="w-6 h-5 bg-transparent border border-[#30333E] rounded cursor-pointer"
+                  className="w-6 h-5 bg-transparent border border-[#2A2638] rounded cursor-pointer"
                 />
               </div>
             </div>
 
-            <label className="flex items-center justify-between text-[11px] text-[#F1F1F5] cursor-pointer">
+            <label className="flex items-center justify-between text-[11px] text-[#F5F3FB] cursor-pointer">
               <span>Show Render Statistics</span>
               <input
                 type="checkbox"
                 checked={showStats}
                 onChange={(e) => setShowStats(e.target.checked)}
-                className="accent-[#9275E8]"
+                className="accent-[#7C5CFF]"
               />
             </label>
 
             <div className="space-y-1">
-              <span className="text-[11px] text-[#9296A5] block">Grid Color</span>
+              <span className="text-[11px] text-[#A19CB5] block">Grid Color</span>
               <div className="grid grid-cols-3 gap-1 text-[10px]">
                 {(
                   [
@@ -281,8 +298,8 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                     }}
                     className={`py-1 rounded border cursor-pointer ${
                       gridColor === val
-                        ? 'border-[#9275E8] bg-[#9275E8]/20 text-[#F1F1F5] font-medium'
-                        : 'border-[#30333E] bg-[#101116] text-[#9296A5] hover:text-[#F1F1F5]'
+                        ? 'border-[#7C5CFF] bg-[#7C5CFF]/20 text-[#F5F3FB] font-medium'
+                        : 'border-[#2A2638] bg-[#07060b] text-[#A19CB5] hover:text-[#F5F3FB]'
                     }`}
                   >
                     {lbl}
@@ -292,29 +309,29 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             </div>
 
             {import.meta.env.DEV && onToggleDevAnatomy && (
-              <div className="pt-2 border-t border-[#30333E] space-y-1.5">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#B5A2F4]">
+              <div className="pt-2 border-t border-[#2A2638] space-y-1.5">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#B4A2FF]">
                   Developer Options
                 </div>
-                <label className="flex items-center justify-between text-[11px] text-[#F1F1F5] cursor-pointer">
+                <label className="flex items-center justify-between text-[11px] text-[#F5F3FB] cursor-pointer">
                   <span>Anatomy View (Shift+A)</span>
                   <input
                     type="checkbox"
                     data-testid="toggle-anatomy-view"
                     checked={Boolean(devAnatomyEnabled)}
                     onChange={() => onToggleDevAnatomy()}
-                    className="accent-[#9275E8]"
+                    className="accent-[#7C5CFF]"
                   />
                 </label>
                 {onToggleDevSculpt && (
-                  <label className="flex items-center justify-between text-[11px] text-[#F1F1F5] cursor-pointer">
+                  <label className="flex items-center justify-between text-[11px] text-[#F5F3FB] cursor-pointer">
                     <span>Mesh Sculpt (Shift+S)</span>
                     <input
                       type="checkbox"
                       data-testid="toggle-mesh-sculpt"
                       checked={Boolean(devSculptEnabled)}
                       onChange={() => onToggleDevSculpt()}
-                      className="accent-[#9275E8]"
+                      className="accent-[#7C5CFF]"
                     />
                   </label>
                 )}
@@ -337,7 +354,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                           onOpenDevSection(sec);
                           setShowSettings(false);
                         }}
-                        className="px-1.5 py-1 rounded border border-[#30333E] bg-[#101116] hover:border-[#9275E8] text-[10px] text-left text-[#F1F1F5] cursor-pointer"
+                        className="px-1.5 py-1 rounded border border-[#2A2638] bg-[#07060b] hover:border-[#7C5CFF] text-[10px] text-left text-[#F5F3FB] cursor-pointer"
                       >
                         {lbl}
                       </button>

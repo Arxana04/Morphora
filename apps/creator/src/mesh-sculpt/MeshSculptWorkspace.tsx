@@ -132,9 +132,9 @@ export const MeshSculptWorkspace: React.FC<MeshSculptWorkspaceProps> = ({
           data-testid="sculpt-unsaved-exit-modal"
           className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4"
         >
-          <div className="w-96 rounded-lg border border-[#30333E] bg-[#171920] p-4 space-y-3 shadow-2xl">
-            <h3 className="text-sm font-semibold text-[#F1F1F5]">Unsaved Sculpt Changes</h3>
-            <p className="text-xs text-[#9296A5] leading-relaxed">
+          <div className="w-96 rounded-lg border border-[#2A2638] bg-[#0F0D16] p-4 space-y-3 shadow-2xl">
+            <h3 className="text-sm font-semibold text-[#F5F3FB]">Unsaved Sculpt Changes</h3>
+            <p className="text-xs text-[#A19CB5] leading-relaxed">
               You have unsaved geometry or rigging changes in this Mesh Sculpt session.
             </p>
             <div className="grid grid-cols-2 gap-2 pt-1">
@@ -142,7 +142,7 @@ export const MeshSculptWorkspace: React.FC<MeshSculptWorkspaceProps> = ({
                 type="button"
                 data-testid="sculpt-exit-apply"
                 onClick={() => void handleModalApply()}
-                className="py-1.5 px-3 rounded bg-[#9275E8] text-[#101116] font-semibold text-xs cursor-pointer"
+                className="py-1.5 px-3 rounded bg-[#7C5CFF] text-[#07060b] font-semibold text-xs cursor-pointer"
               >
                 Apply Changes
               </button>
@@ -150,7 +150,7 @@ export const MeshSculptWorkspace: React.FC<MeshSculptWorkspaceProps> = ({
                 type="button"
                 data-testid="sculpt-exit-save-preset"
                 onClick={() => void handleModalSavePreset()}
-                className="py-1.5 px-3 rounded border border-[#9275E8] bg-[#9275E8]/20 text-[#F1F1F5] text-xs cursor-pointer"
+                className="py-1.5 px-3 rounded border border-[#7C5CFF] bg-[#7C5CFF]/20 text-[#F5F3FB] text-xs cursor-pointer"
               >
                 Save as Preset
               </button>
@@ -166,7 +166,7 @@ export const MeshSculptWorkspace: React.FC<MeshSculptWorkspaceProps> = ({
                 type="button"
                 data-testid="sculpt-exit-continue"
                 onClick={() => set({ unsavedExitModalOpen: false })}
-                className="py-1.5 px-3 rounded border border-[#30333E] bg-[#1D2029] text-[#F1F1F5] text-xs cursor-pointer"
+                className="py-1.5 px-3 rounded border border-[#2A2638] bg-[#17141F] text-[#F5F3FB] text-xs cursor-pointer"
               >
                 Continue Editing
               </button>

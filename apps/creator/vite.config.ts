@@ -4,7 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
+import { createAgentBridge } from '../../packages/morphora-mcp/lib/bridge.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MONOREPO_ROOT = path.resolve(__dirname, '../..');
@@ -34,17 +35,31 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
             return;
           }
           const absPath = path.join(MONOREPO_ROOT, dir, rel);
-          if (fs.existsSync(absPath) && fs.statSync(absPath).isFile()) {
-            if (fs.realpathSync(absPath) !== path.join(fs.realpathSync(MONOREPO_ROOT),dir,rel)) {
-              res.statusCode = 403;
-              res.end();
-              return;
+          // Open once (no symlink as the last component), then check and read that
+          // handle, so the file served is the file that was checked.
+          let fd: number | undefined;
+          try {
+            fd = fs.openSync(absPath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
+          } catch {
+            fd = undefined;
+          }
+          if (fd !== undefined) {
+            try {
+              if (fs.fstatSync(fd).isFile()) {
+                if (fs.realpathSync(absPath) !== path.join(fs.realpathSync(MONOREPO_ROOT), dir, rel)) {
+                  res.statusCode = 403;
+                  res.end();
+                  return;
+                }
+                const ext = path.extname(absPath).toLowerCase();
+                res.setHeader('Content-Type', mimeMap[ext] ?? 'application/octet-stream');
+                res.setHeader('Cache-Control', 'no-store');
+                res.end(fs.readFileSync(fd));
+                return;
+              }
+            } finally {
+              fs.closeSync(fd);
             }
-            const ext = path.extname(absPath).toLowerCase();
-            res.setHeader('Content-Type', mimeMap[ext] ?? 'application/octet-stream');
-            res.setHeader('Cache-Control', 'no-store');
-            res.end(fs.readFileSync(absPath));
-            return;
           }
         }
       }
@@ -89,8 +104,51 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
   };
 }
 
+/**
+ * Local AI-agent bridge (dev + preview only). The Morphora MCP server finds
+ * this session through <repo>/.morphora/agent.json and relays tool calls to
+ * the studio tab over Server-Sent Events. Never part of the static build.
+ */
+function agentBridgePlugin(): Plugin {
+  const attach = (server: ViteDevServer | PreviewServer) => {
+    const bridge = createAgentBridge({
+      root: MONOREPO_ROOT,
+      mcpServerPath: path.join(MONOREPO_ROOT, 'packages/morphora-mcp/bin/morphora-mcp.mjs'),
+    });
+    server.middlewares.use(bridge.middleware);
+    const httpServer = server.httpServer;
+    const publish = () => {
+      const address = httpServer?.address();
+      if (address && typeof address === 'object') {
+        const host = address.family === 'IPv6' ? `[${address.address}]` : address.address;
+        const reachable = host === '::' || host === '[::]' || host === '0.0.0.0' ? 'localhost' : host === '[::1]' ? 'localhost' : host;
+        bridge.publish(`http://${reachable}:${address.port}`);
+      }
+    };
+    if (httpServer?.listening) publish();
+    else httpServer?.once('listening', publish);
+    httpServer?.once('close', () => bridge.close());
+    for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+      process.once(signal, () => {
+        bridge.close();
+        process.exit(0);
+      });
+    }
+  };
+  return {
+    name: 'morphora-agent-bridge',
+    configureServer: attach,
+    configurePreviewServer: attach,
+  };
+}
+
+// Sub-path deployments (GitHub Pages serves the repo at /<repo>/) set MORPHORA_BASE.
+const base = process.env.MORPHORA_BASE ?? '/';
+if (!/^\/([A-Za-z0-9._-]+\/)*$/.test(base)) throw new Error(`MORPHORA_BASE must look like /path/, got ${base}`);
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), serveSharedDirsPlugin(['assets', 'presets'])],
+  base,
+  plugins: [react(), tailwindcss(), serveSharedDirsPlugin(['assets', 'presets']), agentBridgePlugin()],
   resolve: {
     dedupe: ['three', 'react', 'react-dom'],
   },

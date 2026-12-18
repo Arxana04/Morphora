@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "anya_low_twins",
+  "name": "Violet low twin tails",
+  "category": "hair",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "female_petite",
+    "female_slim",
+    "female_athletic",
+    "female_strong",
+    "female_full_bodied"
+  ],
+  "skeleton": "humanoid_v1",
+  "bodyRevision": "2.0.0",
+  "sockets": [],
+  "materialProfile": "hair",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "chestWidth",
+    "torsoDepth",
+    "chestContour"
+  ],
+  "contributor": "Mahi (Arxana04)",
+  "source": "https://github.com/Arxana04/Morphora (Anya v2 rig)",
+  "license": "MIT"
+}

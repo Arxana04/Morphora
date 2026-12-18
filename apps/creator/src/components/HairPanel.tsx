@@ -75,9 +75,9 @@ export function HairPanel({ hair }: { hair: HairAnimation }) {
     );
   }
   return (
-    <details className="rounded-lg border border-[#393B49] bg-[#171920]/95 text-xs text-[#F1F1F5] shadow-lg">
+    <details className="rounded-lg border border-[#393B49] bg-[#0F0D16]/95 text-xs text-[#F5F3FB] shadow-lg">
       <summary className="cursor-pointer px-3 py-2">Hair animation</summary>
-      <div className="grid w-60 gap-2 px-3 pb-3 accent-[#9275E8]">
+      <div className="grid w-60 gap-2 px-3 pb-3 accent-[#7C5CFF]">
         {toggle('enabled', 'Enable hair animation')}
         {toggle('automatic', 'Automatic breezes')}
         <button

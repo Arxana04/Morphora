@@ -51,12 +51,12 @@ export const SculptToolbar: React.FC = () => {
 
   if (!open) {
     return (
-      <div className="shrink-0 h-full border-r border-[#30333E] bg-[#171920] p-1 flex flex-col items-center">
+      <div className="shrink-0 h-full border-r border-[#2A2638] bg-[#0F0D16] p-1 flex flex-col items-center">
         <button
           type="button"
           title="Expand Sculpt Tools"
           onClick={() => set({ leftToolbarOpen: true })}
-          className="p-1.5 rounded border border-[#30333E] bg-[#1D2029] text-[#B5A2F4] hover:border-[#9275E8] cursor-pointer"
+          className="p-1.5 rounded border border-[#2A2638] bg-[#17141F] text-[#B4A2FF] hover:border-[#7C5CFF] cursor-pointer"
         >
           <PanelLeftOpen className="w-3.5 h-3.5" />
         </button>
@@ -67,15 +67,15 @@ export const SculptToolbar: React.FC = () => {
   return (
     <aside
       data-testid="sculpt-left-toolbar"
-      className="w-16 shrink-0 h-full border-r border-[#30333E] bg-[#171920] flex flex-col items-center py-2 px-1 gap-1 overflow-y-auto select-none"
+      className="w-16 shrink-0 h-full border-r border-[#2A2638] bg-[#0F0D16] flex flex-col items-center py-2 px-1 gap-1 overflow-y-auto select-none"
     >
-      <div className="w-full flex items-center justify-between px-1 pb-1 border-b border-[#30333E]/70">
-        <span className="text-[9px] font-semibold uppercase tracking-wider text-[#9296A5]">Tools</span>
+      <div className="w-full flex items-center justify-between px-1 pb-1 border-b border-[#2A2638]/70">
+        <span className="text-[9px] font-semibold uppercase tracking-wider text-[#A19CB5]">Tools</span>
         <button
           type="button"
           title="Collapse Tools"
           onClick={() => set({ leftToolbarOpen: false })}
-          className="p-0.5 rounded text-[#9296A5] hover:text-[#F1F1F5] cursor-pointer"
+          className="p-0.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] cursor-pointer"
         >
           <PanelLeftClose className="w-3 h-3" />
         </button>
@@ -99,11 +99,11 @@ export const SculptToolbar: React.FC = () => {
             }}
             className={`w-full flex flex-col items-center gap-0.5 py-1.5 px-1 rounded border text-[9px] transition-colors cursor-pointer ${
               active
-                ? 'bg-[#9275E8]/25 border-[#9275E8] text-[#F1F1F5]'
-                : 'bg-transparent border-transparent text-[#9296A5] hover:bg-[#1D2029] hover:text-[#F1F1F5]'
+                ? 'bg-[#7C5CFF]/25 border-[#7C5CFF] text-[#F5F3FB]'
+                : 'bg-transparent border-transparent text-[#A19CB5] hover:bg-[#17141F] hover:text-[#F5F3FB]'
             }`}
           >
-            <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#B5A2F4]' : ''}`} />
+            <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#B4A2FF]' : ''}`} />
             <span className="truncate max-w-full">{tool.label}</span>
           </button>
         );

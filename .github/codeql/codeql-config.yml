@@ -1,0 +1,6 @@
+# Scan the code we ship and maintain. review/ holds generated review bundles
+# (e.g. the 3.9 MB Alex.html viewer) that are evidence, not product code.
+paths-ignore:
+  - review/**
+  - '**/dist/**'
+  - '**/node_modules/**'

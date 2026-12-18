@@ -5,7 +5,9 @@ test('developer analysis uses the same rest skin across display modes and dispos
   test.setTimeout(150000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(process.env.CI ? 'http://localhost:4175' : 'http://localhost:5173');
+  // Skip the once-per-session brand intro, then leave the studio home menu.
+  await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
+  await page.goto(`${process.env.CI ? 'http://localhost:4175' : 'http://localhost:5173'}/#/studio`);
   await page.getByTestId('home-create-character').click();
   await page.getByTestId('choose-archetype-female').click();
   await expect(page.getByTestId('render-stats-bar')).toContainText('Bones 62', { timeout: 35000 });
@@ -43,8 +45,10 @@ test('Mesh Sculpt changes reach the cloth profile, undo, reset and applied previ
     console.error(e.message);
   });
   const ui = (id: string) => page.getByTestId(id);
-  await page.goto(process.env.CI ? 'http://localhost:4175' : 'http://localhost:5173');
-  await ui('home-create-character').click();
+  // Skip the once-per-session brand intro, then leave the studio home menu.
+  await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
+  await page.goto(`${process.env.CI ? 'http://localhost:4175' : 'http://localhost:5173'}/#/studio`);
+  await page.getByTestId('home-create-character').click();
   await ui('choose-archetype-female').click();
   await expect(ui('render-stats-bar')).toContainText('Bones 62', { timeout: 35000 });
   await page.keyboard.press('Shift+s');

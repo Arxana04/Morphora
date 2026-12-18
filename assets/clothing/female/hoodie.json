@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "anya_hoodie_v2",
+  "name": "Basic black hoodie (Anya v2)",
+  "category": "upper-clothing",
+  "version": "2.0.0",
+  "bodyTypes": [
+    "female_petite",
+    "female_slim",
+    "female_athletic",
+    "female_strong",
+    "female_full_bodied"
+  ],
+  "skeleton": "humanoid_v1",
+  "bodyRevision": "2.0.0",
+  "sockets": [],
+  "materialProfile": "fabric",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "neckThickness",
+    "shoulderSlope",
+    "torsoDepth",
+    "chestContour",
+    "waistDefinition"
+  ],
+  "contributor": "Mahi (Arxana04)",
+  "source": "https://github.com/Arxana04/Morphora (female_base_v2)",
+  "license": "MIT"
+}

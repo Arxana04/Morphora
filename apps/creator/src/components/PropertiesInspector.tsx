@@ -1,3 +1,4 @@
+import { resolveAssetUrl } from '@character-studio/shared-types';
 import React from 'react';
 import {
   type AssetMetadata,
@@ -12,7 +13,9 @@ import {
 } from '@character-studio/shared-types';
 import { AlertTriangle, CheckCircle2, Info, Lock, RotateCcw } from 'lucide-react';
 import { CUSTOMIZATION_CATEGORIES } from './CategorySidebar';
-import { getCreatorRuntime } from '../runtime/runtimeBridge';
+import { changeBodyPreset, changeGender, listClothing } from '../runtime/studioActions';
+import { AssistantPanel } from './tools/AssistantPanel';
+import { ImageTo3DPanel } from './tools/ImageTo3DPanel';
 import { useMotion } from '../runtime/alexMotion';
 import { useCreatorStore } from '../store/useCreatorStore';
 
@@ -52,11 +55,11 @@ const SliderRow: React.FC<SliderRowProps> = ({
     >
       <div className="flex items-center justify-between gap-2 text-[11px]">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-[#F1F1F5] truncate">{label}</span>
+          <span className="text-[#F5F3FB] truncate">{label}</span>
           {disabled && (
             <span
               data-testid={`${testId}-disabled-badge`}
-              className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-[#101116] border border-[#30333E] text-[9px] text-[#9296A5] shrink-0"
+              className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-[#0A0910] border border-[#2A2638] text-[9px] text-[#A19CB5] shrink-0"
             >
               <Lock className="w-2.5 h-2.5" /> Missing in asset
             </span>
@@ -79,15 +82,15 @@ const SliderRow: React.FC<SliderRowProps> = ({
                 onChange(Math.min(max, Math.max(min, num)));
               }
             }}
-            className="w-14 bg-[#101116] border border-[#30333E] rounded px-1.5 py-0.5 text-right font-mono text-[11px] text-[#F1F1F5] focus:outline-none focus:border-[#9275E8] disabled:cursor-not-allowed"
+            className="w-14 bg-[#0A0910] border border-[#2A2638] rounded px-1.5 py-0.5 text-right font-mono text-[11px] text-[#F5F3FB] focus:outline-none focus:border-[#7C5CFF] disabled:cursor-not-allowed"
           />
-          {unit && <span className="text-[10px] text-[#9296A5] w-3">{unit}</span>}
+          {unit && <span className="text-[10px] text-[#A19CB5] w-3">{unit}</span>}
           <button
             type="button"
             disabled={disabled}
             onClick={onReset}
             title={`Reset ${label}`}
-            className="p-0.5 rounded text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#30333E] disabled:cursor-not-allowed cursor-pointer"
+            className="p-0.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] disabled:cursor-not-allowed cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
           </button>
@@ -122,17 +125,18 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
   const setShirt = useCreatorStore((s) => s.setShirt);
   const [items, setItems] = React.useState<AssetMetadata[]>([]);
   React.useEffect(() => {
-    void getCreatorRuntime().then(({ registry }) => {
-      setItems(registry.listAvailableByCategory(category, gender)
-        .filter((item) => registry.isCompatibleWithPreset(item, body.preset))
-        .filter((item) => gender !== 'male' || alexPreview ===
-          item.id.endsWith('_v2')));
+    let cancelled = false;
+    void listClothing(category).then((list) => {
+      if (!cancelled) setItems(list);
     });
-  }, [category, gender, body.preset, alexPreview]);
+    return () => {
+      cancelled = true;
+    };
+  }, [category, gender, body.preset, body.assetId]);
 
   return (
     <section className="p-3 space-y-2">
-      <h2 className="text-xs font-semibold text-[#9296A5] uppercase">
+      <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">
         {gender === 'female' ? (pants ? 'Female shorts' : 'Female shirts') : pants ? 'Male pants' : 'Male shirts'}
       </h2>
       <div className="grid grid-cols-3 gap-2">
@@ -144,10 +148,10 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
             title="Default shorts"
             aria-pressed={!slots.lowerClothing}
             onClick={() => setPants(null)}
-            className="aspect-square rounded-lg border border-[#30333E] bg-[#1D2029] p-2 text-xs text-[#F1F1F5] hover:border-[#9275E8] aria-pressed:border-[#9275E8] aria-pressed:bg-[#9275E8]/20 cursor-pointer"
+            className="aspect-square rounded-lg border border-[#2A2638] bg-[#1A1724] p-2 text-xs text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
           >
             {items.some((item) => item.id === 'alex_trousers') ? (
-              <img src="/assets/clothing/male/baseShorts.png" alt="" draggable={false} className="size-full object-contain" />
+              <img src={resolveAssetUrl('/assets/clothing/male/baseShorts.png')} alt="" draggable={false} className="size-full object-contain" />
             ) : 'Default shorts'}
           </button>
         )}
@@ -162,10 +166,10 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
               aria-pressed={active}
               data-testid={item.id}
               onClick={() => !active && (pants ? setPants(item) : setShirt(item.id, item.version))}
-              className="relative flex aspect-square min-w-0 items-center justify-center rounded-lg border border-[#30333E] bg-[#1D2029] p-1.5 text-xs text-[#F1F1F5] transition-colors hover:border-[#9275E8] focus-visible:outline-2 focus-visible:outline-[#B5A2F4] aria-pressed:bg-[#9275E8]/20 aria-pressed:border-[#9275E8] cursor-pointer"
+              className="relative flex aspect-square min-w-0 items-center justify-center rounded-lg border border-[#2A2638] bg-[#1A1724] p-1.5 text-xs text-[#F5F3FB] transition-colors hover:border-[#7C5CFF] focus-visible:outline-2 focus-visible:outline-[#B4A2FF] aria-pressed:bg-[#7C5CFF]/20 aria-pressed:border-[#7C5CFF] cursor-pointer"
             >
               {item.thumbnailUrl ? (
-                <img src={item.thumbnailUrl} alt="" draggable={false} className="size-full object-contain" />
+                <img src={resolveAssetUrl(item.thumbnailUrl)} alt="" draggable={false} className="size-full object-contain" />
               ) : (
                 item.name
               )}
@@ -199,17 +203,17 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
   return (
     <aside
       style={{ width }}
-      className="shrink-0 h-full overflow-y-auto border-l border-[#30333E] bg-[#171920] p-3 space-y-3"
+      className="shrink-0 h-full overflow-y-auto border-l border-[#2A2638] bg-[#0F0D16] p-3 space-y-3"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
           Animations · Alex v2
         </span>
         <button
           type="button"
           disabled={!clip}
           onClick={() => useMotion.setState({ playing: !playing })}
-          className="px-2 py-0.5 rounded border border-[#30333E] bg-[#1D2029] text-[11px] text-[#F1F1F5] hover:border-[#9275E8] disabled:opacity-40 cursor-pointer"
+          className="px-2 py-0.5 rounded border border-[#2A2638] bg-[#17141F] text-[11px] text-[#F5F3FB] hover:border-[#7C5CFF] disabled:opacity-40 cursor-pointer"
         >
           {playing ? 'Pause' : 'Play'}
         </button>
@@ -225,16 +229,16 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
             onClick={() =>
               useMotion.setState({ clip: id, playing: Boolean(id), fraction: 0, seek: 0 })
             }
-            className="block w-full rounded-lg border border-[#30333E] bg-[#1D2029] px-3 py-2 text-left hover:border-[#9275E8] aria-pressed:border-[#9275E8] aria-pressed:bg-[#9275E8]/20 cursor-pointer"
+            className="block w-full rounded-lg border border-[#2A2638] bg-[#17141F] px-3 py-2 text-left hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
           >
-            <div className="text-xs font-medium text-[#F1F1F5]">{label}</div>
-            <div className="text-[10px] text-[#9296A5]">{desc}</div>
+            <div className="text-xs font-medium text-[#F5F3FB]">{label}</div>
+            <div className="text-[10px] text-[#A19CB5]">{desc}</div>
           </button>
         ))}
       </div>
 
-      <div className="pt-2 border-t border-[#30333E] space-y-1">
-        <div className="flex justify-between text-[10px] text-[#9296A5]">
+      <div className="pt-2 border-t border-[#2A2638] space-y-1">
+        <div className="flex justify-between text-[10px] text-[#A19CB5]">
           <span>Timeline</span>
           <span>{Math.round(fraction * 100)}%</span>
         </div>
@@ -262,8 +266,6 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   const capabilities = useCreatorStore((s) => s.capabilities);
 
   const setTwinTails = useCreatorStore((s) => s.setTwinTails);
-  const setGender = useCreatorStore((s) => s.setGender);
-  const setBodyPreset = useCreatorStore((s) => s.setBodyPreset);
   const setHeight = useCreatorStore((s) => s.setHeight);
   const setMorph = useCreatorStore((s) => s.setMorph);
   const resetMorph = useCreatorStore((s) => s.resetMorph);
@@ -289,43 +291,23 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
     }
   };
 
-  const handleGenderChange = async (gender: 'male' | 'female') => {
-    try {
-      const runtime = await getCreatorRuntime();
-      const bodies = runtime.registry.listAvailableByCategory('body', gender);
-      const preferred =
-        gender === 'female'
-          ? bodies.find((b) => b.id === 'body_female_anya_v2') ?? bodies[0]
-          : bodies[0];
-      setGender(gender, preferred?.id, preferred?.version);
-    } catch {
-      setGender(gender);
-    }
-  };
+  const handleGenderChange = (gender: 'male' | 'female') => changeGender(gender);
+  const handlePresetChange = (presetId: (typeof config.body.preset)) => changeBodyPreset(presetId);
 
-  const handlePresetChange = async (presetId: (typeof config.body.preset)) => {
-    try {
-      const runtime = await getCreatorRuntime();
-      const bodies = runtime.registry.listAvailableByCategory('body', config.gender);
-      const body =
-        (config.gender === 'female'
-          ? bodies.find((b) => b.id === 'body_female_anya_v2' && b.compatibleBodyPresets.includes(presetId))
-          : bodies.find((b) => b.id === config.body.assetId && b.compatibleBodyPresets.includes(presetId))) ?? runtime.registry.getBodyAssetForPreset(config.gender, presetId);
-      const ref = config.slots.upperClothing;
-      const shirt = ref && runtime.registry.getById(ref.assetId, ref.assetVersion);
-      const resetShirt = !!shirt && !runtime.registry.isCompatibleWithPreset(shirt, presetId);
-      setBodyPreset(presetId, body?.id, body?.version, resetShirt);
-    } catch {
-      setBodyPreset(presetId);
-    }
-  };
+  if (selectedCategory === 'imageTo3d' || selectedCategory === 'assistant') {
+    return (
+      <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
+        {selectedCategory === 'imageTo3d' ? <ImageTo3DPanel /> : <AssistantPanel />}
+      </aside>
+    );
+  }
 
   if (
     (selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing') &&
     (config.gender === 'male' || config.body.assetId === 'body_female_anya_v2')
   ) {
     return (
-      <aside style={{ width }} className="shrink-0 h-full overflow-y-auto border-l border-[#30333E] bg-[#171920]">
+      <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
         <ClothingPicker key={selectedCategory} category={selectedCategory} />
       </aside>
     );
@@ -334,13 +316,13 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   if (selectedCategory === 'hair' && config.body.assetId === 'body_female_anya_v2') {
     const twins = config.slots.hair?.assetId === 'anya_low_twins';
     return (
-      <aside style={{ width }} className="shrink-0 h-full p-3 space-y-2 border-l border-[#30333E] bg-[#171920]">
-        <h2 className="text-xs font-semibold text-[#9296A5] uppercase">Anya · Hair</h2>
+      <aside style={{ width }} className="shrink-0 h-full p-3 space-y-2 border-l border-[#2A2638] bg-[#0F0D16]">
+        <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">Anya · Hair</h2>
         {['Layered bob', 'Violet low twin tails'].map((name, i) => (
           <button key={name} type="button" aria-pressed={twins === Boolean(i)}
             data-testid={i ? 'anya_low_twins' : 'anya_bob'}
             onClick={() => twins !== Boolean(i) && setTwinTails(Boolean(i))}
-            className="block w-full p-3 text-left text-xs rounded-lg border border-[#30333E] text-[#F1F1F5] hover:border-[#9275E8] aria-pressed:border-[#9275E8] aria-pressed:bg-[#9275E8]/20 cursor-pointer">
+            className="block w-full p-3 text-left text-xs rounded-lg border border-[#2A2638] text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer">
             {name}
           </button>
         ))}
@@ -356,13 +338,13 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
     return (
       <aside
         style={{ width }}
-        className="shrink-0 h-full border-l border-[#30333E] bg-[#171920] flex flex-col overflow-hidden"
+        className="shrink-0 h-full rounded-2xl border border-white/[0.06] bg-[#0F0D16] flex flex-col overflow-hidden"
       >
-        <div className="px-3 py-2 border-b border-[#30333E] flex items-center justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
+        <div className="px-3 py-2 border-b border-[#2A2638] flex items-center justify-between">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
             Inspector — {categoryMeta?.label ?? selectedCategory}
           </span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1D2029] border border-[#30333E] text-[#9296A5]">
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1A1724] border border-[#2A2638] text-[#A19CB5]">
             Phase {categoryMeta?.phase ?? 2}
           </span>
         </div>
@@ -371,27 +353,27 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
           data-testid="future-category-empty-state"
           className="p-4 flex-1 flex flex-col justify-center items-center text-center gap-3"
         >
-          <div className="w-10 h-10 rounded border border-[#30333E] bg-[#1D2029] flex items-center justify-center">
-            <Lock className="w-4 h-4 text-[#9275E8]" />
+          <div className="w-10 h-10 rounded border border-[#2A2638] bg-[#1A1724] flex items-center justify-center">
+            <Lock className="w-4 h-4 text-[#7C5CFF]" />
           </div>
           <div className="space-y-1 max-w-[240px]">
-            <h3 className="text-xs font-semibold text-[#F1F1F5]">
+            <h3 className="text-xs font-semibold text-[#F5F3FB]">
               {categoryMeta?.label} Library Pending (Phase {categoryMeta?.phase})
             </h3>
-            <p className="text-[11px] leading-relaxed text-[#9296A5]">
+            <p className="text-[11px] leading-relaxed text-[#A19CB5]">
               {categoryMeta?.summary}
             </p>
           </div>
-          <div className="w-full rounded border border-[#30333E] bg-[#1D2029] p-3 text-left space-y-1.5 text-[11px] text-[#9296A5]">
-            <div className="font-medium text-[#F1F1F5] flex items-center gap-1.5">
-              <Info className="w-3.5 h-3.5 text-[#9275E8]" /> Architecture Ready
+          <div className="w-full rounded border border-[#2A2638] bg-[#1A1724] p-3 text-left space-y-1.5 text-[11px] text-[#A19CB5]">
+            <div className="font-medium text-[#F5F3FB] flex items-center gap-1.5">
+              <Info className="w-3.5 h-3.5 text-[#7C5CFF]" /> Architecture Ready
             </div>
             <p>
-              No registered <code className="text-[#B5A2F4]">{selectedCategory}</code> GLB assets
-              are available in <code className="text-[#B5A2F4]">assets/registry.json</code> yet.
+              No registered <code className="text-[#B4A2FF]">{selectedCategory}</code> GLB assets
+              are available in <code className="text-[#B4A2FF]">assets/registry.json</code> yet.
             </p>
             <p>
-              Controls remain disabled until compatible <code className="text-[#B5A2F4]">humanoid_v1</code>{' '}
+              Controls remain disabled until compatible <code className="text-[#B4A2FF]">humanoid_v1</code>{' '}
               assets are added.
             </p>
           </div>
@@ -408,13 +390,13 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   return (
     <aside
       style={{ width }}
-      className="shrink-0 h-full border-l border-[#30333E] bg-[#171920] flex flex-col overflow-hidden"
+      className="shrink-0 h-full rounded-2xl border border-white/[0.06] bg-[#0F0D16] flex flex-col overflow-hidden"
     >
-      <div className="px-3 py-2.5 border-b border-[#30333E] flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
+      <div className="px-3 py-2.5 border-b border-[#2A2638] flex items-center justify-between">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
           Base Body
         </span>
-        <span className="text-[10px] font-mono text-[#B5A2F4]">
+        <span className="text-[10px] font-mono text-[#B4A2FF]">
           {config.rig.version}
         </span>
       </div>
@@ -422,7 +404,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
       <div className="flex-1 overflow-y-auto p-3 space-y-4">
         {/* Gender Selection */}
         <section className="space-y-1.5">
-          <div className="grid grid-cols-2 gap-1.5 bg-[#101116] p-1 rounded border border-[#30333E]">
+          <div className="grid grid-cols-2 gap-1.5 bg-[#0A0910] p-1 rounded border border-[#2A2638]">
             {(['male', 'female'] as const).map((g) => (
               <button
                 key={g}
@@ -431,8 +413,8 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
                 onClick={() => handleGenderChange(g)}
                 className={`py-1.5 rounded text-xs font-medium transition-colors cursor-pointer capitalize ${
                   config.gender === g
-                    ? 'bg-[#9275E8]/28 text-[#F1F1F5] border border-[#9275E8]/70'
-                    : 'text-[#9296A5] hover:text-[#F1F1F5] border border-transparent'
+                    ? 'bg-[#7C5CFF]/28 text-[#F5F3FB] border border-[#7C5CFF]/70'
+                    : 'text-[#A19CB5] hover:text-[#F5F3FB] border border-transparent'
                 }`}
               >
                 {g}
@@ -441,15 +423,15 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
           </div>
         </section>
 
-        {import.meta.env.DEV && ['body_male_alex', 'body_male_alex_v2'].includes(config.body.assetId) && (
-          <label className="block space-y-1.5 text-xs text-[#9296A5]">
+        {['body_male_alex', 'body_male_alex_v2'].includes(config.body.assetId) && (
+          <label className="block space-y-1.5 text-xs text-[#A19CB5]">
             <span>Alex body version</span>
             <select
-              className="block w-full rounded border border-[#30333E] bg-[#1D2029] p-2 text-[#F1F1F5]"
+              className="block w-full rounded border border-[#2A2638] bg-[#1A1724] p-2 text-[#F5F3FB]"
               value={config.body.assetId}
               onChange={(event) => switchAlex(event.target.value === 'body_male_alex_v2')}
             >
-              <option value="body_male_alex_v2">Alex v2 · Local preview</option>
+              <option value="body_male_alex_v2">Alex v2 · Preview (in review)</option>
               <option value="body_male_alex">Alex v1 · Original wardrobe</option>
             </select>
             <span className="block text-[11px]">Alex v2 clothing is in preview. The plaid overshirt requires Lean.</span>
@@ -470,27 +452,27 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
                   title={preset.description}
                   className={`w-full px-3 py-2 rounded text-left border transition-colors cursor-pointer flex items-center justify-between ${
                     active
-                      ? 'bg-[#9275E8]/22 border-[#9275E8] text-[#F1F1F5]'
-                      : 'bg-[#1D2029] border-[#30333E] text-[#F1F1F5]/90 hover:border-[#9275E8]/50'
+                      ? 'bg-[#7C5CFF]/22 border-[#7C5CFF] text-[#F5F3FB]'
+                      : 'bg-[#1A1724] border-[#2A2638] text-[#F5F3FB]/90 hover:border-[#7C5CFF]/50'
                   }`}
                 >
                   <span className="text-xs font-medium">{preset.name}</span>
                   {active && (
-                    <span className="text-[10px] text-[#B5A2F4] font-normal">Active</span>
+                    <span className="text-[10px] text-[#B4A2FF] font-normal">Active</span>
                   )}
                 </button>
               );
             })}
           </div>
           {currentPreset && (
-            <p className="text-[11px] text-[#9296A5] leading-snug pt-0.5">
+            <p className="text-[11px] text-[#A19CB5] leading-snug pt-0.5">
               {currentPreset.description}
             </p>
           )}
         </section>
 
         {/* Height (shown in cm and m directly below presets) */}
-        <section className="space-y-1.5 border-t border-[#30333E] pt-3">
+        <section className="space-y-1.5 border-t border-[#2A2638] pt-3">
           <SliderRow
             testId="height"
             label={`Height (${Math.round(config.body.height * 100)} cm)`}
@@ -506,13 +488,13 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
         </section>
 
         {/* Morph Targets */}
-        <section className="space-y-1.5 border-t border-[#30333E] pt-3">
+        <section className="space-y-1.5 border-t border-[#2A2638] pt-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
               Body Morphs
             </h3>
-            <span className="text-[10px] text-[#9296A5]">
-              {capabilities ? `${capabilities.supportedMorphs.length}/${morphDefinitions.length} supported` : 'Inspecting...'}
+            <span className="text-[10px] text-[#A19CB5]">
+              {capabilities ? `${capabilities.supportedMorphs.length}/${morphDefinitions.length} supported` : "Inspecting..."}
             </span>
           </div>
 
@@ -541,8 +523,8 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
         </section>
 
         {/* Skeletal Proportions */}
-        <section className="space-y-1.5 border-t border-[#30333E] pt-3">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
+        <section className="space-y-1.5 border-t border-[#2A2638] pt-3">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
             Skeletal Proportions
           </h3>
           <div className="space-y-1">
@@ -573,12 +555,12 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
         </section>
 
         {/* Skin Tone */}
-        <section className="space-y-2 border-t border-[#30333E] pt-3">
+        <section className="space-y-2 border-t border-[#2A2638] pt-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
               Skin Tone
             </h3>
-            <span className="font-mono text-[10px] text-[#9296A5]">
+            <span className="font-mono text-[10px] text-[#A19CB5]">
               {config.appearance.skinTone}
             </span>
           </div>
@@ -596,8 +578,8 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
                   title={swatch.name}
                   className={`w-6 h-6 rounded border cursor-pointer transition-transform ${
                     active
-                      ? 'border-[#9275E8] scale-110'
-                      : 'border-[#30333E] hover:border-[#9296A5]'
+                      ? 'border-[#7C5CFF] scale-110'
+                      : 'border-[#2A2638] hover:border-[#A19CB5]'
                   }`}
                   style={{ backgroundColor: swatch.hex }}
                 />
@@ -609,7 +591,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
               type="color"
               value={config.appearance.skinTone}
               onChange={(e) => setSkinTone(e.target.value.toUpperCase())}
-              className="w-7 h-6 bg-transparent border border-[#30333E] rounded cursor-pointer"
+              className="w-7 h-6 bg-transparent border border-[#2A2638] rounded cursor-pointer"
             />
           </div>
         </section>
@@ -617,19 +599,19 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
         {/* Technical Asset Info */}
         <section
           data-testid="technical-asset-info"
-          className="space-y-2 border-t border-[#30333E] pt-3 pb-2"
+          className="space-y-2 border-t border-[#2A2638] pt-3 pb-2"
         >
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
             Technical Asset Info
           </h3>
 
           {capabilities ? (
-            <div className="rounded border border-[#30333E] bg-[#1D2029] p-2.5 space-y-2 text-[11px]">
+            <div className="rounded border border-[#2A2638] bg-[#1A1724] p-2.5 space-y-2 text-[11px]">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[#F1F1F5] truncate">
+                <span className="font-mono text-[#F5F3FB] truncate">
                   {capabilities.assetId}
                 </span>
-                <span className="font-mono text-[10px] text-[#9296A5]">
+                <span className="font-mono text-[10px] text-[#A19CB5]">
                   v{capabilities.assetVersion}
                 </span>
               </div>
@@ -652,28 +634,28 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-[#9296A5]">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-[#A19CB5]">
                 <div>
-                  Rig: <span className="text-[#F1F1F5] font-mono">{config.rig.version}</span>
+                  Rig: <span className="text-[#F5F3FB] font-mono">{config.rig.version}</span>
                 </div>
                 <div>
-                  Bones: <span className="text-[#F1F1F5] font-mono">{capabilities.boneCount}</span>
+                  Bones: <span className="text-[#F5F3FB] font-mono">{capabilities.boneCount}</span>
                 </div>
                 <div>
                   Tris:{' '}
-                  <span className="text-[#F1F1F5] font-mono">
+                  <span className="text-[#F5F3FB] font-mono">
                     {capabilities.triangleCount.toLocaleString()}
                   </span>
                 </div>
                 <div>
-                  Meshes: <span className="text-[#F1F1F5] font-mono">{capabilities.meshCount}</span>
+                  Meshes: <span className="text-[#F5F3FB] font-mono">{capabilities.meshCount}</span>
                 </div>
               </div>
 
-              <div className="text-[10px] text-[#9296A5]">
+              <div className="text-[10px] text-[#A19CB5]">
                 <div>
                   Discovered Morphs:{' '}
-                  <span className="text-[#B5A2F4] font-mono">
+                  <span className="text-[#B4A2FF] font-mono">
                     {capabilities.discoveredMorphs.join(', ') || 'None'}
                   </span>
                 </div>
@@ -688,7 +670,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
               </div>
             </div>
           ) : (
-            <div className="text-[11px] text-[#9296A5]">Inspecting loaded asset...</div>
+            <div className="text-[11px] text-[#A19CB5]">Inspecting loaded asset...</div>
           )}
         </section>
       </div>

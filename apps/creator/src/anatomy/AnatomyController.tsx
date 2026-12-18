@@ -15,7 +15,6 @@ import {
   type BonePoseSnapshot,
 } from './DeformationInspector';
 import {
-  categorizeMesh,
   collectCharacterMeshes,
   evaluateDeformedMesh,
   findPrimaryBodyMesh,

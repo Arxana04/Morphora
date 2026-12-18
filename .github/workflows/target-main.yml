@@ -1,0 +1,80 @@
+name: Target main
+# Every change lands through a pull request into main:
+# - an open pull request into any other branch is retargeted to main;
+# - a pushed branch without a pull request gets one into main.
+# Nothing is merged automatically: review and CI still decide.
+#
+# Pushes to branches cut from main run this at once. Branches cut from elsewhere (for example
+# develop) do not contain this file, so the schedule, which always runs from main, sweeps them.
+on:
+  push:
+    branches-ignore: [main, gh-pages, 'dependabot/**']
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: write
+  actions: write
+concurrency:
+  group: target-main-${{ github.ref }}
+jobs:
+  target-main:
+    runs-on: ubuntu-latest
+    steps:
+      # Uses only repository metadata; never checks out or runs any branch's code.
+      - name: Retarget pull requests and open missing ones
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PUSHED: ${{ github.ref_name }}
+          DELETED: ${{ github.event.deleted }}
+        run: |
+          set -euo pipefail
+          note='every pull request in this repository goes into `main`, the branch the website deploys from (see AGENTS.md).'
+          started=""
+          start_ci() {
+            # Changes made with this token do not start other workflows, so start CI for the branch once.
+            case " $started " in *" $1 "*) return ;; esac
+            started="$started $1"
+            gh workflow run ci.yml --repo "$REPO" --ref "$1" || true
+          }
+
+          # 1. Retarget open pull requests whose base is not main.
+          gh pr list --repo "$REPO" --state open --limit 200 \
+            --json number,baseRefName,headRefName,isCrossRepository \
+            --jq '.[] | select(.baseRefName != "main") | [.number, .baseRefName, .headRefName, .isCrossRepository] | @tsv' |
+          while IFS=$'\t' read -r number base head cross; do
+            gh pr edit "$number" --repo "$REPO" --base main
+            gh pr comment "$number" --repo "$REPO" --body "Retargeted from \`$base\` to \`main\`: $note If GitHub now reports conflicts, merge \`main\` into this branch."
+            if [ "$cross" = false ]; then start_ci "$head"; fi
+          done
+
+          # 2. Open a pull request into main for pushed branches that have none.
+          if [ "$EVENT" = push ]; then
+            [ "$DELETED" = true ] && exit 0
+            branches="$PUSHED"
+          else
+            # Branches with a commit in the last hour (the sweep runs every 10 minutes).
+            since=$(date -u -d '-1 hour' +%s)
+            branches=$(gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[].name' |
+              grep -vE '^(main|gh-pages|dependabot/.*)$' |
+              while read -r b; do
+                when=$(gh api "repos/$REPO/commits/$(jq -rn --arg b "$b" '$b|@uri')" --jq .commit.committer.date)
+                [ "$(date -u -d "$when" +%s)" -ge "$since" ] && echo "$b" || true
+              done)
+          fi
+          for branch in $branches; do
+            open=$(gh pr list --repo "$REPO" --head "$branch" --state open --json number --jq 'length')
+            [ "$open" -gt 0 ] && continue
+            ahead=$(gh api "repos/$REPO/compare/main...$(jq -rn --arg b "$branch" '$b|@uri')" --jq .ahead_by)
+            [ "$ahead" -gt 0 ] || continue
+            title=$(gh api "repos/$REPO/commits/$(jq -rn --arg b "$branch" '$b|@uri')" --jq '.commit.message' | head -n1)
+            body=$(printf 'Opened automatically for a push to `%s`: %s\n\nReview the changes and wait for CI before merging.' "$branch" "$note")
+            if gh pr create --repo "$REPO" --base main --head "$branch" --title "${title:-$branch}" --body "$body"; then
+              start_ci "$branch"
+            else
+              echo "::warning title=Pull request not opened::Allow GitHub Actions to create pull requests (Settings → Actions → General), or open one from $branch into main."
+            fi
+          done

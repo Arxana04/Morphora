@@ -1,8 +1,29 @@
-# Working in Morphora
+# Notes for AI agents
+
+## Driving the studio (MCP)
+
+This repo ships an MCP server, `packages/morphora-mcp` (registered for Claude Code in `.mcp.json`).
+It controls the studio the user has open in the browser; see its README for setup.
+
+- Start with `morphora_status`. If the studio is not running, ask the user to run `pnpm dev:creator`
+  and open http://localhost:5173 — do not try to start a browser yourself.
+- Loop: `morphora_get_character` → `morphora_update_character` → `morphora_screenshot` → refine.
+  Every update is one undo step; nothing is saved until `morphora_save`.
+- Image → 3D: `morphora_get_reference_image` (returns the photo + a local file path) → build a
+  self-contained GLB (e.g. with the img2threejs skill) → `morphora_import_model` → screenshot and
+  adjust with `morphora_update_prop`.
+
+## Working on the code
+
+- `pnpm check` — typecheck (builds package types first) + unit tests. Run before finishing.
+- `pnpm test:e2e` — Playwright against built apps (`pnpm build` first).
+- Package sources live in `packages/*/src`; apps import their built `dist`, so run
+  `pnpm build:packages` after changing a package if you typecheck an app on its own.
+# Working in Morphora (contributor rules)
 
 ## Start with the right branch
 
-- Use short-lived feat/, fix/, asset/, docs/ or chore/ branches from origin/develop. Target develop for integration and main for releases.
+- Use short-lived feat/, fix/, asset/, docs/ or chore/ branches from origin/main, and open every pull request into main. Never target develop or any other branch: the Target main workflow retargets such pull requests to main and opens one for any pushed branch that has none. `main` is what the website deploys.
 - Check git status and the current branch first. Preserve unrelated work. Stage specific paths and keep source changes, generated assets and review evidence easy to inspect.
 - Before retiring a branch, check both its commits and file differences. A newer timestamp alone cannot establish that changes were integrated.
 

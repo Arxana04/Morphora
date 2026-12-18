@@ -1,0 +1,329 @@
+.site {
+  --site-bg: #07060b;
+  --site-ink: #f5f3fb;
+  --site-muted: #a8a3bd;
+  --site-line: rgba(201, 184, 255, 0.14);
+  --site-violet: #7c5cff;
+  --site-magenta: #e040fb;
+  font-family: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--site-bg);
+  color: var(--site-ink);
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+
+.site .font-display,
+.font-display {
+  font-family: "Unbounded Variable", "Inter Variable", system-ui, sans-serif;
+}
+
+.site ::selection {
+  background: rgba(224, 64, 251, 0.35);
+}
+
+.site a:focus-visible,
+.site button:focus-visible {
+  outline: 2px solid #c9b8ff;
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+.site-wordmark {
+  background: linear-gradient(180deg, #ffffff 0%, #efe6ff 45%, rgba(214, 190, 255, 0.55) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: -0.045em;
+  line-height: 0.85;
+  filter: drop-shadow(0 20px 60px rgba(124, 92, 255, 0.35));
+}
+
+.site-gradient-text {
+  background: linear-gradient(100deg, #c9b8ff 0%, #f06bf5 55%, #ff9ad5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.site-button-primary {
+  background: linear-gradient(135deg, #7c5cff 0%, #a64dff 50%, #e040fb 100%);
+  box-shadow: 0 10px 40px -10px rgba(200, 77, 255, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.site-button-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 14px 50px -10px rgba(224, 64, 251, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.site-glass {
+  background: rgba(16, 13, 26, 0.55);
+  border: 1px solid var(--site-line);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+.site-card {
+  background: linear-gradient(180deg, rgba(27, 22, 42, 0.75), rgba(14, 12, 22, 0.75));
+  border: 1px solid var(--site-line);
+}
+
+.site-glow-band {
+  background:
+    radial-gradient(60% 120% at 75% 60%, rgba(224, 64, 251, 0.85) 0%, rgba(224, 64, 251, 0) 60%),
+    radial-gradient(50% 100% at 25% 30%, rgba(92, 60, 255, 0.75) 0%, rgba(92, 60, 255, 0) 65%),
+    #07060b;
+}
+
+.site-grid-bg {
+  background-image:
+    linear-gradient(rgba(201, 184, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201, 184, 255, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(70% 60% at 50% 40%, black, transparent);
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes site-caret {
+  50% { opacity: 0; }
+}
+.site-caret {
+  animation: site-caret 1s steps(1) infinite;
+}
+
+@keyframes site-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.site-float {
+  animation: site-float 6s ease-in-out infinite;
+}
+
+/* ---------- Scroll-linked effects (values come from scrollFx.ts) ---------- */
+
+.site-nav { will-change: transform; }
+.site[data-nav-hidden="true"] .site-nav { transform: translateY(-110%); }
+
+.site-progress {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--page-p, 0));
+  background: linear-gradient(90deg, #7c5cff, #e040fb);
+  box-shadow: 0 0 12px rgba(224, 64, 251, 0.6);
+}
+
+/* Hero: the sky drifts slower than the page, the wordmark sinks behind the
+   near towers, and the copy fades out. */
+.hero-back { transform: translate3d(0, calc(var(--p, 0) * 32%), 0); will-change: transform; }
+.hero-wordmark {
+  transform: translate3d(0, calc(var(--p, 0) * 30vh), 0) scale(calc(1 + var(--p, 0) * 0.08));
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+.hero-copy {
+  opacity: calc(1 - var(--p, 0) * 2.2);
+  transform: translate3d(0, calc(var(--p, 0) * -90px), 0);
+}
+
+/* Product shot tilts up from the city into place. */
+.product-shot { perspective: 1600px; }
+.product-shot-frame {
+  transform-origin: 50% 0%;
+  transform: rotateX(calc((1 - var(--p, 1)) * 24deg)) scale(calc(0.88 + var(--p, 1) * 0.12));
+  opacity: calc(0.4 + var(--p, 1) * 0.6);
+  will-change: transform;
+}
+
+/* Word-by-word statement. */
+.statement-word {
+  opacity: clamp(0.14, calc(var(--p, 1) * var(--n, 1) * 1.35 - var(--i, 0)), 1);
+  transition: opacity 0.15s linear;
+}
+
+/* Sticky story: the rail fills as you read; the step in the middle of the
+   viewport is in focus. */
+.story-rail {
+  position: relative;
+  width: 2px;
+  height: 180px;
+  border-radius: 2px;
+  background: rgba(201, 184, 255, 0.12);
+  overflow: hidden;
+}
+.story-rail > span {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 0%;
+  transform: scaleY(var(--p, 0));
+  background: linear-gradient(180deg, #7c5cff, #e040fb);
+}
+@media (min-width: 1024px) {
+  .story-step {
+    opacity: clamp(0.28, calc(1.5 - max(calc(0.5 - var(--p, 0.5)), calc(var(--p, 0.5) - 0.5)) * 3.2), 1);
+    transform: scale(clamp(0.95, calc(1.03 - max(calc(0.5 - var(--p, 0.5)), calc(var(--p, 0.5) - 0.5)) * 0.25), 1));
+    transition: opacity 0.2s linear, transform 0.2s linear;
+  }
+}
+
+/* Parallax: two speeds around the element's centre. */
+.parallax-slow { transform: translate3d(0, calc((var(--p, 0.5) - 0.5) * -50px), 0); }
+.parallax-fast { transform: translate3d(0, calc((var(--p, 0.5) - 0.5) * -130px), 0); }
+
+/* Call-to-action band grows into place. */
+.cta-band.is-visible { transform: scale(calc(0.94 + var(--p, 1) * 0.06)); }
+.cta-orb {
+  position: absolute;
+  z-index: -1;
+  width: 55%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.75;
+  pointer-events: none;
+  will-change: transform;
+}
+.cta-orb-a { left: -10%; top: -30%; background: radial-gradient(circle, #5b3df5 0%, transparent 65%); animation: cta-drift-a 14s ease-in-out infinite alternate; }
+.cta-orb-b { right: -12%; bottom: -35%; background: radial-gradient(circle, #e040fb 0%, transparent 65%); animation: cta-drift-b 17s ease-in-out infinite alternate; }
+@keyframes cta-drift-a { to { transform: translate(35%, 30%) scale(1.15); } }
+@keyframes cta-drift-b { to { transform: translate(-30%, -25%) scale(0.9); } }
+/* Decorative loops only run while the band is on screen. */
+.cta-band:not([data-on-screen="true"]) :is(.cta-orb, .cta-sweep) { animation-play-state: paused; }
+.cta-sweep {
+  will-change: transform;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.09) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: cta-sweep 7s cubic-bezier(0.4, 0, 0.2, 1) 1.5s infinite;
+}
+@keyframes cta-sweep { 0%, 60% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+.cta-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 400ms ease;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.1), transparent 60%);
+}
+.cta-band:hover .cta-spotlight { opacity: 1; }
+.cta-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(124, 92, 255, 0.35) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 700ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.cta-shine:hover::after { transform: translateX(120%); }
+
+/* Marquee of tools. */
+.site-marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
+}
+.site-marquee-track {
+  display: flex;
+  width: max-content;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: site-marquee 42s linear infinite;
+}
+.site-marquee:hover .site-marquee-track { animation-play-state: paused; }
+@keyframes site-marquee { to { transform: translateX(-50%); } }
+
+/* Scroll cue. */
+/* Footer. */
+.footer-glow {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 70%;
+  background:
+    radial-gradient(45% 60% at 50% 100%, rgba(224, 64, 251, 0.22), transparent 70%),
+    radial-gradient(35% 50% at 20% 100%, rgba(124, 92, 255, 0.2), transparent 70%);
+  pointer-events: none;
+}
+.footer-wordmark {
+  isolation: isolate;
+  position: relative;
+  padding-top: 1rem;
+  padding-bottom: clamp(2rem, 4vw, 3.5rem);
+}
+/* A soft glow behind the word, cheaper than a drop-shadow filter on moving SVG. */
+.footer-wordmark::before {
+  content: "";
+  position: absolute;
+  inset: 20% 10% 0;
+  z-index: -1;
+  background: radial-gradient(50% 60% at 50% 70%, rgba(167, 94, 255, 0.28), transparent 70%);
+  pointer-events: none;
+}
+/* Only the word moves, so the measured wrapper stays put and progress reaches 1. */
+.footer-wordmark-img {
+  transform: translate3d(0, calc((1 - var(--p, 1)) * 18%), 0) scale(calc(0.94 + var(--p, 1) * 0.06));
+  transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .site-caret, .site-float, .site-marquee-track { animation: none; }
+  .hero-back, .hero-wordmark, .hero-copy, .product-shot-frame, .parallax-slow, .parallax-fast,
+  .story-step, .footer-wordmark, .footer-wordmark-img, .cta-band.is-visible { transform: none; opacity: 1; }
+  .statement-word { opacity: 1; }
+  .cta-orb, .cta-sweep, .emblem-wings, .emblem-gem, .emblem-halo { animation: none; }
+  .site[data-nav-hidden="true"] .site-nav { transform: none; }
+}
+
+/* Mahi's dunes behind the closing call to action. */
+.cta-dunes {
+  opacity: 0.85;
+  -webkit-mask-image: radial-gradient(120% 100% at 50% 100%, #000 40%, transparent 100%);
+  mask-image: radial-gradient(120% 100% at 50% 100%, #000 40%, transparent 100%);
+}
+
+/* Animated brand emblem: wings breathe, the gem floats between them. */
+.emblem-halo {
+  background: radial-gradient(closest-side, rgba(181, 162, 244, 0.45), rgba(124, 92, 255, 0.12) 60%, transparent);
+  filter: blur(6px);
+  animation: emblem-halo 5s ease-in-out infinite;
+}
+.emblem-wings {
+  filter: drop-shadow(0 6px 24px rgba(146, 117, 232, 0.55));
+  animation: emblem-wings 5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.emblem-gem {
+  filter: drop-shadow(0 0 14px rgba(200, 182, 255, 0.9));
+  animation: emblem-gem 5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes emblem-wings {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes emblem-gem {
+  0%, 100% { transform: translateY(3%) rotate(-2deg); }
+  50% { transform: translateY(-5%) rotate(2deg); }
+}
+@keyframes emblem-halo {
+  0%, 100% { opacity: 0.6; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+.cta-band:not([data-on-screen="true"]) .emblem-wings,
+.cta-band:not([data-on-screen="true"]) .emblem-gem,
+.cta-band:not([data-on-screen="true"]) .emblem-halo { animation-play-state: paused; }

@@ -1,0 +1,332 @@
+// Studio bridge: runs inside the Vite dev/preview server.
+//
+//   MCP server ──(token, HTTP)──▶ bridge ──(SSE)──▶ browser studio
+//   MCP server ◀──(HTTP response)── bridge ◀──(POST result)── browser studio
+//
+// Agent-facing endpoints require the per-session token written to
+// `<root>/.morphora/agent.json` (mode 0600). Browser-facing endpoints only
+// accept same-origin fetches (`Sec-Fetch-Site: same-origin`), which a page on
+// another site cannot forge.
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  BRIDGE_PREFIX,
+  DEFAULT_COMMAND_TIMEOUT_MS,
+  MAX_BLOB_BYTES,
+  MAX_COMMAND_BYTES,
+  MAX_RESULT_BYTES,
+  STATE_DIR,
+  STATE_FILE,
+  STUDIO_COMMANDS,
+  TOKEN_HEADER,
+} from './protocol.mjs';
+
+const MAX_BLOBS = 12;
+const BLOB_ID = /^[a-f0-9-]{36}$/;
+const TAB_ID = /^[A-Za-z0-9_-]{8,64}$/;
+const ALLOWED_BLOB_TYPES = new Set(['model/gltf-binary', 'image/png', 'image/jpeg', 'image/webp']);
+
+function isAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error?.code === 'EPERM';
+  }
+}
+
+/**
+ * Session file: every studio server running from this checkout (dev and
+ * preview can run side by side). Entries of dead processes are dropped.
+ */
+export function readServers(stateFile) {
+  try {
+    const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+    const list = Array.isArray(state.servers) ? state.servers : [state];
+    return list.filter((s) => typeof s?.url === 'string' && typeof s?.token === 'string' && isAlive(s.pid));
+  } catch {
+    return [];
+  }
+}
+
+function writeServers(stateFile, servers) {
+  if (servers.length === 0) {
+    fs.rmSync(stateFile, { force: true });
+    return;
+  }
+  const [newest] = servers;
+  // Top-level url/token mirror the newest server for simple consumers.
+  const body = JSON.stringify({ url: newest.url, token: newest.token, servers }, null, 2);
+  const tmp = `${stateFile}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, body, { mode: 0o600 });
+  fs.chmodSync(tmp, 0o600);
+  fs.renameSync(tmp, stateFile);
+}
+
+function sendJson(res, status, body) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(body));
+}
+
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > limit) {
+        reject(Object.assign(new Error(`Request body exceeds ${limit} bytes.`), { status: 413 }));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+async function readJson(req, limit) {
+  const raw = await readBody(req, limit);
+  try {
+    return JSON.parse(raw.toString('utf8') || '{}');
+  } catch {
+    throw Object.assign(new Error('Body must be JSON.'), { status: 400 });
+  }
+}
+
+/**
+ * @param {import('./bridge.d.mts').AgentBridgeOptions} options
+ * @returns {import('./bridge.d.mts').AgentBridge}
+ */
+export function createAgentBridge(options) {
+  const root = path.resolve(options.root);
+  const stateFile = options.stateFile ?? path.join(root, STATE_DIR, STATE_FILE);
+  const commandTimeoutMs = options.commandTimeoutMs ?? DEFAULT_COMMAND_TIMEOUT_MS;
+  const token = options.token ?? randomBytes(24).toString('hex');
+  const tokenBuffer = Buffer.from(token);
+
+  /** @type {Array<{ id: string; tab: string; res: import('node:http').ServerResponse; activeAt: number }>} */
+  const browsers = [];
+  /** @type {Map<string, { resolve: (v: unknown) => void; reject: (e: Error) => void; timer: NodeJS.Timeout }>} */
+  const pending = new Map();
+  /** @type {Map<string, { type: string; name: string; data: Buffer }>} */
+  const blobs = new Map();
+  let publishedUrl = null;
+  let lastAgentAt = 0;
+  let wroteState = false;
+
+  const keepAlive = setInterval(() => {
+    for (const browser of browsers) browser.res.write(': keep-alive\n\n');
+  }, 15_000);
+  keepAlive.unref?.();
+
+  function hasToken(req) {
+    const supplied = req.headers[TOKEN_HEADER];
+    if (typeof supplied !== 'string') return false;
+    const buf = Buffer.from(supplied);
+    return buf.length === tokenBuffer.length && timingSafeEqual(buf, tokenBuffer);
+  }
+
+  function isSameOriginBrowser(req) {
+    return req.headers['sec-fetch-site'] === 'same-origin' || hasToken(req);
+  }
+
+  /** The tab the user touched last (focus / visibility), newest connection on ties. */
+  function activeBrowser() {
+    let best = null;
+    for (const browser of browsers) if (!best || browser.activeAt >= best.activeAt) best = browser;
+    return best;
+  }
+
+  function dispatch(command, args) {
+    const browser = activeBrowser();
+    if (!browser) {
+      return Promise.reject(
+        Object.assign(
+          new Error(
+            'The Morphora studio is not open. Open it in a browser (pnpm dev:creator, then http://localhost:5173) and retry.',
+          ),
+          { status: 409 },
+        ),
+      );
+    }
+    const id = randomUUID();
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(Object.assign(new Error(`The studio did not answer "${command}" within ${commandTimeoutMs / 1000}s.`), { status: 504 }));
+      }, commandTimeoutMs);
+      pending.set(id, { resolve, reject, timer });
+      browser.res.write(`event: command\ndata: ${JSON.stringify({ id, command, args: args ?? {} })}\n\n`);
+    });
+  }
+
+  function storeBlob(data, type, name) {
+    while (blobs.size >= MAX_BLOBS) blobs.delete(blobs.keys().next().value);
+    const id = randomUUID();
+    blobs.set(id, { data, type, name });
+    return id;
+  }
+
+  async function handle(req, res, route) {
+    const method = req.method ?? 'GET';
+
+    // ── Browser-facing ──────────────────────────────────────────────
+    if (route === '/info' && method === 'GET') {
+      if (!isSameOriginBrowser(req)) return sendJson(res, 403, { error: 'Forbidden' });
+      return sendJson(res, 200, {
+        bridge: 'ready',
+        mcpServerPath: options.mcpServerPath,
+        projectRoot: root,
+        browserConnected: browsers.length > 0,
+        lastAgentAt: lastAgentAt || null,
+      });
+    }
+
+    if (route === '/events' && method === 'GET') {
+      if (!isSameOriginBrowser(req)) return sendJson(res, 403, { error: 'Forbidden' });
+      const query = new URL(req.url ?? '', 'http://bridge').searchParams;
+      const tab = TAB_ID.test(query.get('tab') ?? '') ? String(query.get('tab')) : randomUUID();
+      // A reconnecting tab replaces its previous connection instead of adding a duplicate.
+      for (const old of browsers.filter((b) => b.tab === tab)) {
+        browsers.splice(browsers.indexOf(old), 1);
+        old.res.end();
+      }
+      const browser = { id: randomUUID(), tab, res, activeAt: query.get('active') === '1' ? Date.now() : 0 };
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-store',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      });
+      res.write(`event: hello\ndata: ${JSON.stringify({ id: browser.id })}\n\n`);
+      browsers.push(browser);
+      req.on('close', () => {
+        const index = browsers.indexOf(browser);
+        if (index >= 0) browsers.splice(index, 1);
+      });
+      return;
+    }
+
+    if (route === '/presence' && method === 'POST') {
+      if (!isSameOriginBrowser(req)) return sendJson(res, 403, { error: 'Forbidden' });
+      const body = await readJson(req, 4096);
+      const browser = browsers.find((b) => b.tab === body.tab);
+      if (!browser) return sendJson(res, 404, { error: 'Unknown tab.' });
+      if (body.active === true) browser.activeAt = Date.now();
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+
+    if (route === '/result' && method === 'POST') {
+      if (!isSameOriginBrowser(req)) return sendJson(res, 403, { error: 'Forbidden' });
+      const body = await readJson(req, MAX_RESULT_BYTES);
+      const entry = typeof body.id === 'string' ? pending.get(body.id) : undefined;
+      if (!entry) return sendJson(res, 404, { error: 'Unknown or expired command id.' });
+      pending.delete(body.id);
+      clearTimeout(entry.timer);
+      if (body.ok) entry.resolve(body.result ?? null);
+      else entry.reject(Object.assign(new Error(String(body.error ?? 'Studio command failed.')), { status: 422 }));
+      return sendJson(res, 200, { ok: true });
+    }
+
+    const blobMatch = /^\/blobs\/([^/]+)$/.exec(route);
+    if (blobMatch && method === 'GET') {
+      if (!isSameOriginBrowser(req)) return sendJson(res, 403, { error: 'Forbidden' });
+      const blob = BLOB_ID.test(blobMatch[1]) ? blobs.get(blobMatch[1]) : undefined;
+      if (!blob) return sendJson(res, 404, { error: 'Unknown blob.' });
+      res.statusCode = 200;
+      res.setHeader('Content-Type', blob.type);
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.end(blob.data);
+      return;
+    }
+
+    // ── Agent-facing (token required) ───────────────────────────────
+    if (!hasToken(req)) return sendJson(res, 401, { error: 'Missing or invalid Morphora bridge token.' });
+    lastAgentAt = Date.now();
+
+    if (route === '/health' && method === 'GET') {
+      return sendJson(res, 200, { bridge: 'ready', url: publishedUrl, browserConnected: browsers.length > 0, studioTabs: browsers.length });
+    }
+
+    if (route === '/command' && method === 'POST') {
+      const body = await readJson(req, MAX_COMMAND_BYTES);
+      if (!STUDIO_COMMANDS.includes(body.command)) {
+        return sendJson(res, 400, { error: `Unknown studio command "${String(body.command)}".` });
+      }
+      const result = await dispatch(body.command, body.args);
+      return sendJson(res, 200, { ok: true, result });
+    }
+
+    if (route === '/blobs' && method === 'POST') {
+      const type = String(req.headers['content-type'] ?? '').split(';')[0].trim();
+      if (!ALLOWED_BLOB_TYPES.has(type)) {
+        return sendJson(res, 415, { error: `Unsupported upload type "${type}".` });
+      }
+      const data = await readBody(req, MAX_BLOB_BYTES);
+      if (data.length === 0) return sendJson(res, 400, { error: 'Empty upload.' });
+      const name = String(req.headers['x-morphora-name'] ?? 'upload').slice(0, 120);
+      return sendJson(res, 200, { id: storeBlob(data, type, name) });
+    }
+
+    return sendJson(res, 404, { error: 'Unknown bridge endpoint.' });
+  }
+
+  return {
+    token,
+    stateFile,
+    middleware(req, res, next) {
+      const url = (req.url ?? '').split('?')[0] ?? '';
+      if (!url.startsWith(BRIDGE_PREFIX + '/')) return next();
+      handle(req, res, url.slice(BRIDGE_PREFIX.length)).catch((error) => {
+        if (res.headersSent) {
+          res.end();
+          return;
+        }
+        sendJson(res, error?.status ?? 500, { error: error instanceof Error ? error.message : String(error) });
+      });
+    },
+    publish(url) {
+      publishedUrl = url;
+      fs.mkdirSync(path.dirname(stateFile), { recursive: true });
+      const gitignore = path.join(path.dirname(stateFile), '.gitignore');
+      // 'wx' creates it only if absent, in one step (no exists-then-write gap).
+      try {
+        fs.writeFileSync(gitignore, '*\n', { flag: 'wx' });
+      } catch (error) {
+        if (error?.code !== 'EEXIST') throw error;
+      }
+      const others = readServers(stateFile).filter((s) => s.token !== token && s.url !== url);
+      writeServers(stateFile, [{ url, token, pid: process.pid, startedAt: new Date().toISOString() }, ...others]);
+      wroteState = true;
+    },
+    status() {
+      return { url: publishedUrl, browserConnected: browsers.length > 0, pendingCommands: pending.size, blobs: blobs.size };
+    },
+    close() {
+      clearInterval(keepAlive);
+      for (const [id, entry] of pending) {
+        clearTimeout(entry.timer);
+        entry.reject(new Error('The studio server shut down.'));
+        pending.delete(id);
+      }
+      for (const browser of browsers.splice(0)) browser.res.end();
+      if (wroteState) {
+        try {
+          writeServers(stateFile, readServers(stateFile).filter((s) => s.token !== token));
+        } catch {
+          // Best effort: the client also skips servers whose process is gone.
+        }
+        wroteState = false;
+      }
+    },
+  };
+}

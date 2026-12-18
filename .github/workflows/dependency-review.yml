@@ -1,0 +1,40 @@
+name: Dependency review
+on:
+  pull_request:
+    paths:
+      - '**/package.json'
+      - '**/pnpm-lock.yaml'
+      - '**/package-lock.json'
+      - '.github/workflows/dependency-review.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      # Dependency review needs the repository's Dependency graph (Settings → Code security).
+      # Until an admin enables it, GitHub rejects every review; say so instead of failing.
+      - name: Check that dependency review is available
+        id: graph
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RANGE: ${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/dependency-graph/compare/$RANGE" --silent 2>err.txt; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif grep -qE "HTTP (403|404)" err.txt; then
+            echo "::warning title=Dependency review skipped::Enable Dependency graph in Settings → Code security so pull requests get dependency review."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            cat err.txt
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        if: steps.graph.outputs.enabled == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@v4
+        if: steps.graph.outputs.enabled == 'true'
+        with:
+          fail-on-severity: high
+          deny-licenses: GPL-3.0-only, AGPL-3.0-only

@@ -3,7 +3,7 @@ import { fit } from '../anatomy-validator/fit.ts'
 import { reference, surfaces, limits } from '../anatomy-validator/spatial.ts'
 import { contactIssue, contacts } from './contacts.ts'
 import { Vector3 } from 'three'
-import { issue, rule, catalog, preset, sha, type Model } from '../shared-types/index.ts'
+import { issue, rule, preset, sha, referenceBody, genderOf, type Model } from '../shared-types/index.ts'
 import { decode, measure, socketMatrix } from '../gltf-inspector/index.ts'
 import { landmarks } from '../anatomy-validator/index.ts'
 export function bindingDifferences(asset: Model, base: Model) {
@@ -35,12 +35,12 @@ export const compatibility = rule(
     const out = [],
       cache = new Map<string, Model>()
     for (const id of c.meta.bodyTypes) {
-      const ref = preset(id),
-        gender = id.startsWith('male_') ? 'male' : 'female',
-        entry = catalog[gender]
-      let base = cache.get(gender)
-      if (ref && !base) {
-        const data = await c.loadReference?.(gender)
+      const revision = c.meta.bodyRevision,
+        ref = preset(id, revision),
+        entry = referenceBody(genderOf(id), revision)
+      let base = entry && cache.get(entry.file)
+      if (ref && entry && !base) {
+        const data = await c.loadReference?.(entry.gender, entry.version)
         if (data && (await sha(data)) === entry.sha256) {
           const doc = await decode(data)
           base = measure(doc, {
@@ -49,17 +49,17 @@ export const compatibility = rule(
               .listMeshes()
               .map((m) => ({ extras: m.getExtras() })),
           })
-          cache.set(gender, base)
+          cache.set(entry.file, base)
         }
       }
-      if (!ref || !base) {
+      if (!ref || !entry || !base) {
         out.push(
           issue(
             'compatibility.reference',
             'fail',
             'Required preset is unknown, absent or has a different digest.',
             id,
-            entry.sha256,
+            entry?.sha256 ?? 'unknown body revision ' + revision,
             'Install the pinned body or correct the declared preset.',
             'error',
             id,

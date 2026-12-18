@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-const CREATOR_URL = 'http://localhost:4173';
-const PLAYGROUND_URL = 'http://localhost:4174';
+const CREATOR_URL = 'http://localhost:'+(process.env.CREATOR_TEST_PORT ?? 4173);
+const PLAYGROUND_URL = 'http://localhost:'+(process.env.PLAYGROUND_TEST_PORT ?? 4174);
 
 test.describe('Phase 1 Acceptance Verification', () => {
   test('Creator Studio loads 3D character, supports camera/gender/morphs/undo/save/export/import', async ({
     page,
   }) => {
+    // The longest flow in the suite, rendered on CPU (SwiftShader) in CI.
+    test.setTimeout(180_000);
     // Hosted SwiftShader renders two character loads, a reload and two GLB exports.
     // Bound individual actions separately from the whole end-to-end sequence.
     if (process.env.CI) {
@@ -19,17 +21,27 @@ test.describe('Phase 1 Acceptance Verification', () => {
       if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
     });
 
-    await page.goto(CREATOR_URL, { waitUntil: 'networkidle' });
+    // Skip the once-per-session brand intro, then leave the studio home menu.
 
-    // Hero home page opens first; clicking "Create new character" opens archetype selection
-    await expect(page.getByTestId('home-screen')).toBeVisible();
+    await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
+
+    await page.goto(`${CREATOR_URL}/#/studio`, { waitUntil: 'networkidle' });
+
     await page.getByTestId('home-create-character').click();
 
-    // First archetype page must show Male, Female, Non-Human selection
+    // The studio opens on the archetype page: Male, Female, Non-Human Male, Female, Non-Human selection
     await expect(page.getByTestId('start-screen')).toBeVisible();
     await expect(page.getByTestId('choose-archetype-male')).toBeEnabled();
     await expect(page.getByTestId('choose-archetype-female')).toBeEnabled();
-    await expect(page.getByTestId('choose-archetype-nonhuman')).toBeDisabled();
+    await expect(page.getByTestId('choose-archetype-nonhuman')).toBeEnabled();
+    await expect(page.getByTestId('choose-anime-models')).toBeEnabled();
+
+    // The Non-human library opens, shows its empty state, and returns.
+    await page.getByTestId('choose-archetype-nonhuman').click();
+    await expect(page.getByTestId('non-human-library')).toBeVisible();
+    await expect(page.getByTestId('non-human-empty')).toBeVisible();
+    await page.getByTestId('non-human-back').click();
+    await expect(page.getByTestId('start-screen')).toBeVisible();
 
     // Selecting Male opens the Base Body studio preface
     await page.getByTestId('choose-archetype-male').click();
@@ -38,7 +50,12 @@ test.describe('Phase 1 Acceptance Verification', () => {
     const statsBar = page.getByTestId('render-stats-bar');
     await expect(statsBar).toBeVisible();
     await expect(statsBar).toContainText('Bones 62', { timeout: 15_000 });
-    await expect(statsBar).toContainText('Tris 148,968');
+    // Alex v2 is the default male body (an in-review preview); the approved v1 stays one click away.
+    await expect(page.getByTestId('technical-asset-info')).toContainText('body_male_alex_v2', { timeout: 15_000 });
+    await expect(statsBar).toContainText('Tris 22,769');
+    const alexVersion = page.getByLabel('Alex body version');
+    await alexVersion.selectOption('body_male_alex');
+    await expect(statsBar).toContainText('Tris 148,968', { timeout: 15_000 });
 
     // Verify genuine WebGL canvas is rendered
     const canvas = page.locator('canvas');
@@ -69,6 +86,9 @@ test.describe('Phase 1 Acceptance Verification', () => {
     const unsupportedSlider = page.getByTestId('morph-neckThickness-slider');
     await expect(unsupportedSlider).toBeDisabled();
     await expect(page.getByTestId('morph-neckThickness-disabled-badge')).toBeVisible();
+
+    await alexVersion.selectOption('body_male_alex_v2');
+    await expect(statsBar).toContainText('Tris 22,769', { timeout: 15_000 });
 
     // Supported morph slider alters value and enables Undo
     const muscularSlider = page.getByTestId('morph-muscularity-number');
@@ -105,6 +125,7 @@ test.describe('Phase 1 Acceptance Verification', () => {
       await route.continue();
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
+    // A reload lands on the studio home menu; Saved projects opens the same library.
     await page.getByTestId('home-saved-projects').click();
     await expect(page.getByTestId('saved-library-modal')).toContainText('Aria Vanguard');
     await page.locator('[data-testid^="load-saved-"]').first().click();
@@ -140,11 +161,18 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await expect(page.getByTestId('import-modal')).toHaveCount(0);
 
     // Future category empty state
-    await page.getByTestId('category-hair').click();
+    await page.getByTestId('sidebar-coming-soon-toggle').click();
+    // Hair is live on the V2 body, so use a category that is still a placeholder.
+    await page.getByTestId('category-face').click();
     await expect(page.getByTestId('future-category-empty-state')).toContainText('Phase 2');
 
-    // Bottom quick export bar: Copy code disabled, Export GLB triggers valid download
-    await expect(page.getByTestId('bottom-copy-code-btn')).toBeDisabled();
+    // Bottom quick export bar: Copy runtime code works, Export GLB triggers valid download
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByTestId('bottom-copy-code-btn').click();
+    await expect(page.getByTestId('bottom-copy-code-btn')).toContainText('Copied');
+    const snippet = await page.evaluate(() => navigator.clipboard.readText());
+    expect(snippet).toContain('spawnCharacter');
+    expect(snippet).toContain('"schemaVersion": 1');
     const [bottomGlbDownload] = await Promise.all([
       page.waitForEvent('download'),
       page.getByTestId('bottom-export-glb-btn').click(),
@@ -182,15 +210,17 @@ test.describe('Phase 1 Acceptance Verification', () => {
   });
 });
 
-test('production previews serve the pinned legacy inventory only', async ({request}) => {
+test('production previews serve the signed legacy inventory plus pinned, labelled previews', async ({request}) => {
   for (const server of [CREATOR_URL, PLAYGROUND_URL]) {
     const source = await (await request.get(server+'/assets/library-provenance.json')).json();
     expect(source.channel).toBe('legacy');
+    expect(source.preview.channel).toBe('preview');
     const registry = await (await request.get(server+'/assets/registry.json')).json();
-    expect(registry.assets).toHaveLength(4);
-    for (const asset of registry.assets) {
-      expect(source.files[asset.modelUrl]).toMatch(/^[a-f0-9]{64}$/);
-      expect(asset.assetQuality).not.toBe('temporary_dev');
-    }
+    const signed = registry.assets.filter((a: {assetQuality: string}) => a.assetQuality !== 'temporary_dev');
+    expect(signed).toHaveLength(4);
+    for (const asset of signed) expect(source.files[asset.modelUrl]).toMatch(/^[a-f0-9]{64}$/);
+    // Everything else is an in-review preview whose bytes are pinned.
+    for (const asset of registry.assets.filter((a: {assetQuality: string}) => a.assetQuality === 'temporary_dev'))
+      expect(source.preview.files[asset.modelUrl].sha256).toMatch(/^[a-f0-9]{64}$/);
   }
 });

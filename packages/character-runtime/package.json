@@ -20,6 +20,8 @@
     "@character-studio/asset-registry": "workspace:*",
     "@character-studio/character-assembler": "workspace:*",
     "@character-studio/shared-types": "workspace:*",
+    "fast-png": "7.0.1",
+    "gltf-validator": "2.0.0-dev.3.10",
     "three": "^0.187.0"
   },
   "devDependencies": {

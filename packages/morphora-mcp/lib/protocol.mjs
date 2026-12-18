@@ -1,0 +1,24 @@
+// Shared constants for the studio bridge (Vite side), the browser client and the MCP server.
+export const BRIDGE_PREFIX = '/__morphora/agent';
+export const TOKEN_HEADER = 'x-morphora-token';
+export const STATE_DIR = '.morphora';
+export const STATE_FILE = 'agent.json';
+export const MAX_COMMAND_BYTES = 1024 * 1024;
+export const MAX_BLOB_BYTES = 64 * 1024 * 1024;
+export const MAX_RESULT_BYTES = 96 * 1024 * 1024;
+export const DEFAULT_COMMAND_TIMEOUT_MS = 60_000;
+
+/** Commands the browser studio understands. The MCP tools map onto these. */
+export const STUDIO_COMMANDS = [
+  'get_state',
+  'list_assets',
+  'update_character',
+  'history',
+  'save',
+  'screenshot',
+  'set_reference_image',
+  'get_reference_image',
+  'import_model',
+  'update_prop',
+  'export_character',
+];

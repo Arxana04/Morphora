@@ -1,163 +1,130 @@
 import React, { useId } from 'react';
-import heroBgPosterUrl from '../assets/morphora-hero-bg.jpg';
-import heroBgVideoUrl from '../assets/morphora-hero-bg.mp4';
-import morphoraWordmarkUrl from '../assets/morphora-wordmark.png';
+import { ArrowLeft } from 'lucide-react';
+import { MorphoraMark, MorphoraWordmarkArt } from '../brand/MorphoraLogo';
 import { getCreatorRuntime } from '../runtime/runtimeBridge';
 import { useMotion } from '../runtime/alexMotion';
 import { useCreatorStore } from '../store/useCreatorStore';
+import { TerrainBackground } from './home/TerrainBackground';
 
 interface HomeScreenProps {
   onCreateNew: () => void;
+  onAnimeModels: () => void;
   onOpenSaved: () => void;
 }
 
-const WhiteDiamond: React.FC = () => {
+/** Faceted diamond bullet; lights up in the brand gradient on hover and focus. */
+const Diamond: React.FC = () => {
   const gradId = useId();
   return (
-    <svg
-      viewBox="0 0 16 16"
-      aria-hidden="true"
-      className="morphora-diamond h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0"
-    >
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="morphora-diamond h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5">
       <defs>
         <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#7C8298" />
-          <stop offset="28%" stopColor="#FFFFFF" />
-          <stop offset="52%" stopColor="#949AB2" />
-          <stop offset="76%" stopColor="#F4F6FF" />
-          <stop offset="100%" stopColor="#6D738A" />
+          <stop offset="0%" stopColor="#B4A2FF" />
+          <stop offset="45%" stopColor="#FFFFFF" />
+          <stop offset="70%" stopColor="#A64DFF" />
+          <stop offset="100%" stopColor="#E040FB" />
         </linearGradient>
       </defs>
-      {/* Rest crisp pure white diamond */}
-      <polygon points="8,1 15,8 8,15 1,8" fill="#FFFFFF" />
-      {/* Hover metallic beveled chrome overlay */}
-      <polygon
-        points="8,1 15,8 8,15 1,8"
-        fill={`url(#${gradId})`}
-        className="morphora-diamond-metal"
-      />
+      <polygon points="8,1 15,8 8,15 1,8" fill="#F5F3FB" />
+      <polygon points="8,1 15,8 8,15 1,8" fill={`url(#${gradId})`} className="morphora-diamond-metal" />
     </svg>
   );
 };
 
+const MenuItem: React.FC<{ testId: string; onClick: () => void; delay: number; children: React.ReactNode; title?: string }> = ({
+  testId,
+  onClick,
+  delay,
+  children,
+  title,
+}) => (
+  <button
+    type="button"
+    data-testid={testId}
+    onClick={onClick}
+    title={title}
+    style={{ '--rise-delay': `${delay}ms` } as React.CSSProperties}
+    className="studio-rise group inline-flex cursor-pointer items-center justify-center gap-4 rounded-full border-0 bg-transparent px-5 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C5CFF]/70 sm:gap-5"
+  >
+    <Diamond />
+    <span className="morphora-nav-heading whitespace-nowrap text-[12px] sm:text-sm md:text-base">{children}</span>
+    <Diamond />
+  </button>
+);
+
 /**
- * Hero landing page shown immediately after the boot lift-door intro.
- * Features the pulsing wireframe mountain loop background, centered MORPHORA wordmark,
- * and clean upright serif headings enclosed in white diamonds with metallic hover.
+ * The studio's front door: live terrain, the Morphora wordmark and the four ways in.
  */
-export const HomeScreen: React.FC<HomeScreenProps> = ({
-  onCreateNew,
-  onOpenSaved,
-}) => {
+export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimeModels, onOpenSaved }) => {
   const savedCount = useCreatorStore((s) => s.savedCharacters.length);
   const enterStudioWithGender = useCreatorStore((s) => s.enterStudioWithGender);
   const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory);
 
-  const handleOpenAnimations = async () => {
+  const openAnimations = async () => {
     try {
       const runtime = await getCreatorRuntime();
       const bodies = runtime.registry.listAvailableByCategory('body', 'male');
-      const preferred =
-        bodies.find((b) => b.id === 'body_male_alex_v2') ?? bodies[0];
+      const preferred = bodies.find((b) => b.id === 'body_male_alex_v2') ?? bodies[0];
       enterStudioWithGender('male', preferred?.id, preferred?.version);
     } catch {
       enterStudioWithGender('male');
     }
     setSelectedCategory('animations');
-    useMotion.setState({
-      clip: 'Idle',
-      playing: true,
-      fraction: 0,
-      seek: 0,
-    });
+    useMotion.setState({ clip: 'Idle', playing: true, fraction: 0, seek: 0 });
   };
 
   return (
-    <div
-      data-testid="home-screen"
-      className="relative h-screen w-screen overflow-hidden bg-[#0E0B18] text-[#F1F1F5] select-none"
-    >
-      {/* Seamless looping mountain topology pulse background */}
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        poster={heroBgPosterUrl}
-        aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-cover pointer-events-none"
-      >
-        <source src={heroBgVideoUrl} type="video/mp4" />
-      </video>
-
-      {/* Atmospheric gradient overlay preserving mountain wireframe visibility */}
+    <div data-testid="home-screen" className="relative h-screen w-screen select-none overflow-y-auto bg-[#07060b] text-[#F5F3FB]">
+      <TerrainBackground />
+      {/* Keep the menu legible over the brightest crests. */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(14,11,24,0.58) 0%, rgba(14,11,24,0.18) 48%, rgba(14,11,24,0.32) 100%)',
-        }}
+        className="pointer-events-none absolute inset-0"
+        style={{ background: 'radial-gradient(45% 40% at 50% 52%, rgba(7,6,11,0.55), transparent 75%)' }}
       />
 
-      {/* Centered Top Hero Content */}
-      <div className="relative z-10 h-full w-full flex flex-col items-center px-6 pt-28 sm:pt-36">
-        {/* Exact MORPHORA logo wordmark at top center */}
-        <header className="flex flex-col items-center">
-          <img
-            src={morphoraWordmarkUrl}
-            alt="MORPHORA"
-            draggable={false}
-            className="h-11 sm:h-14 md:h-16 w-auto object-contain drop-shadow-[0_0_26px_rgba(146,117,232,0.35)]"
-          />
-        </header>
-
-        {/* Clean upright serif headings enclosed in white diamonds */}
-        <nav
-          aria-label="Primary actions"
-          className="flex-1 w-full flex flex-col items-center justify-center gap-6 sm:gap-7 pb-28 sm:pb-36 text-center"
+      <header className="relative z-10 flex h-16 items-center justify-between px-5 sm:px-8">
+        <a
+          href="#/"
+          data-testid="home-back-to-site"
+          className="studio-rise group flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.04] py-1.5 pl-2 pr-3.5 text-xs text-[#A19CB5] backdrop-blur-md transition-colors hover:border-[#7C5CFF]/60 hover:text-[#F5F3FB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF]"
         >
-          <button
-            type="button"
-            data-testid="home-create-character"
-            onClick={onCreateNew}
-            className="group inline-flex items-center justify-center gap-4 sm:gap-5 px-4 py-1.5 bg-transparent border-0 cursor-pointer focus:outline-none"
-          >
-            <WhiteDiamond />
-            <span className="morphora-nav-heading text-sm sm:text-base md:text-lg">
-              Create new character
-            </span>
-            <WhiteDiamond />
-          </button>
+          <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
+          <MorphoraMark size={20} title="" />
+          Website
+        </a>
+      </header>
 
-          <button
-            type="button"
-            data-testid="home-saved-projects"
+      <div className="relative z-10 flex min-h-[calc(100%-4rem)] w-full flex-col items-center px-6 pt-10 sm:pt-16">
+        <h1 className="studio-rise w-[min(82vw,560px)]" style={{ '--rise-delay': '60ms' } as React.CSSProperties}>
+          <span className="sr-only">Morphora</span>
+          <MorphoraWordmarkArt className="block h-auto w-full" />
+        </h1>
+        <p
+          className="studio-rise mt-3 text-center text-xs tracking-[0.3em] text-[#A19CB5] uppercase sm:text-[13px]"
+          style={{ '--rise-delay': '140ms' } as React.CSSProperties}
+        >
+          Character studio
+        </p>
+
+        <nav aria-label="Studio menu" className="flex w-full flex-1 flex-col items-center justify-center gap-4 pb-24 text-center sm:gap-5 sm:pb-32">
+          <MenuItem testId="home-create-character" onClick={onCreateNew} delay={220}>
+            Create new character
+          </MenuItem>
+          <MenuItem testId="home-anime-models" onClick={onAnimeModels} delay={290}>
+            Anime models
+          </MenuItem>
+          <MenuItem
+            testId="home-saved-projects"
             onClick={onOpenSaved}
-            title={
-              savedCount > 0 ? `Saved projects (${savedCount})` : 'Saved projects'
-            }
-            className="group inline-flex items-center justify-center gap-4 sm:gap-5 px-4 py-1.5 bg-transparent border-0 cursor-pointer focus:outline-none"
+            delay={360}
+            title={savedCount > 0 ? `Saved projects (${savedCount})` : 'Saved projects'}
           >
-            <WhiteDiamond />
-            <span className="morphora-nav-heading text-sm sm:text-base md:text-lg">
-              Saved projects
-            </span>
-            <WhiteDiamond />
-          </button>
-
-          <button
-            type="button"
-            data-testid="home-animations"
-            onClick={() => void handleOpenAnimations()}
-            className="group inline-flex items-center justify-center gap-4 sm:gap-5 px-4 py-1.5 bg-transparent border-0 cursor-pointer focus:outline-none"
-          >
-            <WhiteDiamond />
-            <span className="morphora-nav-heading text-sm sm:text-base md:text-lg">
-              Animations
-            </span>
-            <WhiteDiamond />
-          </button>
+            Saved projects{savedCount > 0 ? ` · ${savedCount}` : ''}
+          </MenuItem>
+          <MenuItem testId="home-animations" onClick={() => void openAnimations()} delay={430}>
+            Animations
+          </MenuItem>
         </nav>
       </div>
     </div>

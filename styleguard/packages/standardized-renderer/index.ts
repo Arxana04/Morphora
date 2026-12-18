@@ -43,7 +43,7 @@ export async function render(
     : null
   const scene = new T.Scene(),
     cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.001, 100)
-  const ref = preset(referenceId ?? '')
+  const ref = preset(referenceId ?? '', meta.bodyRevision)
 
   const mats = new Map<T.Mesh, T.Material | T.Material[]>()
   const neutral = new T.MeshStandardMaterial({ color: 0xc2cad9, roughness: 0.88, side: T.DoubleSide })

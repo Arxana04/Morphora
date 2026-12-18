@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import { officialPolicy, profile } from '../shared-types/profile.ts'
-import { catalog, categories, type Metadata } from '../shared-types/index.ts'
+import { catalog, categories, referenceBody, genderOf, type Metadata } from '../shared-types/index.ts'
 import { standards } from '../shared-types/standards.ts'
 import type { Report } from '../report-generator/index.ts'
 
@@ -20,8 +20,9 @@ export function requireCurrentEvidence(report: Report, meta: Metadata) {
   const expected = Object.fromEntries(
     meta.bodyTypes.map((id) => {
       const group = Object.values(catalog).find((entry) => entry.presets.some((p) => p.id === id))
-      if (!group) throw Error('Unknown reference preset')
-      return [id, { version: group.version, sha256: group.sha256 }]
+      const body = group && referenceBody(genderOf(id), meta.bodyRevision)
+      if (!body) throw Error('Unknown reference preset')
+      return [id, { version: body.version, sha256: body.sha256 }]
     }),
   )
   if (!isDeepStrictEqual(report.references, expected)) throw Error('Stale reference data')

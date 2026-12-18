@@ -3,7 +3,14 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { blinkWeight, restHairGeometry, type CharacterInstance } from '@character-studio/character-assembler';
-import { setWireframeMode } from '@character-studio/material-system';
+import {
+  descriptorSchema,
+  animeRamps,
+  sha256,
+  type Dependency,
+  type SculptData,
+  type PortableManifest,
+} from '@character-studio/shared-types';
 import {
   CharacterConfig,
   CharacterConfigSchema,
@@ -15,6 +22,7 @@ export interface GlbExportResult {
   buffer: ArrayBuffer;
   byteLength: number;
   filename: string;
+  manifest: PortableManifest;
 }
 
 export interface GlbValidationReport {
@@ -39,9 +47,7 @@ export function importCharacterConfigJson(jsonText: string): CharacterConfig {
     throw new Error('Configuration JSON must be a string.');
   }
   if (jsonText.length > SECURITY_LIMITS.maxJsonBytes) {
-    throw new Error(
-      `Configuration JSON exceeds maximum size of ${SECURITY_LIMITS.maxJsonBytes} bytes.`,
-    );
+    throw new Error(`Configuration JSON exceeds maximum size of ${SECURITY_LIMITS.maxJsonBytes} bytes.`);
   }
   if (jsonText.trim().length === 0) {
     throw new Error('Configuration JSON is empty.');
@@ -50,116 +56,256 @@ export function importCharacterConfigJson(jsonText: string): CharacterConfig {
   try {
     raw = JSON.parse(jsonText);
   } catch (err) {
-    throw new Error(
-      `Malformed JSON: ${err instanceof Error ? err.message : 'Unable to parse JSON.'}`,
-    );
+    throw new Error(`Malformed JSON: ${err instanceof Error ? err.message : 'Unable to parse JSON.'}`);
   }
   return migrateCharacterConfig(raw);
 }
 
 function safeFilename(name: string): string {
-  const cleaned = name
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  return cleaned || 'character';
+  const collapsed = name.toLowerCase().replace(/[^a-z0-9_-]+/g, '_');
+  // Trim underscores with indices: an anchored /_+$/ regex backtracks quadratically.
+  let start = 0;
+  let end = collapsed.length;
+  while (start < end && collapsed[start] === '_') start++;
+  while (end > start && collapsed[end - 1] === '_') end--;
+  return collapsed.slice(start, end) || 'character';
 }
 
-// Snapshot the native eyelids so a live wink cannot become the GLB rest pose.
-// glTF stores one weight vector per mesh. Preserve unrelated expression weights.
-function exportPose(instance: CharacterInstance) {
-  let native = false;
-  let dynamicHair = false;
-  instance.object3D.traverseVisible(obj => {
-    if (restHairGeometry((obj as THREE.Mesh).geometry)) dynamicHair = true;
-    const dict = (obj as THREE.Mesh).morphTargetDictionary;
-    if (dict?.blinkLeft !== undefined || dict?.blinkRight !== undefined) native = true;
-  });
-  const animations = [...instance.animations];
-  if (!native && !dynamicHair) return { root: instance.object3D, animations };
-  const root = clone(instance.object3D);
-  const tracks: THREE.KeyframeTrack[] = [];
-  const times = Array.from({ length: 41 }, (_, i) => i / 200);
-  root.traverseVisible(obj => {
-    const mesh = obj as THREE.Mesh;
-    const dict = mesh.morphTargetDictionary, weights = mesh.morphTargetInfluences;
-    const rest = restHairGeometry(mesh.geometry);
-    if (rest) {
-      mesh.geometry = rest;
-      if (dict && weights) for (const key of ['turnLeft','turnRight','swingLeft','swingRight']) {
-        const index = dict[key];
-        if (index !== undefined) weights[index] = 0;
-      }
-    }
-    if (!dict || !weights) return;
-    const lids = [dict.blinkLeft, dict.blinkRight].filter((i): i is number => i !== undefined);
-    if (!lids.length) return;
-    for (const i of lids) weights[i] = 0;
-    const values = times.flatMap(t => weights.map((v, i) => lids.includes(i) ? blinkWeight(t / .2) : v));
-    tracks.push(new THREE.NumberKeyframeTrack(mesh.uuid + '.morphTargetInfluences', times, values));
-  });
-  if (tracks.length && !animations.some(clip => clip.name === 'Blink')) {
-    animations.push(new THREE.AnimationClip('Blink', .2, tracks));
+export interface SnapshotOptions {
+  sculpt?: SculptData;
+  motion?: { clips: THREE.AnimationClip[]; asset: Dependency };
+  mode?: 'review' | 'production';
+  /** Host-side lookup in its verified StyleGuard publication catalog. Never read from a package. */
+  approved?: (asset: Readonly<Dependency>) => boolean;
+}
+
+function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
+  const assets = instance.dependencies();
+  if (options.motion) assets.push(options.motion.asset);
+  const mode = options.mode ?? 'review';
+  if (mode === 'production') {
+    if (
+      options.sculpt ||
+      assets.some((a) => a.approval === 'review' || options.approved?.(Object.freeze({ ...a })) !== true)
+    )
+      throw Error('Production requires verified StyleGuard approval of every exact revision.');
+    for (const asset of assets) asset.approval = 'approved';
   }
-  return { root, animations };
+  const body = assets.find((a) => a.slot === 'body')!;
+  const config = instance.config;
+  if (body.id !== config.body.assetId || body.version !== config.body.assetVersion)
+    throw Error('Body revision mismatch');
+  if (options.motion && options.motion.asset.topology !== body.topology)
+    throw Error('Incompatible motion source');
+  if (options.sculpt) {
+    const skin = [...(instance.bodyReference?.sources ?? [])].find(
+      ([mesh]) => mesh.geometry.getAttribute('position').count === options.sculpt!.vertexCount,
+    );
+    if (!skin) throw Error('Missing original sculpt topology');
+    const [mesh, original] = skin;
+    const current = mesh.geometry;
+    const index = original.index;
+    if (
+      index?.count !== current.index?.count ||
+      index?.array.some((v, k) => current.index!.array[k] !== v) ||
+      original.getAttribute('position').count !== options.sculpt.vertexCount
+    ) {
+      throw Error('Sculpt topology changed. Remap edits before exporting.');
+    }
+  }
+  const root = clone(instance.object3D);
+  const source: THREE.Object3D[] = [];
+  instance.object3D.traverse((obj) => source.push(obj));
+  const excluded: THREE.Object3D[] = [];
+  const materials = new Map<THREE.Material, THREE.Material>();
+  const textures = new Set<THREE.Texture>();
+  const geometries = new Set<THREE.BufferGeometry>();
+  const controls = new Set<string>();
+  const facial = new Set<string>();
+  const sockets: Record<string, string> = {};
+  let portrait = 'atlas-v2',
+    mask = false,
+    vertexCount = 0,
+    i = 0;
+  function copyMaterial(original: THREE.Material) {
+    const found = materials.get(original);
+    if (found) return found;
+    const copy = original.clone();
+    if ('wireframe' in copy) copy.wireframe = false;
+    for (const v of Object.values(copy)) if (v instanceof THREE.Texture) textures.add(v);
+    materials.set(original, copy);
+    return copy;
+  }
+  root.traverse((node) => {
+    const original = source[i++]!;
+    instance.bodyReference?.locals.get(original)?.decompose(node.position, node.quaternion, node.scale);
+    // Editor-private state (Mesh Sculpt keeps source and editable geometry under
+    // "__" keys) must not reach the file's JSON extras.
+    for (const key of Object.keys(node.userData)) if (key.startsWith('__')) delete node.userData[key];
+    if (
+      node instanceof THREE.Camera ||
+      node instanceof THREE.Light ||
+      node instanceof THREE.Line ||
+      node instanceof THREE.Points ||
+      node.userData.editorOnly ||
+      node.type.endsWith('Helper')
+    )
+      excluded.push(node);
+  });
+  for (const node of excluded) node.removeFromParent();
+  const animations = [...instance.animations, ...(options.motion?.clips ?? [])].map((clip) => clip.clone());
+  const tracks: THREE.KeyframeTrack[] = [];
+  const times = Array.from({ length: 41 }, (_, n) => n / 200);
+  root.traverseVisible((node) => {
+    if (node.name.startsWith('Attachment_')) sockets[node.name] = node.parent!.name;
+    if (!(node instanceof THREE.Mesh)) return;
+    const rest = restHairGeometry(node.geometry);
+    node.geometry = (rest ?? node.geometry).clone();
+    geometries.add(node.geometry);
+    node.material = Array.isArray(node.material)
+      ? node.material.map(copyMaterial)
+      : copyMaterial(node.material);
+    if (typeof node.userData.portraitRevision === 'string') portrait = node.userData.portraitRevision;
+    mask ||= !!node.geometry.getAttribute('_facezone');
+    if (node.userData.blinkAtlas) facial.add('atlas-blink');
+    const dict = node.morphTargetDictionary,
+      weights = node.morphTargetInfluences;
+    if (!dict || !weights) return;
+    for (const [key, index] of Object.entries(dict)) {
+      controls.add(key);
+      if (/^(blink|raise|bend|sleeveFold|armhole|hipBreak|turn|swing)(Left|Right)$/.test(key))
+        weights[index] = 0;
+    }
+    const lids = [dict.blinkLeft, dict.blinkRight].filter((x): x is number => x !== undefined);
+    if (!lids.length) return;
+    facial.add('native-blink');
+    const values = times.flatMap((t) => weights.map((v, k) => (lids.includes(k) ? blinkWeight(t / 0.2) : v)));
+    tracks.push(new THREE.NumberKeyframeTrack(node.uuid + '.morphTargetInfluences', times, values));
+  });
+  if (tracks.length && !animations.some((c) => c.name === 'Blink'))
+    animations.push(new THREE.AnimationClip('Blink', 0.2, tracks));
+  root.traverse((node) => {
+    if (node.userData.morphoraSlot === 'body')
+      node.traverseVisible((child) => {
+        if (child instanceof THREE.SkinnedMesh)
+          vertexCount = Math.max(vertexCount, child.geometry.getAttribute('position').count);
+      });
+  });
+  if (options.sculpt && options.sculpt.vertexCount !== vertexCount)
+    throw Error('Sculpt topology differs. Explicit remapping required.');
+  for (const clip of animations)
+    for (const track of clip.tracks) {
+      const target = THREE.PropertyBinding.parseTrackName(track.name).nodeName;
+      if (!THREE.PropertyBinding.findNode(root, target))
+        throw Error('Unbound animation target ' + track.name);
+    }
+  const descriptor = descriptorSchema.parse({
+    version: '1.0.0',
+    runtime: '>=1.0.0 <2.0.0',
+    id: config.characterId,
+    name: config.name,
+    mode,
+    assetVersion: body.version,
+    coordinates: 'm/+Y-up/+Z-forward/+X-left/floor/A',
+    body: {
+      id: body.id,
+      revision: body.sha256,
+      topology: body.topology,
+      preset: config.body.preset,
+      height: config.body.height,
+      proportions: config.body.proportions,
+      morphs: config.body.morphs,
+    },
+    rig: {
+      id: body.rig,
+      version: '1.0.0',
+      bones: Object.fromEntries(Object.entries(instance.boneMap).map(([key, b]) => [key, b.name])),
+      sockets,
+    },
+    geometry: 'sculpt-evaluated/morphs-live',
+    sculpt: options.sculpt,
+    assets,
+    materials: Array.from(materials.values(), (m, k) => m.name || 'material-' + k),
+    textures: Array.from(textures, (t, k) => t.name || 'texture-' + k),
+    rendering: {
+      profile: 'morphora-anime-v2',
+      fallback: 'glTF-PBR',
+      faceMask: mask ? '_FACEZONE' : null,
+      parameters: {
+        ramps: JSON.stringify(animeRamps),
+        light: 'directional-v2',
+        outline: 'backface-v2',
+        shadow: 'cel-v2',
+        portrait,
+      },
+    },
+    animations: animations.map((c) => c.name),
+    facial: [...facial],
+    physics: { hair: 'hair-animation-v1', cloth: config.physics.profile },
+    required: ['skinning'],
+    optional: ['anime-v2', ...(controls.size ? ['morphs'] : [])],
+    exporter: 'character-exporter@1.0.0',
+  });
+  root.userData.morphora = descriptor;
+  // glTF evaluates skins in joint space. Keep the fitted transform on the
+  // skeleton only. Each skin must be a scene root for portable playback.
+  const scene = new THREE.Scene();
+  scene.add(root);
+  const skins: THREE.SkinnedMesh[] = [];
+  root.traverseVisible((node) => {
+    if (node instanceof THREE.SkinnedMesh) skins.push(node);
+  });
+  for (const mesh of skins) {
+    let owner: THREE.Object3D | null = mesh;
+    while (owner && !owner.userData.morphoraSlot) owner = owner.parent;
+    mesh.userData.component = owner?.userData.morphoraSlot;
+    const joints = mesh.geometry.getAttribute('skinIndex'),
+      weights = mesh.geometry.getAttribute('skinWeight');
+    for (let v = 0; v < joints.count; v++)
+      for (let k = 0; k < 4; k++) {
+        if (weights.getComponent(v, k) === 0) joints.setComponent(v, k, 0);
+      }
+    scene.add(mesh);
+    mesh.position.set(0, 0, 0);
+    mesh.quaternion.identity();
+    mesh.scale.setScalar(1);
+  }
+  scene.updateMatrixWorld(true);
+  return {
+    root: scene,
+    descriptor,
+    animations,
+    dispose() {
+      for (const g of geometries) g.dispose();
+      for (const m of materials.values()) m.dispose();
+    },
+  };
 }
 
 export async function exportCharacterGlb(
   instance: CharacterInstance,
+  options: SnapshotOptions = {},
 ): Promise<GlbExportResult> {
-  const exporter = new GLTFExporter();
-
-  // Record wireframe flags and temporarily disable wireframe during export
-  const previousWireframes = new Map<THREE.Material, boolean>();
-  instance.object3D.traverse((obj) => {
-    const mesh = obj as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    for (const mat of mats) {
-      if (mat && 'wireframe' in mat && !previousWireframes.has(mat)) {
-        previousWireframes.set(mat, Boolean((mat as THREE.MeshStandardMaterial).wireframe));
-      }
-    }
-  });
-
-  setWireframeMode(instance.object3D, false);
-
+  const copy = snapshot(instance, options);
   try {
-    const { root, animations } = exportPose(instance);
-    root.updateMatrixWorld(true);
-    const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
-      exporter.parse(
-        root,
-        (result) => {
-          if (result instanceof ArrayBuffer) {
-            resolve(result);
-          } else {
-            reject(new Error('Expected binary ArrayBuffer from GLTFExporter.'));
-          }
-        },
-        (error) => {
-          reject(error instanceof Error ? error : new Error(String(error)));
-        },
-        {
-          binary: true,
-          onlyVisible: true,
-          animations,
-        },
-      );
+    const buffer = await new GLTFExporter().parseAsync(copy.root, {
+      binary: true,
+      onlyVisible: true,
+      animations: copy.animations,
+      trs: true,
     });
-
+    if (!(buffer instanceof ArrayBuffer)) throw Error('Expected GLB');
+    if (new DataView(buffer).getUint32(12, true) > SECURITY_LIMITS.maxJsonBytes)
+      throw Error('Snapshot metadata too large. Export evaluated geometry without editable deltas.');
+    if (buffer.byteLength > SECURITY_LIMITS.maxGlbBytes) throw Error('Export exceeds GLB limit');
     return {
       buffer,
       byteLength: buffer.byteLength,
-      filename: `${safeFilename(instance.config.name)}.glb`,
+      filename: safeFilename(copy.descriptor.name) + '.glb',
+      manifest: { character: copy.descriptor, files: { 'character.glb': await sha256(buffer) } },
     };
   } finally {
-    // Restore original material wireframe state
-    for (const [mat, wasWireframe] of previousWireframes.entries()) {
-      if ('wireframe' in mat) {
-        (mat as THREE.MeshStandardMaterial).wireframe = wasWireframe;
-      }
-    }
+    copy.dispose();
   }
 }
 

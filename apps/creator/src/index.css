@@ -1,15 +1,17 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/unbounded";
 
 :root {
   color-scheme: dark;
-  --cs-bg-main: #101116;
-  --cs-bg-secondary: #171920;
-  --cs-bg-panel: #1d2029;
-  --cs-border: #30333e;
-  --cs-accent: #9275e8;
-  --cs-accent-light: #b5a2f4;
-  --cs-text-primary: #f1f1f5;
-  --cs-text-secondary: #9296a5;
+  --cs-bg-main: #0A0910;
+  --cs-bg-secondary: #110F18;
+  --cs-bg-panel: #1A1724;
+  --cs-border: #2A2638;
+  --cs-accent: #7C5CFF;
+  --cs-accent-light: #B4A2FF;
+  --cs-text-primary: #F5F3FB;
+  --cs-text-secondary: #A19CB5;
 }
 
 * {
@@ -26,39 +28,92 @@ body,
   overflow: hidden;
   background-color: var(--cs-bg-main);
   color: var(--cs-text-primary);
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
-/* Custom sleek studio range slider */
+/* Studio range slider: slim track, round glowing thumb. */
 input[type="range"].studio-slider {
   -webkit-appearance: none;
   appearance: none;
   height: 4px;
-  background: #30333e;
-  border-radius: 2px;
+  background: #241f33;
+  border-radius: 999px;
   outline: none;
 }
 
 input[type="range"].studio-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
-  background: #9275e8;
-  border: 1px solid #b5a2f4;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 3px solid #7C5CFF;
+  box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.18), 0 2px 10px rgba(124, 92, 255, 0.55);
   cursor: pointer;
-  transition: transform 0.1s ease;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
-input[type="range"].studio-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
+input[type="range"].studio-slider::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 3px solid #7C5CFF;
+  cursor: pointer;
+}
+
+input[type="range"].studio-slider:hover::-webkit-slider-thumb,
+input[type="range"].studio-slider:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 6px rgba(124, 92, 255, 0.25), 0 2px 14px rgba(224, 64, 251, 0.6);
 }
 
 input[type="range"].studio-slider:disabled::-webkit-slider-thumb {
-  background: #4b4f5e;
-  border-color: #5c6070;
+  background: #3F3A52;
+  border-color: #4E4864;
+  box-shadow: none;
   cursor: not-allowed;
+}
+
+.font-display {
+  font-family: "Unbounded Variable", "Inter Variable", system-ui, sans-serif;
+}
+
+/* Primary action: the brand gradient used across the site and studio. */
+.btn-primary {
+  color: #ffffff;
+  background: linear-gradient(135deg, #7c5cff 0%, #a64dff 55%, #e040fb 100%);
+  box-shadow: 0 8px 24px -10px rgba(200, 77, 255, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: filter 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 10px 30px -10px rgba(224, 64, 251, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Start screen backdrop. */
+.studio-start-glow {
+  background:
+    radial-gradient(50% 45% at 78% 0%, rgba(224, 64, 251, 0.22), transparent 70%),
+    radial-gradient(45% 45% at 15% 5%, rgba(124, 92, 255, 0.28), transparent 70%);
+}
+.studio-grid {
+  background-image:
+    linear-gradient(rgba(201, 184, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201, 184, 255, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(70% 55% at 50% 0%, black, transparent);
+}
+
+/* Viewport framing: soft vignette and a floor glow over the 3D canvas. */
+.viewport-atmosphere {
+  background:
+    radial-gradient(60% 28% at 50% 100%, rgba(124, 92, 255, 0.16), transparent 70%),
+    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(5, 4, 9, 0.55) 100%);
 }
 
 ::-webkit-scrollbar {
@@ -67,16 +122,104 @@ input[type="range"].studio-slider:disabled::-webkit-slider-thumb {
 }
 
 ::-webkit-scrollbar-track {
-  background: #171920;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #30333e;
+  background: #2A2638;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #454959;
+  background: #3F3A52;
+}
+
+/* ── Liquid-glass pill (site + studio nav) ─────────────────────────── */
+.glass-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 10px 30px -12px rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+.glass-pill-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 140% at 30% 0%, rgba(255, 255, 255, 0.28), transparent 55%),
+    linear-gradient(180deg, rgba(201, 184, 255, 0.26), rgba(124, 92, 255, 0.16));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 6px rgba(124, 92, 255, 0.25),
+    0 6px 18px -6px rgba(124, 92, 255, 0.65);
+  opacity: 0;
+  transition:
+    transform 520ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 520ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 220ms ease,
+    background 300ms ease;
+}
+.glass-pill-thumb[data-visible='true'] { opacity: 1; }
+.glass-pill-thumb[data-accent='true'] {
+  background:
+    radial-gradient(120% 140% at 30% 0%, rgba(255, 255, 255, 0.32), transparent 55%),
+    linear-gradient(180deg, rgba(224, 64, 251, 0.34), rgba(124, 92, 255, 0.3));
+}
+.glass-pill-item {
+  color: #cfc9e3;
+  transition: color 250ms ease, transform 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+.glass-pill-item[data-active='true'] { color: #fff; }
+.glass-pill-item:active { transform: scale(0.96); }
+.glass-pill-item:focus-visible { outline: 2px solid #b4a2ff; outline-offset: 2px; }
+
+/* ── Page transitions (View Transitions API) ───────────────────────── */
+/* The brand mark and the nav pill keep their place while the page around them
+   cross-fades, so moving between the site and the studio feels like one app. */
+.vt-brand { view-transition-name: brand-mark; }
+.vt-pill { view-transition-name: site-pill; }
+/* Clicks during a transition reach the new page instead of the snapshot overlay. */
+::view-transition { pointer-events: none; }
+::view-transition-group(brand-mark),
+::view-transition-group(site-pill) {
+  animation-duration: 460ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-old(root) {
+  animation: vt-page-out 220ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(root) {
+  animation: vt-page-in 420ms cubic-bezier(0.32, 0.72, 0, 1) 40ms both;
+}
+@keyframes vt-page-out {
+  to { opacity: 0; transform: scale(0.985); filter: blur(6px); }
+}
+@keyframes vt-page-in {
+  from { opacity: 0; transform: scale(1.015) translateY(10px); filter: blur(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-pill-thumb, .glass-pill-item { transition: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Start screen: content rises in with a short stagger. */
+.studio-rise {
+  animation: studio-rise 700ms cubic-bezier(0.32, 0.72, 0, 1) var(--rise-delay, 0ms) both;
+}
+@keyframes studio-rise {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-rise { animation: none; }
 }
 
 @keyframes morphora-emerge {
@@ -270,13 +413,13 @@ input[type="range"].studio-slider:disabled::-webkit-slider-thumb {
 }
 
 .morphora-nav-heading {
-  font-family: "Cinzel", "Palatino Linotype", "Palatino", "Book Antiqua", "Baskerville", Georgia, serif;
+  font-family: "Unbounded Variable", "Inter Variable", system-ui, sans-serif;
   font-style: normal;
   font-weight: 500;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
   color: #f7f5ff;
-  text-shadow: 0 0 18px rgba(215, 204, 255, 0.26);
+  text-shadow: 0 0 18px rgba(180, 162, 255, 0.35);
   transition:
     letter-spacing 240ms cubic-bezier(0.22, 1, 0.36, 1),
     filter 220ms ease,
@@ -287,13 +430,13 @@ input[type="range"].studio-slider:disabled::-webkit-slider-thumb {
 .group:focus-visible .morphora-nav-heading {
   background-image: linear-gradient(
     118deg,
-    #787e94 0%,
-    #dfe3f2 20%,
-    #ffffff 36%,
-    #8d93aa 52%,
-    #f8faff 70%,
-    #73788e 88%,
-    #d4d8e8 100%
+    #b4a2ff 0%,
+    #ffffff 22%,
+    #efe6ff 38%,
+    #a64dff 58%,
+    #e040fb 76%,
+    #ffffff 92%,
+    #b4a2ff 100%
   );
   background-size: 220% 100%;
   background-position: 18% 50%;
@@ -302,8 +445,8 @@ input[type="range"].studio-slider:disabled::-webkit-slider-thumb {
   color: transparent;
   text-shadow: none;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.85))
-    drop-shadow(0 0 14px rgba(226, 232, 255, 0.45));
-  letter-spacing: 0.27em;
+    drop-shadow(0 0 14px rgba(176, 107, 255, 0.55));
+  letter-spacing: 0.26em;
   animation: morphora-metallic-sweep 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
@@ -321,7 +464,7 @@ input[type="range"].studio-slider:disabled::-webkit-slider-thumb {
 .group:focus-visible .morphora-diamond {
   transform: scale(1.14);
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85))
-    drop-shadow(0 0 10px rgba(225, 232, 255, 0.5));
+    drop-shadow(0 0 10px rgba(176, 107, 255, 0.7));
 }
 
 .group:hover .morphora-diamond-metal,

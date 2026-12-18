@@ -41,3 +41,43 @@
 1. Author and register production semi-realistic anime male and female master base meshes (`humanoid_v1`, `~15k–30k` tris, full facial/body morph targets including `neckThickness`).
 2. Add modular `assets/faces/`, `assets/eyes/`, and `assets/hair/` GLB libraries with thumbnails and compatibility metadata in `assets/registry.json`.
 3. Enable Face, Hair, Eyes, and Skin inspectors in `apps/creator` using the existing `ModularCharacterAssembler.setAsset()` pipeline.
+
+## Hardening Pass (2026-12-18)
+
+Fixes, each covered by a regression test in `tests/unit/robustness.test.ts`, `creator-store.test.ts` or `character-db.test.ts`:
+
+- **Asset URLs**: `isSafeAssetUrl` now rejects percent-encoded traversal (`%2e%2e`), backslashes, empty/`.` segments, control characters and malformed escapes.
+- **Asset loader**: an aborted caller stops waiting at once without cancelling the shared in-flight load; `release()` decrements the entry it was cloned from (a stale handle can no longer corrupt a reloaded entry's ref count); oversized `Content-Length` and truncated GLB headers are rejected before parsing; parsed scenes are disposed if inspection fails.
+- **Assembler**: every asset acquired for a failed or superseded `loadCharacter` is released (no leaked ref counts); `setAsset` validates slot ↔ category, caps accessories at 16, and drops results that a newer load superseded; non-finite slider values are ignored; skinned bounding boxes are invalidated so height normalization and `getBoundingBox()` stay exact; `instance.config` tracks in-place preset switches; `setMaterialProperty('accessories', …)` reaches every accessory.
+- **Registry**: the first entry for an `id@version` wins (the documented override pattern) and shadowed copies no longer appear twice in listings; malformed registry JSON gives a clear error.
+- **Runtime**: a failed registry fetch is no longer cached forever (both `spawnCharacter` and the creator's `runtimeBridge`).
+- **Creator store**: NaN/out-of-range slider input and malformed skin tones can no longer produce a config that fails to save or export; `resetMorph` uses the declared default; edits made during an in-flight save stay marked unsaved.
+- **Storage**: IndexedDB connections are closed after each transaction; corrupt saved rows are skipped instead of crashing the library.
+- **Ids**: character ids carry a random suffix, so two created in the same millisecond no longer collide.
+- **Tooling**: `pnpm typecheck` works on a clean checkout (builds package types first) and now also typechecks `tests/`; `pnpm check` runs typecheck + unit tests.
+
+Verification: `pnpm check` (clean) ✅ · `pnpm test` 61/61 ✅ · `pnpm build` ✅ · `pnpm test:e2e` 3/3 ✅ · `styleguard` 47/47 ✅
+
+## AI Assistant (MCP) + Image → 3D (2026-12-18)
+
+- New brand: `apps/*/public/morphora-logo.svg`, `MorphoraMark` / `MorphoraWordmark` components.
+- `packages/morphora-mcp`: dependency-free MCP server (12 tools) + bridge inside the Vite dev/preview
+  server. Claude Code (`.mcp.json`), Codex and Antigravity connect over stdio; the studio tab executes
+  commands over SSE. Token in `.morphora/agent.json` (0600, git-ignored); browser endpoints are
+  same-origin only; commands go to the most recently focused tab.
+- Image → 3D panel: reference photo (card or overlay), img2threejs prompt, self-contained GLB import
+  (`parseUntrustedGlb`: no external URIs, size/triangle/texture limits) attached to rig sockets.
+- UX: grouped sidebar (Create / Customize / Coming soon), working "Copy runtime code", AI activity log.
+- Verified: 95 unit tests, `pnpm build`, 4/4 E2E (incl. agent round-trip + unsafe GLB rejection),
+  and a real MCP stdio session against `pnpm dev:creator`.
+
+## Website, premium theme and project health (2026-12-18)
+
+- **Landing page** (`apps/creator/src/site`): hash-routed (`#/` site, `#/studio` studio) so it runs on GitHub Pages without rewrites. Shader skyline hero, live 3D character, product shot, story, Image → 3D, AI and developer sections. Routes and the hero character are lazy-loaded (entry chunk 1,575 kB → 817 kB).
+- **Theme**: professional violet `#7C5CFF` + magenta `#E040FB` on near-black `#0A0910`; Inter + Unbounded self-hosted; refreshed logo (`docs/brand/`).
+- **Sub-path hosting**: `MORPHORA_BASE=/Morphora/` build; `setAssetBaseUrl`/`resolveAssetUrl` in shared-types. The AI bridge is skipped on non-local hosts.
+- **Repo health**: MIT `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue/PR templates, Dependabot, CI (check, build, sub-path build, E2E), CodeQL, dependency review, Pages deploy workflow.
+- **Scripts**: `scripts/capture-site-assets.mjs` (builds the original netrunner test character "Nyx Vale" through the MCP bridge and captures `public/site/studio.jpg`), `scripts/render-brand.mjs` (README banner and logo).
+- **Tests**: `tests/e2e/landing.spec.ts` (render, navigation, deep links, mobile overflow), `tests/unit/site-routing.test.ts`. The AI-bridge E2E spec runs after the others so studio tabs don't collide.
+- **Hero rework (same day)**: the 3D model is gone; the skyline shader renders as two layers (sky + far city, then near towers + fog) with the giant wordmark between them. Scroll effects (`site/scrollFx.ts`, CSS-variable driven, off under reduced motion): wordmark sinks behind the city, studio shot tilts into place, word-by-word statement, sticky how-it-works, parallax cards, tool marquee, reading-progress bar, hide-on-scroll nav. New footer with link columns and a giant fading wordmark.
+- **Studio restyle**: new start screen with real renders of each base body (`public/site/archetype-*.jpg`, from `scripts/capture-site-assets.mjs`), floating rounded panels, gradient primary actions, glowing slider thumbs, viewport vignette, brand fonts app-wide; Anime Models page aligned.

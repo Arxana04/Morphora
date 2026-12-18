@@ -297,9 +297,7 @@ export function computeAllMeasurements(
   const lSh = bp('LeftUpperArm');
   const rSh = bp('RightUpperArm');
   const lEl = bp('LeftLowerArm');
-  const rEl = bp('RightLowerArm');
   const lWr = bp('LeftHand');
-  const rWr = bp('RightHand');
   const lHip = bp('LeftUpperLeg');
   const lKnee = bp('LeftLowerLeg');
   const lAnkle = bp('LeftFoot');
