@@ -30,7 +30,7 @@ jobs:
           pnpm build:packages
           pnpm --filter @character-studio/creator build
           touch apps/creator/dist/.nojekyll
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/creator/dist
