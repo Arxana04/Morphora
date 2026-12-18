@@ -492,14 +492,35 @@ const V2_FEATURES: Array<[typeof Eye, string, string]> = [
 const V2Characters: React.FC = () => (
   <section id="characters" className="relative mx-auto max-w-7xl scroll-mt-20 px-5 pt-32 sm:px-8 sm:pt-40" aria-labelledby="v2-title">
     <div className="max-w-2xl">
-      <p className="reveal text-[12px] font-semibold uppercase tracking-[0.22em] text-[#c084fc]">V2 characters</p>
+      <p className="reveal flex items-center gap-2.5 text-[12px] font-semibold uppercase tracking-[0.22em] text-[#c084fc]">
+        V2 characters
+        <span
+          data-testid="v2-status"
+          className="rounded-full border border-[#c084fc]/30 bg-[#c084fc]/10 px-2 py-0.5 text-[10px] tracking-[0.14em] text-[#e9d5ff]"
+        >
+          In review
+        </span>
+      </p>
       <h2 id="v2-title" className="reveal font-display mt-4 text-[clamp(1.9rem,3.8vw,3.2rem)] font-semibold leading-[1.05] tracking-tight">
         Bodies that move, <br />
         clothes that fit.
       </h2>
       <p className="reveal mt-5 text-[15px] leading-relaxed text-[#a8a3bd]">
         The V2 bodies bring illustrated anime faces, hair that follows the motion and garments fitted to the exact body
-        revision. Under the hood, every body is measured and checked, so a shirt never sinks into a shoulder.
+        revision. Under the hood, every body is measured and every garment is checked for clearance against it.
+      </p>
+      <p className="reveal mt-4 text-[13px] leading-relaxed text-[#8f89a6]">
+        V2 runs in the{' '}
+        <a
+          href="https://github.com/Arxana04/Morphora#-quick-start"
+          target="_blank"
+          rel="noreferrer"
+          className="text-[#c9b8ff] underline decoration-[#c9b8ff]/40 underline-offset-2 hover:decoration-[#c9b8ff]"
+        >
+          local development studio
+        </a>{' '}
+        today. It joins the web studio once its models pass StyleGuard review; until then the web studio uses the approved
+        V1 bodies.
       </p>
     </div>
 

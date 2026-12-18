@@ -36,7 +36,7 @@
 ## ✨ Why Morphora
 
 - 🎚️ **Shape, don't sculpt.** Ten body presets, seven morph sliders and height in real metres, all on one shared 62-bone `humanoid_v1` rig.
-- 💇 **V2 characters that move.** Illustrated anime faces that blink, twin tails that swing with the body, and garments fitted to each body revision by ClothEngine.
+- 💇 **V2 characters that move** *(in review)*. Illustrated anime faces that blink, twin tails that swing with the body, and garments fitted to each body revision by ClothEngine. V2 runs in the local studio (`pnpm dev:creator`); the website uses the approved V1 bodies until V2 passes StyleGuard review.
 - 👕 **Dress in seconds.** Layered clothing fitted to the skeleton and swapped live, with studio lighting and camera presets.
 - 🤖 **Your AI, inside the studio.** A built-in MCP server lets Claude Code, Codex, Antigravity or any MCP client edit the character, look at screenshots and iterate with you.
 - 🖼️ **Image → 3D props.** Pin a reference photo, bring a GLB from img2threejs, TRELLIS, Tripo or Blender, and attach it to a hand, the back or the hips.
@@ -57,7 +57,7 @@
 </tr>
 <tr>
 <td width="50%"><img src="docs/media/image-to-3d.png" alt="Image to 3D: a concept image of a crystal shard next to the character holding it"><p align="center"><sub><b>Image → 3D</b>: concept → GLB → in the character's hand</sub></p></td>
-<td width="50%"><img src="docs/media/v2-character.jpg" alt="A V2 female character from a three-quarter view with purple twin tails"><p align="center"><sub><b>V2 characters</b>: illustrated faces, twin tails, fitted clothes</sub></p></td>
+<td width="50%"><img src="docs/media/v2-character.jpg" alt="A V2 female character from a three-quarter view with purple twin tails"><p align="center"><sub><b>V2 characters</b> (in review, local studio): illustrated faces, twin tails, fitted clothes</sub></p></td>
 </tr>
 <tr>
 <td colspan="2" align="center"><img src="docs/media/anatomy-view.jpg" width="50%" alt="The studio with the developer Anatomy View open: visualisation modes and camera presets beside the character"><p align="center"><sub><b>Anatomy View</b> (dev): skeleton, weights, normals, measurements</sub></p></td>
@@ -86,7 +86,7 @@ pnpm dev:creator
 Open <http://localhost:5173>. The landing page is at `#/` and the studio at `#/studio`.
 
 > [!TIP]
-> Just want to try it? The latest `main` is deployed to **[arxana04.github.io/Morphora](https://arxana04.github.io/Morphora/)** by GitHub Pages on every push, with nothing to install.
+> Just want to try it? The latest `main` is deployed to **[arxana04.github.io/Morphora](https://arxana04.github.io/Morphora/)** by GitHub Pages on every push, with nothing to install. The website ships only StyleGuard-approved models (the V1 bodies today); V2 and other in-review models load in the local studio.
 
 <details>
 <summary><b>Other commands</b></summary>
