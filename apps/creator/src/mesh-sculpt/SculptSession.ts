@@ -194,7 +194,6 @@ export class SculptSession {
       hasIncompleteAnatomy: this.provenance.hasMissingAnatomy,
       missingAnatomyNote: this.provenance.missingRegionsNote,
     });
-    this.recomputeLandmarksAndMeasurements();
   }
 
   hasUnsavedChanges(): boolean {
@@ -231,10 +230,12 @@ export class SculptSession {
   }
 
   getLandmarks(): LandmarkItem[] {
+    if (!this.cachedLandmarks.length || this.revisionMgr.isDirty('landmarks')) this.recomputeLandmarksAndMeasurements();
     return this.cachedLandmarks;
   }
 
   getMeasurements(): MeasurementValue[] {
+    if (!this.cachedMeasurements.length || this.revisionMgr.isDirty('measurements')) this.recomputeLandmarksAndMeasurements();
     return this.cachedMeasurements;
   }
 
@@ -306,7 +307,6 @@ export class SculptSession {
     this.cachedRigStatus = this.rigAdaptation.computeProposals(this.anatomicalParams);
     refitCast(this.instance, this.geometry.originalBindPositions, this.geometry.resolvedBindPositions, this.anatomicalParams);
     this.cachedAttachmentReport = this.attachmentAdaptation.synchronize(this.anatomicalParams);
-    this.recomputeLandmarksAndMeasurements();
     this.dirtyUnsaved = true;
     return true;
   }
