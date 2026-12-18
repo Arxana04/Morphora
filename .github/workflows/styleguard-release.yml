@@ -47,7 +47,7 @@ jobs:
           npm run release:pack
           cd release
           sha256sum -c "$RUNNER_TEMP/expected.sha256"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         with:
           name: styleguard-candidate-${{ github.sha }}

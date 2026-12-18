@@ -48,7 +48,7 @@ jobs:
         working-directory: styleguard
         run: |
           node bin.mjs validate "$RUNNER_TEMP/incoming" --recursive --render --report reports --json > reports/batch.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && steps.collect.outputs.review == 'true'
         with:
           name: styleguard-${{ github.event.pull_request.head.sha }}
