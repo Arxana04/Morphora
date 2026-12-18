@@ -7,6 +7,7 @@
 <p><b>Shape anime characters in real-time 3D, by hand or with your AI assistant, then ship them to your game as clean glTF.</b></p>
 
 <p>
+<a href="https://arxana04.github.io/Morphora/"><img src="https://img.shields.io/website?url=https%3A%2F%2Farxana04.github.io%2FMorphora%2F&style=for-the-badge&label=website&up_message=live&up_color=E040FB&down_color=lightgrey" alt="Website status"></a>
 <a href="https://github.com/Arxana04/Morphora/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Arxana04/Morphora/ci.yml?branch=main&style=for-the-badge&label=CI&color=7C5CFF" alt="CI status"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7C5CFF?style=for-the-badge" alt="MIT licence"></a>
 <img src="https://img.shields.io/badge/three.js-r187-E040FB?style=for-the-badge" alt="three.js r187">
@@ -22,7 +23,13 @@
 <a href="docs/ARCHITECTURE.md">Architecture</a>
 </p>
 
+<p>
+<a href="https://arxana04.github.io/Morphora/#/studio"><img src="https://img.shields.io/badge/%E2%96%B6%20Try%20it%20live-arxana04.github.io%2FMorphora-7C5CFF?style=for-the-badge" alt="Try Morphora live in your browser"></a>
+</p>
+
 <img src="docs/media/demo.gif" width="100%" alt="Shaping a character in the Morphora studio: presets, proportions, height and outfit change live">
+
+<sub>No install needed: the whole studio runs in your browser at <a href="https://arxana04.github.io/Morphora/">arxana04.github.io/Morphora</a>.</sub>
 
 </div>
 
@@ -41,16 +48,19 @@
 
 <table>
 <tr>
+<td width="50%"><img src="docs/media/studio-home.jpg" alt="The studio home menu: the MORPHORA wordmark above Create new character, Anime models, Saved projects and Animations, over a live wireframe terrain"><p align="center"><sub><b>Studio home</b>: live Three.js terrain and the four ways in</sub></p></td>
 <td width="50%"><img src="docs/media/landing.jpg" alt="Morphora landing page: the giant wordmark between a neon sky and city towers"><p align="center"><sub><b>Landing page</b>: layered shader hero over a neon skyline</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/media/studio.png" alt="The studio with Nyx Vale, body presets, morph sliders and render stats"><p align="center"><sub><b>Studio</b>: presets, morphs and live render stats</sub></p></td>
-</tr>
-<tr>
 <td width="50%"><img src="docs/media/ai-assistant.gif" alt="An MCP client renames, reshapes and dresses the character, then attaches a crystal prop to her hand"><p align="center"><sub><b>AI assistant</b>: an MCP client edits the character and attaches a prop</sub></p></td>
-<td width="50%"><img src="docs/media/image-to-3d.png" alt="Image to 3D: a concept image of a crystal shard next to the character holding it"><p align="center"><sub><b>Image → 3D</b>: concept → GLB → in the character's hand</sub></p></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/media/image-to-3d.png" alt="Image to 3D: a concept image of a crystal shard next to the character holding it"><p align="center"><sub><b>Image → 3D</b>: concept → GLB → in the character's hand</sub></p></td>
 <td width="50%"><img src="docs/media/v2-character.jpg" alt="A V2 female character from a three-quarter view with purple twin tails"><p align="center"><sub><b>V2 characters</b>: illustrated faces, twin tails, fitted clothes</sub></p></td>
-<td width="50%"><img src="docs/media/anatomy-view.jpg" alt="The studio with the developer Anatomy View open: visualisation modes and camera presets beside the character"><p align="center"><sub><b>Anatomy View</b> (dev): skeleton, weights, normals, measurements</sub></p></td>
+</tr>
+<tr>
+<td colspan="2" align="center"><img src="docs/media/anatomy-view.jpg" width="50%" alt="The studio with the developer Anatomy View open: visualisation modes and camera presets beside the character"><p align="center"><sub><b>Anatomy View</b> (dev): skeleton, weights, normals, measurements</sub></p></td>
 </tr>
 </table>
 
@@ -60,7 +70,7 @@
 <img src="docs/media/site-tour.gif" width="100%" alt="Scrolling through the Morphora landing page, then opening the studio with a smooth page transition">
 </details>
 
-All media is captured from the real app with `node scripts/capture-readme-media.mjs` and `node scripts/capture-v2-assets.mjs` while `pnpm dev:creator` runs.
+All media is captured from the real app with `node scripts/capture-readme-media.mjs`, `node scripts/capture-v2-assets.mjs` and `node scripts/capture-studio-home.mjs` while `pnpm dev:creator` runs.
 
 ## 🚀 Quick start
 
@@ -74,6 +84,9 @@ pnpm dev:creator
 ```
 
 Open <http://localhost:5173>. The landing page is at `#/` and the studio at `#/studio`.
+
+> [!TIP]
+> Just want to try it? The latest `main` is deployed to **[arxana04.github.io/Morphora](https://arxana04.github.io/Morphora/)** by GitHub Pages on every push, with nothing to install.
 
 <details>
 <summary><b>Other commands</b></summary>
@@ -183,6 +196,7 @@ Check the body ID and revision before fitting a garment. Development previews ma
 - [x] Image → 3D props and reference overlay
 - [x] V2 bodies with hair motion, blinking and fitted garments
 - [x] Developer Anatomy View, Mesh Sculpt and ClothEngine body analysis
+- [x] Live website on GitHub Pages, with the studio home menu and intro
 - [ ] More hair styles, faces and eyes in production
 - [ ] Animation library beyond the preview clip
 - [ ] Accessories and material editing
