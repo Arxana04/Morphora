@@ -23,23 +23,23 @@ export const SculptHistoryPanel: React.FC = () => {
   return (
     <div
       data-testid="sculpt-history-panel"
-      className="w-60 shrink-0 h-full border-r border-[#30333E] bg-[#171920] flex flex-col text-[11px] select-none"
+      className="w-60 shrink-0 h-full border-r border-[#2A2638] bg-[#0F0D16] flex flex-col text-[11px] select-none"
     >
-      <div className="px-2.5 py-2 border-b border-[#30333E] flex items-center justify-between">
-        <div className="flex items-center gap-1.5 font-semibold text-[#F1F1F5]">
-          <History className="w-3.5 h-3.5 text-[#B5A2F4]" />
+      <div className="px-2.5 py-2 border-b border-[#2A2638] flex items-center justify-between">
+        <div className="flex items-center gap-1.5 font-semibold text-[#F5F3FB]">
+          <History className="w-3.5 h-3.5 text-[#B4A2FF]" />
           <span>History ({entries.length}/{maxEntries})</span>
         </div>
         <button
           type="button"
           onClick={() => set({ showHistoryPanel: false })}
-          className="text-[#9296A5] hover:text-[#F1F1F5] cursor-pointer"
+          className="text-[#A19CB5] hover:text-[#F5F3FB] cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
 
-      <div className="px-2.5 py-1 border-b border-[#30333E]/70 text-[10px] font-mono text-[#9296A5]">
+      <div className="px-2.5 py-1 border-b border-[#2A2638]/70 text-[10px] font-mono text-[#A19CB5]">
         Memory: {(historyBytes / 1024).toFixed(1)} KB
       </div>
 
@@ -49,8 +49,8 @@ export const SculptHistoryPanel: React.FC = () => {
           onClick={() => jumpTo(-1)}
           className={`w-full px-2 py-1 rounded text-left text-[10px] cursor-pointer ${
             cursor === -1
-              ? 'bg-[#9275E8]/25 border border-[#9275E8] text-[#F1F1F5]'
-              : 'hover:bg-[#1D2029] text-[#9296A5]'
+              ? 'bg-[#7C5CFF]/25 border border-[#7C5CFF] text-[#F5F3FB]'
+              : 'hover:bg-[#17141F] text-[#A19CB5]'
           }`}
         >
           Session Initial State
@@ -66,14 +66,14 @@ export const SculptHistoryPanel: React.FC = () => {
               onClick={() => jumpTo(entry.index)}
               className={`w-full px-2 py-1 rounded text-left text-[10px] flex items-center justify-between gap-2 cursor-pointer ${
                 isActive
-                  ? 'bg-[#9275E8]/25 border border-[#9275E8] text-[#F1F1F5]'
+                  ? 'bg-[#7C5CFF]/25 border border-[#7C5CFF] text-[#F5F3FB]'
                   : isFuture
-                    ? 'opacity-45 hover:opacity-80 hover:bg-[#1D2029] text-[#9296A5]'
-                    : 'hover:bg-[#1D2029] text-[#F1F1F5]/90'
+                    ? 'opacity-45 hover:opacity-80 hover:bg-[#17141F] text-[#A19CB5]'
+                    : 'hover:bg-[#17141F] text-[#F5F3FB]/90'
               }`}
             >
               <span className="truncate">{entry.label}</span>
-              <span className="font-mono text-[9px] text-[#9296A5] shrink-0">
+              <span className="font-mono text-[9px] text-[#A19CB5] shrink-0">
                 {entry.affectedVertexCount > 0 ? `${entry.affectedVertexCount}v` : entry.kind}
               </span>
             </button>

@@ -64,7 +64,7 @@ export function SculptAnalysis({ session, ticket }: { session: SculptSession; ti
   return (
     <section
       data-testid="sculpt-analysis"
-      className="shrink-0 text-[10px] bg-[#111219] px-3 py-2 border-b border-[#30333E]"
+      className="shrink-0 text-[10px] bg-[#111219] px-3 py-2 border-b border-[#2A2638]"
     >
       <strong>Cloth · rest measurements</strong>
       {current ? (

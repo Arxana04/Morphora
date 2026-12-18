@@ -160,7 +160,7 @@ export function exportSixAngleOrthographicSheet(params: {
   sheet.height = tileH * 2;
   const ctx = sheet.getContext('2d');
   if (!ctx) return;
-  ctx.fillStyle = '#101116';
+  ctx.fillStyle = '#07060b';
   ctx.fillRect(0, 0, sheet.width, sheet.height);
 
   gl.setPixelRatio(1);
@@ -179,12 +179,12 @@ export function exportSixAngleOrthographicSheet(params: {
     ctx.drawImage(gl.domElement, col * tileW, row * tileH, tileW, tileH);
 
     // Label & frame border
-    ctx.strokeStyle = '#30333e';
+    ctx.strokeStyle = '#2A2638';
     ctx.lineWidth = 2;
     ctx.strokeRect(col * tileW + 1, row * tileH + 1, tileW - 2, tileH - 2);
     ctx.fillStyle = 'rgba(16, 17, 22, 0.8)';
     ctx.fillRect(col * tileW + 10, row * tileH + 10, 130, 24);
-    ctx.fillStyle = '#b5a2f4';
+    ctx.fillStyle = '#B4A2FF';
     ctx.font = 'bold 12px monospace';
     ctx.fillText(v.label, col * tileW + 18, row * tileH + 26);
   });

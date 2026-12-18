@@ -126,7 +126,7 @@ test.describe('Landing page', () => {
     });
     const wordmark = page.locator('.footer-wordmark');
     await expect(wordmark).toBeInViewport({ ratio: 1 });
-    const fits = await wordmark.locator('text').evaluate((el) => {
+    const fits = await wordmark.locator('.footer-wordmark-img').evaluate((el) => {
       const word = el.getBoundingClientRect();
       return word.left >= 0 && word.right <= document.documentElement.clientWidth && word.bottom <= window.innerHeight + 1;
     });

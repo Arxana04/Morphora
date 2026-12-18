@@ -63,10 +63,10 @@ export const AnatomyLabelsOverlay: React.FC = () => {
             transform: `translate(${Math.round(x)}px, ${Math.round(y - 7)}px) translateX(-100%)`,
             color: l.color,
           }}
-          className="absolute top-0 left-0 px-1 py-0.5 rounded bg-[#101116]/85 border border-[#30333E]/80 text-[8.5px] font-mono leading-none whitespace-nowrap"
+          className="absolute top-0 left-0 px-1 py-0.5 rounded bg-[#07060b]/85 border border-[#2A2638]/80 text-[8.5px] font-mono leading-none whitespace-nowrap"
         >
           <span>{l.text}</span>
-          {l.subtext && <span className="ml-1 text-[7.5px] text-[#9296A5]">{l.subtext}</span>}
+          {l.subtext && <span className="ml-1 text-[7.5px] text-[#A19CB5]">{l.subtext}</span>}
         </div>
       ))}
       {placedRight.map(({ label: l, x, y }) => (
@@ -76,10 +76,10 @@ export const AnatomyLabelsOverlay: React.FC = () => {
             transform: `translate(${Math.round(x)}px, ${Math.round(y - 7)}px)`,
             color: l.color,
           }}
-          className="absolute top-0 left-0 px-1 py-0.5 rounded bg-[#101116]/85 border border-[#30333E]/80 text-[8.5px] font-mono leading-none whitespace-nowrap"
+          className="absolute top-0 left-0 px-1 py-0.5 rounded bg-[#07060b]/85 border border-[#2A2638]/80 text-[8.5px] font-mono leading-none whitespace-nowrap"
         >
           <span>{l.text}</span>
-          {l.subtext && <span className="ml-1 text-[7.5px] text-[#9296A5]">{l.subtext}</span>}
+          {l.subtext && <span className="ml-1 text-[7.5px] text-[#A19CB5]">{l.subtext}</span>}
         </div>
       ))}
     </div>

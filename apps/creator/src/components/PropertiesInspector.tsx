@@ -204,17 +204,17 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
   return (
     <aside
       style={{ width }}
-      className="shrink-0 h-full overflow-y-auto border-l border-[#30333E] bg-[#171920] p-3 space-y-3"
+      className="shrink-0 h-full overflow-y-auto border-l border-[#2A2638] bg-[#0F0D16] p-3 space-y-3"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
           Animations · Alex v2
         </span>
         <button
           type="button"
           disabled={!clip}
           onClick={() => useMotion.setState({ playing: !playing })}
-          className="px-2 py-0.5 rounded border border-[#30333E] bg-[#1D2029] text-[11px] text-[#F1F1F5] hover:border-[#9275E8] disabled:opacity-40 cursor-pointer"
+          className="px-2 py-0.5 rounded border border-[#2A2638] bg-[#17141F] text-[11px] text-[#F5F3FB] hover:border-[#7C5CFF] disabled:opacity-40 cursor-pointer"
         >
           {playing ? 'Pause' : 'Play'}
         </button>
@@ -230,16 +230,16 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
             onClick={() =>
               useMotion.setState({ clip: id, playing: Boolean(id), fraction: 0, seek: 0 })
             }
-            className="block w-full rounded-lg border border-[#30333E] bg-[#1D2029] px-3 py-2 text-left hover:border-[#9275E8] aria-pressed:border-[#9275E8] aria-pressed:bg-[#9275E8]/20 cursor-pointer"
+            className="block w-full rounded-lg border border-[#2A2638] bg-[#17141F] px-3 py-2 text-left hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
           >
-            <div className="text-xs font-medium text-[#F1F1F5]">{label}</div>
-            <div className="text-[10px] text-[#9296A5]">{desc}</div>
+            <div className="text-xs font-medium text-[#F5F3FB]">{label}</div>
+            <div className="text-[10px] text-[#A19CB5]">{desc}</div>
           </button>
         ))}
       </div>
 
-      <div className="pt-2 border-t border-[#30333E] space-y-1">
-        <div className="flex justify-between text-[10px] text-[#9296A5]">
+      <div className="pt-2 border-t border-[#2A2638] space-y-1">
+        <div className="flex justify-between text-[10px] text-[#A19CB5]">
           <span>Timeline</span>
           <span>{Math.round(fraction * 100)}%</span>
         </div>
@@ -319,13 +319,13 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   if (selectedCategory === 'hair' && config.body.assetId === 'body_female_anya_v2') {
     const twins = config.slots.hair?.assetId === 'anya_low_twins';
     return (
-      <aside style={{ width }} className="shrink-0 h-full p-3 space-y-2 border-l border-[#30333E] bg-[#171920]">
-        <h2 className="text-xs font-semibold text-[#9296A5] uppercase">Anya · Hair</h2>
+      <aside style={{ width }} className="shrink-0 h-full p-3 space-y-2 border-l border-[#2A2638] bg-[#0F0D16]">
+        <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">Anya · Hair</h2>
         {['Layered bob', 'Violet low twin tails'].map((name, i) => (
           <button key={name} type="button" aria-pressed={twins === Boolean(i)}
             data-testid={i ? 'anya_low_twins' : 'anya_bob'}
             onClick={() => twins !== Boolean(i) && setTwinTails(Boolean(i))}
-            className="block w-full p-3 text-left text-xs rounded-lg border border-[#30333E] text-[#F1F1F5] hover:border-[#9275E8] aria-pressed:border-[#9275E8] aria-pressed:bg-[#9275E8]/20 cursor-pointer">
+            className="block w-full p-3 text-left text-xs rounded-lg border border-[#2A2638] text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer">
             {name}
           </button>
         ))}

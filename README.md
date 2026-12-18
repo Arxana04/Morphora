@@ -29,6 +29,7 @@
 ## ✨ Why Morphora
 
 - 🎚️ **Shape, don't sculpt.** Ten body presets, seven morph sliders and height in real metres, all on one shared 62-bone `humanoid_v1` rig.
+- 💇 **V2 characters that move.** Illustrated anime faces that blink, twin tails that swing with the body, and garments fitted to each body revision by ClothEngine.
 - 👕 **Dress in seconds.** Layered clothing fitted to the skeleton and swapped live, with studio lighting and camera presets.
 - 🤖 **Your AI, inside the studio.** A built-in MCP server lets Claude Code, Codex, Antigravity or any MCP client edit the character, look at screenshots and iterate with you.
 - 🖼️ **Image → 3D props.** Pin a reference photo, bring a GLB from img2threejs, TRELLIS, Tripo or Blender, and attach it to a hand, the back or the hips.
@@ -47,6 +48,10 @@
 <td width="50%"><img src="docs/media/ai-assistant.gif" alt="An MCP client renames, reshapes and dresses the character, then attaches a crystal prop to her hand"><p align="center"><sub><b>AI assistant</b>: an MCP client edits the character and attaches a prop</sub></p></td>
 <td width="50%"><img src="docs/media/image-to-3d.png" alt="Image to 3D: a concept image of a crystal shard next to the character holding it"><p align="center"><sub><b>Image → 3D</b>: concept → GLB → in the character's hand</sub></p></td>
 </tr>
+<tr>
+<td width="50%"><img src="docs/media/v2-character.jpg" alt="A V2 female character from a three-quarter view with purple twin tails"><p align="center"><sub><b>V2 characters</b>: illustrated faces, twin tails, fitted clothes</sub></p></td>
+<td width="50%"><img src="docs/media/anatomy-view.jpg" alt="The studio with the developer Anatomy View open: visualisation modes and camera presets beside the character"><p align="center"><sub><b>Anatomy View</b> (dev): skeleton, weights, normals, measurements</sub></p></td>
+</tr>
 </table>
 
 <details>
@@ -55,7 +60,7 @@
 <img src="docs/media/site-tour.gif" width="100%" alt="Scrolling through the Morphora landing page, then opening the studio with a smooth page transition">
 </details>
 
-All media is captured from the real app with `node scripts/capture-readme-media.mjs` while `pnpm dev:creator` runs.
+All media is captured from the real app with `node scripts/capture-readme-media.mjs` and `node scripts/capture-v2-assets.mjs` while `pnpm dev:creator` runs.
 
 ## 🚀 Quick start
 
@@ -151,6 +156,9 @@ Every push and pull request runs typechecking, unit tests (Vitest), production b
 
 ## 📂 Find the right files
 
+> [!TIP]
+> Developer tools ship only in `pnpm dev:creator`: press <kbd>Shift</kbd>+<kbd>A</kbd> for the Anatomy View and <kbd>Shift</kbd>+<kbd>S</kbd> for Mesh Sculpt. `node scripts/check-production.mjs` confirms they stay out of production bundles.
+
 | Area | Start here |
 | --- | --- |
 | Creator UI and preview setup | [apps/creator](apps/creator) |
@@ -173,7 +181,9 @@ Check the body ID and revision before fitting a garment. Development previews ma
 - [x] GLB and JSON export, runtime package
 - [x] AI assistant over MCP
 - [x] Image → 3D props and reference overlay
-- [ ] Hair, faces and eyes in production
+- [x] V2 bodies with hair motion, blinking and fitted garments
+- [x] Developer Anatomy View, Mesh Sculpt and ClothEngine body analysis
+- [ ] More hair styles, faces and eyes in production
 - [ ] Animation library beyond the preview clip
 - [ ] Accessories and material editing
 

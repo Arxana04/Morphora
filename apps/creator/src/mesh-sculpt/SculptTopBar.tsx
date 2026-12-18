@@ -158,11 +158,11 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
   return (
     <div
       data-testid="sculpt-top-toolbar"
-      className="shrink-0 h-10 border-b border-[#30333E] bg-[#14131D] px-2.5 flex items-center justify-between gap-2 text-[11px] select-none relative z-30"
+      className="shrink-0 h-10 border-b border-[#2A2638] bg-[#14131D] px-2.5 flex items-center justify-between gap-2 text-[11px] select-none relative z-30"
     >
       {/* Left: Undo / Redo / Reset / Before-After / Symmetry */}
       <div className="flex items-center gap-1">
-        <span className="px-1.5 py-0.5 rounded bg-[#9275E8]/20 text-[#B5A2F4] text-[10px] font-semibold uppercase tracking-wider mr-1">
+        <span className="px-1.5 py-0.5 rounded bg-[#7C5CFF]/20 text-[#B4A2FF] text-[10px] font-semibold uppercase tracking-wider mr-1">
           Mesh Sculpt
         </span>
 
@@ -172,7 +172,7 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
           disabled={!canUndo}
           onClick={handleUndo}
           title="Undo (Cmd/Ctrl+Z)"
-          className="px-2 py-1 rounded border border-[#30333E] bg-[#1D2029] hover:border-[#9275E8] disabled:opacity-40 flex items-center gap-1 cursor-pointer"
+          className="px-2 py-1 rounded border border-[#2A2638] bg-[#17141F] hover:border-[#7C5CFF] disabled:opacity-40 flex items-center gap-1 cursor-pointer"
         >
           <Undo2 className="w-3.5 h-3.5" /> Undo
         </button>
@@ -183,7 +183,7 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
           disabled={!canRedo}
           onClick={handleRedo}
           title="Redo (Cmd/Ctrl+Shift+Z)"
-          className="px-2 py-1 rounded border border-[#30333E] bg-[#1D2029] hover:border-[#9275E8] disabled:opacity-40 flex items-center gap-1 cursor-pointer"
+          className="px-2 py-1 rounded border border-[#2A2638] bg-[#17141F] hover:border-[#7C5CFF] disabled:opacity-40 flex items-center gap-1 cursor-pointer"
         >
           <Redo2 className="w-3.5 h-3.5" /> Redo
         </button>
@@ -194,7 +194,7 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
           onClick={() => set({ showHistoryPanel: !showHistoryPanel })}
           title="History Panel"
           className={`p-1.5 rounded border cursor-pointer ${
-            showHistoryPanel ? 'border-[#9275E8] bg-[#9275E8]/20 text-[#B5A2F4]' : 'border-[#30333E] bg-[#1D2029] text-[#9296A5]'
+            showHistoryPanel ? 'border-[#7C5CFF] bg-[#7C5CFF]/20 text-[#B4A2FF]' : 'border-[#2A2638] bg-[#17141F] text-[#A19CB5]'
           }`}
         >
           <History className="w-3.5 h-3.5" />
@@ -206,22 +206,22 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
             type="button"
             data-testid="sculpt-reset-btn"
             onClick={() => setResetMenuOpen((v) => !v)}
-            className="px-2 py-1 rounded border border-[#30333E] bg-[#1D2029] hover:border-[#9275E8] flex items-center gap-1 cursor-pointer"
+            className="px-2 py-1 rounded border border-[#2A2638] bg-[#17141F] hover:border-[#7C5CFF] flex items-center gap-1 cursor-pointer"
           >
-            <RotateCcw className="w-3 h-3 text-[#B5A2F4]" />
+            <RotateCcw className="w-3 h-3 text-[#B4A2FF]" />
             <span>Reset</span>
             <ChevronDown className="w-3 h-3" />
           </button>
           {resetMenuOpen && (
             <div
               data-testid="sculpt-reset-menu"
-              className="absolute left-0 top-8 w-56 rounded border border-[#30333E] bg-[#171920] shadow-xl py-1 z-50"
+              className="absolute left-0 top-8 w-56 rounded border border-[#2A2638] bg-[#0F0D16] shadow-xl py-1 z-50"
             >
               <button
                 type="button"
                 disabled={selectedVertexCount === 0}
                 onClick={() => runReset('selectedVertices')}
-                className="w-full px-3 py-1.5 text-left text-[11px] hover:bg-[#30333E]/60 disabled:opacity-40 cursor-pointer"
+                className="w-full px-3 py-1.5 text-left text-[11px] hover:bg-[#2A2638]/60 disabled:opacity-40 cursor-pointer"
               >
                 Reset Selected Vertices ({selectedVertexCount})
               </button>
@@ -229,29 +229,29 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
                 type="button"
                 disabled={selectedVertexCount === 0}
                 onClick={() => runReset('selectedRegion')}
-                className="w-full px-3 py-1.5 text-left text-[11px] hover:bg-[#30333E]/60 disabled:opacity-40 cursor-pointer"
+                className="w-full px-3 py-1.5 text-left text-[11px] hover:bg-[#2A2638]/60 disabled:opacity-40 cursor-pointer"
               >
                 Reset Selected Region (Smooth Blend)
               </button>
               <button
                 type="button"
                 onClick={() => runReset('currentLayer')}
-                className="w-full px-3 py-1.5 text-left text-[11px] hover:bg-[#30333E]/60 cursor-pointer"
+                className="w-full px-3 py-1.5 text-left text-[11px] hover:bg-[#2A2638]/60 cursor-pointer"
               >
                 Reset Current Layer
               </button>
-              <div className="my-1 border-t border-[#30333E]" />
+              <div className="my-1 border-t border-[#2A2638]" />
               <button
                 type="button"
                 onClick={() => runReset('allSculptLayers')}
-                className="w-full px-3 py-1.5 text-left text-[11px] text-amber-200 hover:bg-[#30333E]/60 cursor-pointer"
+                className="w-full px-3 py-1.5 text-left text-[11px] text-amber-200 hover:bg-[#2A2638]/60 cursor-pointer"
               >
                 Reset All Sculpt Layers
               </button>
               <button
                 type="button"
                 onClick={() => runReset('sessionStart')}
-                className="w-full px-3 py-1.5 text-left text-[11px] text-amber-200 hover:bg-[#30333E]/60 cursor-pointer"
+                className="w-full px-3 py-1.5 text-left text-[11px] text-amber-200 hover:bg-[#2A2638]/60 cursor-pointer"
               >
                 Reset to Session Start
               </button>
@@ -259,7 +259,7 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
                 type="button"
                 data-testid="sculpt-reset-original"
                 onClick={() => runReset('originalCharacter')}
-                className="w-full px-3 py-1.5 text-left text-[11px] text-red-300 hover:bg-[#30333E]/60 cursor-pointer"
+                className="w-full px-3 py-1.5 text-left text-[11px] text-red-300 hover:bg-[#2A2638]/60 cursor-pointer"
               >
                 Reset to Original Character
               </button>
@@ -267,7 +267,7 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
                 <button
                   type="button"
                   onClick={() => runReset('savedPreset')}
-                  className="w-full px-3 py-1.5 text-left text-[11px] text-[#B5A2F4] hover:bg-[#30333E]/60 cursor-pointer"
+                  className="w-full px-3 py-1.5 text-left text-[11px] text-[#B4A2FF] hover:bg-[#2A2638]/60 cursor-pointer"
                 >
                   Reset to Saved Preset
                 </button>
@@ -276,7 +276,7 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
           )}
         </div>
 
-        <span className="h-4 w-px bg-[#30333E] mx-0.5" />
+        <span className="h-4 w-px bg-[#2A2638] mx-0.5" />
 
         {/* Symmetry */}
         <button
@@ -286,33 +286,33 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
           title="Toggle Bilateral Symmetry (X-Mirror)"
           className={`px-2 py-1 rounded border flex items-center gap-1 cursor-pointer ${
             symmetry.enabled
-              ? 'border-[#9275E8] bg-[#9275E8]/25 text-[#F1F1F5]'
-              : 'border-[#30333E] bg-[#1D2029] text-[#9296A5]'
+              ? 'border-[#7C5CFF] bg-[#7C5CFF]/25 text-[#F5F3FB]'
+              : 'border-[#2A2638] bg-[#17141F] text-[#A19CB5]'
           }`}
         >
           <FlipHorizontal2 className="w-3.5 h-3.5" /> Sym
         </button>
 
         {/* Before / After */}
-        <div className="flex items-center gap-1 bg-[#1D2029] border border-[#30333E] rounded px-1.5 py-0.5">
-          <Columns2 className="w-3 h-3 text-[#B5A2F4]" />
+        <div className="flex items-center gap-1 bg-[#17141F] border border-[#2A2638] rounded px-1.5 py-0.5">
+          <Columns2 className="w-3 h-3 text-[#B4A2FF]" />
           <select
             aria-label="Before and After comparison"
             data-testid="sculpt-before-after"
             value={beforeAfterMode}
             onChange={(e) => set({ beforeAfterMode: e.target.value as BeforeAfterCompareMode })}
-            className="bg-transparent text-[11px] text-[#F1F1F5] focus:outline-none cursor-pointer"
+            className="bg-transparent text-[11px] text-[#F5F3FB] focus:outline-none cursor-pointer"
           >
-            <option value="off" className="bg-[#171920]">Compare: Off</option>
-            <option value="original" className="bg-[#171920]">Before: Original</option>
-            <option value="sessionStart" className="bg-[#171920]">Before: Session Start</option>
-            <option value="split" className="bg-[#171920]">Split Screen</option>
+            <option value="off" className="bg-[#0F0D16]">Compare: Off</option>
+            <option value="original" className="bg-[#0F0D16]">Before: Original</option>
+            <option value="sessionStart" className="bg-[#0F0D16]">Before: Session Start</option>
+            <option value="split" className="bg-[#0F0D16]">Split Screen</option>
           </select>
         </div>
       </div>
 
       {/* Center: Synchronized Viewport Modes */}
-      <div className="flex items-center gap-1 bg-[#101116] border border-[#30333E] rounded p-0.5">
+      <div className="flex items-center gap-1 bg-[#07060b] border border-[#2A2638] rounded p-0.5">
         {modeButtons.map((m) => {
           const active = viewportMode === m.id && !(keepOriginalSkin && (m.id === 'clay' || m.id === 'solid'));
           return (
@@ -328,8 +328,8 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
               }
               className={`px-2 py-0.5 rounded text-[11px] cursor-pointer transition-colors ${
                 active
-                  ? 'bg-[#9275E8] text-[#101116] font-semibold'
-                  : 'text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#1D2029]'
+                  ? 'bg-[#7C5CFF] text-[#07060b] font-semibold'
+                  : 'text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#17141F]'
               }`}
             >
               {m.label}
@@ -343,8 +343,8 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
           onClick={() => set({ keepOriginalSkin: !keepOriginalSkin })}
           className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer transition-colors ${
             keepOriginalSkin
-              ? 'border-[#B5A2F4] bg-[#9275E8]/25 text-[#F1F1F5] font-medium'
-              : 'border-transparent text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#1D2029]'
+              ? 'border-[#B4A2FF] bg-[#7C5CFF]/25 text-[#F5F3FB] font-medium'
+              : 'border-transparent text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#17141F]'
           }`}
         >
           Original Skin
@@ -355,8 +355,8 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
           onClick={() => set({ wireframeOverlay: !wireframeOverlay })}
           className={`px-1.5 py-0.5 rounded text-[10px] border cursor-pointer ${
             wireframeOverlay
-              ? 'border-[#B5A2F4] bg-[#9275E8]/20 text-[#B5A2F4]'
-              : 'border-transparent text-[#9296A5] hover:text-[#F1F1F5]'
+              ? 'border-[#B4A2FF] bg-[#7C5CFF]/20 text-[#B4A2FF]'
+              : 'border-transparent text-[#A19CB5] hover:text-[#F5F3FB]'
           }`}
         >
           +Wire
@@ -374,7 +374,7 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
               ? 'border-red-500/60 bg-red-500/15 text-red-200'
               : validationReport?.status === 'yellow'
                 ? 'border-amber-500/60 bg-amber-500/15 text-amber-200'
-                : 'border-[#30333E] bg-[#1D2029] text-emerald-300 hover:border-[#9275E8]'
+                : 'border-[#2A2638] bg-[#17141F] text-emerald-300 hover:border-[#7C5CFF]'
           }`}
         >
           <ShieldCheck className="w-3.5 h-3.5" /> Validate
@@ -386,25 +386,25 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
             type="button"
             data-testid="sculpt-save-btn"
             onClick={() => setSaveMenuOpen((v) => !v)}
-            className="px-2 py-1 rounded border border-[#30333E] bg-[#1D2029] hover:border-[#9275E8] flex items-center gap-1 cursor-pointer"
+            className="px-2 py-1 rounded border border-[#2A2638] bg-[#17141F] hover:border-[#7C5CFF] flex items-center gap-1 cursor-pointer"
           >
-            <Save className="w-3.5 h-3.5 text-[#B5A2F4]" />
+            <Save className="w-3.5 h-3.5 text-[#B4A2FF]" />
             <span>Save</span>
             <ChevronDown className="w-3 h-3" />
           </button>
           {saveMenuOpen && (
-            <div className="absolute right-0 top-8 w-64 rounded border border-[#30333E] bg-[#171920] p-2.5 shadow-xl space-y-2 z-50">
+            <div className="absolute right-0 top-8 w-64 rounded border border-[#2A2638] bg-[#0F0D16] p-2.5 shadow-xl space-y-2 z-50">
               <input
                 type="text"
                 placeholder="Preset name (e.g. Alex Refined)"
                 value={presetName}
                 onChange={(e) => setPresetName(e.target.value)}
-                className="w-full bg-[#101116] border border-[#30333E] rounded px-2 py-1 text-[11px] text-[#F1F1F5]"
+                className="w-full bg-[#07060b] border border-[#2A2638] rounded px-2 py-1 text-[11px] text-[#F5F3FB]"
               />
               <button
                 type="button"
                 onClick={() => void handleSave('draft')}
-                className="w-full px-2.5 py-1 rounded border border-[#30333E] bg-[#1D2029] hover:border-[#9275E8] text-left text-[11px] cursor-pointer"
+                className="w-full px-2.5 py-1 rounded border border-[#2A2638] bg-[#17141F] hover:border-[#7C5CFF] text-left text-[11px] cursor-pointer"
               >
                 Save Draft
               </button>
@@ -412,7 +412,7 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
                 type="button"
                 data-testid="sculpt-save-preset-confirm"
                 onClick={() => void handleSave('preset')}
-                className="w-full px-2.5 py-1 rounded bg-[#9275E8]/25 border border-[#9275E8] hover:bg-[#9275E8]/35 text-left text-[11px] text-[#F1F1F5] cursor-pointer"
+                className="w-full px-2.5 py-1 rounded bg-[#7C5CFF]/25 border border-[#7C5CFF] hover:bg-[#7C5CFF]/35 text-left text-[11px] text-[#F5F3FB] cursor-pointer"
               >
                 Save as New Preset
               </button>
@@ -431,7 +431,7 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
           type="button"
           data-testid="sculpt-apply-btn"
           onClick={() => void handleApply()}
-          className="px-2.5 py-1 rounded bg-[#9275E8] hover:bg-[#B5A2F4] text-[#101116] font-semibold flex items-center gap-1 cursor-pointer"
+          className="px-2.5 py-1 rounded bg-[#7C5CFF] hover:bg-[#B4A2FF] text-[#07060b] font-semibold flex items-center gap-1 cursor-pointer"
         >
           <CheckCircle2 className="w-3.5 h-3.5" /> Apply
         </button>
@@ -441,7 +441,7 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
           data-testid="sculpt-exit-btn"
           onClick={handleRequestExit}
           title="Exit Mesh Sculpt"
-          className="p-1 rounded border border-[#30333E] bg-[#1D2029] text-[#9296A5] hover:text-[#F1F1F5] hover:border-[#9275E8] cursor-pointer"
+          className="p-1 rounded border border-[#2A2638] bg-[#17141F] text-[#A19CB5] hover:text-[#F5F3FB] hover:border-[#7C5CFF] cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -450,9 +450,9 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
       {/* Full Reset Confirmation Dialog */}
       {pendingFullReset && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="w-80 rounded-lg border border-[#30333E] bg-[#171920] p-4 space-y-3 shadow-2xl">
-            <h3 className="text-xs font-semibold text-[#F1F1F5]">Confirm Reset ({pendingFullReset})</h3>
-            <p className="text-[11px] text-[#9296A5] leading-relaxed">
+          <div className="w-80 rounded-lg border border-[#2A2638] bg-[#0F0D16] p-4 space-y-3 shadow-2xl">
+            <h3 className="text-xs font-semibold text-[#F5F3FB]">Confirm Reset ({pendingFullReset})</h3>
+            <p className="text-[11px] text-[#A19CB5] leading-relaxed">
               This will revert sculpted geometry for the selected scope. The original GLB asset remains untouched,
               saved presets are preserved, and this reset can be undone with Cmd/Ctrl+Z.
             </p>
@@ -460,7 +460,7 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
               <button
                 type="button"
                 onClick={() => setPendingFullReset(null)}
-                className="px-3 py-1 rounded border border-[#30333E] text-[11px] text-[#9296A5] cursor-pointer"
+                className="px-3 py-1 rounded border border-[#2A2638] text-[11px] text-[#A19CB5] cursor-pointer"
               >
                 Cancel
               </button>
@@ -472,7 +472,7 @@ export const SculptTopBar: React.FC<SculptTopBarProps> = ({ onExitSculpt }) => {
                   setPendingFullReset(null);
                   runReset(sc, true);
                 }}
-                className="px-3 py-1 rounded bg-[#9275E8] text-[#101116] font-semibold text-[11px] cursor-pointer flex items-center gap-1"
+                className="px-3 py-1 rounded bg-[#7C5CFF] text-[#07060b] font-semibold text-[11px] cursor-pointer flex items-center gap-1"
               >
                 <Check className="w-3 h-3" /> Confirm Reset
               </button>

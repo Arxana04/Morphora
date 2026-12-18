@@ -275,7 +275,9 @@
   pointer-events: none;
 }
 /* Only the word moves, so the measured wrapper stays put and progress reaches 1. */
-.footer-wordmark svg {
+.footer-wordmark-img {
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.35));
+  mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.35));
   transform: translate3d(0, calc((1 - var(--p, 1)) * 18%), 0) scale(calc(0.94 + var(--p, 1) * 0.06));
   transform-origin: 50% 100%;
 }
@@ -285,8 +287,45 @@
   .reveal { opacity: 1; transform: none; transition: none; }
   .site-caret, .site-float, .site-marquee-track { animation: none; }
   .hero-back, .hero-wordmark, .hero-copy, .product-shot-frame, .parallax-slow, .parallax-fast,
-  .story-step, .footer-wordmark, .footer-wordmark svg, .cta-band.is-visible { transform: none; opacity: 1; }
+  .story-step, .footer-wordmark, .footer-wordmark-img, .cta-band.is-visible { transform: none; opacity: 1; }
   .statement-word { opacity: 1; }
-  .cta-orb, .cta-sweep { animation: none; }
+  .cta-orb, .cta-sweep, .emblem-wings, .emblem-gem, .emblem-halo { animation: none; }
   .site[data-nav-hidden="true"] .site-nav { transform: none; }
 }
+
+/* Mahi's dunes behind the closing call to action. */
+.cta-dunes {
+  opacity: 0.85;
+  -webkit-mask-image: radial-gradient(120% 100% at 50% 100%, #000 40%, transparent 100%);
+  mask-image: radial-gradient(120% 100% at 50% 100%, #000 40%, transparent 100%);
+}
+
+/* Animated brand emblem: wings breathe, the gem floats between them. */
+.emblem-halo {
+  background: radial-gradient(closest-side, rgba(181, 162, 244, 0.45), rgba(124, 92, 255, 0.12) 60%, transparent);
+  filter: blur(6px);
+  animation: emblem-halo 5s ease-in-out infinite;
+}
+.emblem-wings {
+  filter: drop-shadow(0 6px 24px rgba(146, 117, 232, 0.55));
+  animation: emblem-wings 5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.emblem-gem {
+  filter: drop-shadow(0 0 14px rgba(200, 182, 255, 0.9));
+  animation: emblem-gem 5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes emblem-wings {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes emblem-gem {
+  0%, 100% { transform: translateY(3%) rotate(-2deg); }
+  50% { transform: translateY(-5%) rotate(2deg); }
+}
+@keyframes emblem-halo {
+  0%, 100% { opacity: 0.6; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+.cta-band:not([data-on-screen="true"]) .emblem-wings,
+.cta-band:not([data-on-screen="true"]) .emblem-gem,
+.cta-band:not([data-on-screen="true"]) .emblem-halo { animation-play-state: paused; }

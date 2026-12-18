@@ -75,7 +75,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   return (
     <div
       data-testid="home-screen"
-      className="relative h-screen w-screen overflow-hidden bg-[#0E0B18] text-[#F1F1F5] select-none"
+      className="relative h-screen w-screen overflow-hidden bg-[#0E0B18] text-[#F5F3FB] select-none"
     >
       {/* Seamless looping mountain topology pulse background */}
       <video

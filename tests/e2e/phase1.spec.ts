@@ -23,11 +23,7 @@ test.describe('Phase 1 Acceptance Verification', () => {
 
     await page.goto(`${CREATOR_URL}/#/studio`, { waitUntil: 'networkidle' });
 
-    // Hero home page opens first; clicking "Create new character" opens archetype selection
-    await expect(page.getByTestId('home-screen')).toBeVisible();
-    await page.getByTestId('home-create-character').click();
-
-    // First archetype page must show Male, Female, Non-Human selection
+    // The studio opens on the archetype page: Male, Female, Non-Human Male, Female, Non-Human selection
     await expect(page.getByTestId('start-screen')).toBeVisible();
     await expect(page.getByTestId('choose-archetype-male')).toBeEnabled();
     await expect(page.getByTestId('choose-archetype-female')).toBeEnabled();
@@ -115,7 +111,7 @@ test.describe('Phase 1 Acceptance Verification', () => {
       await route.continue();
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.getByTestId('home-saved-projects').click();
+    await page.getByTestId('start-open-library-btn').click();
     await expect(page.getByTestId('saved-library-modal')).toContainText('Aria Vanguard');
     await page.locator('[data-testid^="load-saved-"]').first().click();
     await expect(page.getByTestId('character-name-input')).toHaveValue('Aria Vanguard');

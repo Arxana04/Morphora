@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { MorphoraWordmark } from '../brand/MorphoraLogo';
 import { useCreatorStore } from '../store/useCreatorStore';
-import { MorphoraLogo } from './MorphoraLogo';
 
 interface TopNavBarProps {
   onOpenLibrary: () => void;
@@ -280,7 +279,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             </label>
 
             <div className="space-y-1">
-              <span className="text-[11px] text-[#9296A5] block">Grid Color</span>
+              <span className="text-[11px] text-[#A19CB5] block">Grid Color</span>
               <div className="grid grid-cols-3 gap-1 text-[10px]">
                 {(
                   [
@@ -299,8 +298,8 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                     }}
                     className={`py-1 rounded border cursor-pointer ${
                       gridColor === val
-                        ? 'border-[#9275E8] bg-[#9275E8]/20 text-[#F1F1F5] font-medium'
-                        : 'border-[#30333E] bg-[#101116] text-[#9296A5] hover:text-[#F1F1F5]'
+                        ? 'border-[#7C5CFF] bg-[#7C5CFF]/20 text-[#F5F3FB] font-medium'
+                        : 'border-[#2A2638] bg-[#07060b] text-[#A19CB5] hover:text-[#F5F3FB]'
                     }`}
                   >
                     {lbl}
@@ -310,29 +309,29 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             </div>
 
             {import.meta.env.DEV && onToggleDevAnatomy && (
-              <div className="pt-2 border-t border-[#30333E] space-y-1.5">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#B5A2F4]">
+              <div className="pt-2 border-t border-[#2A2638] space-y-1.5">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#B4A2FF]">
                   Developer Options
                 </div>
-                <label className="flex items-center justify-between text-[11px] text-[#F1F1F5] cursor-pointer">
+                <label className="flex items-center justify-between text-[11px] text-[#F5F3FB] cursor-pointer">
                   <span>Anatomy View (Shift+A)</span>
                   <input
                     type="checkbox"
                     data-testid="toggle-anatomy-view"
                     checked={Boolean(devAnatomyEnabled)}
                     onChange={() => onToggleDevAnatomy()}
-                    className="accent-[#9275E8]"
+                    className="accent-[#7C5CFF]"
                   />
                 </label>
                 {onToggleDevSculpt && (
-                  <label className="flex items-center justify-between text-[11px] text-[#F1F1F5] cursor-pointer">
+                  <label className="flex items-center justify-between text-[11px] text-[#F5F3FB] cursor-pointer">
                     <span>Mesh Sculpt (Shift+S)</span>
                     <input
                       type="checkbox"
                       data-testid="toggle-mesh-sculpt"
                       checked={Boolean(devSculptEnabled)}
                       onChange={() => onToggleDevSculpt()}
-                      className="accent-[#9275E8]"
+                      className="accent-[#7C5CFF]"
                     />
                   </label>
                 )}
@@ -355,7 +354,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                           onOpenDevSection(sec);
                           setShowSettings(false);
                         }}
-                        className="px-1.5 py-1 rounded border border-[#30333E] bg-[#101116] hover:border-[#9275E8] text-[10px] text-left text-[#F1F1F5] cursor-pointer"
+                        className="px-1.5 py-1 rounded border border-[#2A2638] bg-[#07060b] hover:border-[#7C5CFF] text-[10px] text-left text-[#F5F3FB] cursor-pointer"
                       >
                         {lbl}
                       </button>

@@ -87,19 +87,19 @@ const Section: React.FC<{
 }> = ({ title, defaultOpen = true, badge, children }) => {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="rounded border border-[#30333E] bg-[#1D2029]/70">
+    <div className="rounded border border-[#2A2638] bg-[#17141F]/70">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#B5A2F4] hover:bg-[#30333E]/40 cursor-pointer"
+        className="w-full flex items-center justify-between px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#B4A2FF] hover:bg-[#2A2638]/40 cursor-pointer"
       >
         <span className="flex items-center gap-1">
           {open ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
           {title}
         </span>
-        {badge && <span className="font-mono text-[9px] text-[#9296A5] font-normal normal-case">{badge}</span>}
+        {badge && <span className="font-mono text-[9px] text-[#A19CB5] font-normal normal-case">{badge}</span>}
       </button>
-      {open && <div className="px-2 pb-2 pt-1 space-y-2 border-t border-[#30333E]/60">{children}</div>}
+      {open && <div className="px-2 pb-2 pt-1 space-y-2 border-t border-[#2A2638]/60">{children}</div>}
     </div>
   );
 };
@@ -115,9 +115,9 @@ const SliderLine: React.FC<{
   title?: string;
 }> = ({ label, value, min, max, step, unit = '', onChange, title }) => (
   <label className="block space-y-0.5 text-[10px]" title={title}>
-    <div className="flex justify-between text-[#9296A5]">
+    <div className="flex justify-between text-[#A19CB5]">
       <span className="truncate">{label}</span>
-      <span className="font-mono text-[#F1F1F5]">{value.toFixed(step < 0.01 ? 3 : step < 0.1 ? 2 : step < 1 ? 1 : 0)}{unit}</span>
+      <span className="font-mono text-[#F5F3FB]">{value.toFixed(step < 0.01 ? 3 : step < 0.1 ? 2 : step < 1 ? 1 : 0)}{unit}</span>
     </div>
     <input
       type="range"
@@ -139,13 +139,13 @@ const CheckLine: React.FC<{
   disabled?: boolean;
 }> = ({ label, checked, onChange, note, disabled }) => (
   <label className={`flex items-center justify-between gap-2 text-[10px] ${disabled ? 'opacity-45' : 'cursor-pointer'}`} title={note}>
-    <span className="text-[#F1F1F5] truncate">{label}</span>
+    <span className="text-[#F5F3FB] truncate">{label}</span>
     <input
       type="checkbox"
       checked={checked}
       disabled={disabled}
       onChange={(e) => onChange(e.target.checked)}
-      className="accent-[#9275E8]"
+      className="accent-[#7C5CFF]"
     />
   </label>
 );
@@ -155,7 +155,7 @@ const ConfidenceTag: React.FC<{ level: 'exact' | 'derived' | 'estimated' | 'unav
     exact: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
     derived: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
     estimated: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-    unavailable: 'bg-[#30333E]/60 text-[#9296A5] border-[#30333E]',
+    unavailable: 'bg-[#2A2638]/60 text-[#A19CB5] border-[#2A2638]',
   };
   return (
     <span className={`px-1 rounded border text-[8px] uppercase ${styles[level]}`}>
@@ -212,16 +212,16 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
 
   if (!s.inspectorOpen) {
     return (
-      <div className="shrink-0 h-full flex flex-col items-center border-l border-[#30333E] bg-[#171920] py-2 px-1 gap-2">
+      <div className="shrink-0 h-full flex flex-col items-center border-l border-[#2A2638] bg-[#0F0D16] py-2 px-1 gap-2">
         <button
           type="button"
           title="Expand Anatomy View Inspector"
           onClick={() => s.set({ inspectorOpen: true })}
-          className="p-1.5 rounded border border-[#30333E] bg-[#1D2029] text-[#B5A2F4] hover:border-[#9275E8] cursor-pointer"
+          className="p-1.5 rounded border border-[#2A2638] bg-[#17141F] text-[#B4A2FF] hover:border-[#7C5CFF] cursor-pointer"
         >
           <PanelRightOpen className="w-3.5 h-3.5" />
         </button>
-        <span className="[writing-mode:vertical-rl] text-[10px] tracking-widest uppercase text-[#9296A5]">
+        <span className="[writing-mode:vertical-rl] text-[10px] tracking-widest uppercase text-[#A19CB5]">
           Anatomy View
         </span>
       </div>
@@ -231,19 +231,19 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
   return (
     <aside
       data-testid="anatomy-inspector"
-      className="w-[348px] shrink-0 h-full border-l border-[#30333E] bg-[#171920] text-[#F1F1F5] flex flex-col overflow-hidden select-none"
+      className="w-[348px] shrink-0 h-full border-l border-[#2A2638] bg-[#0F0D16] text-[#F5F3FB] flex flex-col overflow-hidden select-none"
     >
       {/* Header */}
-      <div className="px-2.5 py-2 border-b border-[#30333E] flex items-center justify-between gap-2 bg-[#14131D]">
+      <div className="px-2.5 py-2 border-b border-[#2A2638] flex items-center justify-between gap-2 bg-[#14131D]">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#9275E8]" />
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#F1F1F5]">
+            <span className="h-2 w-2 rounded-full bg-[#7C5CFF]" />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#F5F3FB]">
               Anatomy View
             </span>
-            <span className="px-1 rounded bg-[#9275E8]/20 text-[9px] text-[#B5A2F4] font-mono">DEV</span>
+            <span className="px-1 rounded bg-[#7C5CFF]/20 text-[9px] text-[#B4A2FF] font-mono">DEV</span>
           </div>
-          <div className="text-[9px] text-[#9296A5] truncate">
+          <div className="text-[9px] text-[#A19CB5] truncate">
             {instance?.config.body.assetId ?? 'No character'} · Shift+A
           </div>
         </div>
@@ -253,15 +253,15 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
             title="Clear All Overlays"
             data-testid="anatomy-clear-all"
             onClick={() => s.clearAllOverlays()}
-            className="px-1.5 py-1 rounded border border-[#30333E] bg-[#1D2029] text-[9px] text-[#F1F1F5] hover:border-[#9275E8] flex items-center gap-1 cursor-pointer"
+            className="px-1.5 py-1 rounded border border-[#2A2638] bg-[#17141F] text-[9px] text-[#F5F3FB] hover:border-[#7C5CFF] flex items-center gap-1 cursor-pointer"
           >
-            <Trash2 className="w-3 h-3 text-[#B5A2F4]" /> Clear
+            <Trash2 className="w-3 h-3 text-[#B4A2FF]" /> Clear
           </button>
           <button
             type="button"
             title="Collapse Panel"
             onClick={() => s.set({ inspectorOpen: false })}
-            className="p-1 rounded text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#30333E] cursor-pointer"
+            className="p-1 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
           >
             <PanelRightClose className="w-3.5 h-3.5" />
           </button>
@@ -269,7 +269,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
             type="button"
             title="Exit Anatomy View (Shift+A)"
             onClick={() => s.setEnabled(false)}
-            className="p-1 rounded text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#30333E] cursor-pointer"
+            className="p-1 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -277,7 +277,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
       </div>
 
       {/* Inspection tabs */}
-      <div className="grid grid-cols-5 gap-0.5 p-1 border-b border-[#30333E] bg-[#101116]">
+      <div className="grid grid-cols-5 gap-0.5 p-1 border-b border-[#2A2638] bg-[#07060b]">
         {TABS.map((t) => {
           const Icon = t.icon;
           const active = s.activeTab === t.id;
@@ -289,8 +289,8 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
               onClick={() => s.set({ activeTab: t.id })}
               className={`flex flex-col items-center gap-0.5 py-1 rounded text-[9px] cursor-pointer transition-colors ${
                 active
-                  ? 'bg-[#9275E8]/25 text-[#B5A2F4] border border-[#9275E8]/60'
-                  : 'text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#1D2029] border border-transparent'
+                  ? 'bg-[#7C5CFF]/25 text-[#B4A2FF] border border-[#7C5CFF]/60'
+                  : 'text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#17141F] border border-transparent'
               }`}
             >
               <Icon className="w-3 h-3" />
@@ -317,8 +317,8 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                     onClick={() => s.set({ mode: m.id })}
                     className={`px-1.5 py-1 rounded border text-[10px] cursor-pointer truncate ${
                       s.mode === m.id
-                        ? 'bg-[#9275E8] text-[#101116] font-semibold border-[#B5A2F4]'
-                        : 'bg-[#101116] text-[#F1F1F5] border-[#30333E] hover:border-[#9275E8]'
+                        ? 'bg-[#7C5CFF] text-[#07060b] font-semibold border-[#B4A2FF]'
+                        : 'bg-[#07060b] text-[#F5F3FB] border-[#2A2638] hover:border-[#7C5CFF]'
                     }`}
                   >
                     {m.label}
@@ -344,7 +344,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                       key={st}
                       type="button"
                       onClick={() => s.set({ wireframeStyle: st })}
-                      className={`py-1 rounded border text-[10px] cursor-pointer ${s.wireframeStyle === st ? 'bg-[#9275E8]/30 border-[#9275E8] text-[#B5A2F4]' : 'bg-[#101116] border-[#30333E] text-[#9296A5]'}`}
+                      className={`py-1 rounded border text-[10px] cursor-pointer ${s.wireframeStyle === st ? 'bg-[#7C5CFF]/30 border-[#7C5CFF] text-[#B4A2FF]' : 'bg-[#07060b] border-[#2A2638] text-[#A19CB5]'}`}
                     >
                       {st === 'overSolid' ? 'Over Solid' : 'Wire Only'}
                     </button>
@@ -364,7 +364,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                     <button type="button" onClick={() => s.set({ wireframeEdgeLoopVertex: null })} className="underline cursor-pointer">Clear</button>
                   </div>
                 )}
-                <p className="text-[9px] text-[#9296A5]">
+                <p className="text-[9px] text-[#A19CB5]">
                   Displays actual imported triangulated glTF geometry; no native quad topology metadata embedded.
                 </p>
               </Section>
@@ -398,7 +398,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                     key={id}
                     type="button"
                     onClick={() => s.set({ mode: 'normals', normalDisplayMode: id })}
-                    className={`py-1 rounded border text-[10px] cursor-pointer ${s.mode === 'normals' && s.normalDisplayMode === id ? 'bg-[#9275E8]/30 border-[#9275E8] text-[#B5A2F4]' : 'bg-[#101116] border-[#30333E] text-[#9296A5]'}`}
+                    className={`py-1 rounded border text-[10px] cursor-pointer ${s.mode === 'normals' && s.normalDisplayMode === id ? 'bg-[#7C5CFF]/30 border-[#7C5CFF] text-[#B4A2FF]' : 'bg-[#07060b] border-[#2A2638] text-[#A19CB5]'}`}
                   >
                     {label}
                   </button>
@@ -417,7 +417,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                   ['front', 'Front'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right'],
                   ['top', 'Top'], ['bottom', 'Bottom'], ['frontThreeQuarter', '3/4 F'], ['rearThreeQuarter', '3/4 R'],
                 ] as Array<[AnatomyCameraAngle, string]>).map(([id, lbl]) => (
-                  <button key={id} type="button" onClick={() => s.triggerCameraAngle(id)} className="py-1 rounded border border-[#30333E] bg-[#101116] text-[10px] hover:border-[#9275E8] cursor-pointer">
+                  <button key={id} type="button" onClick={() => s.triggerCameraAngle(id)} className="py-1 rounded border border-[#2A2638] bg-[#07060b] text-[10px] hover:border-[#7C5CFF] cursor-pointer">
                     {lbl}
                   </button>
                 ))}
@@ -428,7 +428,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                   ['neck', 'Neck'], ['shoulders', 'Shldr'], ['chest', 'Chest'], ['waist', 'Waist'],
                   ['hips', 'Hips'], ['hands', 'Hands'], ['knees', 'Knees'], ['feet', 'Feet'],
                 ] as Array<[AnatomyFocusPreset, string]>).map(([id, lbl]) => (
-                  <button key={id} type="button" onClick={() => s.triggerCameraFocus(id)} className="py-1 rounded border border-[#30333E] bg-[#171920] text-[9px] text-[#B5A2F4] hover:border-[#9275E8] cursor-pointer">
+                  <button key={id} type="button" onClick={() => s.triggerCameraFocus(id)} className="py-1 rounded border border-[#2A2638] bg-[#0F0D16] text-[9px] text-[#B4A2FF] hover:border-[#7C5CFF] cursor-pointer">
                     {lbl}
                   </button>
                 ))}
@@ -437,14 +437,14 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                 <button
                   type="button"
                   onClick={() => setCameraProjection(cameraProjection === 'perspective' ? 'orthographic' : 'perspective')}
-                  className="flex-1 py-1 rounded border border-[#30333E] bg-[#101116] text-[10px] hover:border-[#9275E8] cursor-pointer"
+                  className="flex-1 py-1 rounded border border-[#2A2638] bg-[#07060b] text-[10px] hover:border-[#7C5CFF] cursor-pointer"
                 >
                   Proj: {cameraProjection === 'perspective' ? 'Perspective' : 'Orthographic'}
                 </button>
                 <button
                   type="button"
                   onClick={() => s.triggerCameraReset()}
-                  className="px-2 py-1 rounded border border-[#30333E] bg-[#101116] text-[10px] hover:border-[#9275E8] flex items-center gap-1 cursor-pointer"
+                  className="px-2 py-1 rounded border border-[#2A2638] bg-[#07060b] text-[10px] hover:border-[#7C5CFF] flex items-center gap-1 cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" /> Reset
                 </button>
@@ -458,14 +458,14 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                 <SliderLine label="FOV" value={s.cameraFov} min={18} max={75} step={1} unit="°" onChange={(v) => s.set({ cameraFov: v })} />
               )}
               <div className="grid grid-cols-2 gap-1">
-                <button type="button" onClick={() => s.triggerScreenshot(true)} className="py-1 rounded border border-[#30333E] bg-[#101116] text-[10px] hover:border-[#9275E8] flex items-center justify-center gap-1 cursor-pointer">
+                <button type="button" onClick={() => s.triggerScreenshot(true)} className="py-1 rounded border border-[#2A2638] bg-[#07060b] text-[10px] hover:border-[#7C5CFF] flex items-center justify-center gap-1 cursor-pointer">
                   <Camera className="w-3 h-3" /> PNG (Overlays)
                 </button>
-                <button type="button" onClick={() => s.triggerScreenshot(false)} className="py-1 rounded border border-[#30333E] bg-[#101116] text-[10px] hover:border-[#9275E8] flex items-center justify-center gap-1 cursor-pointer">
+                <button type="button" onClick={() => s.triggerScreenshot(false)} className="py-1 rounded border border-[#2A2638] bg-[#07060b] text-[10px] hover:border-[#7C5CFF] flex items-center justify-center gap-1 cursor-pointer">
                   <Camera className="w-3 h-3" /> PNG (Clean)
                 </button>
               </div>
-              <button type="button" onClick={() => s.triggerSixAngleExport(true)} className="w-full py-1 rounded bg-[#9275E8]/25 border border-[#9275E8] text-[#B5A2F4] text-[10px] hover:bg-[#9275E8]/35 flex items-center justify-center gap-1 cursor-pointer">
+              <button type="button" onClick={() => s.triggerSixAngleExport(true)} className="w-full py-1 rounded bg-[#7C5CFF]/25 border border-[#7C5CFF] text-[#B4A2FF] text-[10px] hover:bg-[#7C5CFF]/35 flex items-center justify-center gap-1 cursor-pointer">
                 <Download className="w-3 h-3" /> Export 6-Angle Ortho Sheet
               </button>
             </Section>
@@ -486,7 +486,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                     key={lm.id}
                     type="button"
                     onClick={() => s.triggerFocusPoint(lm.position, 0.42)}
-                    className="w-full flex items-center justify-between px-1.5 py-0.5 rounded hover:bg-[#30333E]/50 text-[10px] cursor-pointer"
+                    className="w-full flex items-center justify-between px-1.5 py-0.5 rounded hover:bg-[#2A2638]/50 text-[10px] cursor-pointer"
                   >
                     <span className="flex items-center gap-1 truncate">
                       <span className={`inline-block w-1.5 h-1.5 rounded-full ${lm.kind === 'joint' ? 'bg-cyan-400' : 'bg-amber-400'}`} />
@@ -509,15 +509,15 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
               {s.guideShowGrid && (
                 <SliderLine label="Grid spacing" value={s.guideGridSpacingCm} min={2} max={25} step={1} unit=" cm" onChange={(v) => s.set({ guideGridSpacingCm: v })} />
               )}
-              <p className="text-[9px] text-[#9296A5]">Guide-only comparison; stylized anime proportions are never altered automatically.</p>
+              <p className="text-[9px] text-[#A19CB5]">Guide-only comparison; stylized anime proportions are never altered automatically.</p>
             </Section>
 
             <Section title="Anatomical Regions (27)" badge="approximate">
               <div className="flex gap-1">
-                <button type="button" onClick={() => s.set({ mode: 'regions' })} className={`flex-1 py-1 rounded border text-[10px] cursor-pointer ${s.mode === 'regions' ? 'bg-[#9275E8] text-[#101116] font-semibold' : 'bg-[#101116] border-[#30333E]'}`}>
+                <button type="button" onClick={() => s.set({ mode: 'regions' })} className={`flex-1 py-1 rounded border text-[10px] cursor-pointer ${s.mode === 'regions' ? 'bg-[#7C5CFF] text-[#07060b] font-semibold' : 'bg-[#07060b] border-[#2A2638]'}`}>
                   Show Region Map
                 </button>
-                <button type="button" onClick={() => s.set({ selectedRegion: null })} className="px-2 py-1 rounded border border-[#30333E] bg-[#101116] text-[10px] cursor-pointer">
+                <button type="button" onClick={() => s.set({ selectedRegion: null })} className="px-2 py-1 rounded border border-[#2A2638] bg-[#07060b] text-[10px] cursor-pointer">
                   All
                 </button>
               </div>
@@ -531,7 +531,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                     type="button"
                     onClick={() => s.set({ mode: 'regions', selectedRegion: s.selectedRegion === r.id ? null : r.id })}
                     className={`flex items-center gap-1.5 px-1.5 py-1 rounded border text-[9px] cursor-pointer ${
-                      s.selectedRegion === r.id ? 'border-[#B5A2F4] bg-[#9275E8]/25' : 'border-[#30333E] bg-[#101116]'
+                      s.selectedRegion === r.id ? 'border-[#B4A2FF] bg-[#7C5CFF]/25' : 'border-[#2A2638] bg-[#07060b]'
                     }`}
                   >
                     <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: r.color }} />
@@ -549,7 +549,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
             <button
               type="button"
               onClick={() => s.set({ measurementRefreshNonce: s.measurementRefreshNonce + 1 })}
-              className="w-full py-1.5 rounded bg-[#9275E8] text-[#101116] font-semibold text-[10px] cursor-pointer"
+              className="w-full py-1.5 rounded bg-[#7C5CFF] text-[#07060b] font-semibold text-[10px] cursor-pointer"
             >
               Recalculate Live Measurements
             </button>
@@ -557,14 +557,14 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
             {s.coordinateReport && (
               <Section title="Coordinate Conventions" badge={s.coordinateReport.matchesHumanoidV1 ? 'humanoid_v1 ✓' : 'Check'}>
                 <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[10px]">
-                  <span className="text-[#9296A5]">Units</span><span className="font-mono text-right">{s.coordinateReport.units}</span>
-                  <span className="text-[#9296A5]">Up</span><span className="font-mono text-right">{s.coordinateReport.upAxis}</span>
-                  <span className="text-[#9296A5]">Forward</span><span className="font-mono text-right">{s.coordinateReport.forwardAxis}</span>
-                  <span className="text-[#9296A5]">Left</span><span className="font-mono text-right">{s.coordinateReport.leftAxis}</span>
-                  <span className="text-[#9296A5]">Root min.y</span><span className="font-mono text-right">{(s.coordinateReport.rootY * 100).toFixed(2)} cm</span>
-                  <span className="text-[#9296A5]">Rest pose</span><span className="font-mono text-right">{s.coordinateReport.detectedPose}</span>
+                  <span className="text-[#A19CB5]">Units</span><span className="font-mono text-right">{s.coordinateReport.units}</span>
+                  <span className="text-[#A19CB5]">Up</span><span className="font-mono text-right">{s.coordinateReport.upAxis}</span>
+                  <span className="text-[#A19CB5]">Forward</span><span className="font-mono text-right">{s.coordinateReport.forwardAxis}</span>
+                  <span className="text-[#A19CB5]">Left</span><span className="font-mono text-right">{s.coordinateReport.leftAxis}</span>
+                  <span className="text-[#A19CB5]">Root min.y</span><span className="font-mono text-right">{(s.coordinateReport.rootY * 100).toFixed(2)} cm</span>
+                  <span className="text-[#A19CB5]">Rest pose</span><span className="font-mono text-right">{s.coordinateReport.detectedPose}</span>
                   {s.coordinateReport.armAngleFromHorizontalDeg !== null && (
-                    <><span className="text-[#9296A5]">Arm angle</span><span className="font-mono text-right">{s.coordinateReport.armAngleFromHorizontalDeg.toFixed(1)}°</span></>
+                    <><span className="text-[#A19CB5]">Arm angle</span><span className="font-mono text-right">{s.coordinateReport.armAngleFromHorizontalDeg.toFixed(1)}°</span></>
                   )}
                 </div>
                 {s.coordinateReport.notes.map((n, i) => (
@@ -580,10 +580,10 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
               >
                 <div className="space-y-1">
                   {s.measurements.filter((m) => m.category === cat).map((m) => (
-                    <div key={m.id} className="flex items-center justify-between gap-1 text-[10px] border-b border-[#30333E]/30 pb-0.5" title={m.note ?? m.method}>
-                      <span className="text-[#F1F1F5] truncate">{m.label}</span>
+                    <div key={m.id} className="flex items-center justify-between gap-1 text-[10px] border-b border-[#2A2638]/30 pb-0.5" title={m.note ?? m.method}>
+                      <span className="text-[#F5F3FB] truncate">{m.label}</span>
                       <div className="flex items-center gap-1 shrink-0">
-                        <span className="font-mono text-[#B5A2F4]">
+                        <span className="font-mono text-[#B4A2FF]">
                           {m.ratio !== undefined
                             ? `${m.ratio}`
                             : m.valueCm !== null
@@ -612,7 +612,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                     key={o}
                     type="button"
                     onClick={() => s.set({ crossSectionEnabled: true, crossSectionOrientation: o })}
-                    className={`py-1 rounded border text-[9px] capitalize cursor-pointer ${s.crossSectionOrientation === o ? 'bg-[#9275E8]/30 border-[#9275E8] text-[#B5A2F4]' : 'bg-[#101116] border-[#30333E]'}`}
+                    className={`py-1 rounded border text-[9px] capitalize cursor-pointer ${s.crossSectionOrientation === o ? 'bg-[#7C5CFF]/30 border-[#7C5CFF] text-[#B4A2FF]' : 'bg-[#07060b] border-[#2A2638]'}`}
                   >
                     {o}
                   </button>
@@ -632,32 +632,32 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                     key={p}
                     type="button"
                     onClick={() => s.applyCrossSectionPreset(p, instance?.config.body.height ?? 1.7)}
-                    className="py-1 rounded border border-[#30333E] bg-[#101116] text-[9px] capitalize hover:border-[#9275E8] cursor-pointer"
+                    className="py-1 rounded border border-[#2A2638] bg-[#07060b] text-[9px] capitalize hover:border-[#7C5CFF] cursor-pointer"
                   >
                     {p}
                   </button>
                 ))}
               </div>
               {s.crossSectionMetrics && (
-                <div className="rounded bg-[#101116] p-1.5 font-mono text-[9px] space-y-0.5 border border-[#30333E]">
+                <div className="rounded bg-[#07060b] p-1.5 font-mono text-[9px] space-y-0.5 border border-[#2A2638]">
                   <div>Circ: <span className="text-emerald-300">{s.crossSectionMetrics.primaryCircumferenceCm ?? '—'} cm</span></div>
-                  <div>W × D: <span className="text-[#B5A2F4]">{s.crossSectionMetrics.primaryWidthCm ?? '—'} × {s.crossSectionMetrics.primaryDepthCm ?? '—'} cm</span></div>
+                  <div>W × D: <span className="text-[#B4A2FF]">{s.crossSectionMetrics.primaryWidthCm ?? '—'} × {s.crossSectionMetrics.primaryDepthCm ?? '—'} cm</span></div>
                   {s.crossSectionMetrics.clothingGapMm !== null && (
                     <div>Approx garment gap: <span className="text-amber-300">{s.crossSectionMetrics.clothingGapMm} mm</span></div>
                   )}
-                  <div className="text-[#9296A5]">{s.crossSectionMetrics.byMesh.length} sliced meshes ({s.crossSectionMetrics.segments} segs)</div>
+                  <div className="text-[#A19CB5]">{s.crossSectionMetrics.byMesh.length} sliced meshes ({s.crossSectionMetrics.segments} segs)</div>
                 </div>
               )}
             </Section>
 
             <Section title="Meshes" badge={`${s.meshStats.length} · ${s.drawCallsSnapshot} draws`}>
               <div className="relative">
-                <Search className="w-3 h-3 absolute left-1.5 top-1.5 text-[#9296A5]" />
+                <Search className="w-3 h-3 absolute left-1.5 top-1.5 text-[#A19CB5]" />
                 <input
                   value={s.meshSearch}
                   onChange={(e) => s.set({ meshSearch: e.target.value })}
                   placeholder="Search meshes..."
-                  className="w-full pl-6 pr-2 py-1 rounded bg-[#101116] border border-[#30333E] text-[10px]"
+                  className="w-full pl-6 pr-2 py-1 rounded bg-[#07060b] border border-[#2A2638] text-[10px]"
                 />
               </div>
               <div className="max-h-36 overflow-y-auto space-y-1">
@@ -667,22 +667,22 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                   return (
                     <div
                       key={m.meshName}
-                      className={`flex items-center justify-between gap-1 px-1.5 py-1 rounded border text-[9px] ${sel ? 'border-[#9275E8] bg-[#9275E8]/15' : 'border-[#30333E] bg-[#101116]'}`}
+                      className={`flex items-center justify-between gap-1 px-1.5 py-1 rounded border text-[9px] ${sel ? 'border-[#7C5CFF] bg-[#7C5CFF]/15' : 'border-[#2A2638] bg-[#07060b]'}`}
                     >
                       <button
                         type="button"
                         onClick={() => s.set({ selectedMeshName: m.meshName })}
                         className="text-left min-w-0 flex-1 cursor-pointer"
                       >
-                        <div className="text-[#F1F1F5] truncate">{m.meshName}</div>
-                        <div className="font-mono text-[#9296A5]">
+                        <div className="text-[#F5F3FB] truncate">{m.meshName}</div>
+                        <div className="font-mono text-[#A19CB5]">
                           {m.vertexCount.toLocaleString()}v · {m.triangleCount.toLocaleString()}t · {m.uvSetCount}uv · {m.morphTargetCount}m
                         </div>
                       </button>
                       <button
                         type="button"
                         onClick={() => s.setMeshHidden(m.meshName, !hidden)}
-                        className="p-1 text-[#9296A5] hover:text-[#F1F1F5] cursor-pointer"
+                        className="p-1 text-[#A19CB5] hover:text-[#F5F3FB] cursor-pointer"
                       >
                         {hidden ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                       </button>
@@ -697,7 +697,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                 type="button"
                 data-testid="anatomy-run-diagnostics"
                 onClick={() => s.set({ diagnosticsNonce: s.diagnosticsNonce + 1 })}
-                className="w-full py-1.5 rounded bg-[#9275E8] text-[#101116] font-semibold text-[10px] cursor-pointer"
+                className="w-full py-1.5 rounded bg-[#7C5CFF] text-[#07060b] font-semibold text-[10px] cursor-pointer"
               >
                 Run Geometry Diagnostics ({s.selectedMeshName ?? 'All'})
               </button>
@@ -706,7 +706,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                 <select
                   value={issueSeverityFilter}
                   onChange={(e) => setIssueSeverityFilter(e.target.value as typeof issueSeverityFilter)}
-                  className="bg-[#101116] border border-[#30333E] rounded px-1 py-0.5 text-[9px]"
+                  className="bg-[#07060b] border border-[#2A2638] rounded px-1 py-0.5 text-[9px]"
                 >
                   <option value="all">All</option>
                   <option value="error">Error</option>
@@ -730,18 +730,18 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                           ? 'border-red-500/40 bg-red-500/10'
                           : issue.severity === 'warning'
                             ? 'border-amber-500/40 bg-amber-500/10'
-                            : 'border-[#30333E] bg-[#101116]'
+                            : 'border-[#2A2638] bg-[#07060b]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="font-semibold text-[#F1F1F5] truncate">{issue.title}</span>
+                        <span className="font-semibold text-[#F5F3FB] truncate">{issue.title}</span>
                         <span className="uppercase font-mono text-[8px]">{issue.severity}</span>
                       </div>
-                      <div className="text-[#9296A5] mt-0.5">{issue.description}</div>
+                      <div className="text-[#A19CB5] mt-0.5">{issue.description}</div>
                     </button>
                   ))}
                 {s.diagnosticsIssues.length === 0 && (
-                  <p className="text-[9px] text-[#9296A5]">Click "Run Geometry Diagnostics" to inspect live deformed geometry.</p>
+                  <p className="text-[9px] text-[#A19CB5]">Click "Run Geometry Diagnostics" to inspect live deformed geometry.</p>
                 )}
               </div>
             </Section>
@@ -760,7 +760,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
               <button
                 type="button"
                 onClick={() => s.set({ mode: s.mode === 'skeleton' ? 'original' : 'skeleton', showSkeletonOverlay: true })}
-                className="w-full py-1 rounded border border-[#9275E8] bg-[#9275E8]/20 text-[#B5A2F4] text-[10px] cursor-pointer"
+                className="w-full py-1 rounded border border-[#7C5CFF] bg-[#7C5CFF]/20 text-[#B4A2FF] text-[10px] cursor-pointer"
               >
                 {s.mode === 'skeleton' ? 'Return to Original Shading' : 'Activate Skeleton Mode'}
               </button>
@@ -769,7 +769,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
             {selectedBone && (
               <Section title={`Selected: ${selectedBone.name}`}>
                 <div className="font-mono text-[9px] space-y-0.5">
-                  <div>Parent: <span className="text-[#B5A2F4]">{selectedBone.parentName ?? 'none (root)'}</span></div>
+                  <div>Parent: <span className="text-[#B4A2FF]">{selectedBone.parentName ?? 'none (root)'}</span></div>
                   <div>World Pos: {selectedBone.worldPosition.map((v) => v.toFixed(3)).join(', ')} m</div>
                   <div>Local Rot: {selectedBone.localEulerDeg.map((v) => v.toFixed(1) + '°').join(', ')}</div>
                   <div>Quat: {selectedBone.localQuaternion.map((v) => v.toFixed(3)).join(', ')}</div>
@@ -777,7 +777,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                 <button
                   type="button"
                   onClick={() => s.triggerFocusPoint(selectedBone.worldPosition, 0.5)}
-                  className="w-full py-1 rounded border border-[#30333E] bg-[#101116] text-[10px] hover:border-[#9275E8] cursor-pointer"
+                  className="w-full py-1 rounded border border-[#2A2638] bg-[#07060b] text-[10px] hover:border-[#7C5CFF] cursor-pointer"
                 >
                   Focus Camera on Joint
                 </button>
@@ -786,12 +786,12 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
 
             <Section title="Bone Hierarchy">
               <div className="relative">
-                <Search className="w-3 h-3 absolute left-1.5 top-1.5 text-[#9296A5]" />
+                <Search className="w-3 h-3 absolute left-1.5 top-1.5 text-[#A19CB5]" />
                 <input
                   value={s.boneSearch}
                   onChange={(e) => s.set({ boneSearch: e.target.value })}
                   placeholder="Search bones..."
-                  className="w-full pl-6 pr-2 py-1 rounded bg-[#101116] border border-[#30333E] text-[10px]"
+                  className="w-full pl-6 pr-2 py-1 rounded bg-[#07060b] border border-[#2A2638] text-[10px]"
                 />
               </div>
               <div className="max-h-64 overflow-y-auto space-y-0.5 font-mono text-[9px]">
@@ -802,11 +802,11 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                     onClick={() => s.set({ selectedBoneName: b.name, selectedWeightBone: b.name })}
                     style={{ paddingLeft: `${Math.min(60, b.depth * 8 + 6)}px` }}
                     className={`w-full text-left py-0.5 pr-1 rounded flex items-center justify-between cursor-pointer ${
-                      s.selectedBoneName === b.name ? 'bg-[#9275E8]/30 text-[#ffbd59]' : b.isHumanoidCore ? 'text-[#F1F1F5] hover:bg-[#30333E]/40' : 'text-[#9296A5] hover:bg-[#30333E]/40'
+                      s.selectedBoneName === b.name ? 'bg-[#7C5CFF]/30 text-[#ffbd59]' : b.isHumanoidCore ? 'text-[#F5F3FB] hover:bg-[#2A2638]/40' : 'text-[#A19CB5] hover:bg-[#2A2638]/40'
                     }`}
                   >
                     <span className="truncate">{b.name}</span>
-                    {b.isHumanoidCore && <span className="text-[8px] text-[#B5A2F4]">core</span>}
+                    {b.isHumanoidCore && <span className="text-[8px] text-[#B4A2FF]">core</span>}
                   </button>
                 ))}
               </div>
@@ -827,7 +827,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                     ...(target ? { weightAudit: auditSkinWeights(target) } : {}),
                   });
                 }}
-                className="w-full py-1.5 rounded bg-[#9275E8] text-[#101116] font-semibold text-[10px] cursor-pointer"
+                className="w-full py-1.5 rounded bg-[#7C5CFF] text-[#07060b] font-semibold text-[10px] cursor-pointer"
               >
                 Visualize Skin Weights
               </button>
@@ -843,22 +843,22 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                     key={id}
                     type="button"
                     onClick={() => s.set({ mode: 'weights', skinWeightMode: id })}
-                    className={`py-1 rounded border text-[9px] cursor-pointer ${s.skinWeightMode === id ? 'bg-[#9275E8]/30 border-[#9275E8] text-[#B5A2F4]' : 'bg-[#101116] border-[#30333E]'}`}
+                    className={`py-1 rounded border text-[9px] cursor-pointer ${s.skinWeightMode === id ? 'bg-[#7C5CFF]/30 border-[#7C5CFF] text-[#B4A2FF]' : 'bg-[#07060b] border-[#2A2638]'}`}
                   >
                     {lbl}
                   </button>
                 ))}
               </div>
               <div className="h-2.5 rounded" style={{ background: 'linear-gradient(90deg, #0f248c, #00e6ff, #1ad926, #fae626, #fa140d)' }} />
-              <div className="flex justify-between text-[8px] font-mono text-[#9296A5]">
+              <div className="flex justify-between text-[8px] font-mono text-[#A19CB5]">
                 <span>0.0</span><span>0.25</span><span>0.5</span><span>0.75</span><span>1.0</span>
               </div>
-              <label className="block text-[9px] text-[#9296A5]">
+              <label className="block text-[9px] text-[#A19CB5]">
                 Bone
                 <select
                   value={s.selectedWeightBone ?? ''}
                   onChange={(e) => s.set({ selectedWeightBone: e.target.value, mode: 'weights' })}
-                  className="mt-0.5 w-full bg-[#101116] border border-[#30333E] rounded px-1.5 py-1 text-[10px] text-[#F1F1F5]"
+                  className="mt-0.5 w-full bg-[#07060b] border border-[#2A2638] rounded px-1.5 py-1 text-[10px] text-[#F5F3FB]"
                 >
                   {s.bones.map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}
                 </select>
@@ -873,16 +873,16 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                   value={s.inspectedVertexIndex ?? ''}
                   placeholder="Vertex idx (or click mesh)"
                   onChange={(e) => s.set({ inspectedVertexIndex: e.target.value === '' ? null : Number(e.target.value) })}
-                  className="flex-1 bg-[#101116] border border-[#30333E] rounded px-2 py-1 text-[10px] font-mono"
+                  className="flex-1 bg-[#07060b] border border-[#2A2638] rounded px-2 py-1 text-[10px] font-mono"
                 />
               </div>
               {vertexWeightDetail && (
-                <div className="rounded bg-[#101116] border border-[#30333E] p-1.5 font-mono text-[9px] space-y-0.5">
+                <div className="rounded bg-[#07060b] border border-[#2A2638] p-1.5 font-mono text-[9px] space-y-0.5">
                   <div>v{vertexWeightDetail.vertexIndex} · Sum: <span className={Math.abs(vertexWeightDetail.sum - 1) > 0.015 ? 'text-red-400' : 'text-emerald-300'}>{vertexWeightDetail.sum.toFixed(4)}</span></div>
                   {vertexWeightDetail.influences.map((inf, idx) => (
                     <div key={idx} className="flex justify-between">
                       <span className="truncate">{inf.boneName}</span>
-                      <span className="text-[#B5A2F4]">{(inf.weight * 100).toFixed(1)}%</span>
+                      <span className="text-[#B4A2FF]">{(inf.weight * 100).toFixed(1)}%</span>
                     </div>
                   ))}
                 </div>
@@ -892,21 +892,21 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
             {s.weightAudit && (
               <Section title={`Weight Audit (${s.weightAudit.meshName})`}>
                 <div className="grid grid-cols-2 gap-1 font-mono text-[9px]">
-                  <span className="text-[#9296A5]">Unweighted</span><span className={s.weightAudit.unweightedVertices.length ? 'text-red-400 text-right' : 'text-emerald-300 text-right'}>{s.weightAudit.unweightedVertices.length}</span>
-                  <span className="text-[#9296A5]">Unnormalized</span><span className={s.weightAudit.unnormalizedVertices.length ? 'text-amber-300 text-right' : 'text-emerald-300 text-right'}>{s.weightAudit.unnormalizedVertices.length}</span>
-                  <span className="text-[#9296A5]">Excess (&gt;4)</span><span className={s.weightAudit.excessiveInfluenceVertices.length ? 'text-red-400 text-right' : 'text-emerald-300 text-right'}>{s.weightAudit.excessiveInfluenceVertices.length}</span>
-                  <span className="text-[#9296A5]">Abrupt edges</span><span className={s.weightAudit.abruptTransitionEdges.length ? 'text-amber-300 text-right' : 'text-emerald-300 text-right'}>{s.weightAudit.abruptTransitionEdges.length}</span>
+                  <span className="text-[#A19CB5]">Unweighted</span><span className={s.weightAudit.unweightedVertices.length ? 'text-red-400 text-right' : 'text-emerald-300 text-right'}>{s.weightAudit.unweightedVertices.length}</span>
+                  <span className="text-[#A19CB5]">Unnormalized</span><span className={s.weightAudit.unnormalizedVertices.length ? 'text-amber-300 text-right' : 'text-emerald-300 text-right'}>{s.weightAudit.unnormalizedVertices.length}</span>
+                  <span className="text-[#A19CB5]">Excess (&gt;4)</span><span className={s.weightAudit.excessiveInfluenceVertices.length ? 'text-red-400 text-right' : 'text-emerald-300 text-right'}>{s.weightAudit.excessiveInfluenceVertices.length}</span>
+                  <span className="text-[#A19CB5]">Abrupt edges</span><span className={s.weightAudit.abruptTransitionEdges.length ? 'text-amber-300 text-right' : 'text-emerald-300 text-right'}>{s.weightAudit.abruptTransitionEdges.length}</span>
                 </div>
-                <div className="max-h-40 overflow-y-auto space-y-0.5 pt-1 border-t border-[#30333E]/60">
+                <div className="max-h-40 overflow-y-auto space-y-0.5 pt-1 border-t border-[#2A2638]/60">
                   {s.weightAudit.boneInfluenceCounts.slice(0, 20).map((b) => (
                     <button
                       key={b.boneName}
                       type="button"
                       onClick={() => s.set({ selectedWeightBone: b.boneName, skinWeightMode: 'boneInfluence', mode: 'weights' })}
-                      className="w-full flex justify-between text-[9px] font-mono px-1 py-0.5 rounded hover:bg-[#30333E]/40 cursor-pointer"
+                      className="w-full flex justify-between text-[9px] font-mono px-1 py-0.5 rounded hover:bg-[#2A2638]/40 cursor-pointer"
                     >
                       <span className="truncate">{b.boneName}</span>
-                      <span className="text-[#9296A5]">{b.vertexCount}v</span>
+                      <span className="text-[#A19CB5]">{b.vertexCount}v</span>
                     </button>
                   ))}
                 </div>
@@ -923,14 +923,14 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                 <button
                   type="button"
                   onClick={() => s.set({ morphCompareBaseline: !s.morphCompareBaseline })}
-                  className={`flex-1 py-1 rounded border text-[9px] cursor-pointer ${s.morphCompareBaseline ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-[#101116] border-[#30333E]'}`}
+                  className={`flex-1 py-1 rounded border text-[9px] cursor-pointer ${s.morphCompareBaseline ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-[#07060b] border-[#2A2638]'}`}
                 >
                   {s.morphCompareBaseline ? 'Showing Baseline' : 'Before / After'}
                 </button>
                 <button
                   type="button"
                   onClick={() => s.set({ mode: s.mode === 'morphDisplacement' ? 'original' : 'morphDisplacement' })}
-                  className={`flex-1 py-1 rounded border text-[9px] cursor-pointer ${s.mode === 'morphDisplacement' ? 'bg-[#9275E8] text-[#101116] font-semibold' : 'bg-[#101116] border-[#30333E]'}`}
+                  className={`flex-1 py-1 rounded border text-[9px] cursor-pointer ${s.mode === 'morphDisplacement' ? 'bg-[#7C5CFF] text-[#07060b] font-semibold' : 'bg-[#07060b] border-[#2A2638]'}`}
                 >
                   Δ Heatmap
                 </button>
@@ -941,7 +941,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                     for (const mt of s.morphTargets) reset[mt.name] = 0;
                     s.set({ morphValuesSnapshot: reset, isolatedMorph: null });
                   }}
-                  className="px-2 py-1 rounded border border-[#30333E] bg-[#101116] text-[9px] cursor-pointer"
+                  className="px-2 py-1 rounded border border-[#2A2638] bg-[#07060b] text-[9px] cursor-pointer"
                 >
                   Zero All
                 </button>
@@ -952,7 +952,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                   <button type="button" onClick={() => s.set({ isolatedMorph: null })} className="underline cursor-pointer">Exit</button>
                 </div>
               )}
-              <p className="text-[9px] text-[#9296A5]">Temporary overrides restore automatically when exiting Anatomy View.</p>
+              <p className="text-[9px] text-[#A19CB5]">Temporary overrides restore automatically when exiting Anatomy View.</p>
             </Section>
 
             <Section title="Discovered Morph Targets">
@@ -960,16 +960,16 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                 {s.morphTargets.map((mt) => {
                   const val = s.morphValuesSnapshot[mt.name] ?? mt.currentValue;
                   return (
-                    <div key={mt.name} className="space-y-0.5 pb-1.5 border-b border-[#30333E]/50">
+                    <div key={mt.name} className="space-y-0.5 pb-1.5 border-b border-[#2A2638]/50">
                       <div className="flex items-center justify-between gap-1 text-[10px]">
-                        <span className="text-[#F1F1F5] truncate">{mt.name}</span>
+                        <span className="text-[#F5F3FB] truncate">{mt.name}</span>
                         <div className="flex items-center gap-1">
-                          <span className="font-mono text-[9px] text-[#B5A2F4]">{val.toFixed(2)}</span>
+                          <span className="font-mono text-[9px] text-[#B4A2FF]">{val.toFixed(2)}</span>
                           <button
                             type="button"
                             title="Isolate this morph"
                             onClick={() => s.set({ isolatedMorph: s.isolatedMorph === mt.name ? null : mt.name })}
-                            className={`px-1 rounded border text-[8px] cursor-pointer ${s.isolatedMorph === mt.name ? 'bg-[#9275E8] text-[#101116]' : 'border-[#30333E] text-[#9296A5]'}`}
+                            className={`px-1 rounded border text-[8px] cursor-pointer ${s.isolatedMorph === mt.name ? 'bg-[#7C5CFF] text-[#07060b]' : 'border-[#2A2638] text-[#A19CB5]'}`}
                           >
                             Iso
                           </button>
@@ -977,7 +977,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                             type="button"
                             title="Reset to default"
                             onClick={() => s.set({ morphValuesSnapshot: { ...s.morphValuesSnapshot, [mt.name]: mt.defaultValue } })}
-                            className="p-0.5 text-[#9296A5] hover:text-[#F1F1F5] cursor-pointer"
+                            className="p-0.5 text-[#A19CB5] hover:text-[#F5F3FB] cursor-pointer"
                           >
                             <RotateCcw className="w-2.5 h-2.5" />
                           </button>
@@ -992,7 +992,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                         onChange={(e) => s.set({ morphValuesSnapshot: { ...s.morphValuesSnapshot, [mt.name]: Number(e.target.value) } })}
                         className="w-full studio-slider"
                       />
-                      <div className="text-[8px] text-[#9296A5] font-mono">
+                      <div className="text-[8px] text-[#A19CB5] font-mono">
                         def {mt.defaultValue.toFixed(2)} · {mt.affectedVertexCount}v · {mt.meshes.join(', ')}
                       </div>
                     </div>
@@ -1020,10 +1020,10 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                       title={present ? `Toggle ${cat}` : `No ${cat} mesh in current character`}
                       className={`px-2 py-1 rounded border text-[9px] flex items-center justify-between capitalize ${
                         !present
-                          ? 'opacity-35 border-[#30333E] bg-[#101116] cursor-not-allowed'
+                          ? 'opacity-35 border-[#2A2638] bg-[#07060b] cursor-not-allowed'
                           : visible
-                            ? 'border-[#9275E8]/60 bg-[#9275E8]/20 text-[#F1F1F5] cursor-pointer'
-                            : 'border-[#30333E] bg-[#101116] text-[#9296A5] cursor-pointer'
+                            ? 'border-[#7C5CFF]/60 bg-[#7C5CFF]/20 text-[#F5F3FB] cursor-pointer'
+                            : 'border-[#2A2638] bg-[#07060b] text-[#A19CB5] cursor-pointer'
                       }`}
                     >
                       <span>{cat}</span>
@@ -1040,7 +1040,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                   type="button"
                   data-testid="anatomy-run-clothing"
                   onClick={() => s.set({ mode: 'clothing', clothingNonce: s.clothingNonce + 1 })}
-                  className="flex-1 py-1.5 rounded bg-[#9275E8] text-[#101116] font-semibold text-[10px] cursor-pointer"
+                  className="flex-1 py-1.5 rounded bg-[#7C5CFF] text-[#07060b] font-semibold text-[10px] cursor-pointer"
                 >
                   Run Clothing Clearance
                 </button>
@@ -1068,21 +1068,21 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                 badge={rep.bodyMeshOpen ? 'Open body (est.)' : 'Watertight'}
               >
                 <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono text-[9px]">
-                  <span className="text-[#9296A5]">Penetration verts</span>
+                  <span className="text-[#A19CB5]">Penetration verts</span>
                   <span className={rep.penetrationCount > 0 ? 'text-red-400 text-right' : 'text-emerald-300 text-right'}>
                     {rep.penetrationCount}{rep.uncertainPenetrationCount > 0 ? ` (${rep.uncertainPenetrationCount} unc.)` : ''}
                   </span>
-                  <span className="text-[#9296A5]">Min / Mean / Max</span>
+                  <span className="text-[#A19CB5]">Min / Mean / Max</span>
                   <span className="text-right">{rep.minClearanceMm} / {rep.meanClearanceMm} / {rep.maxClearanceMm} mm</span>
-                  <span className="text-[#9296A5]">Shoulder bulk</span><span className="text-right">{rep.measurements.shoulderBulkMm ?? '—'} mm</span>
-                  <span className="text-[#9296A5]">Armpit clearance</span><span className="text-right">{rep.measurements.armpitClearanceMm ?? '—'} mm</span>
-                  <span className="text-[#9296A5]">Collar fit</span><span className="text-right">{rep.measurements.collarFitMm ?? '—'} mm</span>
-                  <span className="text-[#9296A5]">Chest / Waist</span><span className="text-right">{rep.measurements.chestClearanceMm ?? '—'} / {rep.measurements.waistClearanceMm ?? '—'} mm</span>
-                  <span className="text-[#9296A5]">Sleeve W / L</span><span className="text-right">{rep.measurements.sleeveWidthCm ?? '—'} / {rep.measurements.sleeveLengthCm ?? '—'} cm</span>
-                  <span className="text-[#9296A5]">Hem height</span><span className="text-right">{rep.measurements.hemHeightCm ?? '—'} cm</span>
+                  <span className="text-[#A19CB5]">Shoulder bulk</span><span className="text-right">{rep.measurements.shoulderBulkMm ?? '—'} mm</span>
+                  <span className="text-[#A19CB5]">Armpit clearance</span><span className="text-right">{rep.measurements.armpitClearanceMm ?? '—'} mm</span>
+                  <span className="text-[#A19CB5]">Collar fit</span><span className="text-right">{rep.measurements.collarFitMm ?? '—'} mm</span>
+                  <span className="text-[#A19CB5]">Chest / Waist</span><span className="text-right">{rep.measurements.chestClearanceMm ?? '—'} / {rep.measurements.waistClearanceMm ?? '—'} mm</span>
+                  <span className="text-[#A19CB5]">Sleeve W / L</span><span className="text-right">{rep.measurements.sleeveWidthCm ?? '—'} / {rep.measurements.sleeveLengthCm ?? '—'} cm</span>
+                  <span className="text-[#A19CB5]">Hem height</span><span className="text-right">{rep.measurements.hemHeightCm ?? '—'} cm</span>
                 </div>
                 {rep.garmentCollisions.length > 0 && (
-                  <div className="pt-1 border-t border-[#30333E]/50 text-[9px] text-amber-300 space-y-0.5">
+                  <div className="pt-1 border-t border-[#2A2638]/50 text-[9px] text-amber-300 space-y-0.5">
                     {rep.garmentCollisions.map((col, idx) => (
                       <div key={idx}>Collision w/ {col.otherMeshName}: {col.intersectingTrianglePairs} tri pairs</div>
                     ))}
@@ -1106,8 +1106,8 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                     onClick={() => s.set({ debugPose: p.id })}
                     className={`px-1.5 py-1 rounded border text-[9px] text-left truncate cursor-pointer ${
                       s.debugPose === p.id
-                        ? 'bg-[#9275E8] text-[#101116] font-semibold border-[#B5A2F4]'
-                        : 'bg-[#101116] border-[#30333E] hover:border-[#9275E8]'
+                        ? 'bg-[#7C5CFF] text-[#07060b] font-semibold border-[#B4A2FF]'
+                        : 'bg-[#07060b] border-[#2A2638] hover:border-[#7C5CFF]'
                     }`}
                   >
                     {p.label}
@@ -1115,10 +1115,10 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                 ))}
               </div>
               <div className="flex gap-1">
-                <button type="button" onClick={() => s.set({ debugPose: 'aPose' })} className="flex-1 py-1 rounded border border-[#30333E] bg-[#101116] text-[9px] cursor-pointer">
+                <button type="button" onClick={() => s.set({ debugPose: 'aPose' })} className="flex-1 py-1 rounded border border-[#2A2638] bg-[#07060b] text-[9px] cursor-pointer">
                   Bind / A-Pose
                 </button>
-                <button type="button" onClick={() => s.set({ debugPose: 'original' })} className="flex-1 py-1 rounded border border-[#30333E] bg-[#101116] text-[9px] cursor-pointer">
+                <button type="button" onClick={() => s.set({ debugPose: 'original' })} className="flex-1 py-1 rounded border border-[#2A2638] bg-[#07060b] text-[9px] cursor-pointer">
                   Original Pose
                 </button>
               </div>
@@ -1136,20 +1136,20 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                           s.set({ debugPose: 'original' });
                           useMotion.setState({ clip: c, playing: Boolean(c), fraction: 0, seek: 0 });
                         }}
-                        className={`px-1.5 py-0.5 rounded border text-[9px] cursor-pointer ${motion.clip === c ? 'bg-[#9275E8]/30 border-[#9275E8]' : 'bg-[#101116] border-[#30333E]'}`}
+                        className={`px-1.5 py-0.5 rounded border text-[9px] cursor-pointer ${motion.clip === c ? 'bg-[#7C5CFF]/30 border-[#7C5CFF]' : 'bg-[#07060b] border-[#2A2638]'}`}
                       >
                         {c.replace('_Forward', '') || 'Rest'}
                       </button>
                     ))}
                   </div>
                   <div className="flex items-center gap-1">
-                    <button type="button" disabled={!motion.clip} onClick={() => s.set({ stepDirection: -1, stepFramesNonce: s.stepFramesNonce + 1 })} className="px-2 py-0.5 rounded border border-[#30333E] bg-[#101116] text-[9px] disabled:opacity-40 cursor-pointer">
+                    <button type="button" disabled={!motion.clip} onClick={() => s.set({ stepDirection: -1, stepFramesNonce: s.stepFramesNonce + 1 })} className="px-2 py-0.5 rounded border border-[#2A2638] bg-[#07060b] text-[9px] disabled:opacity-40 cursor-pointer">
                       -1f
                     </button>
-                    <button type="button" disabled={!motion.clip} onClick={() => useMotion.setState({ playing: !motion.playing })} className="flex-1 py-0.5 rounded border border-[#30333E] bg-[#1D2029] text-[9px] disabled:opacity-40 cursor-pointer">
+                    <button type="button" disabled={!motion.clip} onClick={() => useMotion.setState({ playing: !motion.playing })} className="flex-1 py-0.5 rounded border border-[#2A2638] bg-[#17141F] text-[9px] disabled:opacity-40 cursor-pointer">
                       {motion.playing ? 'Pause' : 'Play'}
                     </button>
-                    <button type="button" disabled={!motion.clip} onClick={() => s.set({ stepDirection: 1, stepFramesNonce: s.stepFramesNonce + 1 })} className="px-2 py-0.5 rounded border border-[#30333E] bg-[#101116] text-[9px] disabled:opacity-40 cursor-pointer">
+                    <button type="button" disabled={!motion.clip} onClick={() => s.set({ stepDirection: 1, stepFramesNonce: s.stepFramesNonce + 1 })} className="px-2 py-0.5 rounded border border-[#2A2638] bg-[#07060b] text-[9px] disabled:opacity-40 cursor-pointer">
                       +1f
                     </button>
                   </div>
@@ -1157,7 +1157,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                   <SliderLine label="Timeline scrub" value={motion.fraction} min={0} max={1} step={0.005} onChange={(v) => useMotion.setState({ seek: v, playing: false })} />
                 </div>
               ) : (
-                <p className="text-[9px] text-[#9296A5]">
+                <p className="text-[9px] text-[#A19CB5]">
                   No authored animation clips loaded for this asset. Use the temporary Debug Pose Library above to inspect joint deformation.
                 </p>
               )}
@@ -1170,7 +1170,7 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                     key={t}
                     type="button"
                     onClick={() => s.set({ mode: 'deformation', deformationHeatmapType: t, deformationNonce: s.deformationNonce + 1 })}
-                    className={`flex-1 py-1 rounded border text-[9px] capitalize cursor-pointer ${s.deformationHeatmapType === t && s.mode === 'deformation' ? 'bg-[#9275E8]/30 border-[#9275E8] text-[#B5A2F4]' : 'bg-[#101116] border-[#30333E]'}`}
+                    className={`flex-1 py-1 rounded border text-[9px] capitalize cursor-pointer ${s.deformationHeatmapType === t && s.mode === 'deformation' ? 'bg-[#7C5CFF]/30 border-[#7C5CFF] text-[#B4A2FF]' : 'bg-[#07060b] border-[#2A2638]'}`}
                   >
                     {t}
                   </button>
@@ -1183,14 +1183,14 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                     type="button"
                     onClick={() => d.focusPoint && s.triggerFocusPoint(d.focusPoint, 0.48)}
                     className={`w-full text-left p-1 rounded border text-[9px] cursor-pointer ${
-                      d.severity === 'error' ? 'border-red-500/40 bg-red-500/10' : d.severity === 'warning' ? 'border-amber-500/40 bg-amber-500/10' : 'border-[#30333E] bg-[#101116]'
+                      d.severity === 'error' ? 'border-red-500/40 bg-red-500/10' : d.severity === 'warning' ? 'border-amber-500/40 bg-amber-500/10' : 'border-[#2A2638] bg-[#07060b]'
                     }`}
                   >
                     <div className="flex justify-between">
                       <span>{d.label}</span>
                       <span className="font-mono">{d.value > 0 ? `+${d.value}` : d.value}{d.unit}</span>
                     </div>
-                    <div className="text-[8px] text-[#9296A5]">{d.note}</div>
+                    <div className="text-[8px] text-[#A19CB5]">{d.note}</div>
                   </button>
                 ))}
               </div>
@@ -1207,28 +1207,28 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                 type="button"
                 data-testid="anatomy-run-symmetry"
                 onClick={() => s.set({ mode: 'symmetry', symmetryNonce: s.symmetryNonce + 1 })}
-                className="w-full py-1.5 rounded bg-[#9275E8] text-[#101116] font-semibold text-[10px] cursor-pointer"
+                className="w-full py-1.5 rounded bg-[#7C5CFF] text-[#07060b] font-semibold text-[10px] cursor-pointer"
               >
                 Analyze L/R Symmetry
               </button>
               {s.symmetryResult && (
                 <div className="space-y-1 text-[9px]">
-                  <div className="grid grid-cols-2 font-mono gap-y-0.5 bg-[#101116] p-1.5 rounded border border-[#30333E]">
-                    <span className="text-[#9296A5]">Within tolerance</span><span className="text-right text-emerald-300">{s.symmetryResult.withinTolerancePct}%</span>
-                    <span className="text-[#9296A5]">Mean / Max err</span><span className="text-right">{s.symmetryResult.overallMeanErrorMm} / {s.symmetryResult.overallMaxErrorMm} mm</span>
-                    <span className="text-[#9296A5]">Mirror plane X</span><span className="text-right">{(s.symmetryResult.referencePlaneX * 1000).toFixed(1)} mm</span>
+                  <div className="grid grid-cols-2 font-mono gap-y-0.5 bg-[#07060b] p-1.5 rounded border border-[#2A2638]">
+                    <span className="text-[#A19CB5]">Within tolerance</span><span className="text-right text-emerald-300">{s.symmetryResult.withinTolerancePct}%</span>
+                    <span className="text-[#A19CB5]">Mean / Max err</span><span className="text-right">{s.symmetryResult.overallMeanErrorMm} / {s.symmetryResult.overallMaxErrorMm} mm</span>
+                    <span className="text-[#A19CB5]">Mirror plane X</span><span className="text-right">{(s.symmetryResult.referencePlaneX * 1000).toFixed(1)} mm</span>
                   </div>
                   {s.symmetryResult.warnings.map((w, i) => (
                     <p key={i} className="text-amber-300">{w}</p>
                   ))}
                   {s.symmetryResult.metrics.map((m) => (
-                    <div key={m.id} className="flex justify-between border-b border-[#30333E]/40 pb-0.5">
+                    <div key={m.id} className="flex justify-between border-b border-[#2A2638]/40 pb-0.5">
                       <span>{m.label}</span>
-                      <span className="font-mono text-[#B5A2F4]">{m.diffMm ?? '—'} mm <ConfidenceTag level={m.confidence} /></span>
+                      <span className="font-mono text-[#B4A2FF]">{m.diffMm ?? '—'} mm <ConfidenceTag level={m.confidence} /></span>
                     </div>
                   ))}
                   {s.symmetryResult.excludedMeshes.length > 0 && (
-                    <p className="text-[#9296A5]">Excluded asymmetric layers: {s.symmetryResult.excludedMeshes.join(', ')}</p>
+                    <p className="text-[#A19CB5]">Excluded asymmetric layers: {s.symmetryResult.excludedMeshes.join(', ')}</p>
                   )}
                 </div>
               )}
@@ -1239,32 +1239,32 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
                 type="button"
                 data-testid="anatomy-export-json"
                 onClick={handleExportJson}
-                className="w-full py-1.5 rounded bg-[#9275E8] text-[#101116] font-semibold text-[10px] flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-1.5 rounded bg-[#7C5CFF] text-[#07060b] font-semibold text-[10px] flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <FileJson className="w-3.5 h-3.5" /> Export JSON Report
               </button>
               <div className="grid grid-cols-2 gap-1">
-                <button type="button" onClick={() => s.triggerScreenshot(true)} className="py-1 rounded border border-[#30333E] bg-[#101116] text-[9px] cursor-pointer">
+                <button type="button" onClick={() => s.triggerScreenshot(true)} className="py-1 rounded border border-[#2A2638] bg-[#07060b] text-[9px] cursor-pointer">
                   Shot (Overlays)
                 </button>
-                <button type="button" onClick={() => s.triggerScreenshot(false)} className="py-1 rounded border border-[#30333E] bg-[#101116] text-[9px] cursor-pointer">
+                <button type="button" onClick={() => s.triggerScreenshot(false)} className="py-1 rounded border border-[#2A2638] bg-[#07060b] text-[9px] cursor-pointer">
                   Shot (Clean)
                 </button>
               </div>
-              <button type="button" onClick={() => s.triggerSixAngleExport(true)} className="w-full py-1 rounded border border-[#9275E8] bg-[#9275E8]/20 text-[#B5A2F4] text-[9px] cursor-pointer">
+              <button type="button" onClick={() => s.triggerSixAngleExport(true)} className="w-full py-1 rounded border border-[#7C5CFF] bg-[#7C5CFF]/20 text-[#B4A2FF] text-[9px] cursor-pointer">
                 6-Angle Orthographic Sheet (PNG)
               </button>
             </Section>
 
             <Section title="Diagnostic Summary">
               <div className="grid grid-cols-2 gap-1 font-mono text-[9px]">
-                <span className="text-[#9296A5]">Geometry issues</span><span className="text-right">{s.diagnosticsIssues.length}</span>
-                <span className="text-[#9296A5]">Clothing reports</span><span className="text-right">{s.clothingReports.length}</span>
-                <span className="text-[#9296A5]">Deformation checks</span><span className="text-right">{s.deformationDiagnostics.length}</span>
-                <span className="text-[#9296A5]">Landmarks tracked</span><span className="text-right">{s.landmarks.length}</span>
-                <span className="text-[#9296A5]">Measurements</span><span className="text-right">{s.measurements.length}</span>
+                <span className="text-[#A19CB5]">Geometry issues</span><span className="text-right">{s.diagnosticsIssues.length}</span>
+                <span className="text-[#A19CB5]">Clothing reports</span><span className="text-right">{s.clothingReports.length}</span>
+                <span className="text-[#A19CB5]">Deformation checks</span><span className="text-right">{s.deformationDiagnostics.length}</span>
+                <span className="text-[#A19CB5]">Landmarks tracked</span><span className="text-right">{s.landmarks.length}</span>
+                <span className="text-[#A19CB5]">Measurements</span><span className="text-right">{s.measurements.length}</span>
               </div>
-              <p className="text-[9px] text-[#9296A5]">
+              <p className="text-[9px] text-[#A19CB5]">
                 Inspection-only tool: geometry, weights, proportions, and art style are never modified.
               </p>
             </Section>

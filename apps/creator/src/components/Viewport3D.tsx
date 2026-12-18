@@ -951,7 +951,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
               {import.meta.env.DEV && isIllustratedBody(bodyId) && (
                 <select aria-label={inspectionLabel} title={inspectionLabel} value={faceMode}
                   onChange={e=>setFaceMode(e.target.value as FaceMode)}
-                  className="max-w-28 bg-[#1D2029] text-[11px] text-[#F1F1F5] border border-[#30333E] rounded px-1 py-0.5">
+                  className="max-w-28 bg-[#17141F] text-[11px] text-[#F5F3FB] border border-[#2A2638] rounded px-1 py-0.5">
                   {inspectionModes.map(mode=><option key={mode}>{mode}</option>)}
                 </select>
               )}
@@ -998,7 +998,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
               </button>
 
               {showGrid && (
-                <div className="flex items-center gap-0.5 border border-[#30333E] rounded p-0.5 bg-[#101116]">
+                <div className="flex items-center gap-0.5 border border-[#2A2638] rounded p-0.5 bg-[#07060b]">
                   <button
                     type="button"
                     data-testid="grid-color-black"
@@ -1006,8 +1006,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
                     title="Set Ground Grid Color to Black (click again for default)"
                     className={`px-1 py-0.5 text-[10px] rounded leading-none cursor-pointer ${
                       gridColor === 'black'
-                        ? 'bg-[#000000] text-[#F1F1F5] border border-[#9275E8]'
-                        : 'text-[#9296A5] hover:text-[#F1F1F5]'
+                        ? 'bg-[#000000] text-[#F5F3FB] border border-[#7C5CFF]'
+                        : 'text-[#A19CB5] hover:text-[#F5F3FB]'
                     }`}
                   >
                     B
@@ -1019,8 +1019,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
                     title="Set Ground Grid Color to White (click again for default)"
                     className={`px-1 py-0.5 text-[10px] rounded leading-none cursor-pointer ${
                       gridColor === 'white'
-                        ? 'bg-[#ffffff] text-[#101116] font-semibold'
-                        : 'text-[#9296A5] hover:text-[#F1F1F5]'
+                        ? 'bg-[#ffffff] text-[#07060b] font-semibold'
+                        : 'text-[#A19CB5] hover:text-[#F5F3FB]'
                     }`}
                   >
                     W
@@ -1093,11 +1093,11 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
                   title="Toggle Developer Anatomy View (Shift+A)"
                   className={`flex items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm transition-colors cursor-pointer ${
                     devAnatomyEnabled
-                      ? 'border-[#B5A2F4] bg-[#9275E8] text-[#101116]'
-                      : 'border-[#30333E] bg-[#171920]/90 text-[#B5A2F4] hover:border-[#9275E8] hover:text-[#F1F1F5]'
+                      ? 'border-[#B4A2FF] bg-[#7C5CFF] text-[#07060b]'
+                      : 'border-[#2A2638] bg-[#0F0D16]/90 text-[#B4A2FF] hover:border-[#7C5CFF] hover:text-[#F5F3FB]'
                   }`}
                 >
-                  <span className={`h-1.5 w-1.5 rounded-full ${devAnatomyEnabled ? 'bg-[#101116]' : 'bg-[#9275E8]'}`} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${devAnatomyEnabled ? 'bg-[#07060b]' : 'bg-[#7C5CFF]'}`} />
                   <span>Dev View</span>
                 </button>
                 {onToggleDevSculpt && (
@@ -1109,11 +1109,11 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
                     title="Toggle Mesh Sculpt Engine (Shift+S)"
                     className={`flex items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm transition-colors cursor-pointer ${
                       devSculptEnabled
-                        ? 'border-[#B5A2F4] bg-[#9275E8] text-[#101116]'
-                        : 'border-[#30333E] bg-[#171920]/90 text-[#B5A2F4] hover:border-[#9275E8] hover:text-[#F1F1F5]'
+                        ? 'border-[#B4A2FF] bg-[#7C5CFF] text-[#07060b]'
+                        : 'border-[#2A2638] bg-[#0F0D16]/90 text-[#B4A2FF] hover:border-[#7C5CFF] hover:text-[#F5F3FB]'
                     }`}
                   >
-                    <span className={`h-1.5 w-1.5 rounded-full ${devSculptEnabled ? 'bg-[#101116]' : 'bg-[#9275E8]'}`} />
+                    <span className={`h-1.5 w-1.5 rounded-full ${devSculptEnabled ? 'bg-[#07060b]' : 'bg-[#7C5CFF]'}`} />
                     <span>Mesh Sculpt</span>
                   </button>
                 )}
@@ -1170,7 +1170,7 @@ function BlinkPanel({ face }: { face: CharacterInstance['face'] }) {
   const [speed, setSpeed] = useState(1);
   const [lid, setLid] = useState(0);
   return (
-    <details className="rounded-lg border border-[#393B49] bg-[#171920]/95 text-xs text-[#F1F1F5] shadow-lg">
+    <details className="rounded-lg border border-[#393B49] bg-[#0F0D16]/95 text-xs text-[#F5F3FB] shadow-lg">
       <summary className="cursor-pointer px-3 py-2">Facial animation</summary>
       <div className="grid w-60 gap-3 px-3 pb-3">
         <label className="flex items-center gap-2">

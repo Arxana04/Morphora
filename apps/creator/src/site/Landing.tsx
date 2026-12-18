@@ -8,7 +8,10 @@ import {
   Box,
   Camera,
   Code2,
+  Eye,
   Image as ImageIcon,
+  Scan,
+  Scissors,
   Layers,
   Lock,
   Shirt,
@@ -18,7 +21,9 @@ import {
   Wand2,
 } from 'lucide-react';
 import { BODY_MORPH_DEFINITIONS, BODY_PRESETS, HUMANOID_BONE_COUNT_HINT } from './siteFacts';
-import { MorphoraMark } from '../brand/MorphoraLogo';
+import { MorphoraEmblem, MorphoraMark, MorphoraWordmarkImage } from '../brand/MorphoraLogo';
+import dunesUrl from '../assets/morphora-hero-bg.jpg';
+import wordmarkUrl from '../assets/morphora-wordmark.png';
 import { GlassPill, type GlassPillItem } from './GlassPill';
 import { HeroBackdrop } from './HeroBackdrop';
 import { REPO_URL, STUDIO_HREF } from './router';
@@ -34,6 +39,7 @@ const Github: React.FC<{ className?: string }> = ({ className }) => (
 const NAV = [
   { id: 'overview', label: 'Overview' },
   { id: 'image-to-3d', label: 'Image → 3D' },
+  { id: 'characters', label: 'Characters' },
   { id: 'ai', label: 'AI' },
   { id: 'developers', label: 'Developers' },
 ] as const;
@@ -94,8 +100,8 @@ const Nav: React.FC<{ scrolled: boolean; section: string | null }> = ({ scrolled
     <div className="site-progress" aria-hidden="true" />
     <nav aria-label="Main" className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-5 sm:px-8">
       <a href="#/" className="flex items-center gap-2.5 rounded-full" aria-label="Morphora home" data-testid="site-home-link">
-        <MorphoraMark size={30} className="vt-brand" />
-        <span className="font-display text-[15px] font-semibold tracking-tight">Morphora</span>
+        <MorphoraMark size={32} className="vt-brand" title="" />
+        <MorphoraWordmarkImage height={13} alt="Morphora" className="hidden sm:block" />
       </a>
       <GlassPill
         label="Sections"
@@ -477,6 +483,70 @@ const ImageTo3D: React.FC = () => (
   </section>
 );
 
+const V2_FEATURES: Array<[typeof Eye, string, string]> = [
+  [Scissors, 'Hair with motion', 'Twin tails swing with the body, with presets and live tuning.'],
+  [Eye, 'Faces that blink', 'Natural blink timing and facial animation on the V2 heads.'],
+  [Shirt, 'Garments that fit', 'Modular tops and bottoms fitted to each body revision by ClothEngine.'],
+  [Scan, 'Anatomy View', 'Skeleton, weights, normals, clearance and measurements, side by side.'],
+];
+
+const V2Characters: React.FC = () => (
+  <section id="characters" className="relative mx-auto max-w-7xl scroll-mt-20 px-5 pt-32 sm:px-8 sm:pt-40" aria-labelledby="v2-title">
+    <div className="max-w-2xl">
+      <p className="reveal text-[12px] font-semibold uppercase tracking-[0.22em] text-[#c084fc]">V2 characters</p>
+      <h2 id="v2-title" className="reveal font-display mt-4 text-[clamp(1.9rem,3.8vw,3.2rem)] font-semibold leading-[1.05] tracking-tight">
+        Bodies that move, <br />
+        clothes that fit.
+      </h2>
+      <p className="reveal mt-5 text-[15px] leading-relaxed text-[#a8a3bd]">
+        The V2 bodies bring illustrated anime faces, hair that follows the motion and garments fitted to the exact body
+        revision. Under the hood, every body is measured and checked, so a shirt never sinks into a shoulder.
+      </p>
+    </div>
+
+    <div data-scroll="through" className="mt-14 grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
+      <figure className="reveal parallax-slow site-card relative aspect-[4/5] overflow-hidden rounded-2xl p-2 lg:aspect-auto">
+        <img
+          src={`${import.meta.env.BASE_URL}site/v2-hair.jpg`}
+          alt="A V2 female character from a three-quarter view, with purple twin tails, a white tee and dark shorts."
+          loading="lazy"
+          className="h-full w-full rounded-xl object-cover object-[50%_30%]"
+        />
+        <figcaption className="absolute bottom-4 left-4 rounded-full bg-black/50 px-2.5 py-1 text-[10.5px] text-white/85 backdrop-blur">
+          Anya V2 · twin tails
+        </figcaption>
+      </figure>
+      <figure className="reveal parallax-fast site-card relative overflow-hidden rounded-2xl p-2" style={{ '--reveal-delay': '90ms' } as React.CSSProperties}>
+        <img
+          src={`${import.meta.env.BASE_URL}site/v2-anatomy.jpg`}
+          alt="The studio with the Anatomy View open: visualisation modes, camera presets and an ortho-sheet export beside the character."
+          loading="lazy"
+          className="h-full w-full rounded-xl object-cover object-left-top"
+        />
+        <figcaption className="absolute bottom-4 left-4 rounded-full bg-black/50 px-2.5 py-1 text-[10.5px] text-white/85 backdrop-blur">
+          Anatomy View · developer mode
+        </figcaption>
+      </figure>
+    </div>
+
+    <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {V2_FEATURES.map(([Icon, title, text], i) => (
+        <li
+          key={title}
+          className="reveal site-glass rounded-2xl p-5"
+          style={{ '--reveal-delay': `${i * 80}ms` } as React.CSSProperties}
+        >
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#7c5cff]/15 text-[#c9b8ff]">
+            <Icon className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <h3 className="mt-4 text-[15px] font-semibold text-[#f3f0fb]">{title}</h3>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#a8a3bd]">{text}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+);
+
 const TRANSCRIPT: Array<[string, string]> = [
   ['you', 'Make my character an athletic 1.82 m swordsman with tanned skin, then show me a 3/4 view.'],
   ['tool', 'morphora_update_character  preset → male_athletic · height → 1.82 m · skinTone → #C68B59'],
@@ -607,12 +677,14 @@ const FinalCta: React.FC = () => (
       }}
       className="cta-band reveal site-glow-band relative isolate overflow-hidden rounded-[32px] border border-white/10 px-8 py-20 text-center sm:py-28"
     >
+      <img src={dunesUrl} alt="" aria-hidden="true" className="cta-dunes absolute inset-0 -z-10 h-full w-full object-cover" />
       <div className="cta-orb cta-orb-a" aria-hidden="true" />
       <div className="cta-orb cta-orb-b" aria-hidden="true" />
       <div className="site-grid-bg absolute inset-0 opacity-60" aria-hidden="true" />
       <div className="cta-sweep" aria-hidden="true" />
       <div className="cta-spotlight" aria-hidden="true" />
       <div className="relative">
+        <MorphoraEmblem size={112} className="mx-auto mb-8" />
         <h2 className="font-display mx-auto max-w-3xl text-balance text-[clamp(2rem,5vw,4rem)] font-semibold leading-[1.02] tracking-tight">
           Your next protagonist starts here.
         </h2>
@@ -677,8 +749,8 @@ const Footer: React.FC<{ onBackToTop: () => void }> = ({ onBackToTop }) => (
     <div className="relative mx-auto grid max-w-7xl grid-cols-2 gap-x-8 gap-y-12 px-5 pt-20 sm:px-8 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
       <div className="col-span-2 max-w-sm lg:col-span-1">
         <a href="#/" onClick={(e) => { e.preventDefault(); onBackToTop(); }} className="inline-flex items-center gap-2.5 rounded-full" aria-label="Back to the top of the Morphora home page">
-          <MorphoraMark size={34} />
-          <span className="font-display text-lg font-semibold tracking-tight">Morphora</span>
+          <MorphoraMark size={40} title="" />
+          <MorphoraWordmarkImage height={16} alt="Morphora" />
         </a>
         <p className="mt-5 text-[14.5px] leading-relaxed text-[#a8a3bd]">
           The open character studio for anime-style 3D. Shape, dress and ship rigged characters, by hand or with your AI.
@@ -738,28 +810,8 @@ const Footer: React.FC<{ onBackToTop: () => void }> = ({ onBackToTop }) => (
     </div>
 
     <div data-scroll="in-view" aria-hidden="true" className="footer-wordmark pointer-events-none select-none px-4 sm:px-8">
-      {/* An SVG scales with the page width, so the whole word always fits. */}
-      <svg viewBox="0 0 1000 200" className="mx-auto block w-full max-w-[1600px]" role="presentation">
-        <defs>
-          <linearGradient id="footer-wordmark-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ffffff" />
-            <stop offset="0.45" stopColor="#e4d6ff" />
-            <stop offset="1" stopColor="#8f6bff" stopOpacity="0.55" />
-          </linearGradient>
-        </defs>
-        <text
-          x="500"
-          y="158"
-          textAnchor="middle"
-          textLength="980"
-          lengthAdjust="spacingAndGlyphs"
-          fill="url(#footer-wordmark-fill)"
-          className="font-display"
-          style={{ fontSize: 190, fontWeight: 700, letterSpacing: '-0.04em' }}
-        >
-          morphora
-        </text>
-      </svg>
+      {/* Mahi's wordmark, kept near its native resolution so the line art stays crisp. */}
+      <img src={wordmarkUrl} alt="" draggable={false} className="footer-wordmark-img mx-auto block w-full max-w-[1100px]" />
     </div>
   </footer>
 );
@@ -815,6 +867,7 @@ export const Landing: React.FC = () => {
         <Statement />
         <Story />
         <ImageTo3D />
+        <V2Characters />
         <AiSection />
         <Developers />
         <FinalCta />

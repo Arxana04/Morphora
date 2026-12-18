@@ -65,9 +65,9 @@ const SliderRow: React.FC<{
   onPointerUp?: () => void;
 }> = ({ testId, label, value, min, max, step, unit = '', onChange, onPointerDown, onPointerUp }) => (
   <label className="block space-y-0.5 text-[10px]">
-    <div className="flex justify-between text-[#9296A5]">
+    <div className="flex justify-between text-[#A19CB5]">
       <span className="truncate">{label}</span>
-      <span className="font-mono text-[#F1F1F5]">
+      <span className="font-mono text-[#F5F3FB]">
         {value.toFixed(step < 0.01 ? 3 : step < 0.1 ? 2 : step < 1 ? 1 : 0)}
         {unit}
       </span>
@@ -114,16 +114,16 @@ export const SculptInspector: React.FC = () => {
 
   if (!s.inspectorOpen) {
     return (
-      <div className="shrink-0 h-full border-l border-[#30333E] bg-[#171920] py-2 px-1 flex flex-col items-center gap-2">
+      <div className="shrink-0 h-full border-l border-[#2A2638] bg-[#0F0D16] py-2 px-1 flex flex-col items-center gap-2">
         <button
           type="button"
           title="Expand Sculpt Inspector"
           onClick={() => s.set({ inspectorOpen: true })}
-          className="p-1.5 rounded border border-[#30333E] bg-[#1D2029] text-[#B5A2F4] hover:border-[#9275E8] cursor-pointer"
+          className="p-1.5 rounded border border-[#2A2638] bg-[#17141F] text-[#B4A2FF] hover:border-[#7C5CFF] cursor-pointer"
         >
           <PanelRightOpen className="w-3.5 h-3.5" />
         </button>
-        <span className="[writing-mode:vertical-rl] text-[10px] tracking-widest uppercase text-[#9296A5]">
+        <span className="[writing-mode:vertical-rl] text-[10px] tracking-widest uppercase text-[#A19CB5]">
           Sculpt Inspector
         </span>
       </div>
@@ -133,15 +133,15 @@ export const SculptInspector: React.FC = () => {
   return (
     <aside
       data-testid="sculpt-right-inspector"
-      className="w-[336px] shrink-0 h-full border-l border-[#30333E] bg-[#171920] text-[#F1F1F5] flex flex-col overflow-hidden select-none"
+      className="w-[336px] shrink-0 h-full border-l border-[#2A2638] bg-[#0F0D16] text-[#F5F3FB] flex flex-col overflow-hidden select-none"
     >
       {/* Header */}
-      <div className="px-2.5 py-2 border-b border-[#30333E] flex items-center justify-between bg-[#14131D]">
+      <div className="px-2.5 py-2 border-b border-[#2A2638] flex items-center justify-between bg-[#14131D]">
         <div className="min-w-0">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#F1F1F5]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#F5F3FB]">
             Sculpt Inspector
           </div>
-          <div className="text-[9px] text-[#9296A5] truncate">
+          <div className="text-[9px] text-[#A19CB5] truncate">
             {session?.provenance.provenanceLabel ?? config.body.assetId}
           </div>
         </div>
@@ -149,7 +149,7 @@ export const SculptInspector: React.FC = () => {
           type="button"
           title="Collapse Inspector"
           onClick={() => s.set({ inspectorOpen: false })}
-          className="p-1 rounded text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#30333E] cursor-pointer"
+          className="p-1 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
         >
           <PanelRightClose className="w-3.5 h-3.5" />
         </button>
@@ -157,7 +157,7 @@ export const SculptInspector: React.FC = () => {
 
       {session && <SculptAnalysis session={session} ticket={s.revision}/>}
       {/* Tabs */}
-      <div className="grid grid-cols-4 gap-0.5 p-1 border-b border-[#30333E] bg-[#101116]">
+      <div className="grid grid-cols-4 gap-0.5 p-1 border-b border-[#2A2638] bg-[#07060b]">
         {TABS.map((t) => {
           const Icon = t.icon;
           const active = s.activeTab === t.id;
@@ -169,8 +169,8 @@ export const SculptInspector: React.FC = () => {
               onClick={() => s.set({ activeTab: t.id })}
               className={`flex flex-col items-center gap-0.5 py-1 rounded text-[9px] cursor-pointer ${
                 active
-                  ? 'bg-[#9275E8]/25 text-[#B5A2F4] border border-[#9275E8]/60'
-                  : 'text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#1D2029] border border-transparent'
+                  ? 'bg-[#7C5CFF]/25 text-[#B4A2FF] border border-[#7C5CFF]/60'
+                  : 'text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#17141F] border border-transparent'
               }`}
             >
               <Icon className="w-3 h-3" />
@@ -185,10 +185,10 @@ export const SculptInspector: React.FC = () => {
         {/* ================= TOOL TAB ================= */}
         {s.activeTab === 'tool' && (
           <>
-            <section className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-2">
-              <div className="flex items-center justify-between text-[10px] font-semibold uppercase text-[#B5A2F4]">
+            <section className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-2">
+              <div className="flex items-center justify-between text-[10px] font-semibold uppercase text-[#B4A2FF]">
                 <span>Brush Settings ({s.activeTool})</span>
-                <span className="font-mono text-[#9296A5]">{(s.brush.radius * 1000).toFixed(0)} mm</span>
+                <span className="font-mono text-[#A19CB5]">{(s.brush.radius * 1000).toFixed(0)} mm</span>
               </div>
 
               <SliderRow
@@ -226,11 +226,11 @@ export const SculptInspector: React.FC = () => {
               />
 
               <label className="block space-y-1 text-[10px]">
-                <span className="text-[#9296A5]">Falloff Curve</span>
+                <span className="text-[#A19CB5]">Falloff Curve</span>
                 <select
                   value={s.brush.falloff}
                   onChange={(e) => s.setBrush({ falloff: e.target.value as BrushFalloffType })}
-                  className="w-full bg-[#101116] border border-[#30333E] rounded px-2 py-1 text-[10px]"
+                  className="w-full bg-[#07060b] border border-[#2A2638] rounded px-2 py-1 text-[10px]"
                 >
                   <option value="smooth">Smooth</option>
                   <option value="linear">Linear</option>
@@ -241,11 +241,11 @@ export const SculptInspector: React.FC = () => {
               </label>
 
               <label className="block space-y-1 text-[10px]">
-                <span className="text-[#9296A5]">Axis Constraint</span>
+                <span className="text-[#A19CB5]">Axis Constraint</span>
                 <select
                   value={s.brush.axisConstraint}
                   onChange={(e) => s.setBrush({ axisConstraint: e.target.value as AxisConstraint })}
-                  className="w-full bg-[#101116] border border-[#30333E] rounded px-2 py-1 text-[10px]"
+                  className="w-full bg-[#07060b] border border-[#2A2638] rounded px-2 py-1 text-[10px]"
                 >
                   <option value="free">Free</option>
                   <option value="normal">Normal Direction</option>
@@ -257,11 +257,11 @@ export const SculptInspector: React.FC = () => {
 
               {s.activeTool === 'restore' && (
                 <label className="block space-y-1 text-[10px]">
-                  <span className="text-[#9296A5]">Restore Reference</span>
+                  <span className="text-[#A19CB5]">Restore Reference</span>
                   <select
                     value={s.restoreTarget}
                     onChange={(e) => s.set({ restoreTarget: e.target.value as RestoreReferenceKind })}
-                    className="w-full bg-[#101116] border border-[#30333E] rounded px-2 py-1 text-[10px]"
+                    className="w-full bg-[#07060b] border border-[#2A2638] rounded px-2 py-1 text-[10px]"
                   >
                     <option value="original">Original Approved Body</option>
                     <option value="sessionStart">Session Starting Body</option>
@@ -273,42 +273,42 @@ export const SculptInspector: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-1.5 pt-1 text-[10px]">
                 <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input type="checkbox" checked={s.brush.inverted} onChange={(e) => s.setBrush({ inverted: e.target.checked })} className="accent-[#9275E8]" />
+                  <input type="checkbox" checked={s.brush.inverted} onChange={(e) => s.setBrush({ inverted: e.target.checked })} className="accent-[#7C5CFF]" />
                   <span>Invert Brush</span>
                 </label>
                 <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input type="checkbox" checked={s.brush.precisionMode} onChange={(e) => s.setBrush({ precisionMode: e.target.checked })} className="accent-[#9275E8]" />
+                  <input type="checkbox" checked={s.brush.precisionMode} onChange={(e) => s.setBrush({ precisionMode: e.target.checked })} className="accent-[#7C5CFF]" />
                   <span>Precision (0.2×)</span>
                 </label>
                 <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input type="checkbox" checked={s.brush.frontFacingOnly} onChange={(e) => s.setBrush({ frontFacingOnly: e.target.checked })} className="accent-[#9275E8]" />
+                  <input type="checkbox" checked={s.brush.frontFacingOnly} onChange={(e) => s.setBrush({ frontFacingOnly: e.target.checked })} className="accent-[#7C5CFF]" />
                   <span>Front-Facing Only</span>
                 </label>
                 <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input type="checkbox" checked={s.brush.connectedOnly} onChange={(e) => s.setBrush({ connectedOnly: e.target.checked })} className="accent-[#9275E8]" />
+                  <input type="checkbox" checked={s.brush.connectedOnly} onChange={(e) => s.setBrush({ connectedOnly: e.target.checked })} className="accent-[#7C5CFF]" />
                   <span>Surface-Connected</span>
                 </label>
                 <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input type="checkbox" checked={s.brush.pressureSensitivity} onChange={(e) => s.setBrush({ pressureSensitivity: e.target.checked })} className="accent-[#9275E8]" />
+                  <input type="checkbox" checked={s.brush.pressureSensitivity} onChange={(e) => s.setBrush({ pressureSensitivity: e.target.checked })} className="accent-[#7C5CFF]" />
                   <span>Pen Pressure</span>
                 </label>
               </div>
             </section>
 
             {/* Symmetry Controls */}
-            <section className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-2">
-              <div className="text-[10px] font-semibold uppercase text-[#B5A2F4]">Symmetry</div>
+            <section className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-2">
+              <div className="text-[10px] font-semibold uppercase text-[#B4A2FF]">Symmetry</div>
               <div className="grid grid-cols-2 gap-1.5 text-[10px]">
                 <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input type="checkbox" checked={s.symmetry.enabled} onChange={(e) => s.setSymmetry({ enabled: e.target.checked })} className="accent-[#9275E8]" />
+                  <input type="checkbox" checked={s.symmetry.enabled} onChange={(e) => s.setSymmetry({ enabled: e.target.checked })} className="accent-[#7C5CFF]" />
                   <span>Live X-Mirror</span>
                 </label>
                 <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input type="checkbox" checked={s.symmetry.centerlineLock} onChange={(e) => s.setSymmetry({ centerlineLock: e.target.checked })} className="accent-[#9275E8]" />
+                  <input type="checkbox" checked={s.symmetry.centerlineLock} onChange={(e) => s.setSymmetry({ centerlineLock: e.target.checked })} className="accent-[#7C5CFF]" />
                   <span>Centerline Lock</span>
                 </label>
                 <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input type="checkbox" checked={s.showSymmetryOverlay} onChange={(e) => s.set({ showSymmetryOverlay: e.target.checked })} className="accent-[#9275E8]" />
+                  <input type="checkbox" checked={s.showSymmetryOverlay} onChange={(e) => s.set({ showSymmetryOverlay: e.target.checked })} className="accent-[#7C5CFF]" />
                   <span>Symmetry Error Map</span>
                 </label>
               </div>
@@ -328,21 +328,21 @@ export const SculptInspector: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => { if (session?.applySymmetryTransfer('leftToRight')) s.syncFromSession(session); }}
-                  className="py-1 rounded border border-[#30333E] bg-[#101116] hover:border-[#9275E8] text-[10px] cursor-pointer"
+                  className="py-1 rounded border border-[#2A2638] bg-[#07060b] hover:border-[#7C5CFF] text-[10px] cursor-pointer"
                 >
                   L → R
                 </button>
                 <button
                   type="button"
                   onClick={() => { if (session?.applySymmetryTransfer('rightToLeft')) s.syncFromSession(session); }}
-                  className="py-1 rounded border border-[#30333E] bg-[#101116] hover:border-[#9275E8] text-[10px] cursor-pointer"
+                  className="py-1 rounded border border-[#2A2638] bg-[#07060b] hover:border-[#7C5CFF] text-[10px] cursor-pointer"
                 >
                   R → L
                 </button>
                 <button
                   type="button"
                   onClick={() => { if (session?.applySymmetryTransfer('average')) s.syncFromSession(session); }}
-                  className="py-1 rounded border border-[#30333E] bg-[#101116] hover:border-[#9275E8] text-[10px] cursor-pointer"
+                  className="py-1 rounded border border-[#2A2638] bg-[#07060b] hover:border-[#7C5CFF] text-[10px] cursor-pointer"
                 >
                   Average
                 </button>
@@ -350,19 +350,19 @@ export const SculptInspector: React.FC = () => {
             </section>
 
             {/* Mask & Protection */}
-            <section className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-2">
-              <div className="flex items-center justify-between text-[10px] font-semibold uppercase text-[#B5A2F4]">
+            <section className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-2">
+              <div className="flex items-center justify-between text-[10px] font-semibold uppercase text-[#B4A2FF]">
                 <span>Mask & Region Protection</span>
-                <label className="flex items-center gap-1 font-normal normal-case text-[#9296A5] cursor-pointer">
-                  <input type="checkbox" checked={s.showMaskOverlay} onChange={(e) => s.set({ showMaskOverlay: e.target.checked })} className="accent-[#9275E8]" />
+                <label className="flex items-center gap-1 font-normal normal-case text-[#A19CB5] cursor-pointer">
+                  <input type="checkbox" checked={s.showMaskOverlay} onChange={(e) => s.set({ showMaskOverlay: e.target.checked })} className="accent-[#7C5CFF]" />
                   Show
                 </label>
               </div>
               <div className="grid grid-cols-4 gap-1">
-                <button type="button" onClick={() => { session?.applyMaskOperation('clear'); if (session) s.syncFromSession(session); }} className="py-1 rounded border border-[#30333E] bg-[#101116] text-[10px] cursor-pointer">Clear</button>
-                <button type="button" onClick={() => { session?.applyMaskOperation('invert'); if (session) s.syncFromSession(session); }} className="py-1 rounded border border-[#30333E] bg-[#101116] text-[10px] cursor-pointer">Invert</button>
-                <button type="button" onClick={() => { session?.applyMaskOperation('feather'); if (session) s.syncFromSession(session); }} className="py-1 rounded border border-[#30333E] bg-[#101116] text-[10px] cursor-pointer">Feather</button>
-                <button type="button" onClick={() => { session?.applyMaskOperation('lockSelected'); if (session) s.syncFromSession(session); }} className="py-1 rounded border border-[#30333E] bg-[#101116] text-[10px] cursor-pointer">Lock Sel</button>
+                <button type="button" onClick={() => { session?.applyMaskOperation('clear'); if (session) s.syncFromSession(session); }} className="py-1 rounded border border-[#2A2638] bg-[#07060b] text-[10px] cursor-pointer">Clear</button>
+                <button type="button" onClick={() => { session?.applyMaskOperation('invert'); if (session) s.syncFromSession(session); }} className="py-1 rounded border border-[#2A2638] bg-[#07060b] text-[10px] cursor-pointer">Invert</button>
+                <button type="button" onClick={() => { session?.applyMaskOperation('feather'); if (session) s.syncFromSession(session); }} className="py-1 rounded border border-[#2A2638] bg-[#07060b] text-[10px] cursor-pointer">Feather</button>
+                <button type="button" onClick={() => { session?.applyMaskOperation('lockSelected'); if (session) s.syncFromSession(session); }} className="py-1 rounded border border-[#2A2638] bg-[#07060b] text-[10px] cursor-pointer">Lock Sel</button>
               </div>
               <div className="grid grid-cols-2 gap-1 text-[10px]">
                 {(
@@ -389,7 +389,7 @@ export const SculptInspector: React.FC = () => {
                         s.setMaskProtection({ [key]: e.target.checked });
                         session?.applyMaskOperation('protectSettings', next);
                       }}
-                      className="accent-[#9275E8]"
+                      className="accent-[#7C5CFF]"
                     />
                     <span className="truncate">{label}</span>
                   </label>
@@ -398,19 +398,19 @@ export const SculptInspector: React.FC = () => {
             </section>
 
             {/* Camera & Temporary Visibility */}
-            <section className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-2">
-              <label className="flex items-center justify-between text-[10px] bg-[#101116] border border-[#30333E] rounded px-2 py-1 cursor-pointer">
-                <span className="text-[#F1F1F5]">Keep Original Character (Show Skin Color)</span>
+            <section className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-2">
+              <label className="flex items-center justify-between text-[10px] bg-[#07060b] border border-[#2A2638] rounded px-2 py-1 cursor-pointer">
+                <span className="text-[#F5F3FB]">Keep Original Character (Show Skin Color)</span>
                 <input
                   type="checkbox"
                   data-testid="sculpt-inspector-keep-original"
                   checked={s.keepOriginalSkin}
                   onChange={(e) => s.set({ keepOriginalSkin: e.target.checked })}
-                  className="accent-[#9275E8]"
+                  className="accent-[#7C5CFF]"
                 />
               </label>
 
-              <div className="text-[10px] font-semibold uppercase text-[#B5A2F4]">Temporary Hide (Non-Destructive)</div>
+              <div className="text-[10px] font-semibold uppercase text-[#B4A2FF]">Temporary Hide (Non-Destructive)</div>
               <div className="grid grid-cols-3 gap-1 text-[10px]">
                 {(
                   [
@@ -422,13 +422,13 @@ export const SculptInspector: React.FC = () => {
                   ] as const
                 ).map(([k, lbl]) => (
                   <label key={k} className="flex items-center gap-1 cursor-pointer">
-                    <input type="checkbox" checked={s[k]} onChange={(e) => s.set({ [k]: e.target.checked })} className="accent-[#9275E8]" />
+                    <input type="checkbox" checked={s[k]} onChange={(e) => s.set({ [k]: e.target.checked })} className="accent-[#7C5CFF]" />
                     <span>{lbl}</span>
                   </label>
                 ))}
               </div>
 
-              <div className="text-[10px] font-semibold uppercase text-[#B5A2F4] pt-1">Camera & Framing</div>
+              <div className="text-[10px] font-semibold uppercase text-[#B4A2FF] pt-1">Camera & Framing</div>
               <div className="grid grid-cols-4 gap-1">
                 {(
                   [
@@ -440,29 +440,29 @@ export const SculptInspector: React.FC = () => {
                     key={ang}
                     type="button"
                     onClick={() => s.triggerCamera({ kind: 'angle', angle: ang })}
-                    className="py-1 rounded border border-[#30333E] bg-[#101116] hover:border-[#9275E8] text-[10px] cursor-pointer"
+                    className="py-1 rounded border border-[#2A2638] bg-[#07060b] hover:border-[#7C5CFF] text-[10px] cursor-pointer"
                   >
                     {lbl}
                   </button>
                 ))}
               </div>
               <div className="grid grid-cols-3 gap-1 text-[10px]">
-                <button type="button" onClick={() => setCameraProjection(cameraProjection === 'perspective' ? 'orthographic' : 'perspective')} className="py-1 rounded border border-[#30333E] bg-[#101116] cursor-pointer">
+                <button type="button" onClick={() => setCameraProjection(cameraProjection === 'perspective' ? 'orthographic' : 'perspective')} className="py-1 rounded border border-[#2A2638] bg-[#07060b] cursor-pointer">
                   {cameraProjection === 'perspective' ? 'Persp' : 'Ortho'}
                 </button>
-                <button type="button" onClick={() => s.triggerCamera({ kind: 'focusSelected' })} disabled={s.selectedVertexCount === 0} className="py-1 rounded border border-[#30333E] bg-[#101116] disabled:opacity-40 cursor-pointer">
+                <button type="button" onClick={() => s.triggerCamera({ kind: 'focusSelected' })} disabled={s.selectedVertexCount === 0} className="py-1 rounded border border-[#2A2638] bg-[#07060b] disabled:opacity-40 cursor-pointer">
                   Focus Sel
                 </button>
-                <button type="button" onClick={() => s.triggerCamera({ kind: 'frameCharacter' })} className="py-1 rounded border border-[#30333E] bg-[#101116] cursor-pointer">
+                <button type="button" onClick={() => s.triggerCamera({ kind: 'frameCharacter' })} className="py-1 rounded border border-[#2A2638] bg-[#07060b] cursor-pointer">
                   Frame All
                 </button>
               </div>
               <div className="flex items-center justify-between text-[10px]">
                 <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input type="checkbox" checked={s.cameraLocked} onChange={(e) => s.set({ cameraLocked: e.target.checked })} className="accent-[#9275E8]" />
+                  <input type="checkbox" checked={s.cameraLocked} onChange={(e) => s.set({ cameraLocked: e.target.checked })} className="accent-[#7C5CFF]" />
                   <span>Lock Camera Orbit</span>
                 </label>
-                <span className="text-[#9296A5]">Deform max: {s.maxDisplacementMm} mm</span>
+                <span className="text-[#A19CB5]">Deform max: {s.maxDisplacementMm} mm</span>
               </div>
               <SliderRow
                 label="Near Clipping Plane"
@@ -479,7 +479,7 @@ export const SculptInspector: React.FC = () => {
                   placeholder="Bookmark name..."
                   value={bookmarkName}
                   onChange={(e) => setBookmarkName(e.target.value)}
-                  className="flex-1 bg-[#101116] border border-[#30333E] rounded px-1.5 py-0.5 text-[10px]"
+                  className="flex-1 bg-[#07060b] border border-[#2A2638] rounded px-1.5 py-0.5 text-[10px]"
                 />
                 <button
                   type="button"
@@ -495,7 +495,7 @@ export const SculptInspector: React.FC = () => {
                     });
                     setBookmarkName('');
                   }}
-                  className="px-2 py-0.5 rounded border border-[#30333E] bg-[#101116] text-[10px] cursor-pointer"
+                  className="px-2 py-0.5 rounded border border-[#2A2638] bg-[#07060b] text-[10px] cursor-pointer"
                 >
                   Save View
                 </button>
@@ -507,7 +507,7 @@ export const SculptInspector: React.FC = () => {
                       key={bm.id}
                       type="button"
                       onClick={() => s.triggerCamera({ kind: 'bookmark', bookmark: bm })}
-                      className="px-1.5 py-0.5 rounded bg-[#101116] border border-[#30333E] text-[9px] text-[#B5A2F4] cursor-pointer"
+                      className="px-1.5 py-0.5 rounded bg-[#07060b] border border-[#2A2638] text-[9px] text-[#B4A2FF] cursor-pointer"
                     >
                       {bm.name}
                     </button>
@@ -527,7 +527,7 @@ export const SculptInspector: React.FC = () => {
                 placeholder="New layer name..."
                 value={newLayerName}
                 onChange={(e) => setNewLayerName(e.target.value)}
-                className="flex-1 bg-[#101116] border border-[#30333E] rounded px-2 py-1 text-[10px]"
+                className="flex-1 bg-[#07060b] border border-[#2A2638] rounded px-2 py-1 text-[10px]"
               />
               <button
                 type="button"
@@ -537,7 +537,7 @@ export const SculptInspector: React.FC = () => {
                   setNewLayerName('');
                   s.syncFromSession(session);
                 }}
-                className="px-2 py-1 rounded bg-[#9275E8] text-[#101116] font-semibold text-[10px] flex items-center gap-1 cursor-pointer"
+                className="px-2 py-1 rounded bg-[#7C5CFF] text-[#07060b] font-semibold text-[10px] flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3 h-3" /> Add
               </button>
@@ -551,7 +551,7 @@ export const SculptInspector: React.FC = () => {
                     key={layer.id}
                     data-testid={`sculpt-layer-${layer.id}`}
                     className={`rounded border p-2 space-y-1.5 ${
-                      isActive ? 'border-[#9275E8] bg-[#9275E8]/15' : 'border-[#30333E] bg-[#1D2029]/70'
+                      isActive ? 'border-[#7C5CFF] bg-[#7C5CFF]/15' : 'border-[#2A2638] bg-[#17141F]/70'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
@@ -575,7 +575,7 @@ export const SculptInspector: React.FC = () => {
                               s.syncFromSession(session);
                             }
                           }}
-                          className="flex-1 bg-[#101116] border border-[#9275E8] rounded px-1.5 py-0.5 text-[10px]"
+                          className="flex-1 bg-[#07060b] border border-[#7C5CFF] rounded px-1.5 py-0.5 text-[10px]"
                         />
                       ) : (
                         <button
@@ -605,9 +605,9 @@ export const SculptInspector: React.FC = () => {
                             );
                             s.syncFromSession(session);
                           }}
-                          className="p-1 rounded hover:bg-[#30333E] cursor-pointer"
+                          className="p-1 rounded hover:bg-[#2A2638] cursor-pointer"
                         >
-                          {layer.visible ? <Eye className="w-3 h-3 text-[#B5A2F4]" /> : <EyeOff className="w-3 h-3 text-[#9296A5]" />}
+                          {layer.visible ? <Eye className="w-3 h-3 text-[#B4A2FF]" /> : <EyeOff className="w-3 h-3 text-[#A19CB5]" />}
                         </button>
                         <button
                           type="button"
@@ -618,9 +618,9 @@ export const SculptInspector: React.FC = () => {
                             );
                             s.syncFromSession(session);
                           }}
-                          className="p-1 rounded hover:bg-[#30333E] cursor-pointer"
+                          className="p-1 rounded hover:bg-[#2A2638] cursor-pointer"
                         >
-                          {layer.locked ? <Lock className="w-3 h-3 text-amber-300" /> : <Unlock className="w-3 h-3 text-[#9296A5]" />}
+                          {layer.locked ? <Lock className="w-3 h-3 text-amber-300" /> : <Unlock className="w-3 h-3 text-[#A19CB5]" />}
                         </button>
                         <button
                           type="button"
@@ -629,9 +629,9 @@ export const SculptInspector: React.FC = () => {
                             session.editLayers('Duplicate layer', () => session.layers.duplicateLayer(layer.id));
                             s.syncFromSession(session);
                           }}
-                          className="p-1 rounded hover:bg-[#30333E] cursor-pointer"
+                          className="p-1 rounded hover:bg-[#2A2638] cursor-pointer"
                         >
-                          <Copy className="w-3 h-3 text-[#9296A5]" />
+                          <Copy className="w-3 h-3 text-[#A19CB5]" />
                         </button>
                         <button
                           type="button"
@@ -641,7 +641,7 @@ export const SculptInspector: React.FC = () => {
                             session.editLayers('Delete layer', () => session.layers.deleteLayer(layer.id));
                             s.syncFromSession(session);
                           }}
-                          className="p-1 rounded hover:bg-[#30333E] disabled:opacity-30 cursor-pointer"
+                          className="p-1 rounded hover:bg-[#2A2638] disabled:opacity-30 cursor-pointer"
                         >
                           <Trash2 className="w-3 h-3 text-red-300" />
                         </button>
@@ -660,7 +660,7 @@ export const SculptInspector: React.FC = () => {
                       }}
                     />
 
-                    <div className="flex items-center justify-between text-[9px] text-[#9296A5]">
+                    <div className="flex items-center justify-between text-[9px] text-[#A19CB5]">
                       <label className="flex items-center gap-1 cursor-pointer">
                         <input
                           type="checkbox"
@@ -671,7 +671,7 @@ export const SculptInspector: React.FC = () => {
                             );
                             s.syncFromSession(session);
                           }}
-                          className="accent-[#9275E8]"
+                          className="accent-[#7C5CFF]"
                         />
                         <span>Symmetry Enabled</span>
                       </label>
@@ -683,7 +683,7 @@ export const SculptInspector: React.FC = () => {
                             session.editLayers('Reorder layer', () => session.layers.reorderLayer(layer.id, 'up'));
                             s.syncFromSession(session);
                           }}
-                          className="px-1 border border-[#30333E] rounded disabled:opacity-30 cursor-pointer"
+                          className="px-1 border border-[#2A2638] rounded disabled:opacity-30 cursor-pointer"
                         >
                           ↑
                         </button>
@@ -694,7 +694,7 @@ export const SculptInspector: React.FC = () => {
                             session.editLayers('Reorder layer', () => session.layers.reorderLayer(layer.id, 'down'));
                             s.syncFromSession(session);
                           }}
-                          className="px-1 border border-[#30333E] rounded disabled:opacity-30 cursor-pointer"
+                          className="px-1 border border-[#2A2638] rounded disabled:opacity-30 cursor-pointer"
                         >
                           ↓
                         </button>
@@ -727,8 +727,8 @@ export const SculptInspector: React.FC = () => {
                   onClick={() => setAnatomyGroup(gid)}
                   className={`py-1 px-1.5 rounded border text-[10px] cursor-pointer ${
                     anatomyGroup === gid
-                      ? 'bg-[#9275E8] text-[#101116] font-semibold border-[#B5A2F4]'
-                      : 'bg-[#101116] border-[#30333E] text-[#9296A5]'
+                      ? 'bg-[#7C5CFF] text-[#07060b] font-semibold border-[#B4A2FF]'
+                      : 'bg-[#07060b] border-[#2A2638] text-[#A19CB5]'
                   }`}
                 >
                   {label}
@@ -740,9 +740,9 @@ export const SculptInspector: React.FC = () => {
               {ANATOMICAL_CONTROLS.filter((c) => c.group === anatomyGroup).map((ctrl) => {
                 const val = s.anatomicalParams[ctrl.id] ?? 0;
                 return (
-                  <div key={ctrl.id} className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-1">
+                  <div key={ctrl.id} className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-1">
                     <div className="flex items-center justify-between text-[10px]">
-                      <span className="font-medium text-[#F1F1F5]">{ctrl.label}</span>
+                      <span className="font-medium text-[#F5F3FB]">{ctrl.label}</span>
                       <span
                         className={`px-1 rounded text-[8px] uppercase ${
                           ctrl.classification === 'structural'
@@ -781,8 +781,8 @@ export const SculptInspector: React.FC = () => {
         {/* ================= SELECTION & PROPORTIONAL EDIT TAB ================= */}
         {s.activeTab === 'selection' && session && (
           <section className="space-y-2.5">
-            <div className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-2">
-              <div className="text-[10px] font-semibold uppercase text-[#B5A2F4]">Selection Mode</div>
+            <div className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-2">
+              <div className="text-[10px] font-semibold uppercase text-[#B4A2FF]">Selection Mode</div>
               <div className="grid grid-cols-4 gap-1">
                 {(
                   [
@@ -802,8 +802,8 @@ export const SculptInspector: React.FC = () => {
                     onClick={() => s.set({ activeTool: 'select', selectionMode: m })}
                     className={`py-1 rounded border text-[10px] cursor-pointer ${
                       s.selectionMode === m
-                        ? 'bg-[#9275E8]/30 border-[#9275E8] text-[#B5A2F4]'
-                        : 'bg-[#101116] border-[#30333E] text-[#9296A5]'
+                        ? 'bg-[#7C5CFF]/30 border-[#7C5CFF] text-[#B4A2FF]'
+                        : 'bg-[#07060b] border-[#2A2638] text-[#A19CB5]'
                     }`}
                   >
                     {lbl}
@@ -812,16 +812,16 @@ export const SculptInspector: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-4 gap-1 text-[10px]">
-                <button type="button" onClick={() => { session.selection.expand(); s.syncFromSession(session); }} className="py-1 rounded border border-[#30333E] bg-[#101116] cursor-pointer">Expand</button>
-                <button type="button" onClick={() => { session.selection.shrink(); s.syncFromSession(session); }} className="py-1 rounded border border-[#30333E] bg-[#101116] cursor-pointer">Shrink</button>
-                <button type="button" onClick={() => { session.selection.invert(); s.syncFromSession(session); }} className="py-1 rounded border border-[#30333E] bg-[#101116] cursor-pointer">Invert</button>
-                <button type="button" onClick={() => { session.selection.clear(); s.syncFromSession(session); }} className="py-1 rounded border border-[#30333E] bg-[#101116] cursor-pointer">Clear</button>
+                <button type="button" onClick={() => { session.selection.expand(); s.syncFromSession(session); }} className="py-1 rounded border border-[#2A2638] bg-[#07060b] cursor-pointer">Expand</button>
+                <button type="button" onClick={() => { session.selection.shrink(); s.syncFromSession(session); }} className="py-1 rounded border border-[#2A2638] bg-[#07060b] cursor-pointer">Shrink</button>
+                <button type="button" onClick={() => { session.selection.invert(); s.syncFromSession(session); }} className="py-1 rounded border border-[#2A2638] bg-[#07060b] cursor-pointer">Invert</button>
+                <button type="button" onClick={() => { session.selection.clear(); s.syncFromSession(session); }} className="py-1 rounded border border-[#2A2638] bg-[#07060b] cursor-pointer">Clear</button>
               </div>
             </div>
 
             {/* Region Selection */}
-            <div className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-1.5">
-              <div className="text-[10px] font-semibold uppercase text-[#B5A2F4]">Select by Anatomical Region</div>
+            <div className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-1.5">
+              <div className="text-[10px] font-semibold uppercase text-[#B4A2FF]">Select by Anatomical Region</div>
               <div className="grid grid-cols-3 gap-1 max-h-36 overflow-y-auto">
                 {ANATOMICAL_REGIONS.map((reg) => (
                   <button
@@ -837,7 +837,7 @@ export const SculptInspector: React.FC = () => {
                       s.syncFromSession(session);
                     }}
                     className={`px-1.5 py-1 rounded border text-[9px] truncate cursor-pointer ${
-                      s.selectedRegion === reg.id ? 'border-[#9275E8] bg-[#9275E8]/20' : 'border-[#30333E] bg-[#101116]'
+                      s.selectedRegion === reg.id ? 'border-[#7C5CFF] bg-[#7C5CFF]/20' : 'border-[#2A2638] bg-[#07060b]'
                     }`}
                   >
                     {reg.label}
@@ -847,9 +847,9 @@ export const SculptInspector: React.FC = () => {
             </div>
 
             {/* Numerical XYZ & Proportional Move */}
-            <div className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-2">
+            <div className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-2">
               <div className="flex items-center justify-between text-[10px]">
-                <span className="font-semibold uppercase text-[#B5A2F4]">Selected Vertices ({s.selectedVertexCount})</span>
+                <span className="font-semibold uppercase text-[#B4A2FF]">Selected Vertices ({s.selectedVertexCount})</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -859,18 +859,18 @@ export const SculptInspector: React.FC = () => {
                       selectionCentroid: session.selection.getSelectionCentroid(next),
                     });
                   }}
-                  className="text-[9px] text-[#B5A2F4] underline cursor-pointer"
+                  className="text-[9px] text-[#B4A2FF] underline cursor-pointer"
                 >
                   Space: {s.selectionSpace}
                 </button>
               </div>
 
               {s.selectionCentroid ? (
-                <div className="font-mono text-[10px] text-[#9296A5] bg-[#101116] p-1.5 rounded border border-[#30333E]">
+                <div className="font-mono text-[10px] text-[#A19CB5] bg-[#07060b] p-1.5 rounded border border-[#2A2638]">
                   Center: X={s.selectionCentroid[0].toFixed(4)}m · Y={s.selectionCentroid[1].toFixed(4)}m · Z={s.selectionCentroid[2].toFixed(4)}m
                 </div>
               ) : (
-                <div className="text-[10px] text-[#9296A5]">No vertices selected.</div>
+                <div className="text-[10px] text-[#A19CB5]">No vertices selected.</div>
               )}
 
               <SliderRow
@@ -885,7 +885,7 @@ export const SculptInspector: React.FC = () => {
 
               <div className="grid grid-cols-3 gap-1.5">
                 {(['X (mm)', 'Y (mm)', 'Z (mm)'] as const).map((lbl, idx) => (
-                  <label key={lbl} className="text-[9px] text-[#9296A5] space-y-0.5">
+                  <label key={lbl} className="text-[9px] text-[#A19CB5] space-y-0.5">
                     <span>{lbl}</span>
                     <input
                       type="number"
@@ -896,7 +896,7 @@ export const SculptInspector: React.FC = () => {
                         next[idx] = e.target.value;
                         setNumericDelta(next);
                       }}
-                      className="w-full bg-[#101116] border border-[#30333E] rounded px-1.5 py-1 font-mono text-[10px] text-[#F1F1F5]"
+                      className="w-full bg-[#07060b] border border-[#2A2638] rounded px-1.5 py-1 font-mono text-[10px] text-[#F5F3FB]"
                     />
                   </label>
                 ))}
@@ -919,7 +919,7 @@ export const SculptInspector: React.FC = () => {
                   });
                   s.syncFromSession(session);
                 }}
-                className="w-full py-1 rounded bg-[#9275E8] text-[#101116] font-semibold text-[10px] disabled:opacity-40 cursor-pointer"
+                className="w-full py-1 rounded bg-[#7C5CFF] text-[#07060b] font-semibold text-[10px] disabled:opacity-40 cursor-pointer"
               >
                 Apply Offset to Selection
               </button>
@@ -930,20 +930,20 @@ export const SculptInspector: React.FC = () => {
         {/* ================= RIG & SKIN WEIGHTS TAB ================= */}
         {s.activeTab === 'rig' && session && (
           <section className="space-y-2.5">
-            <div className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-2">
+            <div className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-2">
               <div className="flex items-center justify-between text-[10px]">
-                <span className="font-semibold uppercase text-[#B5A2F4]">Skeleton Adaptation</span>
+                <span className="font-semibold uppercase text-[#B4A2FF]">Skeleton Adaptation</span>
                 <span className="font-mono text-amber-300">{s.rigStatus?.classification ?? 'surface'}</span>
               </div>
               <label className="flex items-center gap-1.5 text-[10px] cursor-pointer">
-                <input type="checkbox" checked={s.showJointPreview} onChange={(e) => s.set({ showJointPreview: e.target.checked })} className="accent-[#9275E8]" />
+                <input type="checkbox" checked={s.showJointPreview} onChange={(e) => s.set({ showJointPreview: e.target.checked })} className="accent-[#7C5CFF]" />
                 <span>Show Joint Preview (Cyan=Orig, Amber=Proposed)</span>
               </label>
 
               {s.rigStatus && s.rigStatus.proposals.length > 0 ? (
                 <div className="space-y-1 max-h-36 overflow-y-auto">
                   {s.rigStatus.proposals.map((p) => (
-                    <div key={p.boneName} className="flex items-center justify-between text-[10px] bg-[#101116] px-2 py-1 rounded border border-[#30333E]">
+                    <div key={p.boneName} className="flex items-center justify-between text-[10px] bg-[#07060b] px-2 py-1 rounded border border-[#2A2638]">
                       <span>{p.boneName}</span>
                       <span className="font-mono text-amber-300">Δ {p.deltaMm} mm</span>
                     </div>
@@ -955,27 +955,27 @@ export const SculptInspector: React.FC = () => {
                       session.commitRigProposals();
                       s.syncFromSession(session);
                     }}
-                    className="w-full py-1 rounded bg-[#9275E8] text-[#101116] font-semibold text-[10px] cursor-pointer"
+                    className="w-full py-1 rounded bg-[#7C5CFF] text-[#07060b] font-semibold text-[10px] cursor-pointer"
                   >
                     Commit Skeleton Joint Adaptation
                   </button>
                 </div>
               ) : (
-                <div className="text-[10px] text-[#9296A5]">
+                <div className="text-[10px] text-[#A19CB5]">
                   Surface edits preserve original joint centers. Adjust a structural anatomy slider (e.g. Shoulder Width, Arm Length, Leg Length) to preview joint adaptation.
                 </div>
               )}
             </div>
 
             {/* Skin Weight Tools */}
-            <div className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-2">
-              <div className="text-[10px] font-semibold uppercase text-[#B5A2F4]">Skin Weight Adaptation</div>
+            <div className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-2">
+              <div className="text-[10px] font-semibold uppercase text-[#B4A2FF]">Skin Weight Adaptation</div>
               <label className="block space-y-1 text-[10px]">
-                <span className="text-[#9296A5]">Target Bone</span>
+                <span className="text-[#A19CB5]">Target Bone</span>
                 <select
                   value={s.selectedWeightBone ?? ''}
                   onChange={(e) => s.set({ selectedWeightBone: e.target.value })}
-                  className="w-full bg-[#101116] border border-[#30333E] rounded px-2 py-1 text-[10px]"
+                  className="w-full bg-[#07060b] border border-[#2A2638] rounded px-2 py-1 text-[10px]"
                 >
                   {session.instance.allBones.map((b) => (
                     <option key={b.name} value={b.name}>{b.name}</option>
@@ -1009,7 +1009,7 @@ export const SculptInspector: React.FC = () => {
                     );
                     s.syncFromSession(session);
                   }}
-                  className="py-1 rounded border border-[#30333E] bg-[#101116] disabled:opacity-40 cursor-pointer"
+                  className="py-1 rounded border border-[#2A2638] bg-[#07060b] disabled:opacity-40 cursor-pointer"
                 >
                   Assign to Sel
                 </button>
@@ -1022,7 +1022,7 @@ export const SculptInspector: React.FC = () => {
                     );
                     s.syncFromSession(session);
                   }}
-                  className="py-1 rounded border border-[#30333E] bg-[#101116] disabled:opacity-40 cursor-pointer"
+                  className="py-1 rounded border border-[#2A2638] bg-[#07060b] disabled:opacity-40 cursor-pointer"
                 >
                   Smooth Sel Weights
                 </button>
@@ -1036,7 +1036,7 @@ export const SculptInspector: React.FC = () => {
                     );
                     s.syncFromSession(session);
                   }}
-                  className="py-1 rounded border border-[#30333E] bg-[#101116] cursor-pointer"
+                  className="py-1 rounded border border-[#2A2638] bg-[#07060b] cursor-pointer"
                 >
                   Normalize Weights
                 </button>
@@ -1046,7 +1046,7 @@ export const SculptInspector: React.FC = () => {
                     session.editLayers('Restore weights', () => session.weightAdaptation.restoreOriginalWeights());
                     s.syncFromSession(session);
                   }}
-                  className="py-1 rounded border border-[#30333E] bg-[#101116] text-amber-200 cursor-pointer"
+                  className="py-1 rounded border border-[#2A2638] bg-[#07060b] text-amber-200 cursor-pointer"
                 >
                   Restore Orig Weights
                 </button>
@@ -1058,8 +1058,8 @@ export const SculptInspector: React.FC = () => {
         {/* ================= CLOTHING / CLOTHENGINE TAB ================= */}
         {s.activeTab === 'clothing' && session && (
           <section className="space-y-2.5">
-            <div className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-2">
-              <div className="text-[10px] font-semibold uppercase text-[#B5A2F4]">Clothing Preview Style</div>
+            <div className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-2">
+              <div className="text-[10px] font-semibold uppercase text-[#B4A2FF]">Clothing Preview Style</div>
               <div className="grid grid-cols-2 gap-1">
                 {(
                   [
@@ -1077,8 +1077,8 @@ export const SculptInspector: React.FC = () => {
                     onClick={() => s.set({ viewportMode: 'clothing', clothingPreviewStyle: stId })}
                     className={`py-1 rounded border text-[10px] cursor-pointer ${
                       s.viewportMode === 'clothing' && s.clothingPreviewStyle === stId
-                        ? 'bg-[#9275E8] text-[#101116] font-semibold border-[#B5A2F4]'
-                        : 'bg-[#101116] border-[#30333E] text-[#9296A5]'
+                        ? 'bg-[#7C5CFF] text-[#07060b] font-semibold border-[#B4A2FF]'
+                        : 'bg-[#07060b] border-[#2A2638] text-[#A19CB5]'
                     }`}
                   >
                     {lbl}
@@ -1087,9 +1087,9 @@ export const SculptInspector: React.FC = () => {
               </div>
             </div>
 
-            <div className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-2">
+            <div className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-2">
               <div className="flex items-center justify-between text-[10px]">
-                <span className="font-semibold uppercase text-[#B5A2F4]">ClothEngine Fitting Modes</span>
+                <span className="font-semibold uppercase text-[#B4A2FF]">ClothEngine Fitting Modes</span>
                 {s.garmentFitStatus?.stale && (
                   <span className="text-amber-300 font-mono">Stale</span>
                 )}
@@ -1111,7 +1111,7 @@ export const SculptInspector: React.FC = () => {
                       s.set({ garmentFitMode: mode });
                       void session.fitGarments(mode).then(() => s.syncFromSession(session));
                     }}
-                    className="py-1.5 rounded bg-[#9275E8]/25 border border-[#9275E8] hover:bg-[#9275E8]/40 text-[10px] font-medium cursor-pointer flex items-center justify-center gap-1"
+                    className="py-1.5 rounded bg-[#7C5CFF]/25 border border-[#7C5CFF] hover:bg-[#7C5CFF]/40 text-[10px] font-medium cursor-pointer flex items-center justify-center gap-1"
                   >
                     <RefreshCw className="w-3 h-3" /> {lbl}
                   </button>
@@ -1119,14 +1119,14 @@ export const SculptInspector: React.FC = () => {
               </div>
 
               {s.garmentFitStatus?.entries.map((entry) => (
-                <div key={entry.meshName} className="rounded border border-[#30333E] bg-[#101116] p-2 space-y-1 text-[10px]">
+                <div key={entry.meshName} className="rounded border border-[#2A2638] bg-[#07060b] p-2 space-y-1 text-[10px]">
                   <div className="flex items-center justify-between">
-                    <span className="font-medium text-[#F1F1F5] truncate">{entry.meshName}</span>
+                    <span className="font-medium text-[#F5F3FB] truncate">{entry.meshName}</span>
                     <span className={entry.supported ? 'text-emerald-300' : 'text-amber-300'}>
                       {entry.supported ? entry.modeApplied : 'Unsupported'}
                     </span>
                   </div>
-                  <div className="grid grid-cols-3 gap-1 font-mono text-[9px] text-[#9296A5]">
+                  <div className="grid grid-cols-3 gap-1 font-mono text-[9px] text-[#A19CB5]">
                     <span>Min: {entry.minClearanceMm}mm</span>
                     <span>Mean: {entry.meanClearanceMm}mm</span>
                     <span>Pen: {entry.penetrationCount}</span>
@@ -1143,13 +1143,13 @@ export const SculptInspector: React.FC = () => {
         {/* ================= ANIMATION VALIDATION TAB ================= */}
         {s.activeTab === 'animation' && session && (
           <section className="space-y-2.5">
-            <div className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-2">
+            <div className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-2">
               <div className="flex items-center justify-between text-[10px]">
-                <span className="font-semibold uppercase text-[#B5A2F4]">Diagnostic Pose Set</span>
+                <span className="font-semibold uppercase text-[#B4A2FF]">Diagnostic Pose Set</span>
                 <button
                   type="button"
                   onClick={() => s.set({ testPose: 'original', testAnimClip: '', testAnimPlaying: false })}
-                  className="text-[#B5A2F4] underline cursor-pointer"
+                  className="text-[#B4A2FF] underline cursor-pointer"
                 >
                   Return to Edit Pose
                 </button>
@@ -1163,8 +1163,8 @@ export const SculptInspector: React.FC = () => {
                     onClick={() => s.set({ testPose: p.id, testAnimClip: '', testAnimPlaying: false })}
                     className={`px-2 py-1 rounded border text-left text-[10px] cursor-pointer ${
                       s.testPose === p.id && !s.testAnimClip
-                        ? 'bg-[#9275E8]/25 border-[#9275E8] text-[#F1F1F5]'
-                        : 'bg-[#101116] border-[#30333E] text-[#9296A5]'
+                        ? 'bg-[#7C5CFF]/25 border-[#7C5CFF] text-[#F5F3FB]'
+                        : 'bg-[#07060b] border-[#2A2638] text-[#A19CB5]'
                     }`}
                   >
                     {p.label}
@@ -1174,8 +1174,8 @@ export const SculptInspector: React.FC = () => {
             </div>
 
             {config.body.assetId === 'body_male_alex_v2' && (
-              <div className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-2">
-                <div className="text-[10px] font-semibold uppercase text-[#B5A2F4]">Test Animation Clips (Alex v2)</div>
+              <div className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-2">
+                <div className="text-[10px] font-semibold uppercase text-[#B4A2FF]">Test Animation Clips (Alex v2)</div>
                 <div className="grid grid-cols-3 gap-1">
                   {['Idle', 'Walk_Forward', 'Run_Forward', 'Sprint_Forward', 'Jump'].map((clip) => (
                     <button
@@ -1184,8 +1184,8 @@ export const SculptInspector: React.FC = () => {
                       onClick={() => s.set({ testAnimClip: clip, testAnimPlaying: true, testAnimSeek: 0 })}
                       className={`py-1 rounded border text-[10px] cursor-pointer ${
                         s.testAnimClip === clip
-                          ? 'bg-[#9275E8] text-[#101116] font-semibold'
-                          : 'bg-[#101116] border-[#30333E] text-[#9296A5]'
+                          ? 'bg-[#7C5CFF] text-[#07060b] font-semibold'
+                          : 'bg-[#07060b] border-[#2A2638] text-[#A19CB5]'
                       }`}
                     >
                       {clip.replace('_Forward', '')}
@@ -1197,7 +1197,7 @@ export const SculptInspector: React.FC = () => {
                     type="button"
                     disabled={!s.testAnimClip}
                     onClick={() => s.set({ testAnimPlaying: !s.testAnimPlaying })}
-                    className="px-2 py-1 rounded border border-[#30333E] bg-[#101116] text-[10px] disabled:opacity-40 flex items-center gap-1 cursor-pointer"
+                    className="px-2 py-1 rounded border border-[#2A2638] bg-[#07060b] text-[10px] disabled:opacity-40 flex items-center gap-1 cursor-pointer"
                   >
                     <Play className="w-3 h-3" /> {s.testAnimPlaying ? 'Pause' : 'Play'}
                   </button>
@@ -1220,9 +1220,9 @@ export const SculptInspector: React.FC = () => {
         {s.activeTab === 'validation' && session && (
           <section className="space-y-2.5">
             {s.validationReport && (
-              <div className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-2">
+              <div className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-semibold uppercase text-[#B5A2F4]">Validation Status</span>
+                  <span className="text-[10px] font-semibold uppercase text-[#B4A2FF]">Validation Status</span>
                   <span
                     data-testid="sculpt-validation-badge"
                     className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase flex items-center gap-1 ${
@@ -1242,7 +1242,7 @@ export const SculptInspector: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1 font-mono text-[9px] text-[#9296A5] bg-[#101116] p-1.5 rounded border border-[#30333E]">
+                <div className="grid grid-cols-2 gap-1 font-mono text-[9px] text-[#A19CB5] bg-[#07060b] p-1.5 rounded border border-[#2A2638]">
                   <span>Collapsed: {s.validationReport.collapsedTriangles}</span>
                   <span>Flipped: {s.validationReport.flippedFaces}</span>
                   <span>Seam splits: {s.validationReport.seamSplits}</span>
@@ -1267,22 +1267,22 @@ export const SculptInspector: React.FC = () => {
             )}
 
             {/* Saved Presets for active asset */}
-            <div className="rounded border border-[#30333E] bg-[#1D2029]/70 p-2 space-y-1.5">
-              <div className="text-[10px] font-semibold uppercase text-[#B5A2F4]">
+            <div className="rounded border border-[#2A2638] bg-[#17141F]/70 p-2 space-y-1.5">
+              <div className="text-[10px] font-semibold uppercase text-[#B4A2FF]">
                 Saved Presets ({s.savedPresets.length})
               </div>
               {s.savedPresets.length === 0 ? (
-                <div className="text-[10px] text-[#9296A5]">No saved presets for {config.body.assetId} yet.</div>
+                <div className="text-[10px] text-[#A19CB5]">No saved presets for {config.body.assetId} yet.</div>
               ) : (
                 <div className="space-y-1 max-h-48 overflow-y-auto">
                   {s.savedPresets.map((preset) => (
                     <div
                       key={preset.presetId}
-                      className="flex items-center justify-between gap-2 rounded border border-[#30333E] bg-[#101116] px-2 py-1 text-[10px]"
+                      className="flex items-center justify-between gap-2 rounded border border-[#2A2638] bg-[#07060b] px-2 py-1 text-[10px]"
                     >
                       <div className="min-w-0">
-                        <div className="truncate font-medium text-[#F1F1F5]">{preset.name}</div>
-                        <div className="text-[9px] text-[#9296A5]">{preset.kind} · {preset.validationStatus}</div>
+                        <div className="truncate font-medium text-[#F5F3FB]">{preset.name}</div>
+                        <div className="text-[9px] text-[#A19CB5]">{preset.kind} · {preset.validationStatus}</div>
                       </div>
                       <button
                         type="button"
@@ -1295,7 +1295,7 @@ export const SculptInspector: React.FC = () => {
                             s.set({ statusBanner: err instanceof Error ? err.message : 'Incompatible preset.' });
                           }
                         }}
-                        className="px-2 py-0.5 rounded bg-[#9275E8]/25 border border-[#9275E8] text-[#B5A2F4] cursor-pointer"
+                        className="px-2 py-0.5 rounded bg-[#7C5CFF]/25 border border-[#7C5CFF] text-[#B4A2FF] cursor-pointer"
                       >
                         Load
                       </button>
