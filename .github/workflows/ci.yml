@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Started by the Target main workflow for branches whose pull request it opened or retargeted.
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:

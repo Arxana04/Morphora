@@ -24,6 +24,10 @@ pnpm dev:playground     # runtime playground on http://localhost:5174
 | `styleguard/` | Asset submission validator (separate npm project) |
 | `tests/unit`, `tests/e2e` | Vitest and Playwright suites |
 
+## Branches and pull requests
+
+Branch from `main` (`feat/`, `fix/`, `asset/`, `docs/` or `chore/`) and open your pull request **into `main`**, the branch the website deploys from. There are no integration branches. The **Target main** workflow retargets a pull request opened against any other branch to `main`, and opens a pull request into `main` for any pushed branch that has none. Nothing merges automatically: review and CI decide.
+
 ## Before you open a pull request
 
 ```bash

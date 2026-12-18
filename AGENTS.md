@@ -23,7 +23,7 @@ It controls the studio the user has open in the browser; see its README for setu
 
 ## Start with the right branch
 
-- Use short-lived feat/, fix/, asset/, docs/ or chore/ branches from origin/develop. Target develop for integration and main for releases.
+- Use short-lived feat/, fix/, asset/, docs/ or chore/ branches from origin/main, and open every pull request into main. Never target develop or any other branch: the Target main workflow retargets such pull requests to main and opens one for any pushed branch that has none. `main` is what the website deploys.
 - Check git status and the current branch first. Preserve unrelated work. Stage specific paths and keep source changes, generated assets and review evidence easy to inspect.
 - Before retiring a branch, check both its commits and file differences. A newer timestamp alone cannot establish that changes were integrated.
 
