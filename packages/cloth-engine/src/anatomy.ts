@@ -72,18 +72,18 @@ type Result = {
 export function measure(surface: Surface, revision: string, mapping: ReturnType<typeof mapBody>) {
   const { joints: j, descriptor } = surface.state,
     { regions, size } = mapping;
-  const measurements: Result[] = [],
-    landmarks: Record<
-      string,
-      {
-        position: Point;
-        source: string;
-        confidence: number;
-        region: string;
-        bodyRevision: string;
-        vertex?: number;
-      }
-    > = Object.create(null);
+  type Landmark = {
+    position: Point;
+    source: string;
+    confidence: number;
+    region: string;
+    bodyRevision: string;
+    vertex?: number;
+  };
+  const measurements: Result[] = [];
+  // Landmark ids can come from an imported body descriptor, so they live in a Map
+  // (no prototype keys) and become a plain object only in the result.
+  const landmarks = new Map<string, Landmark>();
   const crossSections: Record<string, ReturnType<Surface['getCrossSection']>> = {};
   const anchors: Record<string, { front: Point; back: Point; left: Point; right: Point }> = {};
   function mark(
@@ -94,10 +94,8 @@ export function measure(surface: Surface, revision: string, mapping: ReturnType<
     confidence = 0.6,
     vertex?: number,
   ) {
-    // Landmark ids can come from an imported body descriptor; never let one name a prototype key.
-    if (id === '__proto__' || id === 'constructor' || id === 'prototype') return;
-    if (landmarks[id]?.source !== 'authored')
-      landmarks[id] = { position: p, region, source, confidence, bodyRevision: revision, vertex };
+    if (landmarks.get(id)?.source !== 'authored')
+      landmarks.set(id, { position: p, region, source, confidence, bodyRevision: revision, vertex });
   }
   for (const [id, p] of Object.entries(descriptor.landmarks ?? {})) mark(id, p, id, 'authored', 1);
   for (const [id, p] of Object.entries(j)) mark(id, p, id, 'joint', 1);
@@ -135,8 +133,8 @@ export function measure(surface: Surface, revision: string, mapping: ReturnType<
     if (index >= 0) mark(id, surface.point(index).toArray(), region, 'surface', 0.75, index);
   }
   function line(id: string, a: string, b: string, region: string) {
-    const p = landmarks[a]?.position,
-      q = landmarks[b]?.position;
+    const p = landmarks.get(a)?.position,
+      q = landmarks.get(b)?.position;
     add(
       id,
       p && q ? new V(...p).distanceTo(new V(...q)) : undefined,
@@ -153,8 +151,8 @@ export function measure(surface: Surface, revision: string, mapping: ReturnType<
     region: string,
     allow: (p: V, reg: string) => boolean,
   ) {
-    const start = landmarks[a]?.vertex,
-      end = landmarks[b]?.vertex;
+    const start = landmarks.get(a)?.vertex,
+      end = landmarks.get(b)?.vertex;
     const result =
       start != null && end != null
         ? surface.path(start, end, (i) => allow(surface.point(i), mapping.weights[i]!.primary))
@@ -215,8 +213,8 @@ export function measure(surface: Surface, revision: string, mapping: ReturnType<
   add('height', size.y, 'general', 'skin Y extent', 1);
   add('armSpan', j.LeftHand && j.RightHand ? size.x : undefined, 'general', 'posed X extent', 0.7);
   const head =
-    landmarks.crown && landmarks.chin
-      ? landmarks.crown.position[1] - landmarks.chin.position[1]
+    landmarks.get('crown') && landmarks.get('chin')
+      ? landmarks.get('crown')!.position[1] - landmarks.get('chin')!.position[1]
       : undefined;
   add('headHeight', head, 'head', 'crown to chin Y');
   add(
@@ -265,7 +263,7 @@ export function measure(surface: Surface, revision: string, mapping: ReturnType<
     if (['waist', 'fullHip', 'chest'].includes(id)) {
       add(id + 'Width', loop?.width, region, 'contour X extent');
       add(id + 'Depth', loop?.depth, region, 'contour Z extent');
-      add(id + 'Height', loop ? landmarks[id]?.position[1] : undefined, region, 'plane above floor');
+      add(id + 'Height', loop ? landmarks.get(id)?.position[1] : undefined, region, 'plane above floor');
     }
   }
   line('waistToHip', 'waist', 'fullHip', 'pelvis');
@@ -329,7 +327,7 @@ export function measure(surface: Surface, revision: string, mapping: ReturnType<
         o ? [[0, o.y, o.z]] : [],
       );
     }
-    const tip = landmarks[side + 'Tip']?.position;
+    const tip = landmarks.get(side + 'Tip')?.position;
     const hand = j[wrist];
     const distal = tip && hand ? new V(...tip).sub(new V(...hand)) : undefined;
     cut(
@@ -377,10 +375,10 @@ export function measure(surface: Surface, revision: string, mapping: ReturnType<
         ]);
       }
     }
-    if (!landmarks[side + 'Armpit'])
+    if (!landmarks.get(side + 'Armpit'))
       add(side + 'ArmpitDepth', undefined, arm, 'no isolated upper limb transition');
-    const heel = landmarks[side + 'Heel']?.position,
-      toe = landmarks[side + 'Toe']?.position;
+    const heel = landmarks.get(side + 'Heel')?.position,
+      toe = landmarks.get(side + 'Toe')?.position;
     for (const [label, t] of [
       ['ForefootWidth', 0.73],
       ['HeelWidth', 0.17],
@@ -426,7 +424,7 @@ export function measure(surface: Surface, revision: string, mapping: ReturnType<
         points,
       );
     }
-    const outer = landmarks[side + 'OuterShoulder']?.position;
+    const outer = landmarks.get(side + 'OuterShoulder')?.position;
     const base = anchors.neckBase?.[side === 'Left' ? 'left' : 'right'];
     add(
       side + 'ShoulderSlope',
@@ -579,5 +577,5 @@ export function measure(surface: Surface, revision: string, mapping: ReturnType<
     (id) => !measurements.some((m) => m.id === id),
   ))
     add(id, undefined, 'unresolved', 'requires verified surface references');
-  return { measurements, landmarks, crossSections, anchors };
+  return { measurements, landmarks: Object.fromEntries(landmarks), crossSections, anchors };
 }
