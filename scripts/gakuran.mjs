@@ -380,7 +380,7 @@ loft(
   panel.length + 7,
   (r) => {
     const id = r < panel.length ? panel[r][16] : back[r - panel.length + 1][5];
-    const [, y, z] = P[id];
+    const [x, y, z] = P[id];
     return [-1, 1].map((t) => v([t * 0.00125, y, z - 0.0012], (t + 1) / 2, y, 0.38));
   },
   true,

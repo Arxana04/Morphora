@@ -131,7 +131,7 @@ const shortsReport = await validate({
   },
 });
 
-await validate({
+const hairReport = await validate({
   category: 'hair',
   filename: 'Hair0.glb',
   bytes: hairBytes,

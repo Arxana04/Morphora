@@ -261,7 +261,7 @@ try {
       orbitFrames = [],
       worldFrames = [];
     // Sample the same visible patch on the cheek at each camera azimuth.
-    for (const m of models) {
+    for (const [k, m] of models.entries()) {
       const pos = m.skin.geometry.attributes.position;
       let best = Infinity,
         index = 0;

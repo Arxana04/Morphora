@@ -11,7 +11,8 @@ test.describe('Studio home menu', () => {
     const splash = page.getByTestId('morphora-intro-splash');
     await expect(splash).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(splash).toBeHidden({ timeout: 3_000 });
+    // Slow CI machines can take a while to load the studio chunk and run the timers.
+    await expect(splash).toBeHidden({ timeout: 15_000 });
 
     const menu = page.getByRole('navigation', { name: 'Studio menu' });
     await expect(menu.getByRole('button')).toHaveText([

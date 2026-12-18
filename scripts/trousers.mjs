@@ -30,7 +30,7 @@ const smooth = (a, b, x) => {
 };
 const bump = (x) => exp(-x * x);
 function vertex(p, shade = 1, u = 0.5) {
-  const [x, y] = p,
+  const [x, y, z] = p,
     id = P.push(p) - 1;
   UV.push(u, 1 - y / 1.1);
   C.push(...(Array.isArray(shade) ? shade : [0.056 * shade, 0.046 * shade, 0.051 * shade]), 1);
