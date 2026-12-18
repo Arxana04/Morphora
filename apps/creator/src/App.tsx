@@ -1,3 +1,5 @@
+import { HomeScreen } from './components/HomeScreen';
+import { MorphoraIntroSplash } from './components/MorphoraIntroSplash';
 import React, { useEffect, useRef, useState } from 'react';
 import { BottomToolbar } from './components/BottomToolbar';
 import { CategorySidebar } from './components/CategorySidebar';
@@ -11,11 +13,16 @@ import { useCreatorStore } from './store/useCreatorStore';
 export const App: React.FC = () => {
   const [leftWidth, setLeftWidth] = useState(210);
   const [rightWidth, setRightWidth] = useState(320);
+  const [showIntro, setShowIntro] = useState(true);
+  const [preStudioView, setPreStudioView] = useState<'home' | 'create' | 'anime'>('home');
   const [modal, setModal] = useState<'library' | 'import' | 'export' | null>(null);
 
   const draggingRef = useRef<'left' | 'right' | null>(null);
 
   const hasEnteredStudio = useCreatorStore((s) => s.hasEnteredStudio);
+  useEffect(() => {
+    if (hasEnteredStudio) setPreStudioView('create');
+  }, [hasEnteredStudio]);
   const refreshSavedCharacters = useCreatorStore((s) => s.refreshSavedCharacters);
   const saveCurrentCharacter = useCreatorStore((s) => s.saveCurrentCharacter);
   const undo = useCreatorStore((s) => s.undo);
@@ -64,10 +71,20 @@ export const App: React.FC = () => {
   return (
     <>
       {!hasEnteredStudio ? (
-        <StartScreen
-          onOpenLibrary={() => setModal('library')}
-          onOpenImport={() => setModal('import')}
-        />
+        preStudioView === 'home' ? (
+          <HomeScreen
+            onAnimeModels={() => setPreStudioView('anime')}
+            onCreateNew={() => setPreStudioView('create')}
+            onOpenSaved={() => setModal('library')}
+          />
+        ) : (
+          <StartScreen
+            animeOnly={preStudioView === 'anime'}
+            onOpenLibrary={() => setModal('library')}
+            onOpenImport={() => setModal('import')}
+            onBackToHome={() => setPreStudioView('home')}
+          />
+        )
       ) : (
         <div className="h-screen w-screen flex flex-col bg-[#101116] text-[#F1F1F5] overflow-hidden">
           <TopNavBar
@@ -113,6 +130,7 @@ export const App: React.FC = () => {
 
       {modal === 'library' && <SavedLibraryModal onClose={() => setModal(null)} />}
       {modal === 'import' && <ImportModal onClose={() => setModal(null)} />}
+      {showIntro && <MorphoraIntroSplash onComplete={() => setShowIntro(false)} />}
       {modal === 'export' && <ExportModal onClose={() => setModal(null)} />}
     </>
   );

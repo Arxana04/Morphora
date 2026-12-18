@@ -16,6 +16,11 @@ export default defineConfig({
   },
   webServer: [
     {
+      command: 'pnpm --filter @character-studio/creator exec vite --port 4175 --strictPort',
+      port: 4175,
+      timeout: 60_000,
+    },
+    {
       command: 'pnpm --filter @character-studio/creator preview --port 4173',
       port: 4173,
       reuseExistingServer: true,

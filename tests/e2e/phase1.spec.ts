@@ -4,6 +4,39 @@ const CREATOR_URL = 'http://localhost:4173';
 const PLAYGROUND_URL = 'http://localhost:4174';
 
 test.describe('Phase 1 Acceptance Verification', () => {
+  test('Splash reveals the branded menu and Animations opens the studio', async ({ page }) => {
+    await page.goto(CREATOR_URL, { waitUntil: 'domcontentloaded' });
+    const splash = page.getByTestId('morphora-intro-splash');
+    await expect(splash).toBeVisible();
+    await expect(splash).toBeHidden();
+    await expect(page.getByAltText('MORPHORA')).toBeVisible();
+    await page.getByTestId('home-animations').click();
+    await expect(page.getByText('Inspector — Animation', { exact: true })).toBeVisible();
+  });
+
+  test('Anime models opens registered models and returns home', async ({ page }) => {
+    await page.goto(CREATOR_URL);
+    const actions = page.getByRole('navigation', { name: 'Primary actions' });
+    await expect(actions.getByRole('button').nth(1)).toHaveText('Anime models');
+    await page.getByTestId('home-anime-models').click();
+    await expect(page.getByRole('heading', { name: 'Anime models' })).toBeVisible();
+    for (const id of ['body_male_alex', 'body_female_anya']) {
+      await expect(page.getByTestId('anime-' + id)).toBeEnabled();
+    }
+    await expect(page.getByTestId('anime-body_male_alex_v2')).toHaveCount(0);
+    await expect(page.getByTestId('anime-body_female_anya_v2')).toHaveCount(0);
+    await page.getByTestId('start-back-home-btn').click();
+    await expect(actions).toBeVisible();
+  });
+
+  test('Anime models includes Alex v2 in development', async ({ page }) => {
+    await page.goto('http://localhost:4175');
+    await page.getByTestId('home-anime-models').click();
+    await expect(page.getByTestId('anime-body_female_anya_v2')).toBeEnabled();
+    await page.getByTestId('anime-body_male_alex_v2').click();
+    await expect(page.getByTestId('technical-asset-info')).toContainText('body_male_alex_v2');
+  });
+
   test('Creator Studio loads 3D character, supports camera/gender/morphs/undo/save/export/import', async ({
     page,
   }) => {
@@ -21,7 +54,11 @@ test.describe('Phase 1 Acceptance Verification', () => {
 
     await page.goto(CREATOR_URL, { waitUntil: 'networkidle' });
 
-    // First page must show Male, Female, Non-Human selection
+    // Hero home page opens first; clicking "Create new character" opens archetype selection
+    await expect(page.getByTestId('home-screen')).toBeVisible();
+    await page.getByTestId('home-create-character').click();
+
+    // First archetype page must show Male, Female, Non-Human selection
     await expect(page.getByTestId('start-screen')).toBeVisible();
     await expect(page.getByTestId('choose-archetype-male')).toBeEnabled();
     await expect(page.getByTestId('choose-archetype-female')).toBeEnabled();
@@ -101,7 +138,10 @@ test.describe('Phase 1 Acceptance Verification', () => {
       await route.continue();
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.getByTestId('start-open-library-btn').click();
+    await page.getByTestId('home-anime-models').click();
+    await expect(page.getByRole('button', { name: /Aria Vanguard/ })).toBeVisible();
+    await page.getByTestId('start-back-home-btn').click();
+    await page.getByTestId('home-saved-projects').click();
     await expect(page.getByTestId('saved-library-modal')).toContainText('Aria Vanguard');
     await page.locator('[data-testid^="load-saved-"]').first().click();
     await expect(page.getByTestId('character-name-input')).toHaveValue('Aria Vanguard');

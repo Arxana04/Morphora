@@ -1,16 +1,21 @@
 import React from 'react';
-import { ArrowRight, FolderOpen, Lock, Sparkles, Upload, User, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, FolderOpen, Lock, Upload, User, Users } from 'lucide-react';
+import { MorphoraLogo } from './MorphoraLogo';
 import { getCreatorRuntime } from '../runtime/runtimeBridge';
 import { useCreatorStore } from '../store/useCreatorStore';
 
 interface StartScreenProps {
+  animeOnly?: boolean;
   onOpenLibrary: () => void;
   onOpenImport: () => void;
+  onBackToHome?: () => void;
 }
 
 export const StartScreen: React.FC<StartScreenProps> = ({
+  animeOnly = false,
   onOpenLibrary,
   onOpenImport,
+  onBackToHome,
 }) => {
   const enterStudioWithGender = useCreatorStore((s) => s.enterStudioWithGender);
   const savedCount = useCreatorStore((s) => s.savedCharacters.length);
@@ -36,16 +41,20 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     >
       {/* Minimal Header */}
       <header className="h-12 shrink-0 border-b border-[#30333E] bg-[#171920] px-6 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-6 h-6 rounded bg-[#9275E8]/20 border border-[#9275E8]/50 flex items-center justify-center">
-            <Sparkles className="w-3.5 h-3.5 text-[#B5A2F4]" />
-          </div>
-          <span className="text-xs font-semibold tracking-wider uppercase text-[#F1F1F5]">
-            Character Studio
-          </span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1D2029] border border-[#30333E] text-[#9296A5]">
-            Phase 1
-          </span>
+        <div className="flex items-center gap-3">
+          {onBackToHome && (
+            <button
+              type="button"
+              data-testid="start-back-home-btn"
+              onClick={onBackToHome}
+              className="px-2 py-1 rounded border border-[#30333E] bg-[#1D2029] hover:border-[#9275E8] text-xs text-[#9296A5] hover:text-[#F1F1F5] flex items-center gap-1 cursor-pointer"
+              title="Back to Home"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Home
+            </button>
+          )}
+          <MorphoraLogo size="md" />
         </div>
 
         <div className="flex items-center gap-2">
@@ -72,6 +81,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
       {/* Main Selection Canvas */}
       <main className="flex-1 flex flex-col items-center justify-center px-6 py-10">
+        {animeOnly ? <AnimeModels /> : (
         <div className="w-full max-w-4xl space-y-8">
           <div className="space-y-2 text-center">
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#B5A2F4]">
@@ -185,7 +195,66 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             </button>
           </div>
         </div>
+        )}
       </main>
     </div>
   );
 };
+
+async function listAnimeModels() {
+  const { registry } = await getCreatorRuntime();
+  return (['male', 'female'] as const).flatMap((gender) =>
+    registry.listAvailableByCategory('body', gender).map((body) => ({ body, gender })),
+  );
+}
+
+function AnimeModels() {
+  const [models, setModels] = React.useState<Awaited<ReturnType<typeof listAnimeModels>>>();
+  const [failed, setFailed] = React.useState(false);
+  const saved = useCreatorStore((s) => s.savedCharacters);
+  const open = useCreatorStore((s) => s.openSavedCharacter);
+  const start = useCreatorStore((s) => s.enterStudioWithGender);
+
+  React.useEffect(() => {
+    void listAnimeModels().then(setModels, () => setFailed(true));
+  }, []);
+
+  const grid = 'grid grid-cols-1 sm:grid-cols-2 gap-4';
+  const card = 'rounded border border-[#30333E] bg-[#171920] p-5 text-left hover:border-[#9275E8] cursor-pointer';
+  return (
+    <div className="w-full max-w-4xl space-y-6">
+      <h1 className="text-2xl text-center font-semibold">Anime models</h1>
+      {saved.length > 0 && (
+        <>
+          <h2 className="text-[#B5A2F4]">Saved characters</h2>
+          <div className={grid}>
+            {saved.map((record) => (
+              <button key={record.id} className={card} onClick={() => open(record)}>
+                <strong className="block truncate">{record.config.name}</strong>
+                <span className="text-xs text-[#9296A5]">
+                  {record.config.body.preset} · {new Date(record.updatedAt).toLocaleString()}
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <h2 className="text-[#B5A2F4]">Base models</h2>
+      {failed ? <p role="alert">Could not load base models.</p> : !models && <p>Loading…</p>}
+      <div className={grid}>
+        {models?.map(({ body, gender }) => (
+          <button
+            key={body.id + body.version}
+            data-testid={'anime-' + body.id}
+            className={card}
+            onClick={() => start(gender, body.id, body.version)}
+          >
+            <ArrowRight className="float-right w-4 h-4 text-[#B5A2F4]" />
+            <strong className="block">{body.name}</strong>
+            <span className="text-xs text-[#9296A5]">{gender} · v{body.version}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
