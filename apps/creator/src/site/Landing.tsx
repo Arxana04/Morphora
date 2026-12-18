@@ -148,7 +148,8 @@ const Hero: React.FC = () => (
       aria-hidden="true"
       className="hero-wordmark pointer-events-none absolute inset-x-0 bottom-[19%] -z-30 flex select-none justify-center px-[3vw]"
     >
-      <MorphoraWordmarkArt className="block h-auto w-[min(94vw,calc(26vh*8.1),1500px)]" />
+      {/* Width capped by height too (the art is ~6.8:1), so it never climbs into the copy. */}
+      <MorphoraWordmarkArt className="block h-auto w-[min(92vw,102vh,1500px)]" />
     </div>
     <HeroBackdrop className="pointer-events-none absolute inset-x-0 bottom-0 -z-20 h-[44%]" layer="front" heightFraction={0.44} />
     <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[16%] bg-gradient-to-t from-[#07060b] to-transparent" />

@@ -23,7 +23,7 @@ test.describe('Landing page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Shape anime');
     // Layered hero: sky canvas, wordmark, near-tower canvas.
     await expect(page.locator('section#overview canvas')).toHaveCount(2);
-    await expect(page.locator('.hero-wordmark')).toHaveText('morphora');
+    await expect(page.locator('.hero-wordmark').getByTestId('morphora-wordmark-art')).toBeVisible();
 
     for (const id of ['overview', 'statement', 'how-it-works', 'image-to-3d', 'ai', 'developers']) {
       await expect(page.locator(`section#${id}`)).toHaveCount(1);
