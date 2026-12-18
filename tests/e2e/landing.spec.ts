@@ -10,7 +10,7 @@ async function settled(page: Page) {
 const CREATOR_URL = 'http://localhost:4173';
 
 test.describe('Landing page', () => {
-  test('renders the layered hero and every product section without errors', async ({ page }) => {
+  test('renders the hero reel and every product section without errors', async ({ page }) => {
     const problems: string[] = [];
     page.on('pageerror', (error) => problems.push(error.message));
     page.on('console', (message) => {
@@ -21,11 +21,24 @@ test.describe('Landing page', () => {
     await expect(page).toHaveTitle(/Morphora/);
     await expect(page.getByTestId('landing-page')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Shape anime');
-    // Layered hero: sky canvas, wordmark, near-tower canvas.
-    await expect(page.locator('section#overview canvas')).toHaveCount(2);
-    await expect(page.locator('.hero-wordmark').getByTestId('morphora-wordmark-art')).toBeVisible();
+    // Hero reel: one WebGL canvas over a poster, no visible chrome. Tapping the picture changes it;
+    // keyboard users get a pause control that appears on focus.
+    await expect(page.getByTestId('hero-reel')).toHaveCount(1);
+    await expect.poll(() => page.getByTestId('hero-reel').evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    const pause = page.getByRole('button', { name: 'Pause the background animation' });
+    await pause.focus();
+    await expect(pause).toBeVisible();
+    await pause.press('Enter');
+    await expect(page.getByRole('button', { name: 'Play the background animation' })).toBeAttached();
+    const label = page.locator('section#overview [aria-live="polite"]');
+    const before = await label.textContent();
+    await page.locator('section#overview').click({ position: { x: 900, y: 160 } });
+    await expect(label).not.toHaveText(before ?? '');
+    const hero = page.locator('section#overview');
+    await hero.dblclick({ position: { x: 300, y: 145 } });
+    await expect(label).toHaveText('Desert companions');
 
-    for (const id of ['overview', 'statement', 'how-it-works', 'image-to-3d', 'ai', 'developers']) {
+    for (const id of ['overview', 'platform', 'statement', 'how-it-works', 'image-to-3d', 'ai', 'developers']) {
       await expect(page.locator(`section#${id}`)).toHaveCount(1);
     }
     await expect(page.getByAltText(/Morphora studio/i)).toBeVisible();
@@ -67,6 +80,8 @@ test.describe('Landing page', () => {
   test('section deep links scroll to their section', async ({ page }) => {
     await page.goto(`${CREATOR_URL}/#/ai`, { waitUntil: 'networkidle' });
     await expect(page.locator('section#ai')).toBeInViewport({ timeout: 10_000 });
+    await page.goto(`${CREATOR_URL}/#/community`);
+    await expect(page.locator('#community-title')).toBeInViewport();
   });
 
   test('works on a phone-sized screen without horizontal scrolling', async ({ page }) => {
@@ -110,8 +125,43 @@ test.describe('Landing page', () => {
     await page.goto(CREATOR_URL, { waitUntil: 'networkidle' });
     const firstWord = page.locator('.statement-word').first();
     expect(await firstWord.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
-    expect(await page.locator('.hero-wordmark').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+    expect(await page.locator('.hero-reel').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+    // No animated reel with reduced motion: just the still poster.
+    await expect(page.getByTestId('hero-reel')).toHaveCSS('opacity', '0');
+    await expect(page.getByRole('button', { name: 'Pause the background animation' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Next artwork' }).press('Enter');
+    await expect(page.locator('.hero-reel-poster')).toHaveAttribute('src', /rain.webp$/);
+    await expect(page.getByTestId('hero-reel')).toHaveCSS('opacity', '0');
     await context.close();
+  });
+
+  test('the gallery opens each portrait and supports keyboard navigation on mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(CREATOR_URL, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Section menu' }).click();
+    await page.getByRole('link', { name: 'Community', exact: true }).click();
+    const gallery = page.locator('#community');
+    await expect(gallery.getByRole('heading')).toBeInViewport();
+    const tiles = gallery.locator('button[aria-haspopup="dialog"]');
+    await expect(tiles).toHaveCount(8);
+    const viewer = gallery.getByRole('dialog');
+    for (const tile of await tiles.all()) {
+      await tile.click();
+      await expect(viewer).toBeVisible();
+      await expect(viewer.locator('img')).toHaveAttribute('src', (await tile.locator('img').getAttribute('src'))!);
+      await viewer.locator('img').evaluate((img: HTMLImageElement) => img.decode());
+      await page.keyboard.press('Escape');
+      await expect(tile).toBeFocused();
+    }
+    await tiles.first().click();
+    await page.keyboard.press('ArrowLeft');
+    await expect(viewer).toContainText('8 / 8');
+    await viewer.getByRole('button', { name: 'Next artwork' }).click();
+    await expect(viewer).toContainText('1 / 8');
+    await viewer.getByRole('button', { name: 'Close artwork' }).click();
+    await expect(viewer).toBeHidden();
+    await expect(gallery.getByRole('link', { name: 'Create a character' })).toHaveAttribute('href', '#/studio');
   });
 
   test('the footer links to the studio, docs and community', async ({ page }) => {
