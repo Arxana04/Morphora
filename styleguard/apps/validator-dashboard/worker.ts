@@ -1,5 +1,7 @@
 import { validate } from '../../packages/validator-core/index.ts'
 self.onmessage = async (e) => {
+  // Dedicated-worker messages carry an empty origin; refuse anything from another origin.
+  if (e.origin && e.origin !== self.location.origin) return
   try {
     const refs = new Map<string, Uint8Array>()
     const report = await validate({

@@ -114,10 +114,6 @@ export const SLOT_CATEGORY: Readonly<Record<AssetSlot, AssetCategory>> = {
 
 const MAX_ACCESSORIES = 16;
 
-function isAbortError(error: unknown): boolean {
-  return (error as { name?: unknown } | null)?.name === 'AbortError';
-}
-
 function supersededError(): DOMException {
   return new DOMException('Character load superseded', 'AbortError');
 }

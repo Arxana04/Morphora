@@ -35,17 +35,31 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
             return;
           }
           const absPath = path.join(MONOREPO_ROOT, dir, rel);
-          if (fs.existsSync(absPath) && fs.statSync(absPath).isFile()) {
-            if (fs.realpathSync(absPath) !== path.join(fs.realpathSync(MONOREPO_ROOT),dir,rel)) {
-              res.statusCode = 403;
-              res.end();
-              return;
+          // Open once (no symlink as the last component), then check and read that
+          // handle, so the file served is the file that was checked.
+          let fd: number | undefined;
+          try {
+            fd = fs.openSync(absPath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
+          } catch {
+            fd = undefined;
+          }
+          if (fd !== undefined) {
+            try {
+              if (fs.fstatSync(fd).isFile()) {
+                if (fs.realpathSync(absPath) !== path.join(fs.realpathSync(MONOREPO_ROOT), dir, rel)) {
+                  res.statusCode = 403;
+                  res.end();
+                  return;
+                }
+                const ext = path.extname(absPath).toLowerCase();
+                res.setHeader('Content-Type', mimeMap[ext] ?? 'application/octet-stream');
+                res.setHeader('Cache-Control', 'no-store');
+                res.end(fs.readFileSync(fd));
+                return;
+              }
+            } finally {
+              fs.closeSync(fd);
             }
-            const ext = path.extname(absPath).toLowerCase();
-            res.setHeader('Content-Type', mimeMap[ext] ?? 'application/octet-stream');
-            res.setHeader('Cache-Control', 'no-store');
-            res.end(fs.readFileSync(absPath));
-            return;
           }
         }
       }

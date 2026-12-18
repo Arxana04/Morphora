@@ -130,13 +130,14 @@ try {
     const samples = [];
     for (const [k, c] of clips.entries()) {
       const action = mixer.clipAction(c).play();
+      let last = 0;
       for (let i = 0; i < 14; i++) {
         const t = await new Promise(requestAnimationFrame);
         mixer.update(c.duration / 14);
         render(26);
         if (i === 4) ctx.drawImage(r.domElement, k * 432, 0);
         if (i > 1) samples.push(t - last);
-        var last = t;
+        last = t;
       }
       action.stop();
     }

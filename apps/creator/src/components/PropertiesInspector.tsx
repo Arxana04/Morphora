@@ -16,7 +16,6 @@ import { CUSTOMIZATION_CATEGORIES } from './CategorySidebar';
 import { changeBodyPreset, changeGender, listClothing } from '../runtime/studioActions';
 import { AssistantPanel } from './tools/AssistantPanel';
 import { ImageTo3DPanel } from './tools/ImageTo3DPanel';
-import { getCreatorRuntime } from '../runtime/runtimeBridge';
 import { useMotion } from '../runtime/alexMotion';
 import { useCreatorStore } from '../store/useCreatorStore';
 
@@ -267,8 +266,6 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   const capabilities = useCreatorStore((s) => s.capabilities);
 
   const setTwinTails = useCreatorStore((s) => s.setTwinTails);
-  const setGender = useCreatorStore((s) => s.setGender);
-  const setBodyPreset = useCreatorStore((s) => s.setBodyPreset);
   const setHeight = useCreatorStore((s) => s.setHeight);
   const setMorph = useCreatorStore((s) => s.setMorph);
   const resetMorph = useCreatorStore((s) => s.resetMorph);

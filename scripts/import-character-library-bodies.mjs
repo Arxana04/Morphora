@@ -843,17 +843,6 @@ async function buildMaleBodyWithBasicTshirtAndShorts(outPath) {
     return idx;
   };
 
-  const interp = (x, xs, ys) => {
-    if (x <= xs[0]) return ys[0];
-    if (x >= xs[xs.length - 1]) return ys[ys.length - 1];
-    for (let i = 0; i < xs.length - 1; i++) {
-      if (x >= xs[i] && x <= xs[i + 1]) {
-        const t = (x - xs[i]) / (xs[i + 1] - xs[i]);
-        return ys[i] + t * (ys[i + 1] - ys[i]);
-      }
-    }
-    return ys[0];
-  };
 
   const blendBones = (b0, b1, t) => {
     const cl = Math.min(1, Math.max(0, t));
@@ -1284,7 +1273,7 @@ async function buildFemaleBody(outPath) {
       uvs[i * 2 + 1] = 0.05;
     }
 
-    let rgb = [1, 1, 1];
+    let rgb;
     if (isFaceUv) {
       const mul = Math.min(1, 0.30 + 0.70 * r);
       rgb = [mul, mul, mul];

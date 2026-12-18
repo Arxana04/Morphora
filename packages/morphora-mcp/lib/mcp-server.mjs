@@ -176,15 +176,21 @@ function readLocalFile(filePath, allowedExtensions, maxBytes, label) {
   if (!allowedExtensions.includes(ext)) {
     throw new Error(`${label} must be one of: ${allowedExtensions.join(', ')}.`);
   }
-  let stat;
+  // Open once, then check and read that handle (no check-then-read gap).
+  let fd;
   try {
-    stat = fs.statSync(filePath);
+    fd = fs.openSync(filePath, 'r');
   } catch {
     throw new Error(`${label} not found: ${filePath}`);
   }
-  if (!stat.isFile()) throw new Error(`${label} is not a file: ${filePath}`);
-  if (stat.size > maxBytes) throw new Error(`${label} is larger than ${Math.round(maxBytes / 1048576)} MB.`);
-  return { data: fs.readFileSync(filePath), ext };
+  try {
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile()) throw new Error(`${label} is not a file: ${filePath}`);
+    if (stat.size > maxBytes) throw new Error(`${label} is larger than ${Math.round(maxBytes / 1048576)} MB.`);
+    return { data: fs.readFileSync(fd), ext };
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 /** Identifies a file by its leading bytes, so a renamed file is caught before upload. */
@@ -246,10 +252,10 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
       const result = await client.command('get_reference_image');
       const image = dataUrlToBuffer(result.dataUrl);
       const ext = Object.entries(IMAGE_TYPES).find(([, type]) => type === image.mimeType)?.[0] ?? '.png';
-      const dir = path.join(tmpDir, 'morphora');
-      fs.mkdirSync(dir, { recursive: true });
-      const file = path.join(dir, `reference-${Date.now()}${ext}`);
-      fs.writeFileSync(file, Buffer.from(image.data, 'base64'));
+      // A fresh private (0700) folder per call: no predictable shared temp path to pre-plant.
+      const dir = fs.mkdtempSync(path.join(tmpDir, 'morphora-'));
+      const file = path.join(dir, `reference${ext}`);
+      fs.writeFileSync(file, Buffer.from(image.data, 'base64'), { mode: 0o600, flag: 'wx' });
       return [
         { type: 'image', data: image.data, mimeType: image.mimeType },
         text(`Reference "${result.name}" saved to ${file}`),
@@ -276,12 +282,26 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
       if (typeof out !== 'string' || !path.isAbsolute(out) || path.extname(out).toLowerCase() !== '.glb') {
         throw new Error('outputPath must be an absolute path ending in .glb.');
       }
-      if (!fs.existsSync(path.dirname(out))) throw new Error(`Folder does not exist: ${path.dirname(out)}`);
-      if (fs.existsSync(out) && !args.overwrite) throw new Error(`${out} exists. Pass overwrite: true to replace it.`);
       const result = await client.command('export_character', { format: 'glb' });
       const bytes = Buffer.from(String(result.base64 ?? ''), 'base64');
       if (bytes.length < 12 || bytes.readUInt32LE(0) !== 0x46546c67) throw new Error('The studio returned an invalid GLB.');
-      fs.writeFileSync(out, bytes);
+      // One open decides everything: O_EXCL refuses an existing file unless overwrite is set,
+      // and O_NOFOLLOW refuses a symlink planted at the destination.
+      const { O_WRONLY, O_CREAT, O_TRUNC, O_EXCL, O_NOFOLLOW = 0 } = fs.constants;
+      let fd;
+      try {
+        fd = fs.openSync(out, O_WRONLY | O_CREAT | O_NOFOLLOW | (args.overwrite ? O_TRUNC : O_EXCL), 0o644);
+      } catch (error) {
+        if (error?.code === 'EEXIST') throw new Error(`${out} exists. Pass overwrite: true to replace it.`);
+        if (error?.code === 'ENOENT') throw new Error(`Folder does not exist: ${path.dirname(out)}`);
+        if (error?.code === 'ELOOP') throw new Error(`${out} is a symbolic link; refusing to write through it.`);
+        throw error;
+      }
+      try {
+        fs.writeFileSync(fd, bytes);
+      } finally {
+        fs.closeSync(fd);
+      }
       return [text(`Wrote ${bytes.length.toLocaleString()} bytes to ${out}`)];
     },
   };

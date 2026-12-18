@@ -9,7 +9,6 @@ import {
   Group,
   Mesh,
   BufferGeometry,
-  BufferAttribute,
 } from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {

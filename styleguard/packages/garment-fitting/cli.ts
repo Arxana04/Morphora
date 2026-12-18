@@ -10,9 +10,15 @@ import { validate } from '../validator-core/index.ts'
 import standard from '../../standards/fitting.standard.json'
 
 function read(file: string, max = maxBytes) {
-  const stat = fs.lstatSync(file)
-  if (!stat.isFile() || stat.size > max) throw Error('Expected a bounded regular file')
-  return fs.readFileSync(file)
+  // Check the opened handle, not the path, so the file can't be swapped in between.
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0))
+  try {
+    const stat = fs.fstatSync(fd)
+    if (!stat.isFile() || stat.size > max) throw Error('Expected a bounded regular file')
+    return fs.readFileSync(fd)
+  } finally {
+    fs.closeSync(fd)
+  }
 }
 const [mode, id, ...args] = process.argv.slice(2)
 const ref = preset(id)

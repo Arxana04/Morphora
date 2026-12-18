@@ -66,7 +66,10 @@ await page.waitForTimeout(1500);
 const edit = await agent.command('update_character', NETRUNNER);
 console.log(JSON.stringify({ applied: edit.applied, warnings: edit.warnings, loadError: edit.loadError }, null, 2));
 const shot = await agent.command('screenshot', { view: 'threeQuarterRight' });
-fs.writeFileSync(path.join(root, 'test-results/netrunner-agent-view.png'), Buffer.from(shot.dataUrl.split(',')[1], 'base64'));
+// Only write what is really a PNG from the studio.
+const png = Buffer.from(String(shot.dataUrl).replace(/^data:image\/png;base64,/, ''), 'base64');
+if (png.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') throw new Error('Studio screenshot is not a PNG.');
+fs.writeFileSync(path.join(root, 'test-results/netrunner-agent-view.png'), png);
 await agent.command('screenshot', { view: 'fullBody' });
 
 // Base body panel: shows the sliders and never the user's local paths.

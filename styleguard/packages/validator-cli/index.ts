@@ -13,9 +13,15 @@ import { human, summarize, type Report } from '../report-generator/index.ts'
 import { attachEvidence, type Frame } from '../standardized-renderer/index.ts'
 const root = fileURLToPath(new URL('../../', import.meta.url))
 function safe(file: string, limit: number) {
-  const stat = fs.lstatSync(file)
-  if (!stat.isFile() || stat.size > limit) throw Error('Expected bounded regular file: ' + file)
-  return fs.readFileSync(file)
+  // Check the opened handle, not the path, so the file can't be swapped in between.
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0))
+  try {
+    const stat = fs.fstatSync(fd)
+    if (!stat.isFile() || stat.size > limit) throw Error('Expected bounded regular file: ' + file)
+    return fs.readFileSync(fd)
+  } finally {
+    fs.closeSync(fd)
+  }
 }
 function run(input: { motion?: boolean; [k: string]: unknown }): Promise<Report> {
   return new Promise((resolve, reject) => {
@@ -161,8 +167,19 @@ export async function main(args: string[]) {
     }
     function write(name: string, data: string | Buffer) {
       const dest = path.join(folder, name)
-      if (fs.existsSync(dest) && fs.lstatSync(dest).isSymbolicLink()) throw Error('Unsafe output link')
-      fs.writeFileSync(dest, data)
+      // O_NOFOLLOW refuses a planted symlink at open time, with no check-then-write gap.
+      let fd: number
+      try {
+        fd = fs.openSync(dest, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | (fs.constants.O_NOFOLLOW ?? 0), 0o644)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ELOOP') throw Error('Unsafe output link')
+        throw error
+      }
+      try {
+        fs.writeFileSync(fd, data)
+      } finally {
+        fs.closeSync(fd)
+      }
     }
     if ((cmd === 'render' || o.render || o.style) && r.technicalOutcome === 'PASS_TECHNICAL') {
       const alias =

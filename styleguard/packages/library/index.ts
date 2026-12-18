@@ -24,9 +24,15 @@ type Pending = Report & { submission: z.infer<typeof submission> }
 const sha = (data: Buffer | string) => createHash('sha256').update(data).digest('hex')
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n'
 function read(file: string, limit = 65536) {
-  const stat = fs.lstatSync(file)
-  if (!stat.isFile() || stat.size > limit) throw Error('Expected bounded regular file: ' + file)
-  return fs.readFileSync(file)
+  // Check the opened handle, not the path, so the file can't be swapped in between.
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0))
+  try {
+    const stat = fs.fstatSync(fd)
+    if (!stat.isFile() || stat.size > limit) throw Error('Expected bounded regular file: ' + file)
+    return fs.readFileSync(fd)
+  } finally {
+    fs.closeSync(fd)
+  }
 }
 function directory(dir: string) {
   if (!fs.lstatSync(dir).isDirectory()) throw Error('Expected regular directory: ' + dir)

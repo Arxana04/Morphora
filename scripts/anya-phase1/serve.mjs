@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { dirname, extname, join, resolve } from 'node:path';
+import { dirname, extname, resolve } from 'node:path';
 
 const port = Number(process.env.PHASE1_PORT || 5180);
 const reviewDir = resolve(new URL('../../review/anya-phase1/', import.meta.url).pathname);

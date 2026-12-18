@@ -24,6 +24,17 @@ function isAlive(pid) {
  * MORPHORA_URL + MORPHORA_TOKEN, or MORPHORA_BRIDGE_FILE. Re-read on every
  * call so restarted dev servers are picked up.
  */
+/** True for http(s) URLs on this machine (localhost, 127.x, ::1). */
+export function isLoopback(url) {
+  try {
+    const { protocol, hostname } = new URL(url);
+    if (protocol !== 'http:' && protocol !== 'https:') return false;
+    return hostname === 'localhost' || hostname.endsWith('.localhost') || /^127\./.test(hostname) || hostname === '[::1]';
+  } catch {
+    return false;
+  }
+}
+
 export function discoverBridges(env = process.env) {
   if (env.MORPHORA_URL && env.MORPHORA_TOKEN) {
     return [{ url: env.MORPHORA_URL.replace(/\/$/, ''), token: env.MORPHORA_TOKEN }];
@@ -39,7 +50,8 @@ export function discoverBridges(env = process.env) {
     );
   }
   const list = (Array.isArray(state?.servers) ? state.servers : [state])
-    .filter((s) => typeof s?.url === 'string' && typeof s?.token === 'string' && isAlive(s.pid))
+    // The session token is a local secret: only ever send it to a loopback studio.
+    .filter((s) => typeof s?.url === 'string' && typeof s?.token === 'string' && isLoopback(s.url) && isAlive(s.pid))
     .map((s) => ({ url: s.url.replace(/\/$/, ''), token: s.token }));
   if (list.length === 0) {
     throw new BridgeUnavailableError(

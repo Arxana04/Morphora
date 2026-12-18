@@ -284,12 +284,13 @@ try {
     }
     await saveSheet('motion');
     const samples = [];
+    let last = 0;
     for (let i = 0; i < 35; i++) {
       pose(clips[1], i / 48);
       const t = await new Promise(requestAnimationFrame);
       draw(25, 0.8, null, 0, 1 / 48);
       if (i > 3) samples.push(t - last);
-      var last = t;
+      last = t;
     }
     const stats = {
       calls: r.info.render.calls,

@@ -298,7 +298,12 @@ export function createAgentBridge(options) {
       publishedUrl = url;
       fs.mkdirSync(path.dirname(stateFile), { recursive: true });
       const gitignore = path.join(path.dirname(stateFile), '.gitignore');
-      if (!fs.existsSync(gitignore)) fs.writeFileSync(gitignore, '*\n');
+      // 'wx' creates it only if absent, in one step (no exists-then-write gap).
+      try {
+        fs.writeFileSync(gitignore, '*\n', { flag: 'wx' });
+      } catch (error) {
+        if (error?.code !== 'EEXIST') throw error;
+      }
       const others = readServers(stateFile).filter((s) => s.token !== token && s.url !== url);
       writeServers(stateFile, [{ url, token, pid: process.pid, startedAt: new Date().toISOString() }, ...others]);
       wroteState = true;

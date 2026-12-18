@@ -83,7 +83,7 @@ export function measure(surface: Surface, revision: string, mapping: ReturnType<
         bodyRevision: string;
         vertex?: number;
       }
-    > = {};
+    > = Object.create(null);
   const crossSections: Record<string, ReturnType<Surface['getCrossSection']>> = {};
   const anchors: Record<string, { front: Point; back: Point; left: Point; right: Point }> = {};
   function mark(
@@ -94,6 +94,8 @@ export function measure(surface: Surface, revision: string, mapping: ReturnType<
     confidence = 0.6,
     vertex?: number,
   ) {
+    // Landmark ids can come from an imported body descriptor; never let one name a prototype key.
+    if (id === '__proto__' || id === 'constructor' || id === 'prototype') return;
     if (landmarks[id]?.source !== 'authored')
       landmarks[id] = { position: p, region, source, confidence, bodyRevision: revision, vertex };
   }

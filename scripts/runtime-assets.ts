@@ -10,12 +10,16 @@ const digest = (data: Buffer | string) =>
 export function legacyAssets(root: string) {
   function read(url: string) {
     const file = path.join(root, url);
-    if (
-      !fs.lstatSync(file).isFile() ||
-      fs.realpathSync(file) !== path.join(fs.realpathSync(root), url)
-    )
+    if (fs.realpathSync(file) !== path.join(fs.realpathSync(root), url))
       throw Error("Unexpected link in runtime assets: " + url);
-    return fs.readFileSync(file);
+    // Read through the opened handle so the checked file is the one we read.
+    const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
+    try {
+      if (!fs.fstatSync(fd).isFile()) throw Error("Unexpected link in runtime assets: " + url);
+      return fs.readFileSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
   }
   const manifest = JSON.parse(read("/assets/registry.json").toString("utf8"));
   manifest.assets = manifest.assets.filter(

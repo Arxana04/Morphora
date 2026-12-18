@@ -978,7 +978,7 @@ export const SculptController: React.FC<SculptControllerProps> = ({
     if (styleKey !== lastStyleKeyRef.current) {
       lastStyleKeyRef.current = styleKey;
       const heatmapColors = new Map<THREE.Mesh, Float32Array>();
-      let mode: Parameters<DebugMaterialManager['applyMode']>[0]['mode'] = 'original';
+      let mode: Parameters<DebugMaterialManager['applyMode']>[0]['mode'];
       let clayAO = true;
       let wireStyle: 'overSolid' | 'wireframeOnly' = 'overSolid';
 

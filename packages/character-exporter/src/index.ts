@@ -62,11 +62,13 @@ export function importCharacterConfigJson(jsonText: string): CharacterConfig {
 }
 
 function safeFilename(name: string): string {
-  const cleaned = name
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  return cleaned || 'character';
+  const collapsed = name.toLowerCase().replace(/[^a-z0-9_-]+/g, '_');
+  // Trim underscores with indices: an anchored /_+$/ regex backtracks quadratically.
+  let start = 0;
+  let end = collapsed.length;
+  while (start < end && collapsed[start] === '_') start++;
+  while (end > start && collapsed[end - 1] === '_') end--;
+  return collapsed.slice(start, end) || 'character';
 }
 
 export interface SnapshotOptions {
