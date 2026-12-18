@@ -247,6 +247,7 @@ export class SculptSession {
     this.lastValidActiveId = this.layers.getActiveLayerId();
 
     this.cachedRigStatus = this.rigAdaptation.computeProposals(this.anatomicalParams);
+    this.garmentBridge.updatePositions();
     this.cachedAttachmentReport = this.attachmentAdaptation.synchronize(this.anatomicalParams);
     this.cachedValidation = validateSculptState({
       geometry: this.geometry,
@@ -326,6 +327,29 @@ export class SculptSession {
     return this.validateTransaction(rev, options);
   }
 
+  private garmentRefitHandle = 0;
+  /**
+   * Garments follow the sculpted body through their skin-triangle bindings. The refit
+   * touches every garment vertex, so it runs once per frame after strokes instead of
+   * inside each stroke: brushing stays responsive and rapid strokes coalesce.
+   */
+  private scheduleGarmentRefit() {
+    if (this.garmentRefitHandle) return;
+    const run = () => {
+      this.garmentRefitHandle = 0;
+      this.garmentBridge.updatePositions();
+    };
+    this.garmentRefitHandle =
+      typeof requestAnimationFrame === 'function' ? requestAnimationFrame(run) : (setTimeout(run, 0) as unknown as number);
+  }
+
+  private cancelGarmentRefit() {
+    if (!this.garmentRefitHandle) return;
+    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this.garmentRefitHandle);
+    clearTimeout(this.garmentRefitHandle);
+    this.garmentRefitHandle = 0;
+  }
+
   private validateTransaction(rev: number, options: {validateFull?: boolean; skipRollBackGuard?: boolean} = {}) {
     const validation = validateSculptState({
       geometry: this.geometry,
@@ -371,6 +395,7 @@ export class SculptSession {
     }
 
     this.cachedRigStatus = this.rigAdaptation.computeProposals(this.anatomicalParams);
+    this.scheduleGarmentRefit();
     this.cachedAttachmentReport = this.attachmentAdaptation.synchronize(this.anatomicalParams);
 
     this.dirtyUnsaved = true;
@@ -1049,12 +1074,18 @@ export class SculptSession {
    */
   dispose(discardChanges = false): void {
     this.revisionMgr.cancelAsyncJobs();
+    // Bring garments up to date now rather than on a frame that may never come.
+    if (this.garmentRefitHandle) {
+      this.cancelGarmentRefit();
+      if (!discardChanges) this.garmentBridge.updatePositions();
+    }
     if (discardChanges) {
       this.layers.replaceAllLayers(this.sessionStartLayers, this.sessionStartActiveId);
       this.geometry.applyLayers(this.layers.getLayers());
       this.restoreEditor(this.sessionStartState);
       this.attachmentAdaptation.restoreOriginals();
       this.garmentBridge.restoreReferenceGarments();
+      this.garmentBridge.updatePositions();
     }
     this.instance.hair.enabled = this.prevHairEnabled;
     this.instance.face.automatic = this.prevFaceAuto;

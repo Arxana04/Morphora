@@ -12,7 +12,7 @@ export function parseRoute(hash: string): Route {
 }
 
 type ViewTransitionDocument = Document & {
-  startViewTransition?: (update: () => Promise<void> | void) => { finished: Promise<void>; skipTransition?: () => void };
+  startViewTransition?: (update: () => Promise<void> | void) => { finished: Promise<void>; ready?: Promise<void>; updateCallbackDone?: Promise<void>; skipTransition?: () => void };
 };
 
 /**
@@ -44,7 +44,8 @@ export function useRoute(prepare?: (route: Route) => Promise<unknown>): Route {
       }
       void ready.then(() => {
         const transition = doc.startViewTransition!(commit);
-        transition.finished.catch(() => undefined);
+        // A hidden tab or a superseded navigation aborts the animation; the page still updates.
+        for (const p of [transition.finished, transition.ready, transition.updateCallbackDone]) p?.catch(() => undefined);
         // A busy device can take a while to snapshot the old page; never let the
         // animation hold the navigation back.
         window.setTimeout(() => {

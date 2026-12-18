@@ -1,3 +1,4 @@
+import { surfaceDelta, type Attachment } from '@character-studio/cloth-engine';
 import * as THREE from 'three';
 import type { CharacterInstance } from '@character-studio/character-assembler';
 import { analyzeGarmentClearance } from '../anatomy/ClothingClearanceAnalyzer';
@@ -41,7 +42,7 @@ interface GarmentReferenceRecord {
   /** Immutable reference bind positions before any sculpt-driven garment fitting */
   referenceBindPositions: Float32Array;
   referenceBindNormals: Float32Array;
-  /** Cached closest-body-vertex correspondence computed against the original un-sculpted body */
+  link?: Attachment;
   correspondenceIndices: Int32Array | null;
   correspondenceBaseBodyPositions: Float32Array | null;
   correspondenceInitialDistMm: Float32Array | null;
@@ -178,6 +179,7 @@ export class GarmentFitBridge {
     const bodyBvh = new TriangleBVH(origBodyPos, this.bodyGeometry.indices, 10);
     const gCount = Math.floor(rec.referenceBindPositions.length / 3);
     const corr = new Int32Array(gCount);
+    const link = { ids: new Uint32Array(gCount*3), weights: new Float32Array(gCount*3) };
     const baseDistMm = new Float32Array(gCount);
 
     for (let i = 0; i < gCount; i++) {
@@ -190,7 +192,8 @@ export class GarmentFitBridge {
         const i0 = this.bodyGeometry.indices[ti * 3]!;
         const i1 = this.bodyGeometry.indices[ti * 3 + 1]!;
         const i2 = this.bodyGeometry.indices[ti * 3 + 2]!;
-        // Choose vertex with largest barycentric weight
+        link.ids.set([i0,i1,i2], i*3);
+        link.weights.set([hit.baryU,hit.baryV,hit.baryW], i*3);
         const bestVi =
           hit.baryU >= hit.baryV && hit.baryU >= hit.baryW
             ? i0
@@ -207,6 +210,7 @@ export class GarmentFitBridge {
       }
     }
 
+    rec.link = link;
     rec.correspondenceIndices = corr;
     rec.correspondenceBaseBodyPositions = origBodyPos;
     rec.correspondenceInitialDistMm = baseDistMm;
@@ -218,24 +222,8 @@ export class GarmentFitBridge {
    * - `recalculate`: higher-quality pass with neighborhood Laplacian delta smoothing + penetration resolution
    *   respecting garment ease targets (oversized hoodie stays oversized, regular tee keeps ease).
    */
-  async fitGarments(
-    mode: GarmentFitMode,
-    thresholds: ClothingThresholdConfig = { tightMm: 2, snugMm: 5, regularMm: 15, looseMm: 30 },
-  ): Promise<GarmentFitStatusSummary> {
-    this.discoverGarments();
-    const ticket = this.revisionMgr.beginAsyncJob('garmentFit');
-    this.lastBusy = true;
-    this.lastMode = mode;
-
-    try {
-      // Yield microtask in recalculate/validate so UI updates and newer edits can supersede stale jobs
-      if (mode !== 'live') {
-        await new Promise((r) => setTimeout(r, 0));
-        if (!this.revisionMgr.isTicketCurrent(ticket)) {
-          return this.getStatusSummary();
-        }
-      }
-
+  updatePositions(mode: GarmentFitMode = 'live') {
+      const delta = new THREE.Vector3();
       const bodyOrig = this.bodyGeometry.originalBindPositions;
       const bodyCurr = this.bodyGeometry.resolvedBindPositions;
       const bodyCurrNorm = this.bodyGeometry.resolvedBindNormals;
@@ -244,6 +232,7 @@ export class GarmentFitBridge {
       const currBodyBvh = mode === 'recalculate' ? new TriangleBVH(bodyCurr, this.bodyGeometry.indices, 10) : null;
 
       for (const rec of this.garments.values()) {
+        if (rec.mesh.userData.nativeId && mode !== 'recalculate') continue;
         if (!rec.supported) continue;
         this.ensureCorrespondence(rec);
         const corr = rec.correspondenceIndices!;
@@ -262,16 +251,11 @@ export class GarmentFitBridge {
 
           let nx = refX, ny = refY, nz = refZ;
           if (bi >= 0) {
-            const bdx = bodyCurr[bi * 3]! - bodyOrig[bi * 3]!;
-            const bdy = bodyCurr[bi * 3 + 1]! - bodyOrig[bi * 3 + 1]!;
-            const bdz = bodyCurr[bi * 3 + 2]! - bodyOrig[bi * 3 + 2]!;
-
-            // Attenuate transfer gracefully for loose/far folds (hoods, hems) so folds & oversized drape remain intact
             const origDist = Math.abs(initDistMm[i]!);
-            const easeAtten = origDist > 45 ? 0.45 : origDist > 25 ? 0.78 : 1.0;
-            nx += bdx * easeAtten;
-            ny += bdy * easeAtten;
-            nz += bdz * easeAtten;
+            surfaceDelta(rec.link!, i, bodyOrig, bodyCurr, delta);
+            nx += delta.x;
+            ny += delta.y;
+            nz += delta.z;
 
             if (currBodyBvh && origDist < 30) {
               const hit = currBodyBvh.closestPoint(nx, ny, nz, 0.04 * 0.04);
@@ -300,6 +284,28 @@ export class GarmentFitBridge {
         rec.editableGeometry.computeBoundingBox();
         rec.editableGeometry.computeBoundingSphere();
       }
+
+  }
+
+  async fitGarments(
+    mode: GarmentFitMode,
+    thresholds: ClothingThresholdConfig = { tightMm: 2, snugMm: 5, regularMm: 15, looseMm: 30 },
+  ): Promise<GarmentFitStatusSummary> {
+    this.discoverGarments();
+    const ticket = this.revisionMgr.beginAsyncJob('garmentFit');
+    this.lastBusy = true;
+    this.lastMode = mode;
+
+    try {
+      // Yield microtask in recalculate/validate so UI updates and newer edits can supersede stale jobs
+      if (mode !== 'live') {
+        await new Promise((r) => setTimeout(r, 0));
+        if (!this.revisionMgr.isTicketCurrent(ticket)) {
+          return this.getStatusSummary();
+        }
+      }
+
+      if (mode !== 'validate') this.updatePositions(mode);
 
       if (!this.revisionMgr.isTicketCurrent(ticket)) {
         return this.getStatusSummary();

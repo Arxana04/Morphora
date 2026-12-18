@@ -1,5 +1,7 @@
 import { recordBindLayers } from '@character-studio/cloth-engine';
 import { sculptReference } from './SculptPersistence';
+import { GarmentFitBridge } from './GarmentFitBridge';
+import { GeometryRevisionManager } from './GeometryRevisionManager';
 import type { CharacterInstance } from '@character-studio/character-assembler';
 import { findPrimaryBodyMesh } from '../anatomy/deformedMesh';
 import { RigAdaptation } from './RigAdaptation';
@@ -34,6 +36,15 @@ export function applySculptSnapshotToInstance(
     if (srcGeo && bodyMesh.geometry === bodyMesh.userData.__sculptIsolatedGeometry && bodyMesh.geometry !== srcGeo) {
       const iso = bodyMesh.userData.__sculptIsolatedGeometry as import('three').BufferGeometry | undefined;
       bodyMesh.geometry = srcGeo;
+      instance.object3D.traverse(node => {
+        const mesh = node as import('three').Mesh;
+        const source = mesh.userData.__sculptGarmentSourceGeometry;
+        if (source && mesh.geometry === mesh.userData.__sculptGarmentEditableGeometry) {
+          mesh.geometry.dispose();
+          mesh.geometry = source;
+          delete mesh.userData.__sculptGarmentEditableGeometry;
+        }
+      });
       if (iso && iso !== srcGeo) iso.dispose();
       delete bodyMesh.userData.__sculptIsolatedGeometry;
     }
@@ -65,5 +76,6 @@ export function applySculptSnapshotToInstance(
   }
 
   recordBindLayers(geo.editableGeometry, snapshot.layers);
+  new GarmentFitBridge(instance, geo, new GeometryRevisionManager()).updatePositions();
   return true;
 }
