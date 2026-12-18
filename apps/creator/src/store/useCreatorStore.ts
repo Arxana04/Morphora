@@ -26,6 +26,8 @@ import {
   saveCharacterRecord,
 } from '../storage/characterDb';
 
+const violetTwins = () => ({ assetId: 'anya_low_twins', assetVersion: '1.0.0' });
+
 function newStudioConfig(gender: Gender, bodyAssetId?: string) {
   const fresh = createDefaultCharacterConfig(gender);
   return import.meta.env.DEV && gender === 'male' && (!bodyAssetId || bodyAssetId === 'body_male_alex_v2')
@@ -115,6 +117,7 @@ interface CreatorState {
   wireframe: boolean;
   showSkeleton: boolean;
   showGrid: boolean;
+  gridColor: 'default' | 'white' | 'black';
   showShadows: boolean;
   viewportBackground: string;
   dpr: number;
@@ -151,6 +154,7 @@ interface CreatorState {
   setName: (name: string) => void;
   setGender: (gender: Gender, bodyAssetId?: string, bodyAssetVersion?: string) => void;
   setPants: (item: { id: string; version: string } | null) => void;
+  setTwinTails: (enabled: boolean) => void;
   setShirt: (assetId: string, assetVersion: string) => void;
   setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string, resetShirt?: boolean) => void;
   setHeight: (height: number) => void;
@@ -175,6 +179,7 @@ interface CreatorState {
   setWireframe: (enabled: boolean) => void;
   setShowSkeleton: (enabled: boolean) => void;
   setShowGrid: (enabled: boolean) => void;
+  setGridColor: (color: 'default' | 'white' | 'black') => void;
   setShowShadows: (enabled: boolean) => void;
   setViewportBackground: (hex: string) => void;
   setDpr: (dpr: number) => void;
@@ -247,6 +252,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   wireframe: false,
   showSkeleton: false,
   showGrid: true,
+  gridColor: 'default',
   showShadows: true,
   viewportBackground: '#0A0910',
   dpr: typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1,
@@ -348,7 +354,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
           // Incompatible slots are filtered/cleared cleanly for Phase 1
           slots: {
             face: null,
-            hair: null,
+            hair: isFemaleV2 ? violetTwins() : null,
             eyes: null,
             upperClothing: isFemaleV2
               ? { assetId: 'anya_crew_tee_v2', assetVersion: '2.0.0' }
@@ -369,6 +375,14 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       applyWithHistory(state, 'pants:' + (item?.id ?? 'default'), (prev) => ({
         ...prev,
         slots: { ...prev.slots, lowerClothing: item ? { assetId: item.id, assetVersion: item.version } : null },
+      })),
+    ),
+
+  setTwinTails: (enabled) =>
+    set((state) => state.config.body.assetId !== 'body_female_anya_v2' ? {} :
+      applyWithHistory(state, 'hair:' + enabled, (prev) => ({
+        ...prev,
+        slots: { ...prev.slots, hair: enabled ? violetTwins() : null },
       })),
     ),
 
@@ -528,6 +542,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     if (bodyAssetVersion) fresh.body.assetVersion = bodyAssetVersion;
     if (bodyAssetId === 'body_female_anya_v2') {
       fresh.body.morphs = { ...fresh.body.morphs, neckThickness: 0.4 };
+      fresh.slots.hair = violetTwins();
       fresh.slots.upperClothing = { assetId: 'anya_crew_tee_v2', assetVersion: '2.0.0' };
       fresh.slots.lowerClothing = { assetId: 'anya_shorts_v2', assetVersion: '2.0.0' };
     }
@@ -580,6 +595,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   setWireframe: (enabled) => set({ wireframe: enabled }),
   setShowSkeleton: (enabled) => set({ showSkeleton: enabled }),
   setShowGrid: (enabled) => set({ showGrid: enabled }),
+  setGridColor: (color) => set({ gridColor: color }),
   setShowShadows: (enabled) => set({ showShadows: enabled }),
   setViewportBackground: (hex) => set({ viewportBackground: hex }),
   setDpr: (dpr) => set({ dpr: Math.min(2, Math.max(0.75, dpr)) }),

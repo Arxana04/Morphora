@@ -42,8 +42,9 @@ export function applyPreset(group: Object3D, ref: Ref) {
   )
   group.traverse((o) => {
     if (o instanceof Bone) {
-      const { translation, lift, scale } = presetOffset(o.name, ref, drop)
+      const { translation, lift, scale, spread } = presetOffset(o.name, ref, drop)
       o.position.multiplyScalar(translation)
+      o.position.x += Math.sign(o.position.x) * spread
       o.position.y += lift
       o.scale.multiplyScalar(scale)
     }

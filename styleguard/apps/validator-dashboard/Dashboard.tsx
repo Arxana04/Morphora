@@ -109,6 +109,7 @@ function Row({ x, report }: { x: ValidationIssue; report: Report }) {
 }
 export function Dashboard() {
   const [input, setInput] = useState<Source>(),
+    [animeV2, setAnimeV2] = useState(false),
     [category, setCategory] = useState<Category>('upper-clothing'),
     [report, setReport] = useState<Report>(),
     [progress, setProgress] = useState('Loading sample'),
@@ -127,7 +128,7 @@ export function Dashboard() {
     references = useRef<Record<string, Uint8Array>>({}),
     seq = useRef(0),
     worker = useRef<Worker | null>(null)
-  async function inspect(source: Source, motion = false) {
+  async function inspect(source: Source, motion = false, illustrated = animeV2) {
     const preferred = motion ? selected : ''
     const id = ++seq.current
     worker.current?.terminate()
@@ -183,7 +184,7 @@ export function Dashboard() {
       if (r.technicalOutcome === 'PASS_TECHNICAL') await preview(source, r, initial, id)
       else setProgress('')
     }
-    w.postMessage({ ...source, motion })
+    w.postMessage({ ...source, motion, visualProfile: illustrated ? 'morphora-anime-v2' : undefined })
   }
   async function preview(source: Source, r: Report, selectedId: string, id: number) {
     setAnalysis(undefined)
@@ -234,7 +235,7 @@ export function Dashboard() {
   async function analyzeStyle() {
     if (!report || !viewport.current || progress) return
     choose('visual')
-    if (analysis) return
+    if (analysis || animeV2) return
     const id = seq.current
     const snapshot = { ...report, checks: [...report.checks] }
     const isolated = viewport.current.isolated
@@ -448,14 +449,28 @@ export function Dashboard() {
             ))}
           </div>
           <div className="block">
-            <h4>Inspection</h4>
+            <h4>Visual review</h4>
+            <select
+              aria-label="Visual review profile"
+              value={animeV2 ? 'v2' : 'v1'}
+              disabled={!!progress}
+              onChange={(e) => {
+                const enabled = e.target.value === 'v2'
+                setAnimeV2(enabled)
+                if (input) void inspect(input, false, enabled)
+              }}
+            >
+              <option value="v1">Soft shading · V1</option>
+              <option value="v2">Anime cel shading · V2</option>
+            </select>
+            {animeV2 && <small>Use Creator renders for V2 review. The viewer shows the source materials.</small>}
             <button
               className={filter === 'visual' ? 'active' : ''}
               disabled={!ready || !!progress}
               onClick={() => void analyzeStyle()}
             >
               <Palette size={16} />
-              {analysis ? 'Style results' : 'Analyze style'}
+              {animeV2 ? 'V2 checklist' : analysis ? 'Style results' : 'Analyze style'}
               <ChevronRight size={14} />
             </button>
             <button

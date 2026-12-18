@@ -1,3 +1,4 @@
+export { FacialAnimation, HairAnimation, PreviewWind, hairProfiles, type WindProvider } from '@character-studio/character-assembler';
 import { AssetLoader } from '@character-studio/asset-loader';
 import { AssetRegistry } from '@character-studio/asset-registry';
 import {

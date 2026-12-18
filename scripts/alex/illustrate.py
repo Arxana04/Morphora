@@ -2,6 +2,7 @@
 
 from glb import GLB, np, save, out
 from build import normals
+from portrait import correct, planes, portrait
 
 folder = out / "creator-dev"
 
@@ -15,6 +16,7 @@ def shape(kind, a, f):
     x, y, z = p.T
     u = abs(x)
     if kind == "mat_body_skin":
+        original = p.copy()
         front = np.clip((z - 10) / 48, 0, 1)
         jaw = bell(y - 1375, 24) * np.clip((z + 20) / 48, 0, 1)
         x *= 1 - 0.085 * jaw + 0.02 * front * bell(y - 1417, 14)
@@ -26,6 +28,7 @@ def shape(kind, a, f):
             + 1.6 * bell(u - 34, 21) * bell(y - 1455, 7)
             + 1.6 * bell(u - 44, 14) * bell(y - 1415, 11)
         )
+        correct(p, original, portrait(f, len(p)), f)
         # Shallow planes for patella, tibial crest, elbow and knuckles.
         z += (
             np.clip(z / 30, 0, 1)
@@ -131,5 +134,8 @@ for name in ["male_base_v2", "crew_tee", "shorts", "Alex-motion"]:
         valid = np.linalg.norm(updated, axis=1) > 0.5
         n[valid] = n[valid] * 0.42 + updated[valid] * 0.58
         n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-8)
+        if kind == "mat_body_skin":
+            planes(b, prim, a, n, portrait(f, len(a)))
+            mesh.setdefault("extras", {})["portraitRevision"] = "alex-jaw-2.1"
         mesh.setdefault("extras", {})["visualProfile"] = "morphora-anime-v2"
     save(b, folder / (name + ".glb"))

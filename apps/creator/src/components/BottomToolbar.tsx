@@ -21,7 +21,6 @@ export function spawnCodeSnippet(configJson: string): string {
 
 function AlexPlayback() {
   const {clip,playing,fraction}=useMotion();
-  React.useEffect(()=>()=>{useMotion.setState({clip:'',playing:false,fraction:0,seek:null})},[]);
   return <div className="flex flex-wrap items-center gap-1.5">
     {['','Idle','Walk_Forward','Run_Forward','Sprint_Forward','Jump'].map(name=>
       <button key={name} type="button" aria-pressed={clip===name}

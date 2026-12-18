@@ -2,7 +2,7 @@ import { resolveAssetUrl } from '@character-studio/shared-types';
 import React from 'react';
 import {
   type AssetMetadata,
-  BODY_MORPH_DEFINITIONS,
+  bodyMorphDefinitions,
   BODY_PROPORTION_DEFINITIONS,
   getPresetById,
   getPresetsForGender,
@@ -16,6 +16,8 @@ import { CUSTOMIZATION_CATEGORIES } from './CategorySidebar';
 import { changeBodyPreset, changeGender, listClothing } from '../runtime/studioActions';
 import { AssistantPanel } from './tools/AssistantPanel';
 import { ImageTo3DPanel } from './tools/ImageTo3DPanel';
+import { getCreatorRuntime } from '../runtime/runtimeBridge';
+import { useMotion } from '../runtime/alexMotion';
 import { useCreatorStore } from '../store/useCreatorStore';
 
 interface SliderRowProps {
@@ -188,11 +190,85 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
   );
 }
 
+const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
+  const { clip, playing, fraction } = useMotion();
+  const clips = [
+    ['', 'Rest', 'Bind / relaxed idle neutral stance'],
+    ['Idle', 'Idle', 'Balanced breathing combat-ready idle'],
+    ['Walk_Forward', 'Walk', 'Natural balanced forward gait'],
+    ['Run_Forward', 'Run', 'Medium-stride forward jog'],
+    ['Sprint_Forward', 'Sprint', 'Fast forward athletic sprint'],
+    ['Jump', 'Jump', 'Full jump cycle with hip/arm swing'],
+  ] as const;
+
+  return (
+    <aside
+      style={{ width }}
+      className="shrink-0 h-full overflow-y-auto border-l border-[#30333E] bg-[#171920] p-3 space-y-3"
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
+          Animations · Alex v2
+        </span>
+        <button
+          type="button"
+          disabled={!clip}
+          onClick={() => useMotion.setState({ playing: !playing })}
+          className="px-2 py-0.5 rounded border border-[#30333E] bg-[#1D2029] text-[11px] text-[#F1F1F5] hover:border-[#9275E8] disabled:opacity-40 cursor-pointer"
+        >
+          {playing ? 'Pause' : 'Play'}
+        </button>
+      </div>
+
+      <div className="space-y-1.5">
+        {clips.map(([id, label, desc]) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={clip === id}
+            data-testid={`anim-clip-${label.toLowerCase()}`}
+            onClick={() =>
+              useMotion.setState({ clip: id, playing: Boolean(id), fraction: 0, seek: 0 })
+            }
+            className="block w-full rounded-lg border border-[#30333E] bg-[#1D2029] px-3 py-2 text-left hover:border-[#9275E8] aria-pressed:border-[#9275E8] aria-pressed:bg-[#9275E8]/20 cursor-pointer"
+          >
+            <div className="text-xs font-medium text-[#F1F1F5]">{label}</div>
+            <div className="text-[10px] text-[#9296A5]">{desc}</div>
+          </button>
+        ))}
+      </div>
+
+      <div className="pt-2 border-t border-[#30333E] space-y-1">
+        <div className="flex justify-between text-[10px] text-[#9296A5]">
+          <span>Timeline</span>
+          <span>{Math.round(fraction * 100)}%</span>
+        </div>
+        <input
+          type="range"
+          aria-label="Inspector animation timeline"
+          className="w-full studio-slider"
+          disabled={!clip}
+          min={0}
+          max={1}
+          step={0.001}
+          value={fraction}
+          onChange={(e) =>
+            useMotion.setState({ seek: Number(e.target.value), playing: false })
+          }
+        />
+      </div>
+    </aside>
+  );
+};
+
 export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width }) => {
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const config = useCreatorStore((s) => s.config);
   const capabilities = useCreatorStore((s) => s.capabilities);
 
+  const setTwinTails = useCreatorStore((s) => s.setTwinTails);
+  const setGender = useCreatorStore((s) => s.setGender);
+  const setBodyPreset = useCreatorStore((s) => s.setBodyPreset);
   const setHeight = useCreatorStore((s) => s.setHeight);
   const setMorph = useCreatorStore((s) => s.setMorph);
   const resetMorph = useCreatorStore((s) => s.resetMorph);
@@ -238,6 +314,27 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
         <ClothingPicker key={selectedCategory} category={selectedCategory} />
       </aside>
     );
+  }
+
+  if (selectedCategory === 'hair' && config.body.assetId === 'body_female_anya_v2') {
+    const twins = config.slots.hair?.assetId === 'anya_low_twins';
+    return (
+      <aside style={{ width }} className="shrink-0 h-full p-3 space-y-2 border-l border-[#30333E] bg-[#171920]">
+        <h2 className="text-xs font-semibold text-[#9296A5] uppercase">Anya · Hair</h2>
+        {['Layered bob', 'Violet low twin tails'].map((name, i) => (
+          <button key={name} type="button" aria-pressed={twins === Boolean(i)}
+            data-testid={i ? 'anya_low_twins' : 'anya_bob'}
+            onClick={() => twins !== Boolean(i) && setTwinTails(Boolean(i))}
+            className="block w-full p-3 text-left text-xs rounded-lg border border-[#30333E] text-[#F1F1F5] hover:border-[#9275E8] aria-pressed:border-[#9275E8] aria-pressed:bg-[#9275E8]/20 cursor-pointer">
+            {name}
+          </button>
+        ))}
+      </aside>
+    );
+  }
+
+  if (selectedCategory === 'animations' && config.body.assetId === 'body_male_alex_v2') {
+    return <AnimationInspector width={width} />;
   }
 
   if (selectedCategory !== 'body') {
@@ -288,6 +385,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
     );
   }
 
+  const morphDefinitions = bodyMorphDefinitions(config.body.assetId);
   const presets = getPresetsForGender(config.gender);
   const currentPreset = getPresetById(config.body.preset);
   const discoveredMorphs = capabilities?.discoveredMorphs ?? [];
@@ -399,12 +497,12 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
               Body Morphs
             </h3>
             <span className="text-[10px] text-[#A19CB5]">
-              {capabilities ? `${capabilities.supportedMorphs.length}/${BODY_MORPH_DEFINITIONS.length} supported` : 'Inspecting...'}
+              {capabilities ? `${capabilities.supportedMorphs.length}/${morphDefinitions.length} supported` : "Inspecting..."}
             </span>
           </div>
 
           <div className="space-y-1">
-            {BODY_MORPH_DEFINITIONS.map((def) => {
+            {morphDefinitions.map((def) => {
               const supported = capabilities ? discoveredMorphs.includes(def.key) : true;
               const value = config.body.morphs[def.key] ?? def.defaultValue;
               return (

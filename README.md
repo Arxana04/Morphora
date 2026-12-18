@@ -149,6 +149,23 @@ Read more in [Architecture](docs/ARCHITECTURE.md), [Character schema](docs/CHARA
 
 Every push and pull request runs typechecking, unit tests (Vitest), production builds, a GitHub Pages sub-path build, Playwright end-to-end tests, CodeQL and dependency review. Dependabot keeps dependencies current.
 
+## 📂 Find the right files
+
+| Area | Start here |
+| --- | --- |
+| Creator UI and preview setup | [apps/creator](apps/creator) |
+| Runtime playground | [apps/playground](apps/playground) |
+| Character assembly, rigging, loading, materials and export | [packages](packages) |
+| Asset IDs, versions and runtime paths | [assets/registry.json](assets/registry.json) |
+| Asset builders and packaging | [scripts](scripts) |
+| Fitting, validation and signed publication | [styleguard](styleguard) |
+| Candidate geometry and evidence | [Alex V2](review/alex-v2/README.md) and [Anya V2](review/anya-v2/VALIDATION_REPORT.md) |
+| Unit and browser tests | [tests](tests) |
+
+### Character assets
+
+Check the body ID and revision before fitting a garment. Development previews may load candidates from [review](review). Preserve these paths while loaders or tests reference them. Keep the editable cage, exported GLB and fitting proxy distinct. See the [architecture](docs/ARCHITECTURE.md) and [fitting guide](styleguard/docs/FITTING.md).
+
 ## 🗺️ Roadmap
 
 - [x] Body presets, morphs and real-metre height

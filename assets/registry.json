@@ -241,7 +241,11 @@
         "chestWidth",
         "waistWidth",
         "hipWidth",
-        "neckThickness"
+        "neckThickness",
+        "shoulderSlope",
+        "torsoDepth",
+        "chestContour",
+        "waistDefinition"
       ],
       "defaultMorphs": {
         "bodyMass": 0.24,
@@ -250,7 +254,11 @@
         "chestWidth": 0.38,
         "waistWidth": 0.28,
         "hipWidth": 0.42,
-        "neckThickness": 0.4
+        "neckThickness": 0.4,
+        "shoulderSlope": 0.3,
+        "torsoDepth": 0.35,
+        "chestContour": 0.35,
+        "waistDefinition": 0.35
       },
       "supportedProportions": [
         "torsoProportion",
@@ -267,6 +275,26 @@
       "license": {
         "type": "MIT",
         "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+      },
+      "status": "available"
+    },
+    {
+      "id": "anya_low_twins",
+      "version": "1.0.0",
+      "name": "Violet low twin tails",
+      "category": "hair",
+      "gender": ["female"],
+      "modelUrl": "/assets/hair/anya_low_twins.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": ["female_petite", "female_slim", "female_athletic", "female_strong", "female_full_bodied"],
+      "supportedMorphs": ["bodyMass", "chestWidth", "torsoDepth", "chestContour"],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": ["Anya v2 preview. Independent tail sway in Creator. Extreme turns and layered collars may clip."],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora (Anya v2 rig)"
       },
       "status": "available"
     },
@@ -293,7 +321,11 @@
         "chestWidth",
         "waistWidth",
         "hipWidth",
-        "neckThickness"
+        "neckThickness",
+        "shoulderSlope",
+        "torsoDepth",
+        "chestContour",
+        "waistDefinition"
       ],
       "defaultMorphs": {},
       "assetQuality": "temporary_dev",
@@ -330,7 +362,11 @@
         "chestWidth",
         "waistWidth",
         "hipWidth",
-        "neckThickness"
+        "neckThickness",
+        "shoulderSlope",
+        "torsoDepth",
+        "chestContour",
+        "waistDefinition"
       ],
       "defaultMorphs": {},
       "assetQuality": "temporary_dev",
@@ -366,7 +402,8 @@
         "chestWidth",
         "waistWidth",
         "hipWidth",
-        "neckThickness"
+        "neckThickness",
+        "waistDefinition"
       ],
       "defaultMorphs": {},
       "assetQuality": "temporary_dev",

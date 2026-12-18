@@ -27,10 +27,13 @@ export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
   ] as const;
   const assets = variants.map(([source, id, file, name, category]) => {
     const base = registry.getById(source, '1.0.0')!;
+    // Keep the academy vest on its original v2 model and wardrobe thumbnail.
+    const revisedTop = category === 'upperClothing' && file !== 'academy_shirt';
+    const path = '/assets/alex-preview/' + (revisedTop || file === 'trousers' ? 'upper-r1/' : '') + file;
     return {
       ...base, id, name, category, version: '2.0.0',
-      modelUrl: '/assets/alex-preview/' + file + '.glb',
-      thumbnailUrl: id === 'alex_shorts_v2' ? '/assets/clothing/male/baseShorts.png' : base.thumbnailUrl,
+      modelUrl: path + '.glb',
+      thumbnailUrl: revisedTop ? path + '-icon.png' : id === 'alex_shorts_v2' ? '/assets/clothing/male/baseShorts.png' : base.thumbnailUrl,
       supportedMorphs: ['academy_shirt', 'charcoal', 'trousers'].includes(file) ? base.supportedMorphs : [...base.supportedMorphs, 'neckThickness'],
       assetQuality: 'temporary_dev',
       limitations: ['Local preview. The lean body and fitted outfit are under review.'],

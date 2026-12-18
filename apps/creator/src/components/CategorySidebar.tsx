@@ -185,6 +185,8 @@ const NavItem: React.FC<{
 );
 
 export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
+  // Hair styles (twin tails) are available on the Anya V2 body.
+  const anya = useCreatorStore((s) => s.config.body.assetId === 'body_female_anya_v2');
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory);
   const agentBridge = useCreatorStore((s) => s.agentBridge);
@@ -208,8 +210,9 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
     });
   };
 
-  const available = CUSTOMIZATION_CATEGORIES.filter((cat) => cat.implemented);
-  const upcoming = CUSTOMIZATION_CATEGORIES.filter((cat) => !cat.implemented);
+  const isAvailable = (cat: CategoryMeta) => cat.implemented || (anya && cat.id === 'hair');
+  const available = CUSTOMIZATION_CATEGORIES.filter(isAvailable);
+  const upcoming = CUSTOMIZATION_CATEGORIES.filter((cat) => !isAvailable(cat));
   const selectedIsUpcoming = upcoming.some((cat) => cat.id === selectedCategory);
   const showUpcoming = comingSoonOpen || selectedIsUpcoming;
 

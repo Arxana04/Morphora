@@ -1,0 +1,356 @@
+{
+  "intrusion": [
+    43,
+    0
+  ],
+  "angles": [
+    0,
+    30,
+    45,
+    60,
+    90,
+    120,
+    150,
+    180,
+    210,
+    240,
+    270,
+    300,
+    315,
+    330
+  ],
+  "orbitFrames": [
+    0,
+    30,
+    45,
+    60,
+    90,
+    120,
+    150,
+    180,
+    210,
+    240,
+    270,
+    300,
+    315,
+    330
+  ],
+  "worldFrames": [
+    0,
+    30,
+    45,
+    60,
+    90,
+    120,
+    150,
+    180,
+    210,
+    240,
+    270,
+    300,
+    315,
+    330
+  ],
+  "anchorDelta": [
+    {
+      "index": 500,
+      "range": 0,
+      "values": [
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214
+      ]
+    },
+    {
+      "index": 500,
+      "range": 0,
+      "values": [
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214
+      ]
+    }
+  ],
+  "worldDelta": [
+    {
+      "index": 500,
+      "range": 0,
+      "values": [
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214
+      ]
+    },
+    {
+      "index": 500,
+      "range": 2.333333333333343,
+      "values": [
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        214,
+        211.66666666666666
+      ]
+    }
+  ],
+  "brightness": {
+    "front": [
+      216,
+      216,
+      216
+    ],
+    "left": [
+      196,
+      196,
+      216
+    ],
+    "right": [
+      196,
+      196,
+      216
+    ],
+    "back": [
+      150,
+      150,
+      150
+    ],
+    "overhead": [
+      196,
+      196,
+      196
+    ],
+    "studio": [
+      207,
+      214,
+      214
+    ],
+    "day": [
+      193,
+      213,
+      213
+    ],
+    "warm": [
+      192,
+      198,
+      198
+    ],
+    "night": [
+      173,
+      186,
+      186
+    ]
+  },
+  "hull": [
+    {
+      "dpr": 1,
+      "d": 0.47,
+      "changed": 6299,
+      "central": 0
+    },
+    {
+      "dpr": 1,
+      "d": 0.72,
+      "changed": 4825,
+      "central": 0
+    },
+    {
+      "dpr": 1,
+      "d": 1.45,
+      "changed": 3219,
+      "central": 0
+    },
+    {
+      "dpr": 2,
+      "d": 0.47,
+      "changed": 6088,
+      "central": 0
+    },
+    {
+      "dpr": 2,
+      "d": 0.72,
+      "changed": 4699,
+      "central": 0
+    },
+    {
+      "dpr": 2,
+      "d": 1.45,
+      "changed": 3029,
+      "central": 0
+    }
+  ],
+  "performance": [
+    {
+      "compileMs": 47.89999997615814,
+      "materials": 4,
+      "hullMaterials": 4,
+      "bufferTextureBytes": 7409697,
+      "draws": 7,
+      "triangles": 44386,
+      "programs": 6,
+      "frameMedian": 16.700000000000045,
+      "frameP95": 16.799999999999955,
+      "submissionMean": 0.8333333412806193,
+      "submissionP95": 1.399999976158142
+    },
+    {
+      "compileMs": 27.600000023841858,
+      "materials": 4,
+      "hullMaterials": 4,
+      "bufferTextureBytes": 7439733,
+      "draws": 7,
+      "triangles": 44386,
+      "programs": 7,
+      "frameMedian": 16.699999999999818,
+      "frameP95": 16.799999999999727,
+      "submissionMean": 0.5633333265781403,
+      "submissionP95": 0.9000000953674316
+    }
+  ],
+  "clips": [
+    "Idle",
+    "Walk_Forward",
+    "Run_Forward",
+    "Sprint_Forward",
+    "Jump"
+  ],
+  "modes": [
+    "Composite",
+    "Unlit",
+    "Normals",
+    "Diffuse",
+    "Cel only",
+    "Face planes",
+    "Eye protection",
+    "Outline only",
+    "Neutral",
+    "Face mask",
+    "Atlas detail",
+    "Composite without ink"
+  ],
+  "outcome": "review_required",
+  "hashes": {
+    "review/alex-v2/creator-dev/face-review/pending/comparison.png": "0c90c9a863fc034240055b7e6a683227934b7b631369e26ab084d3c68e86bc00",
+    "review/alex-v2/creator-dev/face-review/pending/orbit.png": "a0d0fed363108b9271ffc4af86534fd6bc1c04d9c8d92916afb7ed198dfc098c",
+    "review/alex-v2/creator-dev/face-review/pending/model.png": "02e2f8eff8a923e7eb268dd3f4b5ec7fdbf6aea5307f9ebfc658c665e7460332",
+    "review/alex-v2/creator-dev/face-review/pending/diagnostics.png": "e7fbec22bf88863e428d9b9c1f6c80b4595bd66dda8b009000a96afd863ed569",
+    "review/alex-v2/creator-dev/face-review/pending/lights.png": "adc07c3cdde244987bf766549a472c18b2354244b8d15d28eb3e7334b19c833a",
+    "review/alex-v2/creator-dev/face-review/pending/shader.png": "368255eaa6d7b0835f710f8a906e67095e121bef8a0579f43ffe3eb29d8d9d67",
+    "review/alex-v2/creator-dev/face-review/pending/poses.png": "93aa3e24196fc4903a2a34afc95ff783c02ef7618163ea9f7ff989ea6ed42040",
+    "review/alex-v2/creator-dev/face-review/pending/isolation.png": "0a98924bc5b172e7e6a5c1a8474667f18e6881f2f100a722a3e7f900b09d9b03",
+    "review/alex-v2/creator-dev/face-review/pending/zoom.png": "bd9bc97ab21d812db64e5bea9e298ec8f17a5bafa43b63972638a068b8acc527",
+    "review/alex-v2/creator-dev/face-review/pending/body.png": "f18b3916eec60a05e6930018e6b4ed4ebcb6c1ed926bd3d0f1983c1721eb0188",
+    "review/alex-v2/creator-dev/face-review/pending/turntable.mp4": "aa6070eca14bc13d40a5034f2ca2bc120f9896bcdd99d378d86050f6292da4d1",
+    "apps/creator/src/runtime/anime.ts": "45ec356b95ece975251532b538cf3b3fbba6e44c09ff88f6a0c9360c10a2f87c",
+    "scripts/alex/face-check.mjs": "6a47320ed147e0b862f971a0b0d70df8f3dd6d4f7574f88f67ea404ce7f8b060",
+    "packages/character-assembler/src/hair.ts": "d99fc9273ae1e1d91fac2e48db03d61faed17eb345037f9e4381d261f9fb96a1",
+    "scripts/alex/portrait.py": "2e42fe4def142ab4e387b2c346b1ac20da24187e5ba197650a61b5c09a452e35",
+    "scripts/alex/illustrate.py": "4a6ad35619cf786691bbd3b3089248af0a4dc31c4b16faa8516b95c1b647f450",
+    "review/alex-v2/creator-dev/face-review/before/anime.ts": "aae3c24b0e237dfb06a9f7fd563d2708dd18165bedb869172d83e3c1aacfefe8",
+    "review/alex-v2/creator-dev/face-review/before/male_base_v2.glb": "74d0c17c58d6c8a93332da69afc3d341c4d49e284416a9934e720ca1f3c21839",
+    "review/alex-v2/creator-dev/face-review/before/Alex-motion.glb": "f05d24440a6bc05f38412b7d76531c1278efbf254dacb2dda03aa67d7d0df0b2",
+    "review/alex-v2/creator-dev/male_base_v2.glb": "a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a",
+    "review/alex-v2/creator-dev/Alex-motion.glb": "240e9d0db01d7afca487fa5e6bea20af05d9b96f8be678aae9e3271383dccd3d"
+  }
+}

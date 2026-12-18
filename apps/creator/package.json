@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@character-studio/cloth-engine": "workspace:*",
     "@character-studio/asset-loader": "workspace:*",
     "@character-studio/asset-registry": "workspace:*",
     "@character-studio/character-assembler": "workspace:*",

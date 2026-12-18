@@ -1,0 +1,69 @@
+import { recordBindLayers } from '@character-studio/cloth-engine';
+import { sculptReference } from './SculptPersistence';
+import type { CharacterInstance } from '@character-studio/character-assembler';
+import { findPrimaryBodyMesh } from '../anatomy/deformedMesh';
+import { RigAdaptation } from './RigAdaptation';
+import { SculptGeometry } from './SculptGeometry';
+import { SculptLayerStack } from './SculptLayers';
+import type { SculptAppliedSnapshot } from './SculptSession';
+import { SculptSymmetry } from './SculptSymmetry';
+import { SkinWeightAdaptation } from './SkinWeightAdaptation';
+
+/**
+ * Applies a previously validated & applied SculptAppliedSnapshot onto a live CharacterInstance
+ * outside of the Mesh Sculpt editor (e.g., regular Creator preview, Anatomy View, GLB export).
+ * Never mutates the shared GLTF template cache.
+ */
+export function applySculptSnapshotToInstance(
+  instance: CharacterInstance,
+  snapshot: SculptAppliedSnapshot | null | undefined,
+): boolean {
+  const bodyMesh = findPrimaryBodyMesh(instance.object3D);
+  if (!bodyMesh) return false;
+
+  RigAdaptation.release(instance);
+  if (
+    !snapshot ||
+    snapshot.sourceAssetId !== instance.config.body.assetId ||
+    snapshot.sourceAssetVersion !== instance.config.body.assetVersion ||
+    snapshot.reference !== sculptReference(instance) ||
+    snapshot.validationStatus === 'red'
+  ) {
+    // If mesh had isolated geometry from a prior sculpt, restore source template geometry
+    const srcGeo = bodyMesh.userData.__sculptSourceGeometry as import('three').BufferGeometry | undefined;
+    if (srcGeo && bodyMesh.geometry === bodyMesh.userData.__sculptIsolatedGeometry && bodyMesh.geometry !== srcGeo) {
+      const iso = bodyMesh.userData.__sculptIsolatedGeometry as import('three').BufferGeometry | undefined;
+      bodyMesh.geometry = srcGeo;
+      if (iso && iso !== srcGeo) iso.dispose();
+      delete bodyMesh.userData.__sculptIsolatedGeometry;
+    }
+    return false;
+  }
+
+  const geo = SculptGeometry.isolateFromMesh(
+    bodyMesh,
+    instance.object3D,
+    instance.bodyReference?.sources.get(bodyMesh),
+  );
+  if (geo.topologyFingerprint !== snapshot.topologyFingerprint) {
+    return applySculptSnapshotToInstance(instance, null);
+  }
+
+  const stack = new SculptLayerStack(geo.vertexCount);
+  stack.deserializeSparse(snapshot.layers);
+  geo.applyLayers(stack.getLayers());
+
+  if (Object.keys(snapshot.rigCorrections).length > 0) {
+    const rig = new RigAdaptation(instance, geo);
+    if (!rig.applySavedCorrections(snapshot.rigCorrections).valid) return applySculptSnapshotToInstance(instance, null);
+  }
+  {
+    const sym = new SculptSymmetry(geo, 6.0);
+    const weights = new SkinWeightAdaptation(geo, sym);
+    weights.restoreOriginalWeights();
+    weights.applySerializedWeights(snapshot.skinWeightCorrections);
+  }
+
+  recordBindLayers(geo.editableGeometry, snapshot.layers);
+  return true;
+}

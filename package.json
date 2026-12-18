@@ -10,6 +10,8 @@
     "build": "pnpm build:packages && pnpm --filter @character-studio/creator build && pnpm --filter @character-studio/playground build",
     "typecheck": "pnpm build:packages && pnpm -r typecheck && tsc -p tsconfig.json",
     "test": "vitest run",
+    "presets:check": "node scripts/presets.mjs",
+    "presets:generate": "node scripts/presets.mjs --write",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check": "pnpm typecheck && pnpm test",

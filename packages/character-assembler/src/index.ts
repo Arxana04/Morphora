@@ -1,3 +1,8 @@
+import { HairAnimation } from './hair.js';
+export { HairAnimation, hairProfiles, restHairGeometry } from './hair.js';
+export { PreviewWind, type WindProvider } from './wind.js';
+import { FacialAnimation } from './blink.js';
+export { FacialAnimation, blinkWeight } from './blink.js';
 import { BodyVisibility, type BodyMask } from './visibility.js';
 export type { BodyMask } from './visibility.js';
 import * as THREE from 'three';
@@ -26,7 +31,9 @@ import {
   AssetCategory,
   AssetMetadata,
   AssetSlot,
-  BODY_MORPH_DEFINITIONS,
+  bodyMorphDefinitions,
+  ANYA_SHOULDER_OFFSETS,
+  BodyMorphKey,
   BodyPresetId,
   BodyProportionKey,
   CharacterConfig,
@@ -37,7 +44,16 @@ import {
   SECURITY_LIMITS,
 } from '@character-studio/shared-types';
 
+export interface BodyReference {
+  readonly sources: ReadonlyMap<THREE.Mesh, THREE.BufferGeometry>;
+  readonly bindWorld: ReadonlyMap<THREE.Object3D, THREE.Matrix4>;
+  readonly locals: ReadonlyMap<THREE.Object3D, THREE.Matrix4>;
+}
+
 export interface CharacterInstance {
+  readonly bodyReference?: BodyReference;
+  readonly hair: HairAnimation;
+  readonly face: FacialAnimation;
   readonly object3D: THREE.Group;
   readonly config: CharacterConfig;
   readonly capabilities: AssetCapabilities;
@@ -133,11 +149,21 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   private config: CharacterConfig | null = null;
   private rootGroup: THREE.Group | null = null;
+  private hair: HairAnimation | null = null;
+  private face: FacialAnimation | null = null;
   private bodyInstance: AcquiredAssetInstance | null = null;
   private slotInstances = new Map<string, AcquiredAssetInstance>();
   private boneMap: Partial<Record<HumanoidBoneName, THREE.Bone>> = {};
   private allBones: THREE.Bone[] = [];
   private restPoseMap: RestPoseMap = new Map();
+  private reference = this.newReference();
+  private newReference() {
+    return {
+      sources: new Map<THREE.Mesh, THREE.BufferGeometry>(),
+      bindWorld: new Map<THREE.Object3D, THREE.Matrix4>(),
+      locals: new Map<THREE.Object3D, THREE.Matrix4>(),
+    };
+  }
   private baseUnscaledHeight = 1.75;
   private capabilities: AssetCapabilities | null = null;
   private currentInstance: CharacterInstance | null = null;
@@ -258,9 +284,24 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.config = config;
       this.rootGroup = rootGroup;
       this.bodyInstance = acquiredBody;
+      this.reference = this.newReference();
+      acquiredBody.scene.updateMatrixWorld(true);
+      acquiredBody.scene.traverse(node => {
+        if (node instanceof THREE.Bone) this.reference.bindWorld.set(node, node.matrixWorld.clone());
+        if (node instanceof THREE.Mesh && !Array.isArray(node.material) && node.material.name === 'mat_body_skin') {
+          this.reference.sources.set(node, node.geometry);
+        }
+      });
       this.boneMap = rigCheck.boneMap;
       this.allBones = rigCheck.allBones;
       this.restPoseMap = captureRestBoneTransforms(rigCheck.boneMap);
+      if (bodyMeta.id === 'body_female_anya_v2') {
+        const preset = getPresetById(config.body.preset);
+        for (const [key, value] of Object.entries(bodyMeta.defaultMorphs)) {
+          config.body.morphs[key] ??= preset?.morphs[key as BodyMorphKey] ?? value;
+        }
+        this.bindArmCorrectives(acquiredBody.scene);
+      }
 
       // Measure unscaled height in neutral rest pose before applying proportions/height
       this.baseUnscaledHeight = measureUnscaledHeight(acquiredBody.scene);
@@ -270,20 +311,25 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         this.attachSlotObject(slotKey, pending.acquired, pending.meta, pending.socket, pending.transform);
       }
 
+      this.hair = new HairAnimation(rootGroup);
+      this.face = new FacialAnimation(rootGroup, bodyMeta.id);
+
       // Compute authentic asset capabilities from the actual loaded GLB
       const discoveredMorphs = acquiredBody.discoveredMorphs;
-      const supportedMorphs = BODY_MORPH_DEFINITIONS.map((m) => m.key).filter((k) =>
+      const morphDefinitions = bodyMorphDefinitions(bodyMeta.id);
+      const supportedMorphs = morphDefinitions.map((m) => m.key).filter((k) =>
         discoveredMorphs.includes(k),
       );
-      const unsupportedMorphs = BODY_MORPH_DEFINITIONS.map((m) => m.key).filter(
+      const unsupportedMorphs = morphDefinitions.map((m) => m.key).filter(
         (k) => !discoveredMorphs.includes(k),
       );
 
+      const inactive = Object.keys(config.body.morphs).filter(k => !supportedMorphs.some(key => key === k));
       this.capabilities = {
         assetId: bodyMeta.id,
         assetVersion: bodyMeta.version,
         assetQuality: bodyMeta.assetQuality,
-        limitations: [...bodyMeta.limitations],
+        limitations: [...bodyMeta.limitations, ...inactive.map(k => 'Inactive morph on ' + bodyMeta.id + ': ' + k)],
         rigValid: rigCheck.valid,
         rigErrors: rigCheck.errors,
         rigWarnings: rigCheck.warnings,
@@ -299,7 +345,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
       // Apply morphs, proportions, height, and skin tone
       for (const [morphName, morphValue] of Object.entries(config.body.morphs)) {
-        this.applyMorphToScene(morphName, morphValue);
+        if (!inactive.includes(morphName)) this.applyMorphToScene(morphName, morphValue);
       }
       this.applyProportionsAndHeight();
       applySkinTone(rootGroup, config.appearance.skinTone);
@@ -398,7 +444,25 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         };
       });
     }
+    if (slotKey === 'upperClothing' && this.config?.body.assetId === 'body_female_anya_v2') {
+      this.bindArmCorrectives(acquired.scene);
+    }
     this.slotInstances.set(slotKey, acquired);
+    if (slotKey === 'hair' || slotKey === 'upperClothing') this.syncHairFit();
+  }
+
+  private syncHairFit(): void {
+    const hair = this.slotInstances.get('hair');
+    const bob = this.bodyInstance?.scene.getObjectByName('AnyaBody_Hair');
+    if (bob) bob.visible = !hair;
+    const hasHood = this.slotInstances.get('upperClothing')?.metadata.id === 'anya_hoodie_v2';
+    hair?.scene.traverse((node) => {
+      const mesh = node as THREE.Mesh;
+      const index = mesh.morphTargetDictionary?.hoodClearance;
+      if (index !== undefined && mesh.morphTargetInfluences) {
+        mesh.morphTargetInfluences[index] = Number(hasHood);
+      }
+    });
   }
 
   private showBaseShorts(visible: boolean): void {
@@ -420,6 +484,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     }
 
     const bodyMeta =
+      (this.config.gender === preset.gender && this.bodyInstance?.metadata.compatibleBodyPresets.includes(preset.id)
+        ? this.bodyInstance.metadata : undefined) ??
       this.registry.getBodyAssetForPreset(preset.gender, preset.id) ??
       this.registry.getById(preset.defaultAssetId);
     if (!bodyMeta) {
@@ -457,9 +523,9 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     ) {
       this.visibility.clear();
       this.customShape = false;
-      this.config = nextConfig;
-      // Reset all discovered morphs to 0 first, then apply preset morphs
-      for (const morph of this.bodyInstance.discoveredMorphs) {
+      Object.assign(this.config, nextConfig);
+      // Leave animation correctives to their drivers. Body sliders are absolute.
+      for (const morph of this.capabilities!.supportedMorphs) {
         this.applyMorphToScene(morph, nextConfig.body.morphs[morph] ?? 0);
       }
       this.applyProportionsAndHeight();
@@ -530,10 +596,11 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.removeAsset(slot);
       this.config.slots[slot] = ref;
       this.attachSlotObject(slot, acquired, meta, ref.socket, ref.transform);
+      if (slot === "hair" || slot === "upperClothing") this.hair?.rebind();
     }
     // Keep shared body-shape morphs in sync on the freshly attached asset.
     for (const [name, value] of Object.entries(this.config.body.morphs)) {
-      this.applyMorphToScene(name, value);
+      if (this.capabilities?.supportedMorphs.some((key) => key === name)) this.applyMorphToScene(name, value);
     }
   }
 
@@ -578,15 +645,17 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       existing.release();
       this.slotInstances.delete(slot);
     }
+    if (slot === 'hair' || slot === 'upperClothing') this.syncHairFit();
     if (slot === 'lowerClothing') this.showBaseShorts(true);
     this.config.slots[slot] = null;
+    if (slot === 'hair' || slot === 'upperClothing') this.hair?.rebind();
   }
 
   setMorph(name: string, value: number): void {
     if (!this.config || !this.bodyInstance || !this.capabilities) return;
     if (!Number.isFinite(value)) return;
-    if (!this.bodyInstance.discoveredMorphs.includes(name)) {
-      // Do not simulate unsupported morph targets
+    if (!this.capabilities.supportedMorphs.some((key) => key === name)) {
+      console.warn("Unsupported body morph", this.config.body.assetId, name);
       return;
     }
     const clamped = clamp(value, SECURITY_LIMITS.minMorphValue, SECURITY_LIMITS.maxMorphValue);
@@ -594,6 +663,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.customShape = true;
     this.config.body.morphs[name] = clamped;
     this.applyMorphToScene(name, clamped);
+    if (name === 'shoulderWidth' || name === 'shoulderSlope') this.alignAnyaShoulders();
   }
 
   setProportions(proportions: Record<BodyProportionKey, number>): void {
@@ -621,6 +691,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   setHeight(heightMeters: number): void {
     if (!this.config || !Number.isFinite(heightMeters)) return;
+    if (this.config.body.height !== heightMeters) this.hair?.reset();
     this.config.body.height = clamp(
       heightMeters,
       SECURITY_LIMITS.minHeightMeters,
@@ -659,6 +730,44 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     return this.currentInstance;
   }
 
+  private alignAnyaShoulders(): void {
+    if (this.config?.body.assetId !== 'body_female_anya_v2') return;
+    const { shoulderWidth = 0, shoulderSlope = 0 } = this.config.body.morphs;
+    // Local offsets correspond to the residual deltas in refine_body.py.
+    for (const name of ['LeftUpperArm', 'RightUpperArm'] as const) {
+      const joint = this.boneMap[name];
+      const rest = this.restPoseMap.get(name);
+      if (!joint || !rest) continue;
+      joint.position.x = rest.position.x + Math.sign(rest.position.x) * ANYA_SHOULDER_OFFSETS.width * shoulderWidth;
+      joint.position.y = rest.position.y + ANYA_SHOULDER_OFFSETS.slope * shoulderSlope;
+      this.reference.locals.get(joint)?.setPosition(joint.position);
+    }
+  }
+
+  private bindArmCorrectives(scene: THREE.Object3D): void {
+    scene.traverse((obj) => {
+      const mesh = obj as THREE.SkinnedMesh;
+      const weights = mesh.morphTargetInfluences;
+      if (!mesh.isSkinnedMesh || !weights) return;
+      const drivers = (['Left', 'Right'] as const).flatMap((side) => {
+        const index = mesh.morphTargetDictionary?.['raise' + side];
+        const arm = this.boneMap[`${side}UpperArm`];
+        const shoulder = this.boneMap[`${side}Shoulder`];
+        if (index === undefined || !arm || !shoulder) return [];
+        return [{ index, arm, shoulder }];
+      });
+      if (!drivers.length) return;
+      const axis = new THREE.Vector3();
+      mesh.onBeforeRender = () => {
+        for (const { index, arm, shoulder } of drivers) {
+          // Local elevation ignores torso bends and twist around the humerus.
+          axis.set(0, -1, 0).applyQuaternion(arm.quaternion).applyQuaternion(shoulder.quaternion);
+          weights[index] = THREE.MathUtils.smoothstep(axis.y, -0.56, 0.65);
+        }
+      };
+    });
+  }
+
   private applyMorphToScene(name: string, value: number): void {
     const applyOn = (obj: THREE.Object3D) => {
       obj.traverse((child) => {
@@ -680,14 +789,17 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     if (!this.config || !this.rootGroup || !this.bodyInstance) return;
 
     applySkeletalProportions(this.boneMap, this.restPoseMap, this.config.body.proportions);
+    this.alignAnyaShoulders();
 
-    // Compute exact world-space bounding height after proportions so targetHeight (m) is exact
+    // Establish body scale independently of attached wardrobe and debug overlays.
     this.rootGroup.scale.setScalar(1);
     this.rootGroup.position.set(0, 0, 0);
     this.rootGroup.updateMatrixWorld(true);
     invalidateSkinnedBounds(this.rootGroup);
 
-    const restBox = new THREE.Box3().setFromObject(this.rootGroup);
+    // Snapshot adjusted local transforms before the animation mixer runs.
+    this.bodyInstance.scene.traverse(node => this.reference.locals.set(node, node.matrix.clone()));
+    const restBox = new THREE.Box3().setFromObject(this.bodyInstance.scene);
     const currentNominalHeight =
       !restBox.isEmpty() && restBox.max.y - restBox.min.y > 0.2
         ? restBox.max.y - restBox.min.y
@@ -699,7 +811,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     invalidateSkinnedBounds(this.rootGroup);
 
     // Ground feet cleanly at Y = 0
-    const box = new THREE.Box3().setFromObject(this.rootGroup);
+    const box = new THREE.Box3().setFromObject(this.bodyInstance.scene);
     if (!box.isEmpty() && Number.isFinite(box.min.y)) {
       this.rootGroup.position.y = -box.min.y;
       this.rootGroup.updateMatrixWorld(true);
@@ -717,6 +829,9 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const assembler = this;
     return {
+      bodyReference: this.reference,
+      hair: this.hair!,
+      face: this.face!,
       object3D: rootGroup,
       // Live view: tracks in-place edits (setBody/setMorph/...) while this
       // instance is current, and freezes at its last state once replaced.
@@ -778,9 +893,14 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.visibility.clear();
     this.customShape = false;
     if (this.bodyInstance) {
+      this.hair?.dispose();
+      this.hair = null;
+      this.face?.dispose();
+      this.face = null;
       this.bodyInstance.scene.parent?.remove(this.bodyInstance.scene);
       this.bodyInstance.release();
       this.bodyInstance = null;
+      this.reference = this.newReference();
     }
     for (const inst of this.slotInstances.values()) {
       inst.scene.parent?.remove(inst.scene);

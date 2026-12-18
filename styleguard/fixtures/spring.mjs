@@ -9,7 +9,7 @@ const root = doc.getRoot(),
   node = root.listNodes().find((n) => n.getMesh())
 const mesh = node.getMesh()
 for (const p of mesh.listPrimitives()) p.dispose()
-mesh.setExtras({}).setWeights([]).setName('Strand')
+mesh.setExtras({ hairAnimation: { profile: 'medium' } }).setWeights([]).setName('Strand')
 node.setName('Strand')
 const hair = root.listNodes().find((n) => n.getName() === 'Hair'),
   head = root.listNodes().find((n) => n.getName() === 'Head')
@@ -18,6 +18,7 @@ hair.addChild(tip)
 const position = [],
   normal = [],
   uv = [],
+  flex = [],
   weights = [],
   joints = [],
   index = []
@@ -30,6 +31,7 @@ for (let k = 0; k <= 8; k++) {
     position.push(r * Math.cos(a), 1.577 - 0.13 * t * t + r * Math.sin(a), -0.02 - 0.16 * t)
     normal.push(Math.cos(a), Math.sin(a), 0)
     uv.push(j / 8, t)
+    flex.push(t)
     const w = Math.min(1, t * 2)
     joints.push(w ? skin.indexOf(hair) : 0, w < 1 ? skin.indexOf(head) : 0, 0, 0)
     weights.push(w, 1 - w, 0, 0)
@@ -47,6 +49,7 @@ mesh.addPrimitive(
     .createPrimitive()
     .setMaterial(root.listMaterials()[0])
     .setAttribute('POSITION', attr('VEC3', position))
+    .setAttribute('_HAIRFLEX', attr('SCALAR', flex))
     .setAttribute('NORMAL', attr('VEC3', normal))
     .setAttribute('TEXCOORD_0', attr('VEC2', uv))
     .setAttribute('JOINTS_0', attr('VEC4', joints, Uint16Array))

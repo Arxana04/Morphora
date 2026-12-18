@@ -1,0 +1,37 @@
+{
+  "crew_tee": {
+    "frames": 410,
+    "medianRenderReadbackMs": 2.6999999284744263,
+    "p95RenderReadbackMs": 3.100000023841858,
+    "calls": 8,
+    "triangles": 52294
+  },
+  "academy_shirt": {
+    "frames": 410,
+    "medianRenderReadbackMs": 3,
+    "p95RenderReadbackMs": 3.5,
+    "calls": 8,
+    "triangles": 105974
+  },
+  "charcoal": {
+    "frames": 410,
+    "medianRenderReadbackMs": 2.8000000715255737,
+    "p95RenderReadbackMs": 3.399999976158142,
+    "calls": 8,
+    "triangles": 60182
+  },
+  "gakuran": {
+    "frames": 410,
+    "medianRenderReadbackMs": 2.700000047683716,
+    "p95RenderReadbackMs": 3.299999952316284,
+    "calls": 8,
+    "triangles": 60022
+  },
+  "hoodie": {
+    "frames": 410,
+    "medianRenderReadbackMs": 2.799999952316284,
+    "p95RenderReadbackMs": 3.299999952316284,
+    "calls": 8,
+    "triangles": 60806
+  }
+}
