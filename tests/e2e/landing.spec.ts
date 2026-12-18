@@ -33,17 +33,20 @@ test.describe('Landing page', () => {
   });
 
   test('the Studio tab and hero CTA open the studio, and the studio links home', async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
     await page.goto(CREATOR_URL, { waitUntil: 'networkidle' });
     await page.getByTestId('nav-studio-tab').click();
     await expect(page).toHaveURL(/#\/studio$/);
-    await expect(page.getByTestId('start-screen')).toBeVisible();
+    await expect(page.getByTestId('home-screen')).toBeVisible();
     await settled(page);
 
-    await page.getByTestId('studio-home-link').click();
+    await page.getByTestId('home-back-to-site').click();
     await expect(page.getByTestId('landing-page')).toBeVisible();
     await settled(page);
 
     await page.getByTestId('hero-open-studio').click();
+    await expect(page.getByTestId('home-screen')).toBeVisible();
+    await page.getByTestId('home-create-character').click();
     await expect(page.getByTestId('start-screen')).toBeVisible();
     await settled(page);
 

@@ -26,9 +26,21 @@ interface ModalWrapperProps {
   children: React.ReactNode;
 }
 
-const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, children }) => (
+const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, children }) => {
+  // Escape closes the dialog, as users expect.
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
       data-testid={testId}
       className="w-full max-w-lg rounded-2xl border border-white/[0.08] bg-[#110F18] shadow-2xl shadow-black/60 overflow-hidden flex flex-col max-h-[85vh]"
     >
@@ -37,6 +49,7 @@ const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, chi
         <button
           type="button"
           onClick={onClose}
+          aria-label="Close"
           className="p-1 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -46,6 +59,7 @@ const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, chi
     </div>
   </div>
 );
+};
 
 export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const savedCharacters = useCreatorStore((s) => s.savedCharacters);

@@ -20,7 +20,13 @@ test('Image → 3D import and AI assistant bridge drive the live studio', async 
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
 
+  // Skip the once-per-session brand intro, then leave the studio home menu.
+
+  await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
+
   await page.goto(`${CREATOR_URL}/#/studio`, { waitUntil: 'networkidle' });
+
+  await page.getByTestId('home-create-character').click();
   await expect(page.getByTestId('morphora-logo').first()).toBeVisible();
   await page.getByTestId('choose-archetype-male').click();
   await expect(page.getByTestId('render-stats-bar')).toContainText('Bones 62', { timeout: 30_000 });

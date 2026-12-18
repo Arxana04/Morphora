@@ -21,7 +21,13 @@ test.describe('Phase 1 Acceptance Verification', () => {
       if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
     });
 
+    // Skip the once-per-session brand intro, then leave the studio home menu.
+
+    await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
+
     await page.goto(`${CREATOR_URL}/#/studio`, { waitUntil: 'networkidle' });
+
+    await page.getByTestId('home-create-character').click();
 
     // The studio opens on the archetype page: Male, Female, Non-Human Male, Female, Non-Human selection
     await expect(page.getByTestId('start-screen')).toBeVisible();
@@ -111,7 +117,8 @@ test.describe('Phase 1 Acceptance Verification', () => {
       await route.continue();
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.getByTestId('start-open-library-btn').click();
+    // A reload lands on the studio home menu; Saved projects opens the same library.
+    await page.getByTestId('home-saved-projects').click();
     await expect(page.getByTestId('saved-library-modal')).toContainText('Aria Vanguard');
     await page.locator('[data-testid^="load-saved-"]').first().click();
     await expect(page.getByTestId('character-name-input')).toHaveValue('Aria Vanguard');

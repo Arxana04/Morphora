@@ -66,7 +66,10 @@ async function hideLocalPaths(page) {
 
 async function openStudio(page, gender = 'female') {
   await hideLocalPaths(page);
+  // Skip the once-per-session brand intro, then leave the studio home menu.
+  await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
   await page.goto(`${url}/#/studio`, { waitUntil: 'networkidle' });
+  await page.getByTestId('home-create-character').click();
   await page.getByTestId(`choose-archetype-${gender}`).click();
   await page.getByTestId('render-stats-bar').waitFor();
   await sleep(1500);

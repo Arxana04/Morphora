@@ -48,7 +48,10 @@ async function saveJpeg(page, dataUrl, file) {
 // Start-screen cards: the default base bodies, framed full length.
 for (const gender of ['male', 'female']) {
   const card = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  // Skip the once-per-session brand intro, then leave the studio home menu.
+  await card.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
   await card.goto(`${url}/#/studio`, { waitUntil: 'networkidle' });
+  await card.getByTestId('home-create-character').click();
   await card.getByTestId(`choose-archetype-${gender}`).click();
   await card.getByTestId('render-stats-bar').waitFor();
   await card.waitForTimeout(1500);
@@ -58,7 +61,10 @@ for (const gender of ['male', 'female']) {
 }
 
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
+// Skip the once-per-session brand intro, then leave the studio home menu.
+await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
 await page.goto(`${url}/#/studio`, { waitUntil: 'networkidle' });
+await page.getByTestId('home-create-character').click();
 await page.getByTestId('choose-archetype-female').click();
 await page.getByTestId('render-stats-bar').waitFor();
 await page.waitForTimeout(1500);

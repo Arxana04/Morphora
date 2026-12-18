@@ -5,6 +5,18 @@ import { CategorySidebar } from './components/CategorySidebar';
 import { ExportModal, ImportModal, SavedLibraryModal } from './components/Modals';
 import { PropertiesInspector } from './components/PropertiesInspector';
 import { StartScreen } from './components/StartScreen';
+import { HomeScreen } from './components/HomeScreen';
+import { MorphoraIntroSplash } from './components/MorphoraIntroSplash';
+
+const INTRO_KEY = 'morphora.intro.seen';
+/** The brand intro plays once per browser session. */
+function introSeen(): boolean {
+  try {
+    return sessionStorage.getItem(INTRO_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
 import { TopNavBar } from './components/TopNavBar';
 import { Viewport3D } from './components/Viewport3D';
 import { useCreatorStore } from './store/useCreatorStore';
@@ -17,6 +29,8 @@ const Studio: React.FC = () => {
   const [leftWidth, setLeftWidth] = useState(210);
   const [rightWidth, setRightWidth] = useState(320);
   const [modal, setModal] = useState<'library' | 'import' | 'export' | null>(null);
+  const [entryView, setEntryView] = useState<'home' | 'create' | 'anime'>('home');
+  const [showIntro, setShowIntro] = useState(() => !introSeen());
 
   const draggingRef = useRef<'left' | 'right' | null>(null);
 
@@ -42,6 +56,10 @@ const Studio: React.FC = () => {
   const setCameraProjection = useCreatorStore((s) => s.setCameraProjection);
 
   const hasEnteredStudio = useCreatorStore((s) => s.hasEnteredStudio);
+  // "New character" from inside the studio returns to the archetype picker, not the menu.
+  useEffect(() => {
+    if (hasEnteredStudio) setEntryView('create');
+  }, [hasEnteredStudio]);
   const refreshSavedCharacters = useCreatorStore((s) => s.refreshSavedCharacters);
   const saveCurrentCharacter = useCreatorStore((s) => s.saveCurrentCharacter);
   const undo = useCreatorStore((s) => s.undo);
@@ -197,10 +215,21 @@ const Studio: React.FC = () => {
   return (
     <>
       {!hasEnteredStudio ? (
-        <StartScreen
-          onOpenLibrary={() => setModal('library')}
-          onOpenImport={() => setModal('import')}
-        />
+        entryView === 'home' ? (
+          <HomeScreen
+            onCreateNew={() => setEntryView('create')}
+            onAnimeModels={() => setEntryView('anime')}
+            onOpenSaved={() => setModal('library')}
+          />
+        ) : (
+          <StartScreen
+            key={entryView}
+            initialLibrary={entryView === 'anime' ? 'anime' : null}
+            onBackToHome={() => setEntryView('home')}
+            onOpenLibrary={() => setModal('library')}
+            onOpenImport={() => setModal('import')}
+          />
+        )
       ) : (
         <div className="h-screen w-screen flex flex-col bg-[#07060b] text-[#F5F3FB] overflow-hidden">
           <TopNavBar
@@ -289,6 +318,18 @@ const Studio: React.FC = () => {
       {modal === 'library' && <SavedLibraryModal onClose={() => setModal(null)} />}
       {modal === 'import' && <ImportModal onClose={() => setModal(null)} />}
       {modal === 'export' && <ExportModal onClose={() => setModal(null)} />}
+      {showIntro && (
+        <MorphoraIntroSplash
+          onComplete={() => {
+            try {
+              sessionStorage.setItem(INTRO_KEY, '1');
+            } catch {
+              // Private mode: the intro just plays again next time.
+            }
+            setShowIntro(false);
+          }}
+        />
+      )}
     </>
   );
 };

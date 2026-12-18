@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Bot, FolderOpen, LibraryBig, PawPrint, Upload } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bot, FolderOpen, LibraryBig, PawPrint, Upload } from 'lucide-react';
 import { MorphoraWordmark } from '../brand/MorphoraLogo';
 import { GlassPill } from '../site/GlassPill';
 import { enterStudio } from '../runtime/studioActions';
@@ -11,6 +11,10 @@ const NonHumanLibrary = React.lazy(() => import('../nonHuman/NonHumanLibrary'));
 interface StartScreenProps {
   onOpenLibrary: () => void;
   onOpenImport: () => void;
+  /** Library to open first (from the home menu). */
+  initialLibrary?: 'anime' | 'nonhuman' | null;
+  /** Returns to the studio home menu. */
+  onBackToHome?: () => void;
 }
 
 const ARCHETYPES = [
@@ -65,10 +69,12 @@ const ArchetypeRender: React.FC<{ src: string; alt: string }> = ({ src, alt }) =
   );
 };
 
-export const StartScreen: React.FC<StartScreenProps> = ({ onOpenLibrary, onOpenImport }) => {
+export const StartScreen: React.FC<StartScreenProps> = ({ onOpenLibrary, onOpenImport, initialLibrary = null, onBackToHome }) => {
   const savedCount = useCreatorStore((s) => s.savedCharacters.length);
 
-  const [library, setLibrary] = React.useState<'anime' | 'nonhuman' | null>(null);
+  const [library, setLibrary] = React.useState<'anime' | 'nonhuman' | null>(initialLibrary);
+  // A library opened from the home menu closes back to the menu.
+  const closeLibrary = () => (initialLibrary && onBackToHome ? onBackToHome() : setLibrary(null));
   if (library) {
     return (
       <React.Suspense
@@ -78,7 +84,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ onOpenLibrary, onOpenI
           </div>
         }
       >
-        {library === 'anime' ? <AnimeModels close={() => setLibrary(null)} /> : <NonHumanLibrary close={() => setLibrary(null)} />}
+        {library === 'anime' ? <AnimeModels close={closeLibrary} /> : <NonHumanLibrary close={closeLibrary} />}
       </React.Suspense>
     );
   }
@@ -90,6 +96,17 @@ export const StartScreen: React.FC<StartScreenProps> = ({ onOpenLibrary, onOpenI
 
       <header className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
         <div className="flex items-center gap-5">
+          {onBackToHome && (
+            <button
+              type="button"
+              data-testid="start-back-home-btn"
+              onClick={onBackToHome}
+              className="flex h-9 items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 text-xs text-[#A19CB5] transition-colors hover:border-[#7C5CFF]/60 hover:text-[#F5F3FB] cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Menu
+            </button>
+          )}
           <a
             href="#/"
             aria-label="Morphora home"

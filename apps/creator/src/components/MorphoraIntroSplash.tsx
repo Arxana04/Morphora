@@ -145,6 +145,23 @@ export const MorphoraIntroSplash: React.FC<MorphoraIntroSplashProps> = ({ onComp
       return () => window.clearTimeout(fastTimer);
     }
 
+    // Any key or click skips straight to the doors opening.
+    let skipped = false;
+    const skip = () => {
+      if (skipped) return;
+      skipped = true;
+      window.clearTimeout(cutTimer);
+      window.clearTimeout(openTimer);
+      window.clearTimeout(doneTimer);
+      setPhase('opening');
+      window.setTimeout(() => {
+        setPhase('done');
+        onCompleteRef.current();
+      }, 720);
+    };
+    window.addEventListener('keydown', skip);
+    window.addEventListener('pointerdown', skip);
+
     const cutTimer = window.setTimeout(() => setPhase('cutting'), 1280);
     const openTimer = window.setTimeout(() => setPhase('opening'), 1560);
     const doneTimer = window.setTimeout(() => {
@@ -153,6 +170,8 @@ export const MorphoraIntroSplash: React.FC<MorphoraIntroSplashProps> = ({ onComp
     }, 2300);
 
     return () => {
+      window.removeEventListener('keydown', skip);
+      window.removeEventListener('pointerdown', skip);
       window.clearTimeout(cutTimer);
       window.clearTimeout(openTimer);
       window.clearTimeout(doneTimer);
