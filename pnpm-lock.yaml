@@ -59,6 +59,12 @@ importers:
       '@character-studio/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
+      '@fontsource-variable/inter':
+        specifier: ^5.3.2
+        version: 5.3.2
+      '@fontsource-variable/unbounded':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@react-three/drei':
         specifier: ^10.7.9
         version: 10.7.9(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(@types/react@19.3.3)(@types/three@0.187.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
@@ -281,6 +287,8 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  packages/morphora-mcp: {}
+
   packages/rigging:
     dependencies:
       '@character-studio/shared-types':
@@ -324,6 +332,12 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource-variable/inter@5.3.2':
+    resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
+
+  '@fontsource-variable/unbounded@5.3.1':
+    resolution: {integrity: sha512-05+bMKGnxFdMNZwlXijz5sETGkd5/pWTGkNPS9FVLzzFmFA/88J8wMBt+vQTT7Ta6dcnXwm7m0h1cWeSVN0/Pw==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1301,6 +1315,10 @@ snapshots:
   '@dimforge/rapier3d-compat@0.12.0': {}
 
   '@exodus/bytes@1.16.0': {}
+
+  '@fontsource-variable/inter@5.3.2': {}
+
+  '@fontsource-variable/unbounded@5.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

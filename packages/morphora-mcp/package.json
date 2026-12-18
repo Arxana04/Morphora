@@ -1,0 +1,23 @@
+{
+  "name": "@morphora/mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server that lets Claude Code, Codex, Antigravity and other MCP clients drive the Morphora character studio.",
+  "bin": {
+    "morphora-mcp": "./bin/morphora-mcp.mjs"
+  },
+  "exports": {
+    "./bridge": {
+      "types": "./lib/bridge.d.mts",
+      "default": "./lib/bridge.mjs"
+    },
+    "./server": {
+      "types": "./lib/mcp-server.d.mts",
+      "default": "./lib/mcp-server.mjs"
+    }
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

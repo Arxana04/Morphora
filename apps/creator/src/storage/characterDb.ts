@@ -1,5 +1,6 @@
 import {
   CharacterConfig,
+  createCharacterId,
   migrateCharacterConfig,
   SavedCharacterRecord,
   sanitizeDisplayText,
@@ -28,12 +29,45 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
+/** Drops malformed rows (e.g. hand-edited storage) instead of crashing the library view. */
+export function sanitizeSavedRecords(rows: unknown): SavedCharacterRecord[] {
+  if (!Array.isArray(rows)) return [];
+  const valid: SavedCharacterRecord[] = [];
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue;
+    const candidate = row as Partial<SavedCharacterRecord>;
+    if (typeof candidate.id !== 'string' || typeof candidate.updatedAt !== 'string') continue;
+    try {
+      valid.push({ id: candidate.id, updatedAt: candidate.updatedAt, config: migrateCharacterConfig(candidate.config) });
+    } catch {
+      // Skip records that no longer satisfy the schema.
+    }
+  }
+  return valid.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/** Runs one transaction and always closes the connection afterwards. */
+async function withStore<T>(
+  mode: IDBTransactionMode,
+  run: (store: IDBObjectStore, resolve: (value: T) => void, reject: (reason: unknown) => void) => void,
+): Promise<T> {
+  const db = await openDb();
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, mode);
+      tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'));
+      run(tx.objectStore(STORE_NAME), resolve, reject);
+    });
+  } finally {
+    db.close();
+  }
+}
+
 function readFallback(): SavedCharacterRecord[] {
   try {
     const raw = localStorage.getItem(FALLBACK_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw) as SavedCharacterRecord[];
-    return Array.isArray(parsed) ? parsed : [];
+    return sanitizeSavedRecords(JSON.parse(raw));
   } catch {
     return [];
   }
@@ -45,20 +79,13 @@ function writeFallback(records: SavedCharacterRecord[]): void {
 
 export async function listSavedCharacters(): Promise<SavedCharacterRecord[]> {
   try {
-    const db = await openDb();
-    return await new Promise<SavedCharacterRecord[]>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
+    return await withStore<SavedCharacterRecord[]>('readonly', (store, resolve, reject) => {
       const req = store.getAll();
-      req.onsuccess = () => {
-        const rows = (req.result as SavedCharacterRecord[]) ?? [];
-        rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-        resolve(rows);
-      };
+      req.onsuccess = () => resolve(sanitizeSavedRecords(req.result));
       req.onerror = () => reject(req.error);
     });
   } catch {
-    return readFallback().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return readFallback();
   }
 }
 
@@ -71,12 +98,10 @@ export async function saveCharacterRecord(config: CharacterConfig): Promise<Save
   };
 
   try {
-    const db = await openDb();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).put(record);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+    await withStore<void>('readwrite', (store, resolve, reject) => {
+      store.put(record);
+      store.transaction.oncomplete = () => resolve();
+      store.transaction.onerror = () => reject(store.transaction.error);
     });
     return record;
   } catch {
@@ -91,10 +116,7 @@ export async function loadCharacterRecord(id: string): Promise<SavedCharacterRec
   const all = await listSavedCharacters();
   const found = all.find((r) => r.id === id);
   if (!found) return null;
-  return {
-    ...found,
-    config: migrateCharacterConfig(found.config),
-  };
+  return found;
 }
 
 export async function renameCharacterRecord(
@@ -114,7 +136,7 @@ export async function renameCharacterRecord(
 export async function duplicateCharacterRecord(id: string): Promise<SavedCharacterRecord | null> {
   const existing = await loadCharacterRecord(id);
   if (!existing) return null;
-  const copyId = `char_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const copyId = createCharacterId();
   return saveCharacterRecord({
     ...structuredClone(existing.config),
     characterId: copyId,
@@ -124,12 +146,10 @@ export async function duplicateCharacterRecord(id: string): Promise<SavedCharact
 
 export async function deleteCharacterRecord(id: string): Promise<void> {
   try {
-    const db = await openDb();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).delete(id);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+    await withStore<void>('readwrite', (store, resolve, reject) => {
+      store.delete(id);
+      store.transaction.oncomplete = () => resolve();
+      store.transaction.onerror = () => reject(store.transaction.error);
     });
   } catch {
     const remaining = readFallback().filter((r) => r.id !== id);

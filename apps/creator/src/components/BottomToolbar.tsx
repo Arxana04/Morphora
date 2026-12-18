@@ -1,11 +1,23 @@
 import { useMotion } from '../runtime/alexMotion';
 import React, { useState } from 'react';
 import { exportCharacterConfigJson, validateExportedGlb } from '@character-studio/character-exporter';
-import { Code2, Download, FileJson, Play } from 'lucide-react';
+import { Check, Code2, Download, FileJson, Play } from 'lucide-react';
 import { exportCurrentCharacterGlb } from '../runtime/runtimeBridge';
 import { useCreatorStore } from '../store/useCreatorStore';
 
-const ANIMATION_MODES = ['Idle', 'Walk', 'Run', 'Sprint', 'Combat'] as const;
+/** Snippet that recreates the current character with the runtime package. */
+export function spawnCodeSnippet(configJson: string): string {
+  return [
+    "import { spawnCharacter } from '@character-studio/character-runtime';",
+    '',
+    `const config = ${configJson};`,
+    '',
+    '// Assets resolve from /assets/registry.json, the same library the studio uses.',
+    'const character = await spawnCharacter({ config, position: [0, 0, 0] });',
+    'scene.add(character.object3D);',
+    '',
+  ].join('\n');
+}
 
 function AlexPlayback() {
   const {clip,playing,fraction}=useMotion();
@@ -13,7 +25,7 @@ function AlexPlayback() {
   return <div className="flex flex-wrap items-center gap-1.5">
     {['','Idle','Walk_Forward','Run_Forward','Sprint_Forward','Jump'].map(name=>
       <button key={name} type="button" aria-pressed={clip===name}
-        className="rounded border border-[#30333E] px-2 py-1 text-[#c7c8d6] hover:border-[#9275E8] aria-pressed:bg-[#9275E8]/25 aria-pressed:text-[#cebaff] cursor-pointer"
+        className="rounded border border-[#2A2638] px-2 py-1 text-[#CCC9DA] hover:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/25 aria-pressed:text-[#cebaff] cursor-pointer"
         onClick={()=>useMotion.setState({clip:name,playing:!!name,fraction:0,seek:0})}>
         {name.replace('_Forward','')||'Rest'}
       </button>)}
@@ -29,6 +41,7 @@ export const BottomToolbar: React.FC = () => {
   const setErrorMessage = useCreatorStore((s) => s.setErrorMessage);
 
   const [exportingGlb, setExportingGlb] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
   const readyForGlb = useCreatorStore((s) => Boolean(s.capabilities) && !s.isLoadingCharacter);
 
   const texMb = (stats.estimatedTextureBytes / (1024 * 1024)).toFixed(2);
@@ -42,6 +55,16 @@ export const BottomToolbar: React.FC = () => {
     a.download = `${config.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'character'}.json`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleCopyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(spawnCodeSnippet(exportCharacterConfigJson(config)));
+      setCodeCopied(true);
+      window.setTimeout(() => setCodeCopied(false), 1800);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? `Could not copy code: ${err.message}` : 'Could not copy code.');
+    }
   };
 
   const handleDownloadGlb = async () => {
@@ -67,73 +90,44 @@ export const BottomToolbar: React.FC = () => {
   };
 
   return (
-    <footer className="shrink-0 border-t border-[#30333E] bg-[#171920] px-3 py-2 flex flex-col gap-2 text-[11px] select-none">
+    <footer className="shrink-0 mx-2 mb-2 rounded-2xl border border-white/[0.06] bg-[#0F0D16] px-3 py-2.5 flex flex-col gap-2 text-[11px] select-none">
       {/* Row 1: Animation Preview Strip (disabled until valid clips exist) + Live Render Stats */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2 min-w-0">
-          {config.body.assetId === 'body_male_alex_v2' ? <AlexPlayback/> : <>
-          <div className="flex items-center gap-1" title="Animation clips unavailable in Phase 1">
-            {ANIMATION_MODES.map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                disabled
-                className="px-2.5 py-1 rounded border border-[#30333E] bg-[#1D2029]/60 text-[#9296A5]/55 cursor-not-allowed"
-              >
-                {mode}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2 pl-2 border-l border-[#30333E] text-[#9296A5]/60">
-            <button
-              type="button"
-              disabled
-              aria-label="Play animation"
-              className="p-1 rounded bg-[#101116] border border-[#30333E] cursor-not-allowed opacity-50"
-            >
-              <Play className="w-3 h-3" />
-            </button>
-            <input
-              type="range"
-              disabled
-              aria-label="Animation timeline"
-              value={0}
-              readOnly
-              className="w-24 studio-slider opacity-40 cursor-not-allowed"
-            />
-            <span className="text-[10px] text-[#9296A5]/70 whitespace-nowrap">
-              No animation clips (Phase 4)
+          {config.body.assetId === 'body_male_alex_v2' ? (
+            <AlexPlayback />
+          ) : (
+            <span className="flex items-center gap-1.5 text-[10.5px] text-[#6C6782]" data-testid="animation-unavailable">
+              <Play className="w-3 h-3" aria-hidden /> Animation preview is available on the Alex v2 body. More clips arrive in Phase 4.
             </span>
-          </div>
-          </>}
+          )}
         </div>
 
         {showStats && (
           <div
             data-testid="render-stats-bar"
-            className="flex items-center gap-3 font-mono text-[10px] text-[#9296A5] shrink-0"
+            className="flex items-center gap-3 font-mono text-[10px] text-[#A19CB5] shrink-0"
           >
             <span>
-              FPS <strong className="text-[#F1F1F5]">{stats.fps}</strong>
+              FPS <strong className="text-[#F5F3FB]">{stats.fps}</strong>
             </span>
             <span>
-              Tris <strong className="text-[#F1F1F5]">{stats.triangles.toLocaleString()}</strong>
+              Tris <strong className="text-[#F5F3FB]">{stats.triangles.toLocaleString()}</strong>
             </span>
             <span>
-              Draws <strong className="text-[#F1F1F5]">{stats.drawCalls}</strong>
+              Draws <strong className="text-[#F5F3FB]">{stats.drawCalls}</strong>
             </span>
             <span>
-              Meshes <strong className="text-[#F1F1F5]">{stats.meshes}</strong>
+              Meshes <strong className="text-[#F5F3FB]">{stats.meshes}</strong>
             </span>
             <span>
-              Mats <strong className="text-[#F1F1F5]">{stats.materials}</strong>
+              Mats <strong className="text-[#F5F3FB]">{stats.materials}</strong>
             </span>
             <span>
-              Bones <strong className="text-[#F1F1F5]">{stats.bones}</strong>
+              Bones <strong className="text-[#F5F3FB]">{stats.bones}</strong>
             </span>
             <span>
-              Tex <strong className="text-[#F1F1F5]">{texMb} MB</strong>
+              Tex <strong className="text-[#F5F3FB]">{texMb} MB</strong>
             </span>
           </div>
         )}
@@ -143,22 +137,22 @@ export const BottomToolbar: React.FC = () => {
       <div className="grid grid-cols-3 gap-2">
         <button
           type="button"
-          disabled
           data-testid="bottom-copy-code-btn"
-          title="Spawn code generation is scheduled for Phase 6."
-          className="py-1.5 px-3 rounded border border-[#30333E] bg-[#101116] text-[#9296A5]/60 flex items-center justify-center gap-1.5 cursor-not-allowed"
+          onClick={() => void handleCopyCode()}
+          title="Copy a spawnCharacter() snippet that recreates this character in your Three.js app"
+          className="h-9 px-3 rounded-xl border border-white/[0.08] bg-white/[0.03] hover:border-[#7C5CFF]/60 hover:bg-white/[0.05] text-[#F5F3FB] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
         >
-          <Code2 className="w-3.5 h-3.5" />
-          <span>Copy code (Phase 6)</span>
+          {codeCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Code2 className="w-3.5 h-3.5" />}
+          <span>{codeCopied ? 'Copied runtime code' : 'Copy runtime code'}</span>
         </button>
 
         <button
           type="button"
           data-testid="bottom-export-json-btn"
           onClick={handleDownloadJson}
-          className="py-1.5 px-3 rounded border border-[#30333E] bg-[#1D2029] hover:border-[#9275E8] text-[#F1F1F5] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+          className="h-9 px-3 rounded-xl border border-white/[0.08] bg-white/[0.03] hover:border-[#7C5CFF]/60 hover:bg-white/[0.05] text-[#F5F3FB] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
         >
-          <FileJson className="w-3.5 h-3.5 text-[#B5A2F4]" />
+          <FileJson className="w-3.5 h-3.5 text-[#B4A2FF]" />
           <span>Export JSON</span>
         </button>
 
@@ -167,7 +161,7 @@ export const BottomToolbar: React.FC = () => {
           data-testid="bottom-export-glb-btn"
           disabled={exportingGlb || !readyForGlb}
           onClick={() => void handleDownloadGlb()}
-          className="py-1.5 px-3 rounded bg-[#9275E8] hover:bg-[#B5A2F4] text-[#101116] font-medium flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors"
+          className="btn-primary h-9 px-3 rounded-xl font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" />
           <span>{!readyForGlb ? 'Loading character…' : exportingGlb ? 'Exporting GLB...' : 'Export GLB'}</span>

@@ -1,3 +1,4 @@
+import { resolveAssetUrl } from '@character-studio/shared-types';
 import React, { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, Grid, Lightformer, OrbitControls } from '@react-three/drei';
@@ -132,13 +133,13 @@ const PlaygroundScene: React.FC<PlaygroundSceneProps> = ({
 
       <Environment resolution={128} frames={1} environmentIntensity={0.6}>
         <Lightformer form="rect" intensity={2} position={[0, 4, 3]} scale={[6, 3, 1]} />
-        <Lightformer form="rect" intensity={1} color="#b5a2f4" position={[-4, 2, -2]} scale={[4, 4, 1]} />
+        <Lightformer form="rect" intensity={1} color="#B4A2FF" position={[-4, 2, -2]} scale={[4, 4, 1]} />
       </Environment>
 
       <ambientLight intensity={0.45} />
       <directionalLight position={[2.8, 4.5, 3.2]} intensity={2.1} castShadow />
       <directionalLight position={[-3, 2, 2]} intensity={0.8} color="#c9d7ff" />
-      <directionalLight position={[0, 2.5, -3]} intensity={1.0} color="#b5a2f4" />
+      <directionalLight position={[0, 2.5, -3]} intensity={1.0} color="#B4A2FF" />
 
       <Grid
         args={[10, 10]}
@@ -210,7 +211,7 @@ export const App: React.FC = () => {
     let cancelled = false;
     async function boot() {
       try {
-        const res = await fetch('/presets/default_protagonist.json');
+        const res = await fetch(resolveAssetUrl('/presets/default_protagonist.json'));
         const text = await res.text();
         if (cancelled) return;
         setConfigText(text);
@@ -258,13 +259,13 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#101116] text-[#F1F1F5]">
-      <header className="h-11 shrink-0 border-b border-[#30333E] bg-[#171920] px-4 flex items-center justify-between">
+    <div className="h-screen w-screen flex flex-col bg-[#0A0910] text-[#F5F3FB]">
+      <header className="h-11 shrink-0 border-b border-[#2A2638] bg-[#110F18] px-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <span className="text-xs font-semibold tracking-wide">
             CHARACTER PLAYGROUND — RUNTIME VERIFICATION
           </span>
-          <span className="text-[11px] text-[#9296A5]">
+          <span className="text-[11px] text-[#A19CB5]">
             Left: Runtime Config Reconstruction • Right: Exported GLB Asset
           </span>
         </div>
@@ -276,8 +277,8 @@ export const App: React.FC = () => {
             onClick={() => setTurntable((v) => !v)}
             className={`px-2 py-1 rounded text-xs border flex items-center gap-1.5 cursor-pointer ${
               turntable
-                ? 'bg-[#9275E8] text-[#101116] border-[#9275E8] font-medium'
-                : 'border-[#30333E] text-[#F1F1F5] hover:border-[#9275E8]'
+                ? 'bg-[#7C5CFF] text-[#0A0910] border-[#7C5CFF] font-medium'
+                : 'border-[#2A2638] text-[#F5F3FB] hover:border-[#7C5CFF]'
             }`}
           >
             <RotateCw className="w-3.5 h-3.5" /> 360° Turntable
@@ -287,8 +288,8 @@ export const App: React.FC = () => {
             onClick={() => setWireframe((v) => !v)}
             className={`px-2 py-1 rounded text-xs border flex items-center gap-1.5 cursor-pointer ${
               wireframe
-                ? 'bg-[#9275E8] text-[#101116] border-[#9275E8] font-medium'
-                : 'border-[#30333E] text-[#F1F1F5] hover:border-[#9275E8]'
+                ? 'bg-[#7C5CFF] text-[#0A0910] border-[#7C5CFF] font-medium'
+                : 'border-[#2A2638] text-[#F5F3FB] hover:border-[#7C5CFF]'
             }`}
           >
             <Box className="w-3.5 h-3.5" /> Wireframe
@@ -298,8 +299,8 @@ export const App: React.FC = () => {
             onClick={() => setShowSkeleton((v) => !v)}
             className={`px-2 py-1 rounded text-xs border flex items-center gap-1.5 cursor-pointer ${
               showSkeleton
-                ? 'bg-[#9275E8] text-[#101116] border-[#9275E8] font-medium'
-                : 'border-[#30333E] text-[#F1F1F5] hover:border-[#9275E8]'
+                ? 'bg-[#7C5CFF] text-[#0A0910] border-[#7C5CFF] font-medium'
+                : 'border-[#2A2638] text-[#F5F3FB] hover:border-[#7C5CFF]'
             }`}
           >
             <Skull className="w-3.5 h-3.5" /> Skeleton
@@ -311,7 +312,7 @@ export const App: React.FC = () => {
         {/* 3D Side-by-Side Viewport */}
         <div className="flex-1 relative">
           <Canvas shadows camera={{ position: [0, 1.02, 3.85], fov: 40 }}>
-            <color attach="background" args={['#101116']} />
+            <color attach="background" args={['#0A0910']} />
             <PlaygroundScene
               runtimeChar={runtimeChar}
               exportedScene={exportedScene}
@@ -323,9 +324,9 @@ export const App: React.FC = () => {
 
           <div
             data-testid="pg-status"
-            className="absolute bottom-3 left-3 rounded border border-[#30333E] bg-[#171920]/90 px-3 py-1.5 text-xs flex items-center gap-2"
+            className="absolute bottom-3 left-3 rounded border border-[#2A2638] bg-[#110F18]/90 px-3 py-1.5 text-xs flex items-center gap-2"
           >
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#9275E8]" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#7C5CFF]" />
             <span>{status}</span>
           </div>
 
@@ -337,17 +338,17 @@ export const App: React.FC = () => {
         </div>
 
         {/* Comparison & Config Inspector */}
-        <aside className="w-96 shrink-0 border-l border-[#30333E] bg-[#171920] p-3 overflow-y-auto space-y-4">
+        <aside className="w-96 shrink-0 border-l border-[#2A2638] bg-[#110F18] p-3 overflow-y-auto space-y-4">
           <section className="space-y-2">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#9296A5]">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#A19CB5]">
                 Character Config JSON
               </h2>
               <button
                 type="button"
                 data-testid="pg-spawn-btn"
                 onClick={() => void handleLoadJson()}
-                className="px-2.5 py-1 rounded bg-[#9275E8] hover:bg-[#B5A2F4] text-[#101116] text-xs font-medium flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1 rounded bg-[#7C5CFF] hover:bg-[#B4A2FF] text-[#0A0910] text-xs font-medium flex items-center gap-1 cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" /> Spawn & Compare
               </button>
@@ -357,17 +358,17 @@ export const App: React.FC = () => {
               value={configText}
               onChange={(e) => setConfigText(e.target.value)}
               rows={8}
-              className="w-full rounded border border-[#30333E] bg-[#101116] p-2 font-mono text-[10px] text-[#F1F1F5] focus:outline-none focus:border-[#9275E8]"
+              className="w-full rounded border border-[#2A2638] bg-[#0A0910] p-2 font-mono text-[10px] text-[#F5F3FB] focus:outline-none focus:border-[#7C5CFF]"
             />
-            <label className="w-full py-1.5 rounded border border-[#30333E] bg-[#1D2029] hover:border-[#9275E8] text-xs text-[#F1F1F5] flex items-center justify-center gap-1.5 cursor-pointer">
-              <FileUp className="w-3.5 h-3.5 text-[#9275E8]" /> Load Custom .glb for Right Slot
+            <label className="w-full py-1.5 rounded border border-[#2A2638] bg-[#1A1724] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center justify-center gap-1.5 cursor-pointer">
+              <FileUp className="w-3.5 h-3.5 text-[#7C5CFF]" /> Load Custom .glb for Right Slot
               <input type="file" accept=".glb" onChange={handleGlbUpload} className="hidden" />
             </label>
           </section>
 
           {/* Side-by-Side Comparison Metrics */}
-          <section data-testid="pg-comparison-panel" className="space-y-2 border-t border-[#30333E] pt-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#9296A5]">
+          <section data-testid="pg-comparison-panel" className="space-y-2 border-t border-[#2A2638] pt-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#A19CB5]">
               Runtime vs Exported Comparison
             </h2>
 
@@ -376,36 +377,36 @@ export const App: React.FC = () => {
                 <div
                   key={idx}
                   data-testid={idx === 0 ? 'pg-runtime-metrics' : 'pg-exported-metrics'}
-                  className="rounded border border-[#30333E] bg-[#1D2029] p-2.5 space-y-1.5 text-[11px]"
+                  className="rounded border border-[#2A2638] bg-[#1A1724] p-2.5 space-y-1.5 text-[11px]"
                 >
-                  <div className="font-semibold text-[#B5A2F4]">{info.label}</div>
-                  <div className="grid grid-cols-2 gap-1 font-mono text-[10px] text-[#9296A5]">
+                  <div className="font-semibold text-[#B4A2FF]">{info.label}</div>
+                  <div className="grid grid-cols-2 gap-1 font-mono text-[10px] text-[#A19CB5]">
                     <div>
                       W×H×D:{' '}
-                      <span className="text-[#F1F1F5]">
+                      <span className="text-[#F5F3FB]">
                         {info.dimensions.join(' × ')} m
                       </span>
                     </div>
                     <div>
-                      Bones: <span className="text-[#F1F1F5]">{info.boneCount}</span>
+                      Bones: <span className="text-[#F5F3FB]">{info.boneCount}</span>
                     </div>
                     <div>
-                      Meshes: <span className="text-[#F1F1F5]">{info.meshCount}</span>
+                      Meshes: <span className="text-[#F5F3FB]">{info.meshCount}</span>
                     </div>
                     <div>
                       Materials:{' '}
-                      <span className="text-[#F1F1F5]">{info.materialNames.length}</span>
+                      <span className="text-[#F5F3FB]">{info.materialNames.length}</span>
                     </div>
                   </div>
-                  <div className="text-[10px] text-[#9296A5]">
+                  <div className="text-[10px] text-[#A19CB5]">
                     Mats:{' '}
-                    <span className="font-mono text-[#F1F1F5]">
+                    <span className="font-mono text-[#F5F3FB]">
                       {info.materialNames.join(', ')}
                     </span>
                   </div>
-                  <div className="text-[10px] text-[#9296A5]">
+                  <div className="text-[10px] text-[#A19CB5]">
                     Morphs:{' '}
-                    <span className="font-mono text-[#F1F1F5]">
+                    <span className="font-mono text-[#F5F3FB]">
                       {Object.entries(info.morphTargets)
                         .map(([k, v]) => `${k}=${v}`)
                         .join(', ') || 'None'}

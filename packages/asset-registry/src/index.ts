@@ -1,4 +1,5 @@
 import {
+  resolveAssetUrl,
   AssetCategory,
   AssetMetadata,
   AssetRegistryManifest,
@@ -14,6 +15,7 @@ export class AssetRegistry {
   private readonly libraryVersion: string;
   private readonly assets: AssetMetadata[] = [];
   private readonly byId = new Map<string, AssetMetadata[]>();
+  private readonly shadowed: AssetMetadata[] = [];
 
   constructor(manifest: unknown) {
     const parsed = AssetRegistryManifestSchema.safeParse(manifest);
@@ -44,8 +46,14 @@ export class AssetRegistry {
         limitations: rawAsset.limitations.map(sanitizeDisplayText),
       };
 
-      this.assets.push(sanitized);
       const list = this.byId.get(sanitized.id) ?? [];
+      // Earlier entries override later ones with the same id@version (hosts
+      // prepend local overrides). Drop shadowed copies so listings stay unique.
+      if (list.some((existing) => existing.version === sanitized.version)) {
+        this.shadowed.push(sanitized);
+        continue;
+      }
+      this.assets.push(sanitized);
       list.push(sanitized);
       this.byId.set(sanitized.id, list);
     }
@@ -55,7 +63,7 @@ export class AssetRegistry {
     url = '/assets/registry.json',
     fetchImpl: typeof fetch = fetch,
   ): Promise<AssetRegistry> {
-    const response = await fetchImpl(url);
+    const response = await fetchImpl(resolveAssetUrl(url));
     if (!response.ok) {
       throw new Error(`Failed to fetch asset registry (${response.status}): ${url}`);
     }
@@ -63,7 +71,14 @@ export class AssetRegistry {
     if (text.length > SECURITY_LIMITS.maxJsonBytes) {
       throw new Error(`Asset registry exceeds max JSON size (${SECURITY_LIMITS.maxJsonBytes} bytes).`);
     }
-    const json: unknown = JSON.parse(text);
+    let json: unknown;
+    try {
+      json = JSON.parse(text);
+    } catch (err) {
+      throw new Error(
+        `Malformed asset registry JSON at ${url}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
     return new AssetRegistry(json);
   }
 
@@ -73,6 +88,11 @@ export class AssetRegistry {
 
   getAllAssets(): ReadonlyArray<AssetMetadata> {
     return this.assets;
+  }
+
+  /** Entries ignored because an earlier entry already declared the same id@version. */
+  getShadowedAssets(): ReadonlyArray<AssetMetadata> {
+    return this.shadowed;
   }
 
   getById(id: string, version?: string): AssetMetadata | undefined {

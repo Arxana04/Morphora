@@ -1,0 +1,64 @@
+// Studio operations shared by the UI and the AI-agent command handlers, so an
+// agent edit goes through exactly the same rules as a click.
+import type { AssetMetadata, BodyPresetId, CharacterConfig, Gender } from '@character-studio/shared-types';
+import { useCreatorStore } from '../store/useCreatorStore';
+import { getCreatorRuntime } from './runtimeBridge';
+
+/** Body asset a fresh character of this gender should use. */
+export async function preferredBody(gender: Gender): Promise<AssetMetadata | undefined> {
+  const runtime = await getCreatorRuntime();
+  const bodies = runtime.registry.listAvailableByCategory('body', gender);
+  return gender === 'female' ? bodies.find((b) => b.id === 'body_female_anya_v2') ?? bodies[0] : bodies[0];
+}
+
+export async function enterStudio(gender: Gender): Promise<void> {
+  const { enterStudioWithGender } = useCreatorStore.getState();
+  try {
+    const body = await preferredBody(gender);
+    enterStudioWithGender(gender, body?.id, body?.version);
+  } catch {
+    enterStudioWithGender(gender);
+  }
+}
+
+export async function changeGender(gender: Gender): Promise<void> {
+  const { setGender } = useCreatorStore.getState();
+  try {
+    const body = await preferredBody(gender);
+    setGender(gender, body?.id, body?.version);
+  } catch {
+    setGender(gender);
+  }
+}
+
+export async function changeBodyPreset(presetId: BodyPresetId): Promise<void> {
+  const { config, setBodyPreset } = useCreatorStore.getState();
+  try {
+    const runtime = await getCreatorRuntime();
+    const bodies = runtime.registry.listAvailableByCategory('body', config.gender);
+    const body =
+      (config.gender === 'female'
+        ? bodies.find((b) => b.id === 'body_female_anya_v2' && b.compatibleBodyPresets.includes(presetId))
+        : bodies.find((b) => b.id === config.body.assetId && b.compatibleBodyPresets.includes(presetId))) ??
+      runtime.registry.getBodyAssetForPreset(config.gender, presetId);
+    const ref = config.slots.upperClothing;
+    const shirt = ref && runtime.registry.getById(ref.assetId, ref.assetVersion);
+    const resetShirt = !!shirt && !runtime.registry.isCompatibleWithPreset(shirt, presetId);
+    setBodyPreset(presetId, body?.id, body?.version, resetShirt);
+  } catch {
+    setBodyPreset(presetId);
+  }
+}
+
+/** Clothing the current body can wear, in picker order. */
+export async function listClothing(
+  category: 'upperClothing' | 'lowerClothing',
+  config: CharacterConfig = useCreatorStore.getState().config,
+): Promise<AssetMetadata[]> {
+  const { registry } = await getCreatorRuntime();
+  const alexPreview = config.body.assetId === 'body_male_alex_v2';
+  return registry
+    .listAvailableByCategory(category, config.gender)
+    .filter((item) => registry.isCompatibleWithPreset(item, config.body.preset))
+    .filter((item) => config.gender !== 'male' || alexPreview === item.id.endsWith('_v2'));
+}

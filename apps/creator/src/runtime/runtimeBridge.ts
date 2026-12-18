@@ -45,9 +45,14 @@ export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
 
 export async function getCreatorRuntime(): Promise<CharacterRuntime> {
   if (!runtimePromise) {
-    runtimePromise = AssetRegistry.fromUrl('/assets/registry.json').then(
+    const pending = AssetRegistry.fromUrl('/assets/registry.json').then(
       (registry) => new CharacterRuntime(import.meta.env.DEV ? withAlexPreview(registry) : registry, sharedLoader),
     );
+    runtimePromise = pending;
+    // A transient registry fetch failure must not poison the studio until reload.
+    pending.catch(() => {
+      if (runtimePromise === pending) runtimePromise = null;
+    });
   }
   return runtimePromise;
 }

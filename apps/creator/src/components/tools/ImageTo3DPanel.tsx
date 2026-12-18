@@ -1,0 +1,244 @@
+import React, { useState } from 'react';
+import { Bot, Box, ExternalLink, Image as ImageIcon, Loader2, Trash2, Wand2 } from 'lucide-react';
+import { MAX_PROP_SIZE, MIN_PROP_SIZE, PROP_PLACEMENTS, propManager } from '../../runtime/props';
+import { useCreatorStore, type PropPlacement } from '../../store/useCreatorStore';
+import { Card, CopyBlock, DropZone, PanelHeader, StatusDot } from './ui';
+
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+const MAX_GLB_BYTES = 50 * 1024 * 1024;
+
+export function img2threejsPrompt(placement: PropPlacement): string {
+  const where = PROP_PLACEMENTS.find((p) => p.id === placement)?.label.toLowerCase() ?? 'beside the character';
+  return [
+    'Use the Morphora MCP tools.',
+    '1. Call morphora_get_reference_image to see my reference photo (it is saved to a local file for you).',
+    '2. Reconstruct the main object in it as a self-contained .glb using the img2threejs skill (https://github.com/img2threejs/img2threejs).',
+    `3. Import it with morphora_import_model, placement "${placement}" (${where}).`,
+    '4. Compare morphora_screenshot with the photo and fix size or placement with morphora_update_prop.',
+  ].join('\n');
+}
+
+export const ImageTo3DPanel: React.FC = () => {
+  const reference = useCreatorStore((s) => s.reference);
+  const setReference = useCreatorStore((s) => s.setReference);
+  const updateReference = useCreatorStore((s) => s.updateReference);
+  const clearReference = useCreatorStore((s) => s.clearReference);
+  const props = useCreatorStore((s) => s.props);
+  const agentBridge = useCreatorStore((s) => s.agentBridge);
+  const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory);
+
+  const [placement, setPlacement] = useState<PropPlacement>('hand_r');
+  const [importing, setImporting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const onReference = (file: File) => {
+    setError(null);
+    if (!IMAGE_TYPES.includes(file.type)) return setError('Use a PNG, JPEG or WebP photo.');
+    if (file.size > MAX_IMAGE_BYTES) return setError('That photo is larger than 15 MB.');
+    setReference(file, file.name);
+  };
+
+  const onModel = async (file: File) => {
+    setError(null);
+    if (!file.name.toLowerCase().endsWith('.glb')) return setError('Choose a .glb file (binary glTF).');
+    if (file.size > MAX_GLB_BYTES) return setError('That model is larger than 50 MB.');
+    setImporting(true);
+    try {
+      await propManager.add(await file.arrayBuffer(), {
+        name: file.name.replace(/\.glb$/i, ''),
+        placement,
+        source: 'upload',
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const assistantReady = agentBridge === 'ready';
+
+  return (
+    <div data-testid="image-to-3d-panel" className="pb-4">
+      <PanelHeader
+        icon={<Wand2 className="w-3.5 h-3.5" />}
+        title="Image → 3D"
+        badge="New"
+        subtitle="Turn a photo into a 3D prop for your character: pin the reference, generate a model, then place it on the body."
+      />
+
+      <div className="p-3 space-y-3">
+        {error && (
+          <div role="alert" data-testid="image-to-3d-error" className="rounded-md border border-red-500/40 bg-red-500/10 px-2.5 py-2 text-[11px] text-red-200">
+            {error}
+          </div>
+        )}
+
+        <Card step={1} title="Reference photo">
+          {reference ? (
+            <div className="flex gap-2.5">
+              <img src={reference.url} alt="" className="w-16 h-16 rounded-md object-cover border border-[#2A2638]" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="text-[11px] text-[#F5F3FB] truncate" title={reference.name}>{reference.name}</div>
+                <div className="flex flex-wrap gap-1">
+                  <button
+                    type="button"
+                    onClick={() => updateReference({ mode: reference.mode === 'card' ? 'overlay' : 'card', visible: true })}
+                    className="px-2 py-0.5 rounded border border-[#2A2638] text-[10.5px] text-[#DEDBEA] hover:border-[#7C5CFF] cursor-pointer"
+                  >
+                    {reference.mode === 'card' ? 'Overlay on viewport' : 'Show as card'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={clearReference}
+                    className="px-2 py-0.5 rounded border border-[#2A2638] text-[10.5px] text-[#A19CB5] hover:text-red-300 hover:border-red-400/50 cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <DropZone
+              testId="reference-dropzone"
+              accept={IMAGE_TYPES.join(',')}
+              title="Drop a photo or click to browse"
+              hint="PNG, JPEG or WebP · up to 15 MB · stays on this device"
+              onFile={onReference}
+            />
+          )}
+        </Card>
+
+        <Card step={2} title="Generate the 3D model">
+          <label className="flex items-center justify-between gap-2 text-[11px] text-[#A19CB5]">
+            Attach to
+            <select
+              value={placement}
+              data-testid="prop-placement-select"
+              onChange={(e) => setPlacement(e.target.value as PropPlacement)}
+              className="bg-[#0A0910] text-[11px] text-[#F5F3FB] border border-[#2A2638] rounded px-1.5 py-1 focus:outline-none focus:border-[#7C5CFF]"
+            >
+              {PROP_PLACEMENTS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="rounded-md border border-[#7C5CFF]/35 bg-[#7C5CFF]/[0.06] p-2.5 space-y-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#E4DCFF]">
+              <Bot className="w-3.5 h-3.5 text-[#B4A2FF]" /> With your AI assistant
+              <span className="ml-auto flex items-center gap-1 text-[10px] font-normal text-[#A19CB5]">
+                <StatusDot tone={assistantReady ? 'ok' : agentBridge === 'unavailable' ? 'off' : 'warn'} />
+                {assistantReady ? 'Bridge ready' : agentBridge === 'unavailable' ? 'Not available' : 'Connecting'}
+              </span>
+            </div>
+            <p className="text-[10.5px] leading-relaxed text-[#A19CB5]">
+              Claude Code, Codex or Antigravity reads your photo, builds the model with{' '}
+              <a
+                href="https://github.com/img2threejs/img2threejs"
+                target="_blank"
+                rel="noreferrer"
+                className="text-[#B4A2FF] hover:underline inline-flex items-center gap-0.5"
+              >
+                img2threejs <ExternalLink className="w-2.5 h-2.5" />
+              </a>{' '}
+              and drops it in here. Paste this into your assistant:
+            </p>
+            <CopyBlock id="img2threejs-prompt" testId="img2threejs-prompt" text={img2threejsPrompt(placement)} wrap />
+            {!reference && <p className="text-[10px] text-amber-300/90">Add a reference photo first so the assistant can see it.</p>}
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('assistant')}
+              className="text-[10.5px] text-[#B4A2FF] hover:underline cursor-pointer"
+            >
+              Set up an assistant →
+            </button>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#DEDBEA]">
+              <Box className="w-3.5 h-3.5 text-[#A19CB5]" /> Or import a GLB you already have
+            </div>
+            {importing ? (
+              <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-[#3A3550] py-4 text-[11px] text-[#A19CB5]">
+                <Loader2 className="w-4 h-4 animate-spin text-[#B4A2FF]" /> Checking and loading model…
+              </div>
+            ) : (
+              <DropZone
+                compact
+                testId="glb-dropzone"
+                accept=".glb,model/gltf-binary"
+                title="Drop a .glb or click to browse"
+                hint="img2threejs, TRELLIS, Tripo, Hyper3D, Blender · self-contained · ≤ 50 MB"
+                onFile={(file) => void onModel(file)}
+              />
+            )}
+          </div>
+        </Card>
+
+        <Card step={3} title="Models in scene" aside={<span className="text-[10px] text-[#7E7994]">{props.length} / 8</span>}>
+          {props.length === 0 ? (
+            <p className="text-[11px] text-[#7E7994] flex items-center gap-1.5">
+              <ImageIcon className="w-3.5 h-3.5" /> Nothing imported yet.
+            </p>
+          ) : (
+            <ul className="space-y-2" data-testid="prop-list">
+              {props.map((prop) => (
+                <li key={prop.id} className="rounded-md border border-[#2A2638] bg-[#0E0C14] p-2 space-y-1.5" data-testid={`prop-${prop.id}`}>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-[#F5F3FB] truncate flex-1" title={prop.name}>
+                      {prop.name}
+                    </span>
+                    {prop.source === 'agent' && (
+                      <span className="text-[9px] px-1 rounded bg-[#7C5CFF]/20 text-[#C9BAFF]">AI</span>
+                    )}
+                    <span className="text-[10px] text-[#7E7994]">{prop.triangles.toLocaleString()} tris</span>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${prop.name}`}
+                      onClick={() => propManager.remove(prop.id)}
+                      className="p-0.5 rounded text-[#A19CB5] hover:text-red-300 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      aria-label={`Placement of ${prop.name}`}
+                      value={prop.placement}
+                      onChange={(e) => propManager.update(prop.id, { placement: e.target.value as PropPlacement })}
+                      className="bg-[#0A0910] text-[10.5px] text-[#F5F3FB] border border-[#2A2638] rounded px-1 py-0.5"
+                    >
+                      {PROP_PLACEMENTS.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="range"
+                      aria-label={`Size of ${prop.name}`}
+                      min={MIN_PROP_SIZE}
+                      max={MAX_PROP_SIZE}
+                      step={0.01}
+                      value={prop.size}
+                      onChange={(e) => propManager.update(prop.id, { size: Number(e.target.value) })}
+                      className="flex-1 accent-[#7C5CFF]"
+                    />
+                    <span className="w-11 text-right text-[10px] tabular-nums text-[#A19CB5]">{prop.size.toFixed(2)} m</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-[10px] leading-relaxed text-[#6C6782]">
+            Imported models live in this session only and are not stored in saved characters. Models attached to the body are included in GLB export.
+          </p>
+        </Card>
+      </div>
+    </div>
+  );
+};

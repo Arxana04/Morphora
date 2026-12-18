@@ -439,6 +439,12 @@ export const EquippedSlotRefSchema = z.object({
 });
 export type EquippedSlotRef = z.infer<typeof EquippedSlotRefSchema>;
 
+const ProportionValueSchema = z
+  .number()
+  .finite()
+  .min(SECURITY_LIMITS.minProportionMultiplier)
+  .max(SECURITY_LIMITS.maxProportionMultiplier);
+
 export const CharacterConfigV1Schema = z.object({
   schemaVersion: z.literal(1),
   assetLibraryVersion: z.string().min(1).max(32),
@@ -464,12 +470,12 @@ export const CharacterConfigV1Schema = z.object({
     ),
     proportions: z
       .object({
-        torsoProportion: z.number().finite().min(0.75).max(1.3),
-        armProportion: z.number().finite().min(0.75).max(1.3),
-        legProportion: z.number().finite().min(0.75).max(1.3),
-        neckProportion: z.number().finite().min(0.75).max(1.3),
-        handSize: z.number().finite().min(0.75).max(1.3),
-        footSize: z.number().finite().min(0.75).max(1.3),
+        torsoProportion: ProportionValueSchema,
+        armProportion: ProportionValueSchema,
+        legProportion: ProportionValueSchema,
+        neckProportion: ProportionValueSchema,
+        handSize: ProportionValueSchema,
+        footSize: ProportionValueSchema,
       })
       .default(DEFAULT_PROPORTIONS),
   }),
@@ -593,14 +599,66 @@ export function sanitizeDisplayText(input: string): string {
     .trim();
 }
 
-export function isSafeAssetUrl(url: string): boolean {
-  const trimmed = url.trim();
-  if (!trimmed) return false;
-  // Allow safe relative paths inside /assets/ or presets/
-  if (trimmed.startsWith('/assets/') || trimmed.startsWith('assets/')) {
-    return !trimmed.includes('..');
+/**
+ * Accepts only same-origin relative paths inside the `assets/` directory.
+ * Rejects traversal in raw *and* percent-decoded form, backslashes, empty or
+ * protocol-relative segments, control characters and malformed escapes.
+ */
+let assetBaseUrl = '/';
+
+/**
+ * Sets the path prefix the app is served from (e.g. `/Morphora/` on GitHub
+ * Pages). Registry URLs stay root-relative (`/assets/...`); loaders resolve
+ * them through `resolveAssetUrl` at fetch time.
+ */
+export function setAssetBaseUrl(base: string): void {
+  const trimmed = (base || '/').trim();
+  if (!/^\/[A-Za-z0-9._~\-/]*$/.test(trimmed) || trimmed.includes('..')) {
+    throw new Error(`Invalid asset base URL: ${base}`);
   }
-  return false;
+  assetBaseUrl = trimmed.endsWith('/') ? trimmed : `${trimmed}/`;
+}
+
+export function getAssetBaseUrl(): string {
+  return assetBaseUrl;
+}
+
+/** Prefixes root-relative app URLs with the configured base path. Other URLs pass through. */
+export function resolveAssetUrl(url: string): string {
+  if (assetBaseUrl === '/' || !url.startsWith('/') || url.startsWith('//')) return url;
+  if (url.startsWith(assetBaseUrl)) return url;
+  return assetBaseUrl + url.slice(1);
+}
+
+export function isSafeAssetUrl(url: string): boolean {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.length > 512) return false;
+  if (!trimmed.startsWith('/assets/') && !trimmed.startsWith('assets/')) return false;
+
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(trimmed);
+  } catch {
+    return false;
+  }
+  for (const candidate of [trimmed, decoded]) {
+    if (/[\u0000-\u001F\u007F\\]/.test(candidate)) return false;
+    const segments = candidate.replace(/^\//, '').split('/');
+    if (segments.some((segment) => segment === '..' || segment === '.' || segment === '')) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Collision-resistant id for new characters (time-ordered prefix + random suffix). */
+export function createCharacterId(): string {
+  const random =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().replace(/-/g, '').slice(0, 10)
+      : Math.random().toString(36).slice(2, 12);
+  return `char_${Date.now().toString(36)}_${random}`;
 }
 
 export function getPresetsForGender(gender: Gender): BodyPresetDefinition[] {
@@ -647,7 +705,7 @@ export function createDefaultCharacterConfig(
   return {
     schemaVersion: SCHEMA_VERSION,
     assetLibraryVersion: ASSET_LIBRARY_VERSION,
-    characterId: `char_${Date.now().toString(36)}`,
+    characterId: createCharacterId(),
     name: gender === 'male' ? 'Protagonist (Male)' : 'Protagonist (Female)',
     gender,
     body: {
@@ -739,8 +797,8 @@ export function migrateFemaleBodyV1ToV2(
     return {
       config: structuredClone(parsed),
       migrated: false,
-      sourceBodyVersion: parsed.body.assetId,
-      targetBodyVersion: parsed.body.assetId,
+      sourceBodyVersion: `${parsed.body.assetId}@${parsed.body.assetVersion}`,
+      targetBodyVersion: `${parsed.body.assetId}@${parsed.body.assetVersion}`,
       warnings: [],
     };
   }

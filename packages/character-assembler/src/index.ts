@@ -23,6 +23,7 @@ import {
 } from '@character-studio/rigging';
 import {
   AssetCapabilities,
+  AssetCategory,
   AssetMetadata,
   AssetSlot,
   BODY_MORPH_DEFINITIONS,
@@ -79,8 +80,47 @@ function clamp(val: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, val));
 }
 
+/** Registry category each equipment slot accepts. */
+export const SLOT_CATEGORY: Readonly<Record<AssetSlot, AssetCategory>> = {
+  body: 'body',
+  face: 'face',
+  hair: 'hair',
+  eyes: 'eyes',
+  upperClothing: 'upperClothing',
+  lowerClothing: 'lowerClothing',
+  footwear: 'footwear',
+  accessories: 'accessories',
+  weapon: 'weapons',
+};
+
+const MAX_ACCESSORIES = 16;
+
+function isAbortError(error: unknown): boolean {
+  return (error as { name?: unknown } | null)?.name === 'AbortError';
+}
+
+function supersededError(): DOMException {
+  return new DOMException('Character load superseded', 'AbortError');
+}
+
+/**
+ * SkinnedMesh caches an object-level bounding box on first use; it must be
+ * invalidated after bones/morphs change or world-space measurements go stale.
+ */
+function invalidateSkinnedBounds(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    if ((obj as THREE.SkinnedMesh).isSkinnedMesh) {
+      // three types these as non-null, but null is the documented "recompute lazily" state.
+      const skinned = obj as unknown as { boundingBox: THREE.Box3 | null; boundingSphere: THREE.Sphere | null };
+      skinned.boundingBox = null;
+      skinned.boundingSphere = null;
+    }
+  });
+}
+
 function measureUnscaledHeight(object: THREE.Object3D): number {
   object.updateMatrixWorld(true);
+  invalidateSkinnedBounds(object);
   const box = new THREE.Box3().setFromObject(object);
   if (box.isEmpty()) return 1.75;
   const h = box.max.y - box.min.y;
@@ -145,17 +185,18 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     }
 
     const acquiredBody = await this.loader.acquire(bodyMeta, { signal: controller.signal });
+    // Everything acquired for this attempt is released on any failure; release() is idempotent.
+    const pendingSlots = new Map<string, { acquired: AcquiredAssetInstance; meta: AssetMetadata; socket?: string; transform?: RigidTransform }>();
+    let committed = false;
 
     try {
       if (myGen !== this.generation || controller.signal.aborted) {
-        acquiredBody.release();
-        throw new DOMException('Character load superseded', 'AbortError');
+        throw supersededError();
       }
 
       // Validate rig before mutating active scene state
       const rigCheck = validateHumanoidRig(acquiredBody.scene, bodyMeta.boneMapping);
       if (!rigCheck.valid) {
-        acquiredBody.release();
         throw new Error(
           `Asset "${bodyMeta.id}" failed humanoid_v1 rig validation: ${rigCheck.errors.join(' | ')}`,
         );
@@ -164,8 +205,6 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       config.slots.upperClothing ??= defaultUpperClothing(bodyMeta.id);
 
       // Acquire any equipped slot assets before swapping
-      const pendingSlots = new Map<string, { acquired: AcquiredAssetInstance; meta: AssetMetadata; socket?: string; transform?: RigidTransform }>();
-
       const slotEntries: Array<{ key: string; ref: { assetId: string; assetVersion: string; socket?: string; transform?: RigidTransform } | null }> = [
         { key: 'face', ref: config.slots.face },
         { key: 'hair', ref: config.slots.hair },
@@ -190,6 +229,12 @@ export class ModularCharacterAssembler implements CharacterAssembler {
             `Asset "${slotMeta.id}" in slot "${entry.key}" is incompatible with gender "${config.gender}".`,
           );
         }
+        const slotName = (entry.key.startsWith('accessories:') ? 'accessories' : entry.key) as AssetSlot;
+        if (slotMeta.category !== SLOT_CATEGORY[slotName]) {
+          throw new Error(
+            `Asset "${slotMeta.id}" (category ${slotMeta.category}) cannot be equipped in slot "${entry.key}".`,
+          );
+        }
         const acquiredSlot = await this.loader.acquire(slotMeta, { signal: controller.signal });
         pendingSlots.set(entry.key, {
           acquired: acquiredSlot,
@@ -200,9 +245,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       }
 
       if (myGen !== this.generation || controller.signal.aborted) {
-        acquiredBody.release();
-        for (const p of pendingSlots.values()) p.acquired.release();
-        throw new DOMException('Character load superseded', 'AbortError');
+        throw supersededError();
       }
 
       // Safe swap: dispose previous character instance now that new assets are validated & ready
@@ -263,12 +306,13 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
       const instance = this.buildInstanceHandle();
       this.currentInstance = instance;
+      committed = true;
       return instance;
-    } catch (error) {
-      if ((error as Error)?.name !== 'AbortError') {
+    } finally {
+      if (!committed) {
         acquiredBody.release();
+        for (const pending of pendingSlots.values()) pending.acquired.release();
       }
-      throw error;
     }
   }
 
@@ -440,6 +484,11 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     if (!meta.gender.includes(this.config.gender)) {
       throw new Error(`Asset "${assetId}" is incompatible with gender "${this.config.gender}".`);
     }
+    if (meta.category !== SLOT_CATEGORY[slot]) {
+      throw new Error(
+        `Asset "${assetId}" (category ${meta.category}) cannot be equipped in slot "${slot}".`,
+      );
+    }
 
     if (slot === 'body') {
       const next: CharacterConfig = {
@@ -461,19 +510,30 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       transform: options?.transform,
     };
 
+    if (slot === 'accessories' && this.config.slots.accessories.length >= MAX_ACCESSORIES) {
+      throw new Error(`Cannot equip more than ${MAX_ACCESSORIES} accessories.`);
+    }
+
+    const gen = this.generation;
+    const acquired = await this.loader.acquire(meta);
+    // A newer loadCharacter/dispose may have replaced the scene while we waited.
+    if (gen !== this.generation || !this.config || !this.rootGroup) {
+      acquired.release();
+      throw supersededError();
+    }
+
     if (slot === 'accessories') {
       this.config.slots.accessories.push(ref);
-      const acquired = await this.loader.acquire(meta);
       const key = `accessories:${this.config.slots.accessories.length - 1}`;
       this.attachSlotObject(key, acquired, meta, ref.socket, ref.transform);
     } else {
-      const acquired = await this.loader.acquire(meta);
       this.removeAsset(slot);
       this.config.slots[slot] = ref;
       this.attachSlotObject(slot, acquired, meta, ref.socket, ref.transform);
-      for (const [name, value] of Object.entries(this.config.body.morphs)) {
-        this.applyMorphToScene(name, value);
-      }
+    }
+    // Keep shared body-shape morphs in sync on the freshly attached asset.
+    for (const [name, value] of Object.entries(this.config.body.morphs)) {
+      this.applyMorphToScene(name, value);
     }
   }
 
@@ -524,6 +584,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   setMorph(name: string, value: number): void {
     if (!this.config || !this.bodyInstance || !this.capabilities) return;
+    if (!Number.isFinite(value)) return;
     if (!this.bodyInstance.discoveredMorphs.includes(name)) {
       // Do not simulate unsupported morph targets
       return;
@@ -537,13 +598,20 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   setProportions(proportions: Record<BodyProportionKey, number>): void {
     if (!this.config) return;
+    const current = this.config.body.proportions;
+    const next = (key: BodyProportionKey): number => {
+      const value = proportions?.[key];
+      return typeof value === 'number' && Number.isFinite(value)
+        ? clamp(value, SECURITY_LIMITS.minProportionMultiplier, SECURITY_LIMITS.maxProportionMultiplier)
+        : current[key];
+    };
     const clamped: Record<BodyProportionKey, number> = {
-      torsoProportion: clamp(proportions.torsoProportion, 0.75, 1.3),
-      armProportion: clamp(proportions.armProportion, 0.75, 1.3),
-      legProportion: clamp(proportions.legProportion, 0.75, 1.3),
-      neckProportion: clamp(proportions.neckProportion, 0.75, 1.3),
-      handSize: clamp(proportions.handSize, 0.75, 1.3),
-      footSize: clamp(proportions.footSize, 0.75, 1.3),
+      torsoProportion: next('torsoProportion'),
+      armProportion: next('armProportion'),
+      legProportion: next('legProportion'),
+      neckProportion: next('neckProportion'),
+      handSize: next('handSize'),
+      footSize: next('footSize'),
     };
     this.visibility.clear();
     this.customShape = true;
@@ -552,7 +620,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   }
 
   setHeight(heightMeters: number): void {
-    if (!this.config) return;
+    if (!this.config || !Number.isFinite(heightMeters)) return;
     this.config.body.height = clamp(
       heightMeters,
       SECURITY_LIMITS.minHeightMeters,
@@ -568,6 +636,12 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   }
 
   setMaterialProperty(slot: AssetSlot, property: string, value: unknown): void {
+    if (slot === 'accessories') {
+      for (const [key, inst] of this.slotInstances.entries()) {
+        if (key.startsWith('accessories:')) applyMaterialProp(inst.scene, property, value);
+      }
+      return;
+    }
     const target =
       slot === 'body' ? this.bodyInstance?.scene : this.slotInstances.get(slot)?.scene;
     if (!target) return;
@@ -611,6 +685,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.rootGroup.scale.setScalar(1);
     this.rootGroup.position.set(0, 0, 0);
     this.rootGroup.updateMatrixWorld(true);
+    invalidateSkinnedBounds(this.rootGroup);
 
     const restBox = new THREE.Box3().setFromObject(this.rootGroup);
     const currentNominalHeight =
@@ -621,6 +696,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     const scaleFactor = this.config.body.height / currentNominalHeight;
     this.rootGroup.scale.setScalar(scaleFactor);
     this.rootGroup.updateMatrixWorld(true);
+    invalidateSkinnedBounds(this.rootGroup);
 
     // Ground feet cleanly at Y = 0
     const box = new THREE.Box3().setFromObject(this.rootGroup);
@@ -632,15 +708,24 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   private buildInstanceHandle(): CharacterInstance {
     const rootGroup = this.rootGroup!;
-    const config = this.config!;
+    let lastConfig = this.config!;
     const capabilities = this.capabilities!;
     const bodyInst = this.bodyInstance!;
     const boneMap = this.boneMap;
     const allBones = this.allBones;
 
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const assembler = this;
     return {
       object3D: rootGroup,
-      config,
+      // Live view: tracks in-place edits (setBody/setMorph/...) while this
+      // instance is current, and freezes at its last state once replaced.
+      get config(): CharacterConfig {
+        if (assembler.currentInstance?.object3D === rootGroup && assembler.config) {
+          lastConfig = assembler.config;
+        }
+        return lastConfig;
+      },
       capabilities,
       animations: bodyInst.animations,
       boneMap,
@@ -677,6 +762,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       },
       getBoundingBox: () => {
         rootGroup.updateMatrixWorld(true);
+        invalidateSkinnedBounds(rootGroup);
         return new THREE.Box3().setFromObject(rootGroup);
       },
       setWireframe: (enabled: boolean) => {

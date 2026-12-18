@@ -1,0 +1,102 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, test } from '@playwright/test';
+import { createBridgeClient } from '../../packages/morphora-mcp/lib/bridge-client.mjs';
+import { readServers } from '../../packages/morphora-mcp/lib/bridge.mjs';
+import { makeTriangleGlb } from '../unit/glb-fixture';
+
+const CREATOR_URL = 'http://localhost:4173';
+const STATE_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.morphora/agent.json');
+
+function clientForPreview() {
+  const server = readServers(STATE_FILE).find((s) => s.url === CREATOR_URL);
+  if (!server) throw new Error(`No bridge for ${CREATOR_URL} in ${STATE_FILE}`);
+  return createBridgeClient({ env: { MORPHORA_URL: server.url, MORPHORA_TOKEN: server.token } });
+}
+
+test('Image → 3D import and AI assistant bridge drive the live studio', async ({ page }) => {
+  if (process.env.CI) test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+
+  await page.goto(`${CREATOR_URL}/#/studio`, { waitUntil: 'networkidle' });
+  await expect(page.getByTestId('morphora-logo').first()).toBeVisible();
+  await page.getByTestId('choose-archetype-male').click();
+  await expect(page.getByTestId('render-stats-bar')).toContainText('Bones 62', { timeout: 30_000 });
+
+  // ── Image → 3D: manual GLB import ───────────────────────────────
+  await page.getByTestId('category-imageTo3d').click();
+  await expect(page.getByTestId('image-to-3d-panel')).toBeVisible();
+  await expect(page.getByTestId('img2threejs-prompt')).toContainText('morphora_import_model');
+  await page.getByTestId('prop-placement-select').selectOption('hand_r');
+  await page.getByTestId('glb-dropzone').locator('input[type=file]').setInputFiles({
+    name: 'crystal.glb',
+    mimeType: 'model/gltf-binary',
+    buffer: Buffer.from(makeTriangleGlb()),
+  });
+  await expect(page.getByTestId('prop-list')).toContainText('crystal');
+
+  // An unsafe model (external buffer URI) is refused with a clear message.
+  await page.getByTestId('glb-dropzone').locator('input[type=file]').setInputFiles({
+    name: 'sneaky.glb',
+    mimeType: 'model/gltf-binary',
+    buffer: Buffer.from(makeTriangleGlb({ externalBufferUri: 'https://example.com/steal.bin' })),
+  });
+  await expect(page.getByTestId('image-to-3d-error')).toContainText(/external/i);
+  await expect(page.getByTestId('prop-list').locator('li')).toHaveCount(1);
+
+  // Reference photo shows up in the viewport.
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  await page.getByTestId('reference-dropzone').locator('input[type=file]').setInputFiles({
+    name: 'reference.png',
+    mimeType: 'image/png',
+    buffer: png,
+  });
+  await expect(page.getByTestId('reference-card')).toBeVisible();
+
+  // ── AI assistant bridge ─────────────────────────────────────────
+  await page.getByTestId('category-assistant').click();
+  await expect(page.getByTestId('assistant-status')).toHaveAttribute('data-state', 'ready', { timeout: 15_000 });
+  await page.getByTestId('assistant-tab-codex').click();
+  await expect(page.getByTestId('assistant-panel')).toContainText('mcp_servers.morphora');
+
+  const agent = clientForPreview();
+  expect(await agent.health()).toMatchObject({ browserConnected: true });
+
+  const edit = await agent.command('update_character', { name: 'Agent Hero', height: 1.9, morphs: { muscularity: 0.8 } });
+  expect(edit.applied).toHaveLength(3);
+  expect(edit.loadError).toBeNull();
+  await expect(page.getByTestId('assistant-activity')).toContainText('Edited name, height, morphs');
+
+  const state = await agent.command('get_state');
+  expect(state.character).toMatchObject({ name: 'Agent Hero', heightMeters: 1.9 });
+  expect(state.props).toHaveLength(1);
+  expect(state.canUndo).toBe(true);
+
+  const shot = await agent.command('screenshot', { view: 'front' });
+  expect(shot.dataUrl).toMatch(/^data:image\/png;base64,/);
+  expect(Buffer.from(shot.dataUrl.split(',')[1], 'base64').length).toBeGreaterThan(5_000);
+
+  const reference = await agent.command('get_reference_image');
+  expect(reference.dataUrl).toBe(`data:image/png;base64,${png.toString('base64')}`);
+
+  // Agent import goes through the same safety checks as the UI.
+  const blobId = await agent.upload(Buffer.from(makeTriangleGlb()), 'model/gltf-binary', 'agent-shield');
+  const imported = await agent.command('import_model', { blobId, name: 'agent-shield', placement: 'back', size: 0.9 });
+  expect(imported.imported).toMatchObject({ placement: 'back', size: 0.9, source: 'agent' });
+  await page.getByTestId('category-imageTo3d').click();
+  await expect(page.getByTestId('prop-list').locator('li')).toHaveCount(2);
+
+  // One undo reverts the whole agent edit.
+  await agent.command('history', { action: 'undo' });
+  const undone = await agent.command('get_state');
+  expect(undone.character.name).not.toBe('Agent Hero');
+
+  await expect(agent.command('update_character', { height: 'tall' })).rejects.toThrow(/finite number/);
+  expect(fs.existsSync(STATE_FILE)).toBe(true);
+  expect(errors).toEqual([]);
+});

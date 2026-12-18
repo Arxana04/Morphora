@@ -3,6 +3,11 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 90_000,
+  // WebGL runs on SwiftShader (CPU), so many parallel studio tabs starve each
+  // other and time out; a few workers keep the suite fast and deterministic.
+  workers: 2,
+  retries: 1,
+  expect: { timeout: 10_000 },
   use: {
     headless: true,
     launchOptions: {
@@ -14,6 +19,12 @@ export default defineConfig({
       ],
     },
   },
+  // The AI-bridge spec sends commands to whichever studio tab is connected to the
+  // preview server, so it runs on its own after every other spec has finished.
+  projects: [
+    { name: 'app', testIgnore: /agent-and-image-to-3d\.spec\.ts/ },
+    { name: 'agent-bridge', testMatch: /agent-and-image-to-3d\.spec\.ts/, dependencies: ['app'] },
+  ],
   webServer: [
     {
       command: 'pnpm --filter @character-studio/creator preview --port 4173',

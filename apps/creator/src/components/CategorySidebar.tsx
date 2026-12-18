@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { AssetCategory } from '@character-studio/shared-types';
 import {
   Activity,
+  Bot,
+  ChevronDown,
   Droplets,
   Eye,
   Footprints,
@@ -13,8 +15,10 @@ import {
   Smile,
   Sword,
   User,
+  Wand2,
   Wind,
 } from 'lucide-react';
+import { StatusDot } from './tools/ui';
 import { useCreatorStore } from '../store/useCreatorStore';
 
 export interface CategoryMeta {
@@ -69,7 +73,7 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
   },
   {
     id: 'upperClothing',
-    label: 'Upper Clothing',
+    label: 'Tops',
     phase: 3,
     implemented: true,
     icon: Shirt,
@@ -77,7 +81,7 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
   },
   {
     id: 'lowerClothing',
-    label: 'Lower Clothing',
+    label: 'Bottoms',
     phase: 3,
     implemented: true,
     icon: Layers,
@@ -137,63 +141,160 @@ interface CategorySidebarProps {
   width: number;
 }
 
+const COMING_SOON_KEY = 'morphora.sidebar.comingSoonOpen';
+
+const SectionLabel: React.FC<{ children: React.ReactNode; aside?: React.ReactNode }> = ({ children, aside }) => (
+  <div className="flex items-center justify-between px-2.5 pt-3 pb-1">
+    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6C6782]">{children}</span>
+    {aside}
+  </div>
+);
+
+const NavItem: React.FC<{
+  id: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  selected: boolean;
+  dimmed?: boolean;
+  trailing?: React.ReactNode;
+  title?: string;
+  onClick: () => void;
+}> = ({ id, label, icon: Icon, selected, dimmed, trailing, title, onClick }) => (
+  <button
+    type="button"
+    data-testid={`category-${id}`}
+    aria-current={selected ? 'page' : undefined}
+    title={title}
+    onClick={onClick}
+    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-left text-xs transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF] ${
+      selected
+        ? 'bg-[#7C5CFF]/18 text-[#F5F3FB] shadow-[inset_2px_0_0] shadow-[#7C5CFF]'
+        : dimmed
+          ? 'text-[#6C6782] hover:text-[#A19CB5] hover:bg-[#1A1724]'
+          : 'text-[#BDB9CC] hover:text-[#F5F3FB] hover:bg-[#1A1724]'
+    }`}
+  >
+    <span className="flex items-center gap-2 min-w-0">
+      <Icon
+        className={`w-3.5 h-3.5 shrink-0 ${selected ? 'text-[#B4A2FF]' : dimmed ? 'text-[#575270]' : 'text-[#A19CB5]'}`}
+      />
+      <span className="truncate">{label}</span>
+    </span>
+    {trailing}
+  </button>
+);
+
 export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory);
+  const agentBridge = useCreatorStore((s) => s.agentBridge);
+  const propCount = useCreatorStore((s) => s.props.length);
+  const [comingSoonOpen, setComingSoonOpen] = useState(() => {
+    try {
+      return localStorage.getItem(COMING_SOON_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleComingSoon = () => {
+    setComingSoonOpen((open) => {
+      try {
+        localStorage.setItem(COMING_SOON_KEY, open ? '0' : '1');
+      } catch {
+        // Storage disabled: keep the choice for this session only.
+      }
+      return !open;
+    });
+  };
+
+  const available = CUSTOMIZATION_CATEGORIES.filter((cat) => cat.implemented);
+  const upcoming = CUSTOMIZATION_CATEGORIES.filter((cat) => !cat.implemented);
+  const selectedIsUpcoming = upcoming.some((cat) => cat.id === selectedCategory);
+  const showUpcoming = comingSoonOpen || selectedIsUpcoming;
 
   return (
     <aside
       style={{ width }}
-      className="shrink-0 h-full border-r border-[#30333E] bg-[#171920] flex flex-col overflow-hidden select-none"
+      aria-label="Studio sections"
+      className="shrink-0 h-full rounded-2xl border border-white/[0.06] bg-[#0F0D16] flex flex-col overflow-hidden select-none"
     >
-      <div className="px-3 py-2.5 border-b border-[#30333E] flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9296A5]">
-          Customization
-        </span>
-        <span className="text-[10px] text-[#9296A5]">{CUSTOMIZATION_CATEGORIES.filter((cat) => cat.implemented).length} / {CUSTOMIZATION_CATEGORIES.length}</span>
-      </div>
-
-      <nav className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
-        {CUSTOMIZATION_CATEGORIES.map((cat) => {
-          const Icon = cat.icon;
-          const isSelected = selectedCategory === cat.id;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              data-testid={`category-${cat.id}`}
-              onClick={() => setSelectedCategory(cat.id)}
-              className={`w-full flex items-center justify-between px-2.5 py-2 rounded text-left text-xs transition-colors cursor-pointer ${
-                isSelected
-                  ? 'bg-[#9275E8]/18 text-[#F1F1F5] border border-[#9275E8]/50'
-                  : 'text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#1D2029] border border-transparent'
-              }`}
-            >
-              <span className="flex items-center gap-2 min-w-0 truncate">
-                <Icon
-                  className={`w-3.5 h-3.5 shrink-0 ${
-                    isSelected
-                      ? 'text-[#B5A2F4]'
-                      : cat.implemented
-                        ? 'text-[#F1F1F5]'
-                        : 'text-[#9296A5]/60'
-                  }`}
-                />
-                <span className="truncate">{cat.label}</span>
-              </span>
-
-              {cat.implemented ? (
-                <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-[#9275E8]/20 text-[#B5A2F4] shrink-0">
-                  {cat.id === 'upperClothing' ? 'Shirts' : cat.id === 'lowerClothing' ? 'Pants' : 'P1'}
-                </span>
+      <nav className="flex-1 overflow-y-auto px-1.5 pb-2">
+        <SectionLabel>Create</SectionLabel>
+        <div className="space-y-0.5">
+          <NavItem
+            id="imageTo3d"
+            label="Image → 3D"
+            icon={Wand2}
+            selected={selectedCategory === 'imageTo3d'}
+            onClick={() => setSelectedCategory('imageTo3d')}
+            trailing={
+              propCount > 0 ? (
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#7C5CFF]/20 text-[#B4A2FF]">{propCount}</span>
               ) : (
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#101116] text-[#9296A5]/70 border border-[#30333E]/60 shrink-0">
-                  P{cat.phase}
-                </span>
-              )}
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#E85CF5]/12 text-[#F2A4FA]">New</span>
+              )
+            }
+          />
+          <NavItem
+            id="assistant"
+            label="AI Assistant"
+            icon={Bot}
+            selected={selectedCategory === 'assistant'}
+            onClick={() => setSelectedCategory('assistant')}
+            title={agentBridge === 'ready' ? 'Assistant bridge ready' : 'Connect Claude, Codex or Antigravity'}
+            trailing={<StatusDot tone={agentBridge === 'ready' ? 'ok' : agentBridge === 'unavailable' ? 'off' : 'warn'} />}
+          />
+        </div>
+
+        <SectionLabel>Customize</SectionLabel>
+        <div className="space-y-0.5">
+          {available.map((cat) => (
+            <NavItem
+              key={cat.id}
+              id={cat.id}
+              label={cat.label}
+              icon={cat.icon}
+              title={cat.summary}
+              selected={selectedCategory === cat.id}
+              onClick={() => setSelectedCategory(cat.id)}
+            />
+          ))}
+        </div>
+
+        <SectionLabel
+          aside={
+            <button
+              type="button"
+              data-testid="sidebar-coming-soon-toggle"
+              aria-expanded={showUpcoming}
+              onClick={toggleComingSoon}
+              className="flex items-center gap-0.5 text-[10px] text-[#6C6782] hover:text-[#BDB9CC] cursor-pointer"
+            >
+              {upcoming.length}
+              <ChevronDown className={`w-3 h-3 transition-transform ${showUpcoming ? '' : '-rotate-90'}`} />
             </button>
-          );
-        })}
+          }
+        >
+          Coming soon
+        </SectionLabel>
+        {showUpcoming && (
+          <div className="space-y-0.5">
+            {upcoming.map((cat) => (
+              <NavItem
+                key={cat.id}
+                id={cat.id}
+                label={cat.label}
+                icon={cat.icon}
+                dimmed
+                title={cat.summary}
+                selected={selectedCategory === cat.id}
+                onClick={() => setSelectedCategory(cat.id)}
+                trailing={<span className="text-[9px] text-[#575270]">Phase {cat.phase}</span>}
+              />
+            ))}
+          </div>
+        )}
       </nav>
     </aside>
   );

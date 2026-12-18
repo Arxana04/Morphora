@@ -1,3 +1,4 @@
+import { resolveAssetUrl } from '@character-studio/shared-types';
 import { create } from 'zustand';
 import { AnimationMixer, AnimationClip, Object3D, Mesh, Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -12,7 +13,7 @@ export const useMotion = create<{
 let clips: Promise<AnimationClip[]> | undefined;
 async function loadClips() {
   const data = await new GLTFLoader().loadAsync(
-    '/assets/alex-preview/Alex-motion.glb',
+    resolveAssetUrl('/assets/alex-preview/Alex-motion.glb'),
   );
   data.scene.traverse((obj) => {
     if (!(obj instanceof Mesh)) return;

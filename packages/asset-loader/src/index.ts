@@ -4,10 +4,38 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {
   AssetMetadata,
   isSafeAssetUrl,
+  resolveAssetUrl,
   SECURITY_LIMITS,
 } from '@character-studio/shared-types';
 
 const GLB_MAGIC = 0x46546c67; // "glTF" little-endian
+
+function abortError(): DOMException {
+  return new DOMException('Asset load aborted', 'AbortError');
+}
+
+/**
+ * Lets a single caller stop waiting on a shared promise without cancelling the
+ * underlying work, which other callers may still be waiting on.
+ */
+function raceAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(abortError());
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(abortError());
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (error: unknown) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error);
+      },
+    );
+  });
+}
 
 export interface LoadedAssetTemplate {
   key: string;
@@ -173,7 +201,7 @@ export class AssetLoader {
     },
   ): Promise<AcquiredAssetInstance> {
     if (options?.signal?.aborted) {
-      throw new DOMException('Asset load aborted', 'AbortError');
+      throw abortError();
     }
     if (metadata.status !== 'available') {
       throw new Error(
@@ -195,13 +223,14 @@ export class AssetLoader {
         });
         this.inFlight.set(key, pending);
       }
-      template = await pending;
+      template = await raceAbort(pending, options?.signal);
       if (options?.signal?.aborted) {
-        throw new DOMException('Asset load aborted', 'AbortError');
+        throw abortError();
       }
     }
 
-    template.refCount++;
+    const owner = template;
+    owner.refCount++;
 
     // Skeleton-aware clone + per-instance material clone so runtime mutations stay isolated
     const clonedScene = SkeletonUtils.clone(template.gltf.scene);
@@ -236,9 +265,10 @@ export class AssetLoader {
         disposeGeometries: false, // Shared with template!
         disposeTextures: false, // Shared with template!
       });
-      const cached = this.cache.get(key);
-      if (cached && cached.refCount > 0) {
-        cached.refCount--;
+      // Decrement the entry this instance was cloned from, never a newer
+      // entry that may have replaced it under the same key after eviction.
+      if (owner.refCount > 0) {
+        owner.refCount--;
       }
     };
 
@@ -260,10 +290,17 @@ export class AssetLoader {
     metadata: AssetMetadata,
     onProgress?: (event: LoadProgressEvent) => void,
   ): Promise<LoadedAssetTemplate> {
-    const response = await this.fetchImpl(metadata.modelUrl);
+    const response = await this.fetchImpl(resolveAssetUrl(metadata.modelUrl));
     if (!response.ok) {
       throw new Error(
         `Missing or unreadable asset file "${metadata.modelUrl}" (HTTP ${response.status}).`,
+      );
+    }
+
+    const declaredLength = Number(response.headers?.get?.('content-length') ?? Number.NaN);
+    if (Number.isFinite(declaredLength) && declaredLength > SECURITY_LIMITS.maxGlbBytes) {
+      throw new Error(
+        `Asset "${metadata.id}" exceeds max file size (${SECURITY_LIMITS.maxGlbBytes} bytes).`,
       );
     }
 
@@ -293,18 +330,30 @@ export class AssetLoader {
       if (view.getUint32(0, true) !== GLB_MAGIC) {
         throw new Error(`File "${metadata.modelUrl}" is not a valid binary GLB asset.`);
       }
+      const declaredGlbLength = view.getUint32(8, true);
+      if (declaredGlbLength > buffer.byteLength) {
+        throw new Error(
+          `GLB "${metadata.modelUrl}" is truncated (header declares ${declaredGlbLength} bytes, received ${buffer.byteLength}).`,
+        );
+      }
     }
 
     const gltf = await new Promise<GLTF>((resolve, reject) => {
       this.loader.parse(
         buffer,
-        metadata.modelUrl.substring(0, metadata.modelUrl.lastIndexOf('/') + 1),
+        resolveAssetUrl(metadata.modelUrl.substring(0, metadata.modelUrl.lastIndexOf('/') + 1)),
         (parsed) => resolve(parsed),
         (err) => reject(err instanceof Error ? err : new Error(String(err))),
       );
     });
 
-    const stats = inspectSceneStats(gltf.scene);
+    let stats: ReturnType<typeof inspectSceneStats>;
+    try {
+      stats = inspectSceneStats(gltf.scene);
+    } catch (error) {
+      disposeObjectMaterialsAndGeometries(gltf.scene, { disposeGeometries: true, disposeTextures: true });
+      throw error;
+    }
 
     const entry: LoadedAssetTemplate = {
       key,
@@ -354,4 +403,101 @@ export class AssetLoader {
       this.cache.delete(key);
     }
   }
+}
+
+export interface UntrustedModel {
+  scene: THREE.Group;
+  animations: THREE.AnimationClip[];
+  triangleCount: number;
+  meshCount: number;
+  materialCount: number;
+  byteLength: number;
+  dispose: () => void;
+}
+
+/**
+ * Reads the JSON chunk of a GLB and rejects anything that would make the
+ * loader reach outside the file: external buffer/image URIs. Only embedded
+ * (bufferView) or `data:` resources are allowed.
+ */
+export function assertSelfContainedGlb(buffer: ArrayBuffer, label = 'model'): void {
+  if (buffer.byteLength < 20) {
+    throw new Error(`"${label}" is too small to be a GLB file.`);
+  }
+  const view = new DataView(buffer);
+  if (view.getUint32(0, true) !== GLB_MAGIC) {
+    throw new Error(`"${label}" is not a binary glTF (.glb) file.`);
+  }
+  const version = view.getUint32(4, true);
+  if (version !== 2) {
+    throw new Error(`"${label}" uses glTF ${version}; only glTF 2.0 is supported.`);
+  }
+  const declared = view.getUint32(8, true);
+  if (declared > buffer.byteLength) {
+    throw new Error(`"${label}" is truncated (header declares ${declared} bytes, file has ${buffer.byteLength}).`);
+  }
+  const jsonLength = view.getUint32(12, true);
+  const jsonType = view.getUint32(16, true);
+  if (jsonType !== 0x4e4f534a || 20 + jsonLength > buffer.byteLength) {
+    throw new Error(`"${label}" has a malformed JSON chunk.`);
+  }
+  let json: { buffers?: Array<{ uri?: unknown }>; images?: Array<{ uri?: unknown }> };
+  try {
+    json = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, jsonLength)));
+  } catch {
+    throw new Error(`"${label}" has an unreadable JSON chunk.`);
+  }
+  const external = [...(json.buffers ?? []), ...(json.images ?? [])].find(
+    (entry) => typeof entry?.uri === 'string' && !entry.uri.startsWith('data:'),
+  );
+  if (external) {
+    throw new Error(`"${label}" references an external file (${String(external.uri).slice(0, 80)}). Export it as a self-contained GLB.`);
+  }
+}
+
+/**
+ * Parses a user-supplied GLB (drag-and-drop, AI agent output, img2threejs /
+ * TRELLIS / Tripo exports) with the same limits as registry assets plus a
+ * self-containment check. The caller owns the result and must call dispose().
+ */
+export async function parseUntrustedGlb(
+  buffer: ArrayBuffer,
+  options: { label?: string; loader?: GLTFLoader } = {},
+): Promise<UntrustedModel> {
+  const label = options.label ?? 'model';
+  if (buffer.byteLength > SECURITY_LIMITS.maxGlbBytes) {
+    throw new Error(`"${label}" exceeds the ${SECURITY_LIMITS.maxGlbBytes / (1024 * 1024)} MB limit.`);
+  }
+  assertSelfContainedGlb(buffer, label);
+  const loader = options.loader ?? new GLTFLoader();
+  const gltf = await new Promise<GLTF>((resolve, reject) => {
+    loader.parse(
+      buffer,
+      '',
+      (parsed) => resolve(parsed),
+      (err) => reject(new Error(`Could not read "${label}": ${err instanceof Error ? err.message : String(err)}`)),
+    );
+  });
+  const dispose = () =>
+    disposeObjectMaterialsAndGeometries(gltf.scene, { disposeGeometries: true, disposeTextures: true });
+  let stats: ReturnType<typeof inspectSceneStats>;
+  try {
+    stats = inspectSceneStats(gltf.scene);
+  } catch (error) {
+    dispose();
+    throw error;
+  }
+  if (stats.meshCount === 0) {
+    dispose();
+    throw new Error(`"${label}" contains no meshes.`);
+  }
+  return {
+    scene: gltf.scene,
+    animations: gltf.animations,
+    triangleCount: stats.triangleCount,
+    meshCount: stats.meshCount,
+    materialCount: stats.materialCount,
+    byteLength: buffer.byteLength,
+    dispose,
+  };
 }

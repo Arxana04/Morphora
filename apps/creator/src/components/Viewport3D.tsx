@@ -2,6 +2,9 @@ import { previewMotion } from '../runtime/alexMotion';
 import { illustrate } from '../runtime/anime';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { registerViewport } from '../agent/viewportHandle';
+import { propManager } from '../runtime/props';
+import { ReferenceOverlay } from './ReferenceOverlay';
 import {
   Environment,
   Grid,
@@ -59,7 +62,7 @@ const LIGHTING_PRESETS: Record<
     keyPos: [2.6, 4.2, 3.2],
     fillColor: '#d0dcff',
     fillIntensity: 0.92,
-    rimColor: '#b5a2f4',
+    rimColor: '#B4A2FF',
     rimIntensity: 0.95,
     envIntensity: 0.55,
   },
@@ -98,7 +101,7 @@ const LIGHTING_PRESETS: Record<
     keyPos: [-2.2, 3.8, 2.6],
     fillColor: '#2c3658',
     fillIntensity: 0.55,
-    rimColor: '#9275e8',
+    rimColor: '#7C5CFF',
     rimIntensity: 1.6,
     envIntensity: 0.35,
   },
@@ -169,7 +172,8 @@ interface CharacterSceneProps {
 }
 
 const CharacterScene: React.FC<CharacterSceneProps> = ({ instanceRef, controlsRef }) => {
-  const { gl, camera } = useThree();
+  const { gl, camera, scene } = useThree();
+  const getThree = useThree((state) => state.get);
   const characterMountRef = useRef<THREE.Group>(null);
   const skeletonHelperRef = useRef<THREE.SkeletonHelper | null>(null);
 
@@ -196,6 +200,19 @@ const CharacterScene: React.FC<CharacterSceneProps> = ({ instanceRef, controlsRe
     desiredPos: new THREE.Vector3(0, 0.95, 2.6),
     desiredTarget: new THREE.Vector3(0, 0.9, 0),
   });
+
+  // Expose the live renderer to agent tools (screenshots) without React plumbing.
+  useEffect(
+    () =>
+      registerViewport({
+        gl,
+        scene,
+        camera: () => getThree().camera,
+        isCameraMoving: () => transitionRef.current.active,
+      }),
+    [gl, scene, getThree],
+  );
+  useEffect(() => () => propManager.bind(null, null), []);
 
   // Load or update character cleanly through ModularCharacterAssembler (never procedural!)
   const motion = useRef<ReturnType<typeof previewMotion> | null>(null);
@@ -245,6 +262,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = ({ instanceRef, controlsRe
           anime.current = null;
           characterMountRef.current.clear();
           characterMountRef.current.add(inst.object3D);
+          propManager.bind(characterMountRef.current, inst.boneMap);
           if (config.body.assetId === 'body_male_alex_v2') {
             motion.current = previewMotion(inst.object3D, setErrorMessage);
             anime.current = illustrate(inst.object3D, characterMountRef.current);
@@ -396,7 +414,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = ({ instanceRef, controlsRe
         <Lightformer
           form="rect"
           intensity={1.1}
-          color="#b5a2f4"
+          color="#B4A2FF"
           position={[-4, 2, -2]}
           scale={[4, 4, 1]}
           rotation={[0, Math.PI / 2, 0]}
@@ -620,11 +638,11 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
   );
 
   return (
-    <div className="flex-1 h-full flex flex-col bg-[#101116] px-3 pt-2.5 pb-1.5 min-w-0 select-none">
+    <div className="flex-1 h-full flex flex-col min-w-0 select-none">
       <div
         ref={containerRef}
         data-testid="viewport-container"
-        className="relative flex-1 min-h-0 rounded-xl border border-[#30333E] overflow-hidden"
+        className="relative flex-1 min-h-0 rounded-2xl border border-white/[0.06] overflow-hidden shadow-[0_30px_80px_-40px_rgba(124,92,255,0.45)]"
         style={{ backgroundColor: viewportBackground }}
       >
         <Canvas
@@ -635,13 +653,14 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
           <color attach="background" args={[viewportBackground]} />
           <CharacterScene instanceRef={instanceRef} controlsRef={controlsRef} />
         </Canvas>
+        <div aria-hidden="true" className="viewport-atmosphere pointer-events-none absolute inset-0" />
 
         {/* Top Viewport Controls Overlay */}
         <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-start justify-between gap-2">
           {/* Camera Angle & Focus Presets */}
-          <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded border border-[#30333E] bg-[#171920]/90 px-1.5 py-1 backdrop-blur-sm">
-            <span className="px-1 text-[10px] font-medium uppercase tracking-wider text-[#9296A5] flex items-center gap-1">
-              <Camera className="w-3 h-3 text-[#9275E8]" /> View
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-[#110F18]/75 px-1.5 py-1 backdrop-blur-md shadow-lg shadow-black/30">
+            <span className="px-1 text-[10px] font-medium uppercase tracking-wider text-[#A19CB5] flex items-center gap-1">
+              <Camera className="w-3 h-3 text-[#7C5CFF]" /> View
             </span>
             {cameraPresets.map((p) => (
               <button
@@ -649,19 +668,19 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
                 type="button"
                 data-testid={`cam-preset-${p.id}`}
                 onClick={() => triggerCameraPreset(p.id)}
-                className="px-1.5 py-0.5 text-[11px] rounded text-[#F1F1F5] hover:bg-[#30333E] transition-colors cursor-pointer"
+                className="px-1.5 py-0.5 text-[11px] rounded text-[#F5F3FB] hover:bg-[#2A2638] transition-colors cursor-pointer"
               >
                 {p.label}
               </button>
             ))}
-            <span className="h-3.5 w-px bg-[#30333E] mx-0.5" />
+            <span className="h-3.5 w-px bg-[#2A2638] mx-0.5" />
             {focusPresets.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 data-testid={`cam-focus-${p.id}`}
                 onClick={() => triggerCameraPreset(p.id)}
-                className="px-1.5 py-0.5 text-[11px] rounded text-[#B5A2F4] hover:bg-[#9275E8]/20 transition-colors cursor-pointer"
+                className="px-1.5 py-0.5 text-[11px] rounded text-[#B4A2FF] hover:bg-[#7C5CFF]/20 transition-colors cursor-pointer"
               >
                 {p.label}
               </button>
@@ -671,7 +690,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
               title="Zoom In"
               data-testid="cam-zoom-in"
               onClick={() => stepZoom(0.78)}
-              className="p-1 rounded text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#30333E] cursor-pointer"
+              className="p-1 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
             >
               <ZoomIn className="w-3 h-3" />
             </button>
@@ -680,7 +699,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
               title="Zoom Out"
               data-testid="cam-zoom-out"
               onClick={() => stepZoom(1.28)}
-              className="p-1 rounded text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#30333E] cursor-pointer"
+              className="p-1 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
             >
               <ZoomOut className="w-3 h-3" />
             </button>
@@ -689,7 +708,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
               title="Reset Camera"
               data-testid="cam-reset"
               onClick={() => triggerCameraPreset('reset')}
-              className="p-1 rounded text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#30333E] cursor-pointer"
+              className="p-1 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
             </button>
@@ -697,7 +716,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
 
           {/* Right Side: Inspection Tools + Floating Share & Save Quick Actions */}
           <div className="pointer-events-auto flex items-center gap-1.5">
-            <div className="flex items-center gap-1 rounded border border-[#30333E] bg-[#171920]/90 px-1.5 py-1 backdrop-blur-sm">
+            <div className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#110F18]/75 px-1.5 py-1 backdrop-blur-md shadow-lg shadow-black/30">
               <button
                 type="button"
                 data-testid="toggle-projection"
@@ -706,20 +725,20 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
                     cameraProjection === 'perspective' ? 'orthographic' : 'perspective',
                   )
                 }
-                className="px-2 py-0.5 text-[11px] rounded border border-[#30333E] text-[#F1F1F5] hover:border-[#9275E8] cursor-pointer"
+                className="px-2 py-0.5 text-[11px] rounded border border-[#2A2638] text-[#F5F3FB] hover:border-[#7C5CFF] cursor-pointer"
                 title="Switch Perspective / Orthographic Camera"
               >
                 {cameraProjection === 'perspective' ? 'Persp' : 'Ortho'}
               </button>
 
               <div className="flex items-center gap-1 pl-1">
-                <Sun className="w-3 h-3 text-[#9296A5]" />
+                <Sun className="w-3 h-3 text-[#A19CB5]" />
                 <select
                   aria-label="Lighting preset"
                   data-testid="lighting-preset-select"
                   value={lightingPreset}
                   onChange={(e) => setLightingPreset(e.target.value as LightingPreset)}
-                  className="bg-[#1D2029] text-[11px] text-[#F1F1F5] border border-[#30333E] rounded px-1.5 py-0.5 focus:outline-none focus:border-[#9275E8]"
+                  className="bg-[#1A1724] text-[11px] text-[#F5F3FB] border border-[#2A2638] rounded px-1.5 py-0.5 focus:outline-none focus:border-[#7C5CFF]"
                 >
                   {Object.entries(LIGHTING_PRESETS).map(([k, v]) => (
                     <option key={k} value={k}>
@@ -729,7 +748,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
                 </select>
               </div>
 
-              <span className="h-3.5 w-px bg-[#30333E] mx-0.5" />
+              <span className="h-3.5 w-px bg-[#2A2638] mx-0.5" />
 
               <button
                 type="button"
@@ -737,8 +756,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
                 onClick={() => setWireframe(!wireframe)}
                 className={`px-1.5 py-0.5 text-[11px] rounded flex items-center gap-1 cursor-pointer ${
                   wireframe
-                    ? 'bg-[#9275E8] text-[#101116] font-medium'
-                    : 'text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#30333E]'
+                    ? 'bg-[#7C5CFF] text-[#0A0910] font-medium'
+                    : 'text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638]'
                 }`}
                 title="Toggle Wireframe Mode"
               >
@@ -751,8 +770,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
                 onClick={() => setShowSkeleton(!showSkeleton)}
                 className={`px-1.5 py-0.5 text-[11px] rounded flex items-center gap-1 cursor-pointer ${
                   showSkeleton
-                    ? 'bg-[#9275E8] text-[#101116] font-medium'
-                    : 'text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#30333E]'
+                    ? 'bg-[#7C5CFF] text-[#0A0910] font-medium'
+                    : 'text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638]'
                 }`}
                 title="Toggle Rig Skeleton Visualization"
               >
@@ -765,8 +784,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
                 onClick={() => setShowGrid(!showGrid)}
                 className={`p-1 rounded cursor-pointer ${
                   showGrid
-                    ? 'text-[#B5A2F4] bg-[#9275E8]/15'
-                    : 'text-[#9296A5] hover:text-[#F1F1F5]'
+                    ? 'text-[#B4A2FF] bg-[#7C5CFF]/15'
+                    : 'text-[#A19CB5] hover:text-[#F5F3FB]'
                 }`}
                 title="Toggle Ground Grid"
               >
@@ -779,8 +798,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
                 onClick={() => setShowShadows(!showShadows)}
                 className={`p-1 rounded cursor-pointer ${
                   showShadows
-                    ? 'text-[#B5A2F4] bg-[#9275E8]/15'
-                    : 'text-[#9296A5] hover:text-[#F1F1F5]'
+                    ? 'text-[#B4A2FF] bg-[#7C5CFF]/15'
+                    : 'text-[#A19CB5] hover:text-[#F5F3FB]'
                 }`}
                 title="Toggle Shadows"
               >
@@ -791,7 +810,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
                 type="button"
                 data-testid="toggle-fullscreen"
                 onClick={toggleFullscreen}
-                className="p-1 rounded text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#30333E] cursor-pointer"
+                className="p-1 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
                 title="Fullscreen Viewport"
               >
                 {isFullscreen ? (
@@ -803,13 +822,13 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
             </div>
 
             {(onQuickExport || onQuickSave) && (
-              <div className="flex items-center gap-1 rounded-full border border-[#30333E] bg-[#171920]/90 px-1.5 py-1 backdrop-blur-sm">
+              <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-[#110F18]/75 px-1.5 py-1 backdrop-blur-md shadow-lg shadow-black/30">
                 {onQuickExport && (
                   <button
                     type="button"
                     onClick={onQuickExport}
                     title="Export Character"
-                    className="p-1 rounded-full text-[#F1F1F5] hover:bg-[#30333E] cursor-pointer"
+                    className="p-1 rounded-full text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
                   >
                     <Share2 className="w-3.5 h-3.5" />
                   </button>
@@ -819,7 +838,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
                     type="button"
                     onClick={onQuickSave}
                     title="Save Character Bookmark"
-                    className="p-1 rounded-full text-[#F1F1F5] hover:bg-[#30333E] cursor-pointer"
+                    className="p-1 rounded-full text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
                   >
                     <Bookmark className="w-3.5 h-3.5" />
                   </button>
@@ -829,10 +848,12 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
           </div>
         </div>
 
+        <ReferenceOverlay />
+
         {/* Loading Indicator */}
         {isLoadingCharacter && (
-          <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded border border-[#30333E] bg-[#171920]/95 px-3 py-1.5 text-xs text-[#F1F1F5]">
-            <span className="h-2 w-2 rounded-full bg-[#9275E8] animate-pulse" />
+          <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded border border-[#2A2638] bg-[#110F18]/95 px-3 py-1.5 text-xs text-[#F5F3FB]">
+            <span className="h-2 w-2 rounded-full bg-[#7C5CFF] animate-pulse" />
             Loading character assets...
           </div>
         )}
@@ -841,7 +862,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
         {errorMessage && (
           <div
             data-testid="viewport-error"
-            className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 rounded border border-red-500/50 bg-[#1D2029]/95 px-3 py-2 text-xs text-red-200"
+            className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 rounded border border-red-500/50 bg-[#1A1724]/95 px-3 py-2 text-xs text-red-200"
           >
             <span>{errorMessage}</span>
             <button
@@ -856,8 +877,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ onQuickSave, onQuickExpo
       </div>
 
       {/* 360° Viewport Caption */}
-      <div className="pt-1.5 flex items-center justify-center gap-1.5 text-[11px] text-[#9296A5]">
-        <RotateCcw className="w-3 h-3 text-[#9275E8]" />
+      <div className="py-1.5 flex items-center justify-center gap-1.5 text-[11px] text-[#7E7994]">
+        <RotateCcw className="w-3 h-3 text-[#7C5CFF]" />
         <span>360° viewport</span>
       </div>
     </div>

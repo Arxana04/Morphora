@@ -1,22 +1,22 @@
-.cast-editor { height:100dvh; overflow:auto; display:flex; flex-direction:column; background:#101016; color:#f2efff; font:14px system-ui }
+.cast-editor { height:100dvh; overflow:auto; display:flex; flex-direction:column; background:#07060b; color:#f5f3fb; font:14px "Inter Variable", Inter, system-ui, sans-serif }
 .cast-editor header,.cast-editor nav,.cast-editor aside div,.cast-editor label { display:flex; align-items:center; gap:6px; flex-wrap:wrap }
-.cast-editor header,.cast-editor nav { padding:12px 20px; border-bottom:1px solid #333041 }
+.cast-editor header,.cast-editor nav { padding:12px 20px; border-bottom:1px solid rgba(255,255,255,0.06) }
 .cast-editor strong { font-size:18px; margin:0 12px }
 .cast-editor span,.cast-editor small,.cast-editor footer { color:#b9b6cb; font-size:12px }
-.cast-editor button,.cast-editor select,.cast-editor input[type=number] { border:1px solid #383549; border-radius:8px; background:#22212d; padding:8px 11px; cursor:pointer; font:inherit }
-.cast-editor button:hover,.cast-editor button[aria-pressed=true] { background:#42325f; border-color:#ac8aef }
+.cast-editor button,.cast-editor select,.cast-editor input[type=number] { border:1px solid rgba(255,255,255,0.08); border-radius:10px; background:rgba(255,255,255,0.04); color:#f5f3fb; padding:8px 12px; cursor:pointer; font:inherit; transition:background-color .15s ease, border-color .15s ease }
+.cast-editor button:hover,.cast-editor button[aria-pressed=true] { background:rgba(124,92,255,0.25); border-color:rgba(180,162,255,0.6) }
 .cast-editor button:disabled { opacity:.45; cursor:default }
 .cast-editor section { flex:1; min-height:0; display:grid; grid-template-columns:1fr 320px }
-.cast-stage { min-height:0; min-width:0; position:relative; background:radial-gradient(ellipse,#37344c,#171623) }
+.cast-stage { min-height:0; min-width:0; position:relative; background:radial-gradient(ellipse at 50% 40%,#2a2140,#0b0912 75%) }
 .cast-editor footer { position:absolute; bottom:10px; text-align:center; width:100%; pointer-events:none }
-.cast-editor aside { overflow:auto; padding:20px; background:#17161f; display:flex; flex-direction:column; gap:12px }
+.cast-editor aside { overflow:auto; padding:20px; background:#0f0d16; border-left:1px solid rgba(255,255,255,0.06); display:flex; flex-direction:column; gap:12px }
 .cast-editor h2 { font-size:24px; font-weight:600 }
 .cast-editor h3 { margin-top:8px; color:#c2a7ff; font-weight:600 }
 .cast-editor label { justify-content:space-between }
-.cast-editor input { margin-left:auto; accent-color:#ac8aef }
+.cast-editor input { margin-left:auto; accent-color:#9B7DFF }
 .cast-editor input[type=number] { width:90px }
-.cast-editor .cast-export { background:#bda2fa; color:#130f22; font-weight:600 }
-.cast-editor .cast-export:hover { background:#cfbbfb }
+.cast-editor .cast-export { background:linear-gradient(135deg,#7c5cff 0%,#a64dff 55%,#e040fb 100%); border-color:transparent; color:#fff; font-weight:600; box-shadow:0 8px 24px -10px rgba(200,77,255,.8) }
+.cast-editor .cast-export:hover { filter:brightness(1.08) }
 @media(max-width:720px) {
   .cast-editor section { grid-template-columns:1fr; grid-template-rows:54dvh auto }
   .cast-editor aside { overflow:visible }

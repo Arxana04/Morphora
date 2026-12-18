@@ -7,6 +7,8 @@ test.describe('Phase 1 Acceptance Verification', () => {
   test('Creator Studio loads 3D character, supports camera/gender/morphs/undo/save/export/import', async ({
     page,
   }) => {
+    // The longest flow in the suite, rendered on CPU (SwiftShader) in CI.
+    test.setTimeout(180_000);
     // Hosted SwiftShader renders two character loads, a reload and two GLB exports.
     // Bound individual actions separately from the whole end-to-end sequence.
     if (process.env.CI) {
@@ -19,13 +21,21 @@ test.describe('Phase 1 Acceptance Verification', () => {
       if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
     });
 
-    await page.goto(CREATOR_URL, { waitUntil: 'networkidle' });
+    await page.goto(`${CREATOR_URL}/#/studio`, { waitUntil: 'networkidle' });
 
     // First page must show Male, Female, Non-Human selection
     await expect(page.getByTestId('start-screen')).toBeVisible();
     await expect(page.getByTestId('choose-archetype-male')).toBeEnabled();
     await expect(page.getByTestId('choose-archetype-female')).toBeEnabled();
-    await expect(page.getByTestId('choose-archetype-nonhuman')).toBeDisabled();
+    await expect(page.getByTestId('choose-archetype-nonhuman')).toBeEnabled();
+    await expect(page.getByTestId('choose-anime-models')).toBeEnabled();
+
+    // The Non-human library opens, shows its empty state, and returns.
+    await page.getByTestId('choose-archetype-nonhuman').click();
+    await expect(page.getByTestId('non-human-library')).toBeVisible();
+    await expect(page.getByTestId('non-human-empty')).toBeVisible();
+    await page.getByTestId('non-human-back').click();
+    await expect(page.getByTestId('start-screen')).toBeVisible();
 
     // Selecting Male opens the Base Body studio preface
     await page.getByTestId('choose-archetype-male').click();
@@ -136,11 +146,17 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await expect(page.getByTestId('import-modal')).toHaveCount(0);
 
     // Future category empty state
+    await page.getByTestId('sidebar-coming-soon-toggle').click();
     await page.getByTestId('category-hair').click();
     await expect(page.getByTestId('future-category-empty-state')).toContainText('Phase 2');
 
-    // Bottom quick export bar: Copy code disabled, Export GLB triggers valid download
-    await expect(page.getByTestId('bottom-copy-code-btn')).toBeDisabled();
+    // Bottom quick export bar: Copy runtime code works, Export GLB triggers valid download
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByTestId('bottom-copy-code-btn').click();
+    await expect(page.getByTestId('bottom-copy-code-btn')).toContainText('Copied');
+    const snippet = await page.evaluate(() => navigator.clipboard.readText());
+    expect(snippet).toContain('spawnCharacter');
+    expect(snippet).toContain('"schemaVersion": 1');
     const [bottomGlbDownload] = await Promise.all([
       page.waitForEvent('download'),
       page.getByTestId('bottom-export-glb-btn').click(),

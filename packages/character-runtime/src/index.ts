@@ -44,6 +44,10 @@ export class CharacterRuntime {
   async spawn(options: Omit<SpawnCharacterOptions, 'registry' | 'registryUrl' | 'loader'>): Promise<SpawnedCharacter> {
     const assembler = this.createAssembler();
     const instance = await assembler.loadCharacter(options.config);
+    if (options.position && !options.position.every(Number.isFinite)) {
+      assembler.dispose();
+      throw new Error('Spawn position must contain three finite numbers.');
+    }
     if (options.position) {
       instance.object3D.position.set(
         options.position[0],
@@ -67,7 +71,12 @@ export async function spawnCharacter(options: SpawnCharacterOptions): Promise<Sp
   if (!registry) {
     const url = options.registryUrl ?? '/assets/registry.json';
     if (!defaultRegistryPromise || options.registryUrl) {
-      defaultRegistryPromise = AssetRegistry.fromUrl(url);
+      const pending = AssetRegistry.fromUrl(url);
+      defaultRegistryPromise = pending;
+      // Never cache a failure: the next spawn retries the fetch.
+      pending.catch(() => {
+        if (defaultRegistryPromise === pending) defaultRegistryPromise = null;
+      });
     }
     registry = await defaultRegistryPromise;
   }

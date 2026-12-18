@@ -6,11 +6,13 @@
   "scripts": {
     "dev:creator": "pnpm --filter @character-studio/creator dev",
     "dev:playground": "pnpm --filter @character-studio/playground dev",
-    "build": "pnpm -r --filter './packages/*' build && pnpm --filter @character-studio/creator build && pnpm --filter @character-studio/playground build",
-    "typecheck": "pnpm -r typecheck",
+    "build:packages": "pnpm -r --filter './packages/*' build",
+    "build": "pnpm build:packages && pnpm --filter @character-studio/creator build && pnpm --filter @character-studio/playground build",
+    "typecheck": "pnpm build:packages && pnpm -r typecheck && tsc -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "check": "pnpm typecheck && pnpm test",
     "generate:dev-assets": "node scripts/generate-dev-assets.mjs"
   },
   "devDependencies": {

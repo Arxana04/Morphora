@@ -63,7 +63,12 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
   };
 }
 
+// Sub-path deployments (GitHub Pages serves the repo at /<repo>/) set MORPHORA_BASE.
+const base = process.env.MORPHORA_BASE ?? '/';
+if (!/^\/([A-Za-z0-9._-]+\/)*$/.test(base)) throw new Error(`MORPHORA_BASE must look like /path/, got ${base}`);
+
 export default defineConfig({
+  base,
   plugins: [react(), tailwindcss(), serveSharedDirsPlugin(['assets', 'presets'])],
   resolve: {
     dedupe: ['three', 'react', 'react-dom'],

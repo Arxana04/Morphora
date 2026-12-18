@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+  <head><meta charset="utf-8" /><title>prop lab</title><style>html,body{margin:0;background:#07060b}</style></head>
+  <body>
+    <script type="module">
+      // Dev-only tool page (not part of the production build): builds the original "data shard"
+      // prop, renders its concept image and exports it as a self-contained GLB.
+      import * as THREE from 'three';
+      import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
+      import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+      import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+      import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+      import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+
+      function buildShard() {
+        const group = new THREE.Group();
+        group.name = 'data_shard';
+        // Faceted crystal: a stretched octahedron with an inner emissive core.
+        const crystalGeo = new THREE.OctahedronGeometry(0.5, 0);
+        crystalGeo.scale(0.62, 1.35, 0.62);
+        const crystal = new THREE.Mesh(
+          crystalGeo,
+          new THREE.MeshStandardMaterial({ name: 'crystal', color: 0xd9b8ff, emissive: 0x9b3dff, emissiveIntensity: 0.35, metalness: 0.1, roughness: 0.18, flatShading: true }),
+        );
+        crystal.name = 'crystal';
+        const coreGeo = new THREE.OctahedronGeometry(0.22, 0);
+        coreGeo.scale(0.7, 1.6, 0.7);
+        const core = new THREE.Mesh(coreGeo, new THREE.MeshStandardMaterial({ name: 'core', color: 0xffffff, emissive: 0xffd6ff, emissiveIntensity: 1.1 }));
+        core.name = 'core';
+        // Two tilted metal rings with lit notches.
+        const metal = new THREE.MeshStandardMaterial({ name: 'metal', color: 0x2a2140, metalness: 0.9, roughness: 0.3 });
+        const notch = new THREE.MeshStandardMaterial({ name: 'notch', color: 0xffffff, emissive: 0xe040fb, emissiveIntensity: 1.2 });
+        for (const [i, tilt] of [[0, 0.35], [1, -0.5]]) {
+          const ring = new THREE.Group();
+          ring.add(new THREE.Mesh(new THREE.TorusGeometry(0.5 + i * 0.07, 0.03, 12, 64), metal));
+          for (let k = 0; k < 6; k++) {
+            const a = (k / 6) * Math.PI * 2;
+            const n = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.07), notch);
+            n.position.set(Math.cos(a) * (0.5 + i * 0.07), Math.sin(a) * (0.5 + i * 0.07), 0);
+            ring.add(n);
+          }
+          ring.rotation.set(Math.PI / 2 + tilt, 0, tilt * 0.6);
+          ring.position.y = i === 0 ? 0.12 : -0.14;
+          group.add(ring);
+        }
+        group.add(crystal, core);
+        return group;
+      }
+
+      window.__exportGlb = async () => {
+        const shard = buildShard();
+        const exporter = new GLTFExporter();
+        const glb = await exporter.parseAsync(shard, { binary: true });
+        let s = '';
+        const bytes = new Uint8Array(glb);
+        for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+        return btoa(s);
+      };
+
+      window.__renderConcept = async (width, height) => {
+        const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+        renderer.setSize(width, height);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        document.body.appendChild(renderer.domElement);
+        const scene = new THREE.Scene();
+        // Backdrop: deep violet studio sweep.
+        const bg = document.createElement('canvas');
+        bg.width = 16; bg.height = 512;
+        const g = bg.getContext('2d');
+        const grad = g.createLinearGradient(0, 0, 0, 512);
+        grad.addColorStop(0, '#120a24'); grad.addColorStop(0.55, '#2a0f4d'); grad.addColorStop(1, '#07060b');
+        g.fillStyle = grad; g.fillRect(0, 0, 16, 512);
+        const bgTex = new THREE.CanvasTexture(bg); bgTex.colorSpace = THREE.SRGBColorSpace;
+        scene.background = bgTex;
+        const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 50);
+        camera.position.set(0, 0.2, 4.2);
+        camera.lookAt(0, 0.05, 0);
+        scene.add(new THREE.HemisphereLight(0xb9a6ff, 0x120a24, 0.9));
+        const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(2, 3, 4); scene.add(key);
+        const rim = new THREE.PointLight(0xe040fb, 12, 10); rim.position.set(-2, 1, -1.5); scene.add(rim);
+        const rim2 = new THREE.PointLight(0x7c5cff, 10, 10); rim2.position.set(2, -1, -1); scene.add(rim2);
+        const shard = buildShard();
+        shard.rotation.set(0.12, 0.6, -0.18);
+        scene.add(shard);
+        // Glossy floor that catches the glow.
+        const floor = new THREE.Mesh(new THREE.CircleGeometry(3, 64), new THREE.MeshStandardMaterial({ color: 0x0b0814, metalness: 0.6, roughness: 0.35 }));
+        floor.rotation.x = -Math.PI / 2; floor.position.y = -1.0; scene.add(floor);
+        const glow = new THREE.PointLight(0xc84dff, 3, 2.5); glow.position.set(0, -0.7, 0.3); scene.add(glow);
+        // Floating motes.
+        const motes = new THREE.Group();
+        for (let i = 0; i < 40; i++) {
+          const m = new THREE.Mesh(new THREE.SphereGeometry(0.008 + Math.random() * 0.012, 8, 8), new THREE.MeshBasicMaterial({ color: i % 3 ? 0xe9c8ff : 0xe040fb }));
+          const r = 0.9 + Math.random() * 1.4, a = Math.random() * Math.PI * 2;
+          m.position.set(Math.cos(a) * r, -0.8 + Math.random() * 2.2, Math.sin(a) * r * 0.5 - 0.3);
+          motes.add(m);
+        }
+        scene.add(motes);
+        const composer = new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene, camera));
+        composer.addPass(new UnrealBloomPass(new THREE.Vector2(width, height), 0.55, 0.5, 0.82));
+        composer.addPass(new OutputPass());
+        composer.render();
+        return renderer.domElement.toDataURL('image/jpeg', 0.88);
+      };
+      window.__ready = true;
+    </script>
+  </body>
+</html>

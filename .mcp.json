@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "morphora": {
+      "command": "node",
+      "args": ["packages/morphora-mcp/bin/morphora-mcp.mjs"]
+    }
+  }
+}

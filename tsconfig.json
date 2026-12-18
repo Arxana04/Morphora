@@ -1,7 +1,37 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "noEmit": true
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "paths": {
+      "@character-studio/shared-types": [
+        "./packages/shared-types/src/index.ts"
+      ],
+      "@character-studio/rigging": [
+        "./packages/rigging/src/index.ts"
+      ],
+      "@character-studio/asset-registry": [
+        "./packages/asset-registry/src/index.ts"
+      ],
+      "@character-studio/asset-loader": [
+        "./packages/asset-loader/src/index.ts"
+      ],
+      "@character-studio/material-system": [
+        "./packages/material-system/src/index.ts"
+      ],
+      "@character-studio/character-assembler": [
+        "./packages/character-assembler/src/index.ts"
+      ],
+      "@character-studio/character-exporter": [
+        "./packages/character-exporter/src/index.ts"
+      ],
+      "@character-studio/character-runtime": [
+        "./packages/character-runtime/src/index.ts"
+      ]
+    }
   },
-  "include": ["tests/**/*.ts"]
+  "include": [
+    "tests/**/*.ts"
+  ]
 }

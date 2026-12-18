@@ -1,0 +1,371 @@
+// Morphora MCP server: a dependency-free implementation of the Model Context
+// Protocol (JSON-RPC 2.0 over newline-delimited stdio) exposing the studio as
+// tools. Works with Claude Code, Codex, Antigravity and any MCP client.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createBridgeClient } from './bridge-client.mjs';
+
+export const SERVER_INFO = { name: 'morphora', title: 'Morphora Character Studio', version: '1.0.0' };
+export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+
+export const SERVER_INSTRUCTIONS = `Morphora is a local 3D anime character studio. These tools drive the studio the user has open in their browser.
+
+Typical loop: morphora_get_character → morphora_update_character → morphora_screenshot to check the result visually → refine. Edits are undoable (morphora_history) and only persisted when you call morphora_save.
+
+Image → 3D (img2threejs): when the user wants an object from a photo added to their character, call morphora_get_reference_image (it returns the photo and saves it to a local path), build a self-contained GLB from it — for example with the img2threejs skill (https://github.com/img2threejs/img2threejs) or its img2glb plugin — then call morphora_import_model with the .glb path and a placement such as hand_r, back or ground. Compare morphora_screenshot with the reference and iterate.
+
+Limits: GLB ≤ 50 MB, ≤ 250k triangles, textures ≤ 4096 px, no external file references. Imported models are session props and are not stored in the saved character file.`;
+
+const VIEWS = ['front', 'left', 'right', 'back', 'threeQuarterLeft', 'threeQuarterRight', 'top', 'face', 'upperBody', 'fullBody'];
+const PLACEMENTS = ['ground', 'hand_r', 'hand_l', 'back', 'head_top', 'hips_l', 'hips_r'];
+const IMAGE_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+const MAX_MODEL_BYTES = 50 * 1024 * 1024;
+
+const numberMap = (description) => ({
+  type: 'object',
+  description,
+  additionalProperties: { type: 'number' },
+});
+
+export const TOOLS = [
+  {
+    name: 'morphora_status',
+    title: 'Studio status',
+    description: 'Check whether the Morphora studio server is running and a browser tab is connected. Call this first if other tools fail.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: 'morphora_get_character',
+    title: 'Get character',
+    description: 'Return the current character configuration (body preset, height, morphs 0..1, proportions, skin tone, equipped clothing), supported morphs, imported props and whether there are unsaved changes.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: 'morphora_list_assets',
+    title: 'List assets and options',
+    description: 'List body presets, clothing asset ids per gender, morph and proportion ranges, skin tone swatches and camera views.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: 'morphora_update_character',
+    title: 'Update character',
+    description: 'Apply edits to the character in one undoable step. Only the fields you pass change. Values outside the allowed ranges are clamped; the response lists what was applied and any warnings.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        name: { type: 'string', maxLength: 64 },
+        gender: { type: 'string', enum: ['male', 'female'] },
+        preset: { type: 'string', description: 'Body preset id from morphora_list_assets, e.g. male_athletic.' },
+        height: { type: 'number', minimum: 1.3, maximum: 2.2, description: 'Meters.' },
+        skinTone: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
+        morphs: numberMap('Body morph values 0..1 keyed by morph name (bodyMass, muscularity, shoulderWidth, chestWidth, waistWidth, hipWidth, neckThickness).'),
+        proportions: numberMap('Skeletal multipliers 0.75..1.3 keyed by torsoProportion, armProportion, legProportion, neckProportion, handSize, footSize.'),
+        upperClothing: { type: ['string', 'null'], description: 'Asset id, or null for the default top.' },
+        lowerClothing: { type: ['string', 'null'], description: 'Asset id, or null for the default shorts.' },
+      },
+    },
+  },
+  {
+    name: 'morphora_history',
+    title: 'Undo / redo',
+    description: 'Undo or redo the last character edit.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['action'],
+      properties: { action: { type: 'string', enum: ['undo', 'redo'] } },
+    },
+  },
+  {
+    name: 'morphora_save',
+    title: 'Save character',
+    description: "Save the current character to the user's local library in the studio.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'morphora_screenshot',
+    title: 'Screenshot viewport',
+    description: 'Render the 3D viewport and return it as an image so you can check your edits visually. Optionally move the camera first.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: { view: { type: 'string', enum: VIEWS } },
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: 'morphora_set_reference_image',
+    title: 'Set reference photo',
+    description: 'Show a local photo (png/jpg/webp, ≤15 MB) as the reference overlay in the studio, e.g. the image you are reconstructing.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['path'],
+      properties: { path: { type: 'string', description: 'Absolute path to the image file.' } },
+    },
+  },
+  {
+    name: 'morphora_get_reference_image',
+    title: 'Get reference photo',
+    description: 'Return the reference photo the user loaded in the Image → 3D panel, and save a copy to a local file so tools such as img2threejs can read it.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: 'morphora_import_model',
+    title: 'Import 3D model',
+    description: 'Load a self-contained .glb (e.g. from img2threejs, TRELLIS, Tripo, Hyper3D or Blender) into the scene, attached to the character or placed beside it. Returns the prop id.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['path'],
+      properties: {
+        path: { type: 'string', description: 'Absolute path to a .glb file.' },
+        name: { type: 'string', maxLength: 80 },
+        placement: { type: 'string', enum: PLACEMENTS, description: 'Where to put it. Default: ground.' },
+        size: { type: 'number', minimum: 0.02, maximum: 3, description: 'Longest dimension in meters.' },
+      },
+    },
+  },
+  {
+    name: 'morphora_update_prop',
+    title: 'Move, resize or remove a prop',
+    description: 'Change the placement or size of an imported prop, or remove it. Prop ids come from morphora_import_model or morphora_get_character.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['id'],
+      properties: {
+        id: { type: 'string' },
+        placement: { type: 'string', enum: PLACEMENTS },
+        size: { type: 'number', minimum: 0.02, maximum: 3 },
+        remove: { type: 'boolean' },
+      },
+    },
+  },
+  {
+    name: 'morphora_export_character',
+    title: 'Export character',
+    description: 'Export the character as validated JSON (returned inline) or as a rigged .glb written to outputPath.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['format'],
+      properties: {
+        format: { type: 'string', enum: ['json', 'glb'] },
+        outputPath: { type: 'string', description: 'Absolute .glb path (required for glb).' },
+        overwrite: { type: 'boolean', description: 'Allow replacing an existing file.' },
+      },
+    },
+  },
+];
+
+const text = (value) => ({ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) });
+
+function readLocalFile(filePath, allowedExtensions, maxBytes, label) {
+  if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) {
+    throw new Error(`${label} path must be absolute.`);
+  }
+  const ext = path.extname(filePath).toLowerCase();
+  if (!allowedExtensions.includes(ext)) {
+    throw new Error(`${label} must be one of: ${allowedExtensions.join(', ')}.`);
+  }
+  let stat;
+  try {
+    stat = fs.statSync(filePath);
+  } catch {
+    throw new Error(`${label} not found: ${filePath}`);
+  }
+  if (!stat.isFile()) throw new Error(`${label} is not a file: ${filePath}`);
+  if (stat.size > maxBytes) throw new Error(`${label} is larger than ${Math.round(maxBytes / 1048576)} MB.`);
+  return { data: fs.readFileSync(filePath), ext };
+}
+
+/** Identifies a file by its leading bytes, so a renamed file is caught before upload. */
+export function sniffType(data) {
+  const b = data;
+  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.length >= 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+  if (b.length >= 12 && b.readUInt32LE(0) === 0x46546c67) return 'model/gltf-binary';
+  return null;
+}
+
+function dataUrlToBuffer(dataUrl) {
+  const match = /^data:([^;]+);base64,(.*)$/s.exec(String(dataUrl ?? ''));
+  if (!match) throw new Error('The studio returned an invalid image.');
+  return { mimeType: match[1], data: match[2] };
+}
+
+export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.tmpdir() } = {}) {
+  return {
+    async morphora_status() {
+      const health = await client.health();
+      return [
+        text(
+          health.browserConnected
+            ? `Studio running at ${health.url} and a browser tab is connected. Ready.`
+            : `Studio server is running at ${health.url}, but no browser tab is connected. Ask the user to open it.`,
+        ),
+      ];
+    },
+    async morphora_get_character() {
+      return [text(await client.command('get_state'))];
+    },
+    async morphora_list_assets() {
+      return [text(await client.command('list_assets'))];
+    },
+    async morphora_update_character(args) {
+      return [text(await client.command('update_character', args))];
+    },
+    async morphora_history(args) {
+      return [text(await client.command('history', { action: args.action }))];
+    },
+    async morphora_save() {
+      return [text(await client.command('save'))];
+    },
+    async morphora_screenshot(args) {
+      const result = await client.command('screenshot', { view: args.view });
+      const image = dataUrlToBuffer(result.dataUrl);
+      return [{ type: 'image', data: image.data, mimeType: image.mimeType }, text(result.summary ?? 'Viewport screenshot.')];
+    },
+    async morphora_set_reference_image(args) {
+      const { data } = readLocalFile(args.path, Object.keys(IMAGE_TYPES), MAX_IMAGE_BYTES, 'Reference image');
+      const type = sniffType(data);
+      if (!type?.startsWith('image/')) throw new Error(`${args.path} is not a PNG, JPEG or WebP image.`);
+      const blobId = await client.upload(data, type, path.basename(args.path));
+      return [text(await client.command('set_reference_image', { blobId, name: path.basename(args.path) }))];
+    },
+    async morphora_get_reference_image() {
+      const result = await client.command('get_reference_image');
+      const image = dataUrlToBuffer(result.dataUrl);
+      const ext = Object.entries(IMAGE_TYPES).find(([, type]) => type === image.mimeType)?.[0] ?? '.png';
+      const dir = path.join(tmpDir, 'morphora');
+      fs.mkdirSync(dir, { recursive: true });
+      const file = path.join(dir, `reference-${Date.now()}${ext}`);
+      fs.writeFileSync(file, Buffer.from(image.data, 'base64'));
+      return [
+        { type: 'image', data: image.data, mimeType: image.mimeType },
+        text(`Reference "${result.name}" saved to ${file}`),
+      ];
+    },
+    async morphora_import_model(args) {
+      const { data } = readLocalFile(args.path, ['.glb'], MAX_MODEL_BYTES, 'Model');
+      if (sniffType(data) !== 'model/gltf-binary') {
+        throw new Error(`${args.path} is not a binary glTF file. Export a self-contained .glb (not .gltf).`);
+      }
+      const name = (args.name ?? path.basename(args.path, '.glb')).slice(0, 80);
+      const blobId = await client.upload(data, 'model/gltf-binary', name);
+      return [text(await client.command('import_model', { blobId, name, placement: args.placement, size: args.size }))];
+    },
+    async morphora_update_prop(args) {
+      return [text(await client.command('update_prop', args))];
+    },
+    async morphora_export_character(args) {
+      if (args.format === 'json') {
+        const result = await client.command('export_character', { format: 'json' });
+        return [text(result.json)];
+      }
+      const out = args.outputPath;
+      if (typeof out !== 'string' || !path.isAbsolute(out) || path.extname(out).toLowerCase() !== '.glb') {
+        throw new Error('outputPath must be an absolute path ending in .glb.');
+      }
+      if (!fs.existsSync(path.dirname(out))) throw new Error(`Folder does not exist: ${path.dirname(out)}`);
+      if (fs.existsSync(out) && !args.overwrite) throw new Error(`${out} exists. Pass overwrite: true to replace it.`);
+      const result = await client.command('export_character', { format: 'glb' });
+      const bytes = Buffer.from(String(result.base64 ?? ''), 'base64');
+      if (bytes.length < 12 || bytes.readUInt32LE(0) !== 0x46546c67) throw new Error('The studio returned an invalid GLB.');
+      fs.writeFileSync(out, bytes);
+      return [text(`Wrote ${bytes.length.toLocaleString()} bytes to ${out}`)];
+    },
+  };
+}
+
+/**
+ * Transport-agnostic JSON-RPC message handler. Returns the response object, or
+ * null for notifications.
+ */
+export function createMcpServer({ handlers = createToolHandlers() } = {}) {
+  let initialized = false;
+
+  async function handleMessage(message) {
+    const isRequest = message && typeof message === 'object' && 'id' in message && message.id !== null;
+    const reply = (result) => (isRequest ? { jsonrpc: '2.0', id: message.id, result } : null);
+    const fail = (code, msg) => (isRequest ? { jsonrpc: '2.0', id: message.id, error: { code, message: msg } } : null);
+
+    if (!message || message.jsonrpc !== '2.0' || typeof message.method !== 'string') {
+      return { jsonrpc: '2.0', id: message?.id ?? null, error: { code: -32600, message: 'Invalid Request' } };
+    }
+
+    switch (message.method) {
+      case 'initialize': {
+        const requested = message.params?.protocolVersion;
+        initialized = true;
+        return reply({
+          protocolVersion: SUPPORTED_PROTOCOL_VERSIONS.includes(requested) ? requested : SUPPORTED_PROTOCOL_VERSIONS[0],
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: SERVER_INFO,
+          instructions: SERVER_INSTRUCTIONS,
+        });
+      }
+      case 'notifications/initialized':
+      case 'notifications/cancelled':
+        return null;
+      case 'ping':
+        return reply({});
+      case 'tools/list':
+        return reply({ tools: TOOLS });
+      case 'tools/call': {
+        if (!initialized) return fail(-32002, 'Server not initialized');
+        const name = message.params?.name;
+        const handler = handlers[name];
+        if (!TOOLS.some((tool) => tool.name === name) || !handler) return fail(-32602, `Unknown tool: ${String(name)}`);
+        try {
+          const content = await handler(message.params?.arguments ?? {});
+          return reply({ content, isError: false });
+        } catch (error) {
+          return reply({ content: [text(error instanceof Error ? error.message : String(error))], isError: true });
+        }
+      }
+      default:
+        return fail(-32601, `Method not found: ${message.method}`);
+    }
+  }
+
+  return { handleMessage };
+}
+
+/** Runs the server over stdio. Logs go to stderr; stdout carries only protocol messages. */
+export function runStdioServer({ input = process.stdin, output = process.stdout, server = createMcpServer() } = {}) {
+  let buffer = '';
+  const write = (message) => output.write(JSON.stringify(message) + '\n');
+  input.setEncoding('utf8');
+  input.on('data', (chunk) => {
+    buffer += chunk;
+    let newline;
+    while ((newline = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, newline).trim();
+      buffer = buffer.slice(newline + 1);
+      if (!line) continue;
+      let message;
+      try {
+        message = JSON.parse(line);
+      } catch {
+        write({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
+        continue;
+      }
+      const messages = Array.isArray(message) ? message : [message];
+      for (const entry of messages) {
+        server.handleMessage(entry).then((response) => {
+          if (response) write(response);
+        });
+      }
+    }
+  });
+}

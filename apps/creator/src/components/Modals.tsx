@@ -30,14 +30,14 @@ const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, chi
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
     <div
       data-testid={testId}
-      className="w-full max-w-lg rounded border border-[#30333E] bg-[#171920] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+      className="w-full max-w-lg rounded-2xl border border-white/[0.08] bg-[#110F18] shadow-2xl shadow-black/60 overflow-hidden flex flex-col max-h-[85vh]"
     >
-      <div className="px-4 py-2.5 border-b border-[#30333E] flex items-center justify-between bg-[#1D2029]">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F1F1F5]">{title}</h2>
+      <div className="px-4 py-2.5 border-b border-[#2A2638] flex items-center justify-between bg-[#1A1724]">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F5F3FB]">{title}</h2>
         <button
           type="button"
           onClick={onClose}
-          className="p-1 rounded text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#30333E] cursor-pointer"
+          className="p-1 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -71,7 +71,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
   return (
     <ModalWrapper title="Saved Characters (Local Library)" testId="saved-library-modal" onClose={onClose}>
       {savedCharacters.length === 0 ? (
-        <div className="py-8 text-center text-xs text-[#9296A5]">
+        <div className="py-8 text-center text-xs text-[#A19CB5]">
           No saved characters yet. Use <strong>Save</strong> in the top bar to store your current
           character locally in IndexedDB.
         </div>
@@ -81,7 +81,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
             <div
               key={rec.id}
               data-testid={`saved-item-${rec.id}`}
-              className="rounded border border-[#30333E] bg-[#1D2029] p-2.5 flex items-center justify-between gap-3"
+              className="rounded border border-[#2A2638] bg-[#1A1724] p-2.5 flex items-center justify-between gap-3"
             >
               <div className="min-w-0 flex-1">
                 {renamingId === rec.id ? (
@@ -93,23 +93,23 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') void commitRename(rec.id);
                       }}
-                      className="flex-1 bg-[#101116] border border-[#9275E8] rounded px-2 py-0.5 text-xs text-[#F1F1F5]"
+                      className="flex-1 bg-[#0A0910] border border-[#7C5CFF] rounded px-2 py-0.5 text-xs text-[#F5F3FB]"
                       autoFocus
                     />
                     <button
                       type="button"
                       onClick={() => void commitRename(rec.id)}
-                      className="px-2 py-0.5 text-[11px] rounded bg-[#9275E8] text-[#101116] font-medium cursor-pointer"
+                      className="px-2 py-0.5 text-[11px] rounded bg-[#7C5CFF] text-[#0A0910] font-medium cursor-pointer"
                     >
                       Save
                     </button>
                   </div>
                 ) : (
-                  <div className="text-xs font-medium text-[#F1F1F5] truncate">
+                  <div className="text-xs font-medium text-[#F5F3FB] truncate">
                     {rec.config.name}
                   </div>
                 )}
-                <div className="text-[10px] text-[#9296A5] mt-0.5 font-mono">
+                <div className="text-[10px] text-[#A19CB5] mt-0.5 font-mono">
                   {rec.config.gender} • {rec.config.body.preset} • {rec.config.body.height.toFixed(2)}m •{' '}
                   {new Date(rec.updatedAt).toLocaleString()}
                 </div>
@@ -123,7 +123,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
                     openSavedCharacter(rec);
                     onClose();
                   }}
-                  className="px-2.5 py-1 rounded text-[11px] bg-[#9275E8] hover:bg-[#B5A2F4] text-[#101116] font-medium cursor-pointer"
+                  className="px-2.5 py-1 rounded text-[11px] bg-[#7C5CFF] hover:bg-[#B4A2FF] text-[#0A0910] font-medium cursor-pointer"
                 >
                   Load
                 </button>
@@ -134,7 +134,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
                     setRenamingId(rec.id);
                     setRenameText(rec.config.name);
                   }}
-                  className="p-1.5 rounded text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#30333E] cursor-pointer"
+                  className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                 </button>
@@ -142,7 +142,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
                   type="button"
                   title="Duplicate"
                   onClick={() => void duplicateSavedCharacter(rec.id)}
-                  className="p-1.5 rounded text-[#9296A5] hover:text-[#F1F1F5] hover:bg-[#30333E] cursor-pointer"
+                  className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
                 >
                   <Files className="w-3.5 h-3.5" />
                 </button>
@@ -150,7 +150,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
                   type="button"
                   title="Delete"
                   onClick={() => void deleteSavedCharacter(rec.id)}
-                  className="p-1.5 rounded text-[#9296A5] hover:text-red-400 hover:bg-[#30333E] cursor-pointer"
+                  className="p-1.5 rounded text-[#A19CB5] hover:text-red-400 hover:bg-[#2A2638] cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -194,11 +194,11 @@ export const ImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     <ModalWrapper title="Import Character JSON" testId="import-modal" onClose={onClose}>
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <label className="text-[11px] text-[#9296A5]">
-            Upload a validated <code className="text-[#B5A2F4]">.json</code> configuration or paste below:
+          <label className="text-[11px] text-[#A19CB5]">
+            Upload a validated <code className="text-[#B4A2FF]">.json</code> configuration or paste below:
           </label>
-          <label className="px-2.5 py-1 rounded border border-[#30333E] bg-[#1D2029] hover:border-[#9275E8] text-xs text-[#F1F1F5] flex items-center gap-1.5 cursor-pointer">
-            <Upload className="w-3.5 h-3.5 text-[#9275E8]" /> Choose File
+          <label className="px-2.5 py-1 rounded border border-[#2A2638] bg-[#1A1724] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer">
+            <Upload className="w-3.5 h-3.5 text-[#7C5CFF]" /> Choose File
             <input
               data-testid="import-file-input"
               type="file"
@@ -218,7 +218,7 @@ export const ImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           }}
           rows={10}
           placeholder='{"schemaVersion": 1, ...}'
-          className="w-full rounded border border-[#30333E] bg-[#101116] p-2.5 font-mono text-[11px] text-[#F1F1F5] focus:outline-none focus:border-[#9275E8]"
+          className="w-full rounded border border-[#2A2638] bg-[#0A0910] p-2.5 font-mono text-[11px] text-[#F5F3FB] focus:outline-none focus:border-[#7C5CFF]"
         />
 
         {error && (
@@ -234,7 +234,7 @@ export const ImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded border border-[#30333E] text-xs text-[#9296A5] hover:text-[#F1F1F5] cursor-pointer"
+            className="px-3 py-1.5 rounded border border-[#2A2638] text-xs text-[#A19CB5] hover:text-[#F5F3FB] cursor-pointer"
           >
             Cancel
           </button>
@@ -242,7 +242,7 @@ export const ImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             type="button"
             data-testid="confirm-import-btn"
             onClick={handleImportText}
-            className="px-3 py-1.5 rounded bg-[#9275E8] hover:bg-[#B5A2F4] text-xs font-medium text-[#101116] cursor-pointer"
+            className="px-3 py-1.5 rounded bg-[#7C5CFF] hover:bg-[#B4A2FF] text-xs font-medium text-[#0A0910] cursor-pointer"
           >
             Validate & Import
           </button>
@@ -312,17 +312,17 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     <ModalWrapper title="Export Character" testId="export-modal" onClose={onClose}>
       <div className="space-y-4">
         {/* Mode 1: Character JSON */}
-        <section className="rounded border border-[#30333E] bg-[#1D2029] p-3 space-y-2">
+        <section className="rounded border border-[#2A2638] bg-[#1A1724] p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-[#F1F1F5] flex items-center gap-1.5">
-              <FileCode2 className="w-3.5 h-3.5 text-[#9275E8]" /> 1. Character Configuration JSON
+            <h3 className="text-xs font-semibold text-[#F5F3FB] flex items-center gap-1.5">
+              <FileCode2 className="w-3.5 h-3.5 text-[#7C5CFF]" /> 1. Character Configuration JSON
             </h3>
             <span className="text-[10px] text-emerald-400">Schema v1 Ready</span>
           </div>
 
           <pre
             data-testid="export-json-preview"
-            className="max-h-40 overflow-auto rounded border border-[#30333E] bg-[#101116] p-2 font-mono text-[10px] text-[#9296A5]"
+            className="max-h-40 overflow-auto rounded border border-[#2A2638] bg-[#0A0910] p-2 font-mono text-[10px] text-[#A19CB5]"
           >
             {jsonString}
           </pre>
@@ -332,7 +332,7 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               type="button"
               data-testid="copy-json-btn"
               onClick={() => void handleCopyJson()}
-              className="px-2.5 py-1.5 rounded border border-[#30333E] bg-[#101116] hover:border-[#9275E8] text-xs text-[#F1F1F5] flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 py-1.5 rounded border border-[#2A2638] bg-[#0A0910] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? 'Copied JSON' : 'Copy JSON'}
@@ -341,20 +341,20 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               type="button"
               data-testid="download-json-btn"
               onClick={handleDownloadJson}
-              className="px-2.5 py-1.5 rounded border border-[#30333E] bg-[#101116] hover:border-[#9275E8] text-xs text-[#F1F1F5] flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 py-1.5 rounded border border-[#2A2638] bg-[#0A0910] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-[#9275E8]" /> Download .json
+              <Download className="w-3.5 h-3.5 text-[#7C5CFF]" /> Download .json
             </button>
           </div>
         </section>
 
         {/* Mode 2: GLB Export */}
-        <section className="rounded border border-[#30333E] bg-[#1D2029] p-3 space-y-2">
+        <section className="rounded border border-[#2A2638] bg-[#1A1724] p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-[#F1F1F5]">2. GLB Binary Asset (.glb)</h3>
+            <h3 className="text-xs font-semibold text-[#F5F3FB]">2. GLB Binary Asset (.glb)</h3>
             <span className="text-[10px] text-emerald-400">Clean Pose • Verified</span>
           </div>
-          <p className="text-[11px] text-[#9296A5]">
+          <p className="text-[11px] text-[#A19CB5]">
             Exports assembled geometry, materials, skeleton, skin weights, and morph target values.
             Excludes editor cameras, lights, grids, and helpers.
           </p>
@@ -363,7 +363,7 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             data-testid="download-glb-btn"
             disabled={exportingGlb || !readyForGlb}
             onClick={() => void handleDownloadGlb()}
-            className="px-3 py-1.5 rounded bg-[#9275E8] hover:bg-[#B5A2F4] text-xs font-medium text-[#101116] flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+            className="px-3 py-1.5 rounded bg-[#7C5CFF] hover:bg-[#B4A2FF] text-xs font-medium text-[#0A0910] flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             {!readyForGlb ? 'Loading character…' : exportingGlb ? 'Exporting & Validating GLB...' : 'Export & Download .glb'}
@@ -385,17 +385,17 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         </section>
 
         {/* Mode 3: Generated Spawn Code (Phase 6) */}
-        <section className="rounded border border-[#30333E] bg-[#1D2029]/60 p-3 space-y-1.5 opacity-65">
+        <section className="rounded border border-[#2A2638] bg-[#1A1724]/60 p-3 space-y-1.5 opacity-65">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-[#9296A5] flex items-center gap-1.5">
+            <h3 className="text-xs font-semibold text-[#A19CB5] flex items-center gap-1.5">
               <Lock className="w-3.5 h-3.5" /> 3. Copyable Game Spawn Code
             </h3>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#101116] border border-[#30333E] text-[#9296A5]">
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#0A0910] border border-[#2A2638] text-[#A19CB5]">
               Phase 6
             </span>
           </div>
-          <p className="text-[11px] text-[#9296A5]">
-            Runtime <code className="text-[#B5A2F4]">spawnCharacter()</code> is active in the
+          <p className="text-[11px] text-[#A19CB5]">
+            Runtime <code className="text-[#B4A2FF]">spawnCharacter()</code> is active in the
             Testing Playground; snippet bundling is scheduled for Phase 6.
           </p>
         </section>
