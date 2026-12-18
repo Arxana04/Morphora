@@ -1,7 +1,7 @@
 // Captures the README's screenshots and GIFs from the running dev server:
 //   pnpm dev:creator   (then, in another terminal)
 //   node scripts/capture-readme-media.mjs [http://localhost:5173]
-// Writes docs/media/landing.jpg, {studio,image-to-3d}.png and {demo,ai-assistant,site-tour}.gif.
+// Writes docs/media/{landing,community-gallery}.jpg, {studio,image-to-3d}.png and {demo,ai-assistant,site-tour}.gif.
 // Needs ffmpeg on PATH for the GIFs. The studio is driven through the MCP bridge,
 // so close other studio tabs first: commands go to the most recently focused one.
 import fs from 'node:fs';
@@ -36,7 +36,7 @@ const shardGlb = Buffer.from(await lab.evaluate(() => window.__exportGlb()), 'ba
 await lab.close();
 
 /** Records `script` in a fresh page and converts the video to an optimised GIF. */
-async function gif(name, script, { width = 800, fps = 12, trimStart = 0 } = {}) {
+async function gif(name, script, { width = 800, fps = 12, trimStart = 0, colors = 128 } = {}) {
   if (!wanted(name)) return;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'morphora-video-'));
   const context = await browser.newContext({ viewport: VIEW, recordVideo: { dir, size: VIEW } });
@@ -45,7 +45,7 @@ async function gif(name, script, { width = 800, fps = 12, trimStart = 0 } = {}) 
   await context.close();
   const video = fs.readdirSync(dir).find((f) => f.endsWith('.webm'));
   const target = path.join(out, `${name}.gif`);
-  const filters = `fps=${fps},scale=${width}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle`;
+  const filters = `fps=${fps},scale=${width}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=${colors}:stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle`;
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(trimStart), '-i', path.join(dir, video), '-vf', filters, '-loop', '0', target]);
   fs.rmSync(dir, { recursive: true, force: true });
   console.log(`${name}.gif`, Math.round(fs.statSync(target).size / 1024), 'KB');
@@ -90,6 +90,12 @@ if (wanted('stills')) {
   await page.goto(`${url}/#/`, { waitUntil: 'networkidle' });
   await sleep(2500);
   await page.screenshot({ path: path.join(out, 'landing.jpg'), type: 'jpeg', quality: 86 });
+
+  await page.goto(`${url}/#/community`);
+  await sleep(800);
+  await page.evaluate(() => Promise.all([...document.querySelectorAll('#community img')].map((img) => img.decode().catch(() => {}))));
+  await sleep(500);
+  await page.screenshot({ path: path.join(out, 'community-gallery.jpg'), type: 'jpeg', quality: 86 });
 
   await page.goto(`${url}/#/image-to-3d`);
   await sleep(1500);
@@ -152,14 +158,14 @@ await gif(
   { trimStart: 3 },
 );
 
-// ── Site tour: scroll story, then the transition into the studio ─────────
+// ── Site tour: scroll from the hero reel down to the community gallery ───
 await gif(
   'site-tour',
   async (page) => {
     await page.goto(`${url}/#/`, { waitUntil: 'networkidle' });
-    await sleep(1500);
+    await sleep(1800);
     const total = await page.evaluate(() => document.querySelector('.site').scrollHeight - innerHeight);
-    for (let y = 0; y < total * 0.55; y += 22) {
+    for (let y = 0; y < total * 0.86; y += 26) {
       await page.evaluate((top) => {
         const site = document.querySelector('.site');
         site.style.scrollBehavior = 'auto';
@@ -167,15 +173,12 @@ await gif(
       }, y);
       await sleep(16);
     }
+    await sleep(1700);
     // Scrolling up a little brings the auto-hiding nav back.
-    await page.evaluate(() => { document.querySelector('.site').scrollTop -= 160; });
+    await page.evaluate(() => { document.querySelector('.site').scrollTop -= 140; });
     await sleep(900);
-    await page.getByTestId('nav-studio-tab').hover();
-    await sleep(500);
-    await page.getByTestId('nav-studio-tab').click();
-    await sleep(2200);
   },
-  { width: 680, fps: 10, trimStart: 1.5 },
+  { width: 600, fps: 8, colors: 96, trimStart: 1.2 },
 );
 
 await browser.close();
