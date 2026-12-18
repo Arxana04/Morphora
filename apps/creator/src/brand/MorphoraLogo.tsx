@@ -29,6 +29,32 @@ export const MorphoraMark: React.FC<MorphoraMarkProps> = ({ size = 28, className
   />
 );
 
+/** Monochrome header variant traced from the wing contours and central facets of morphora-icon.png. */
+export const MorphoraLineMark: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    viewBox="-5 -5 350 350"
+    width="30"
+    height="30"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="14"
+    strokeLinejoin="round"
+    strokeLinecap="round"
+    aria-hidden="true"
+    data-testid="morphora-logo"
+    className={className}
+  >
+    {[0, 180].map((angle) => (
+      <g key={angle} transform={`rotate(${angle} 170 170)`}>
+        <path d="M157 5 Q131 68 57 94 Q44 137 6 168 Q43 198 54 246 Q112 274 136 335 Q125 228 73 167 Q154 113 157 5Z" />
+        <path d="M154 15 Q127 124 6 168 Q102 192 134 322" strokeWidth="11" />
+      </g>
+    ))}
+    <path d="M170 130 201 181 170 212 139 181Z" />
+    <path d="M140 181 157 178 170 192 183 178 200 181 M170 192V211" strokeWidth="10" />
+  </svg>
+);
+
 /** The MORPHORA wordmark at a fixed pixel height (vector, so it stays crisp). */
 export const MorphoraWordmarkImage: React.FC<{ height?: number; className?: string; alt?: string }> = ({
   height = 14,
@@ -73,8 +99,31 @@ export const MorphoraWordmarkArt: React.FC<{
   style?: React.CSSProperties;
   fade?: boolean;
   glow?: boolean;
-}> = ({ className, style, fade = true, glow = true }) => {
+  /** A quiet, tone-on-tone version for light or lavender backgrounds. */
+  ghost?: boolean;
+}> = ({ className, style, fade = true, glow = true, ghost = false }) => {
   const id = React.useId().replace(/:/g, '');
+  if (ghost) {
+    return (
+      <svg
+        viewBox={`-6 -10 ${WORDMARK_WIDTH + 12} ${WORDMARK_HEIGHT + 20}`}
+        className={className}
+        style={style}
+        role="presentation"
+        aria-hidden="true"
+        data-testid="morphora-wordmark-art"
+      >
+        <defs>
+          <linearGradient id={`${id}ghost`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0.62" />
+            <stop offset="1" stopColor="#ffffff" stopOpacity="0.16" />
+          </linearGradient>
+        </defs>
+        <path d={WORDMARK_LETTERS} fill={`url(#${id}ghost)`} fillRule="evenodd" />
+        <path d={WORDMARK_ACCENTS} fill="#5b3df0" fillOpacity="0.28" fillRule="evenodd" />
+      </svg>
+    );
+  }
   return (
     <svg
       viewBox={`-6 -10 ${WORDMARK_WIDTH + 12} ${WORDMARK_HEIGHT + 20}`}
