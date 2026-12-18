@@ -32,11 +32,13 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await page.getByTestId('anime-body_female_anya').click();
     const name = page.getByTestId('character-name-input');
     await name.fill('Ada');
-    page.once('dialog', (dialog) => dialog.dismiss());
+    const leave = page.getByRole('dialog', { name: 'Save changes before leaving?' });
     await back.click();
+    await leave.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(leave).toBeHidden();
     await expect(name).toHaveValue('Ada');
-    page.once('dialog', (dialog) => dialog.accept());
     await back.click();
+    await leave.getByRole('button', { name: 'Discard changes' }).click();
     await expect(page.getByTestId('anime-body_female_anya')).toBeVisible();
   });
 
