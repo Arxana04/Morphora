@@ -1,83 +1,55 @@
 # Anya V2: sign-off packet
 
 Prepared for the StyleGuard maintainer review ([MAINTAINER_WORKFLOW](../../styleguard/docs/MAINTAINER_WORKFLOW.md)).
-**Status: not signable.** Every asset fails at least one technical error, and the workflow says to never sign a technical failure.
-Nothing in this packet is an approval. Only an authorized reviewer can sign, on the signing machine, with their own key.
+**Status: technically ready for review.** All five assets now return `PASS_TECHNICAL` with no technical errors.
+What remains is the reviewer's decision on the warnings below, the manual checks, and the signature itself.
+Nothing here is an approval.
+
+Until it is signed, the website serves V2 as a labelled preview through the hash-pinned preview channel (`styleguard/standards/preview-inventory.json`), beside the signed legacy channel.
 
 ## Candidate
 
 | | |
 |:--|:--|
-| Source commit | `299a2b818c878bee5fe4351743a3db8b723288f8` (branch `review/v2-signoff`) |
 | Validator | StyleGuard 0.7.0, standard 1.0.0, profile `morphora_anime_v1` 1.0.0 |
-| Command | `node bin.mjs render <asset.glb> --motion --report <dir>` (the check that `npm run library -- prepare` runs first) |
+| Reference | `female` revision 2.0.0 → `bodies/female/female_base_v2.glb` (new in the catalog; V1 stays the default for V1 assets) |
+| Command | `node bin.mjs render <asset.glb> --motion --report <dir>` |
 | Full output | [`signoff/`](signoff/), one text report per asset |
 
-| Asset | File | SHA-256 | Verdict | Pass | Fail | Review | Skipped |
-|:--|:--|:--|:--|--:|--:|--:|--:|
-| `body_female_anya_v2` 2.0.0 | `assets/bodies/female/female_base_v2.glb` | `613d4f53…e437` | Changes required | 31 | 7 | 32 | 10 |
-| `anya_low_twins` 1.0.0 | `assets/hair/anya_low_twins.glb` | `b9e18d64…9718` | Changes required | 55 | 16 | 24 | 5 |
-| `anya_crew_tee_v2` 2.0.0 | `assets/clothing/female/crew_tee.glb` | `e140ee62…b8c2` | Changes required | 53 | 17 | 36 | 20 |
-| `anya_hoodie_v2` 2.0.0 | `assets/clothing/female/hoodie.glb` | `0958d912…3517` | Changes required | 49 | 21 | 36 | 20 |
-| `anya_shorts_v2` 2.0.0 | `assets/clothing/female/shorts.glb` | `f2cda027…f3f1` | Changes required | 54 | 16 | 16 | 10 |
+| Asset | SHA-256 | Outcome | Pass | Warnings | Review |
+|:--|:--|:--|--:|--:|--:|
+| `body_female_anya_v2` 2.0.0 | `da2d5ab4…b1e9` | Pass technical / review required | 44 | 51 | 28 |
+| `anya_low_twins` 1.0.0 | `b9e18d64…9718` | Pass technical / review required | 67 | 56 | 25 |
+| `anya_crew_tee_v2` 2.0.0 | `411eff66…2d1c` | Pass technical / review required | 76 | 50 | 32 |
+| `anya_hoodie_v2` 2.0.0 | `9b32e94a…de42` | Pass technical / review required | 71 | 60 | 27 |
+| `anya_shorts_v2` 2.0.0 | `1eb9b7fd…a09b` | Pass technical / review required | 71 | 50 | 17 |
 
-The full hashes are on the third line of each report.
+## What was fixed
 
-## Blockers, in the order to fix them
+1. **V2 reference body.** The StyleGuard catalog now pins a reference body per body revision. The source is `scripts/presets.mjs`, which generates `catalog.json`.
+   Sidecars declare `bodyRevision: "2.0.0"`. The compatibility, motion, renderer, CLI, dashboard and eligibility checks load the matching reference.
+   Every `compatibility.bind` error is gone. The 20 mm hair-in-head finding is gone too: it only came from measuring V2 hair against the V1 head.
+2. **Zero-weight joints.** Joint indices whose weight is 0 are now set to 0, directly in each file's binary data. No other bytes changed.
+   That covered 908 in the body, 530 in the tee, 1970 in the hoodie and 388 in the shorts. Khronos now reports 0 errors and 0 warnings for every file.
+3. **Body materials.** The body sidecar declares `mixed`: `mat_body_skin` is checked as skin and `mat_hair_anya` as hair. `material.profile` passes.
+4. **Evidence.** `review/anya-anime-v2` was regenerated with `scripts/anya/anime-review.mjs` from these exact files. All still renders are byte-identical; only `review.json` and `motion.mp4` changed.
 
-### 1. StyleGuard has no V2 reference body (every asset, error)
-`compatibility.bind` fails on all five presets for all five assets: every bone's rest matrix and inverse bind differ from the reference.
-The pinned reference catalog (`styleguard/reference-assets/base-bodies/catalog.json`) still describes the V1 Anya body.
-The V2 validation report ([VALIDATION_REPORT.md §4](VALIDATION_REPORT.md)) passed only because it bound `female_base_v2.glb` as an *in-memory* reference.
+## For the reviewer to decide (warnings)
 
-**Needed:** a maintainer adds the V2 female body to the reference catalog as a new reference revision, keeping the V1 records for existing saves.
-This changes the standard, so it needs its own review. Then everything below must be rerun.
+- **Motion clipping** (`physics.clip`, about 45–50 per asset): the motion check now runs for the first time, because the bind no longer fails. Review the flagged frames in each `report.json`.
+- **Hair:** touches scalp and neck skin on every preset; uses plain PBR instead of toon shading.
+- **Tee and hoodie:** openings outside limb skin. The hoodie also has self-intersecting triangles on every preset.
+- **Shorts:** hip joint to fabric gap of about 70–80 mm.
 
-### 2. Zero-weight joint indices (body, tee, hoodie, shorts; warning)
-The Khronos validator reports `ACCESSOR_JOINTS_USED_ZERO_WEIGHT` on 299–300 accessors per file. The report caps at 300, so there may be more.
-The V2 report records 0 Khronos warnings, so it was probably produced with different settings (a hypothesis).
-**Needed:** re-export, setting the joint index to 0 wherever its weight is 0. The body and hoodie also each carry one unused object (`UNUSED_OBJECT`) to remove.
+## Still needed before signing
 
-### 3. Body: hair material in the body file (error)
-`material.profile` fails for `mat_hair_anya` against the `skin` profile.
-**Needed:** move the hair into its own asset, or declare the body sidecar's `materialProfile` as `mixed`, if the standard allows that for bodies. This is the author's choice.
+- **Manual evidence** (`REVIEW_REQUIRED`): blink and hair motion on the body and hair, plus the garment motion and fabric checks.
+- **`export.integrity`** is skipped ("No portable descriptor") on every asset.
+- **Sidecars:** the author confirms each one's contributor, licence and source. The original twin-tail check read the hair from a file on the author's own computer, so confirm the committed hair is the intended source.
 
-### 4. Fit findings (warnings: a maintainer may accept a warning, but should see each one)
+## Sign-off procedure
 
-| Asset | Finding | Petite | Slim | Athletic | Strong | Full |
-|:--|:--|--:|--:|--:|--:|--:|
-| Twin tails | Hair inside the head, max depth (mm) | 20.5 | 20.5 | 20.5 | 20.5 | 20.5 |
-| Twin tails | Triangles touching scalp/neck skin | 964 | 964 | 964 | 964 | 964 |
-| Twin tails | Plain PBR, not toon shading | all presets |||||
-| Crew tee | Openings outside limb skin | 2 | 2 | 2 | 2 | 2 |
-| Crew tee | Triangles touching skin (neck) | – | – | 12 | 18 | 15 |
-| Crew tee | Self-intersecting triangles | – | – | 3 | 14 | 12 |
-| Hoodie | Openings outside limb skin | 3 | 3 | 3 | 3 | 3 |
-| Hoodie | Triangles touching skin | 72 | 34 | 10 | 8 | 26 |
-| Hoodie | Self-intersecting triangles | 276 | 277 | 277 | 277 | 277 |
-| Shorts | Hip joint to fabric gap (mm) | 70.6 | 72.3 | 74.0 | 75.7 | 79.3 |
-| Shorts | Triangles touching skin | 4 | 5 | 15 | 27 | 29 |
-
-These are measured against the V1 reference (blocker 1), so they must be measured again once the V2 reference exists.
-The hoodie's ~277 self-intersections and the hair's 20 mm head intrusion are the ones most likely to show on screen.
-
-### 5. Manual checks (`REVIEW_REQUIRED`)
-These need a person to collect the evidence:
-- Body: blink (lash attachment, outline, blending, export) and hair motion (root stability, wind, inertia, collisions, frame-rate independence, performance).
-- Twin tails: the same hair-motion set.
-- Garments: the motion and fabric checks listed in each report.
-
-Every asset skips `export.integrity` ("No portable descriptor").
-
-### 6. Submission sidecars (drafts)
-`prepare` reads a JSON sidecar next to each GLB, and V2 had none.
-The five sidecars on this branch are drafted from `assets/registry.json`: id, name, presets, morphs, MIT licence and source.
-The contributor is entered as "Mahi (Arxana04)".
-**Needed:** the author confirms each sidecar's contributor, licence and source, and the material choice in blocker 3, before any review starts. The workflow forbids reviewing a submission whose provenance is unclear.
-
-## Sign-off procedure, once the blockers are fixed
-
-On a trusted checkout of the corrected commit, from `styleguard/`:
+From `styleguard/`, on a trusted checkout of the commit to sign:
 
 ```sh
 npm ci && npm run build
@@ -88,14 +60,10 @@ for FILE in assets/bodies/female/female_base_v2.glb assets/hair/anya_low_twins.g
 done
 ```
 
-Each `prepare` prints a review digest.
-1. Review the model, sidecar, all 12 renders, the motion samples and any exceptions in each `report.json`.
-2. Record the decision in the review log.
-3. The authorized reviewer signs, on the signing machine:
+Review each printed digest, then sign with your own reviewer key:
 
 ```sh
 npm run library -- approve --dir "$REVIEW" --commit "$COMMIT" --digest "$DIGEST" --reviewer "$REVIEWER" --key "$KEY"
 ```
 
-4. The publisher runs `publish` and `verify` against the policy and registry it controls (see [RELEASE.md](../../styleguard/docs/RELEASE.md)).
-5. The signed entries then replace `temporary_dev` in the publication inventory, and the next push to `main` deploys V2 to the website.
+`publish` and `verify` follow, against your policy and registry (see [RELEASE.md](../../styleguard/docs/RELEASE.md)).

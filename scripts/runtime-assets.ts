@@ -2,13 +2,14 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import inventory from "../styleguard/standards/legacy-inventory.json" with { type: "json" };
+import preview from "../styleguard/standards/preview-inventory.json" with { type: "json" };
 
 const digest = (data: Buffer | string) =>
   createHash("sha256").update(data).digest("hex");
 
 // Only the four recorded pre-StyleGuard entries are grandfathered. No approval is implied.
-export function legacyAssets(root: string) {
-  function read(url: string) {
+function reader(root: string) {
+  return function read(url: string) {
     const file = path.join(root, url);
     if (fs.realpathSync(file) !== path.join(fs.realpathSync(root), url))
       throw Error("Unexpected link in runtime assets: " + url);
@@ -20,7 +21,11 @@ export function legacyAssets(root: string) {
     } finally {
       fs.closeSync(fd);
     }
-  }
+  };
+}
+
+export function legacyAssets(root: string) {
+  const read = reader(root);
   const manifest = JSON.parse(read("/assets/registry.json").toString("utf8"));
   manifest.assets = manifest.assets.filter(
     (asset: { assetQuality: string }) => asset.assetQuality !== "temporary_dev",
@@ -42,8 +47,43 @@ export function legacyAssets(root: string) {
   return files;
 }
 
+// In-review models the website also serves, labelled as in review in the studio. Each record and
+// file must match styleguard/standards/preview-inventory.json (regenerate it with
+// scripts/pin-preview-assets.mjs). This is not a StyleGuard approval: approved assets stay in the
+// signed legacy channel above.
+export function previewAssets(root: string) {
+  const read = reader(root);
+  const manifest = JSON.parse(read("/assets/registry.json").toString("utf8"));
+  const records = manifest.assets.filter(
+    (asset: { assetQuality: string }) => asset.assetQuality === "temporary_dev",
+  );
+  if (digest(JSON.stringify(records)) !== preview.records)
+    throw Error("Unpinned preview record change. Run scripts/pin-preview-assets.mjs.");
+  const files = new Map<string, Buffer>();
+  for (const [url, { source, sha256 }] of Object.entries(preview.files)) {
+    const bytes = read("/" + source);
+    if (digest(bytes) !== sha256) throw Error("Preview asset mismatch: " + source);
+    files.set(url.slice(1), bytes);
+  }
+  return { records, files };
+}
+
+export function runtimeAssets(root: string) {
+  const files = legacyAssets(root);
+  const extra = previewAssets(root);
+  const registry = JSON.parse(files.get("assets/registry.json")!.toString("utf8"));
+  registry.assets.push(...extra.records);
+  files.set("assets/registry.json", Buffer.from(JSON.stringify(registry)));
+  files.set(
+    "assets/library-provenance.json",
+    Buffer.from(JSON.stringify({ ...inventory, preview: { channel: preview.channel, note: preview.note, files: preview.files } })),
+  );
+  for (const [file, data] of extra.files) if (!files.has(file)) files.set(file, data);
+  return files;
+}
+
 export function stageRuntimeAssets(root: string, outDir: string) {
-  for (const [file, data] of legacyAssets(root)) {
+  for (const [file, data] of runtimeAssets(root)) {
     const dest = path.join(outDir, file);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, data, { flag: "wx" });

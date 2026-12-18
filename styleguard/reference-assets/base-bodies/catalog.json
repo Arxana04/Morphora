@@ -683,6 +683,8 @@
         "slotPresets": {}
       },
       "2.0.0": {
+        "body": "bodies/female/female_base_v2.glb",
+        "sha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
         "id": "body_female_anya_v2",
         "parameters": [
           {

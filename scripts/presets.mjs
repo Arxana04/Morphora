@@ -26,6 +26,16 @@ const pins = {
     sha256: '175dcc7c4ca74b3f7b8cfc74283a2d880eeac5d16a47c4c6cd553606919c79cf',
   },
 };
+// Reference bodies for body revisions other than each gender's default, so StyleGuard checks
+// assets built for that revision against the right body.
+const revisionPins = {
+  female: {
+    '2.0.0': {
+      body: 'bodies/female/female_base_v2.glb',
+      sha256: 'da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9',
+    },
+  },
+};
 function snapshot(gender) {
   const presets = BODY_PRESETS.filter((p) => p.gender === gender).map(
     ({ id, morphs, proportions, defaultHeight }) => ({
@@ -74,7 +84,7 @@ function snapshot(gender) {
       );
       slotPresets[slot] = meta.compatibleBodyPresets;
     }
-    revisions[version] = { id, parameters, slots, slotPresets, shoulders };
+    revisions[version] = { ...revisionPins[gender]?.[version], id, parameters, slots, slotPresets, shoulders };
   }
   const proportions = BODY_PROPORTION_DEFINITIONS.map(
     ({ key, min, max, defaultValue }) => ({

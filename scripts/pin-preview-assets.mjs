@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+// Pins the preview channel: every in-review (temporary_dev) registry record and the Alex V2
+// preview files the studio loads. The web build ships exactly these bytes, labelled as in review,
+// beside the signed legacy channel. Run after changing any preview asset, then commit the result:
+//   node scripts/pin-preview-assets.mjs
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const digest = (data) => createHash('sha256').update(data).digest('hex');
+const read = (rel) => fs.readFileSync(path.join(root, rel));
+
+const registry = JSON.parse(read('assets/registry.json').toString('utf8'));
+const records = registry.assets.filter((a) => a.assetQuality === 'temporary_dev');
+
+// Served URL → repository file.
+const files = {};
+for (const record of records)
+  for (const url of [record.modelUrl, record.thumbnailUrl].filter(Boolean)) files[url] = url.slice(1);
+
+// Alex V2 preview (see withAlexPreview in apps/creator/src/runtime/runtimeBridge.ts).
+for (const name of ['Alex-motion', 'male_base_v2', 'crew_tee', 'shorts', 'academy_shirt', 'charcoal', 'gakuran', 'hoodie', 'trousers'])
+  files['/assets/alex-preview/' + name + '.glb'] = 'review/alex-v2/creator-dev/' + name + '.glb';
+for (const name of ['crew_tee', 'charcoal', 'gakuran', 'hoodie', 'trousers'])
+  files['/assets/alex-preview/upper-r1/' + name + '.glb'] = 'review/alex-v2/upper-r1/models/' + name + '.glb';
+// Revised tops show their own icon; the trousers keep the registry thumbnail.
+for (const name of ['crew_tee', 'charcoal', 'gakuran', 'hoodie'])
+  files['/assets/alex-preview/upper-r1/' + name + '-icon.png'] = 'review/alex-v2/upper-r1/views/' + name + '-icon.png';
+files['/assets/clothing/male/baseShorts.png'] = 'assets/clothing/male/baseShorts.png';
+
+const inventory = {
+  channel: 'preview',
+  note: 'In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.',
+  records: digest(JSON.stringify(records)),
+  files: Object.fromEntries(
+    Object.entries(files)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([url, source]) => [url, { source, sha256: digest(read(source)) }]),
+  ),
+};
+fs.writeFileSync(path.join(root, 'styleguard/standards/preview-inventory.json'), JSON.stringify(inventory, null, 2) + '\n');
+console.log('Pinned', records.length, 'records and', Object.keys(files).length, 'files');

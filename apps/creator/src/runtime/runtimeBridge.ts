@@ -47,7 +47,7 @@ export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
         ? base.supportedMorphs
         : [...base.supportedMorphs, 'neckThickness'],
       assetQuality: 'temporary_dev',
-      limitations: ['Local preview. The lean body and fitted outfit are under review.'],
+      limitations: ['Preview, in review. The lean body and fitted outfit are not yet StyleGuard-approved.'],
     };
   });
   return new AssetRegistry({
@@ -69,7 +69,7 @@ export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
 export async function getCreatorRuntime(): Promise<CharacterRuntime> {
   if (!runtimePromise) {
     const pending = AssetRegistry.fromUrl('/assets/registry.json').then(
-      (registry) => new CharacterRuntime(import.meta.env.DEV ? withAlexPreview(registry) : registry, sharedLoader),
+      (registry) => new CharacterRuntime(withAlexPreview(registry), sharedLoader),
     );
     runtimePromise = pending;
     // A transient registry fetch failure must not poison the studio until reload.
@@ -98,7 +98,7 @@ export async function exportCurrentCharacterGlb(): Promise<GlbExportResult> {
     throw new Error('No character is currently loaded to export.');
   }
   const body = instance.dependencies().find((a) => a.slot === 'body')!;
-  const motion = import.meta.env.DEV ? await (await import('./alexMotion')).motionFor(body) : undefined;
+  const motion = await (await import('./alexMotion')).motionFor(body);
   return exportCharacterGlb(instance, { mode: 'review', motion });
 }
 

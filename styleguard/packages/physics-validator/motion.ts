@@ -5,6 +5,8 @@ import {
   issue,
   preset,
   sha,
+  referenceBody,
+  genderOf,
   type ValidationContext,
   type ValidationIssue,
 } from '../shared-types/index.ts'
@@ -64,7 +66,7 @@ export const flags = (f: Sample) => [
   ...(!f.complete ? ['incomplete'] : []),
 ]
 export async function runPreset(c: ValidationContext, id: string, data: Uint8Array) {
-  const ref = preset(id)!,
+  const ref = preset(id, c.meta!.bodyRevision)!,
     meta = c.meta!,
     rigid = !c.surfaces.some((s) => s.skinned),
     replacement = c.category === 'body'
@@ -304,11 +306,12 @@ export async function motion(c: ValidationContext) {
   const out: ValidationIssue[] = []
   const cache = new Map<string, Uint8Array>()
   for (const id of c.meta!.bodyTypes) {
-    const gender = id.startsWith('male_') ? 'male' : 'female'
-    const data = cache.get(gender) ?? (await c.loadReference?.(gender))
+    const entry = referenceBody(genderOf(id), c.meta!.bodyRevision)
+    if (!entry) throw Error('Unavailable motion reference ' + id)
+    const data = cache.get(entry.file) ?? (await c.loadReference?.(entry.gender, entry.version))
     if (!data || (await sha(data)) !== c.references[id]?.sha256)
       throw Error('Unavailable motion reference ' + id)
-    cache.set(gender, data)
+    cache.set(entry.file, data)
     out.push(...(await runPreset(c, id, data)))
   }
   return out

@@ -50,7 +50,12 @@ test.describe('Phase 1 Acceptance Verification', () => {
     const statsBar = page.getByTestId('render-stats-bar');
     await expect(statsBar).toBeVisible();
     await expect(statsBar).toContainText('Bones 62', { timeout: 15_000 });
-    await expect(statsBar).toContainText('Tris 148,968');
+    // Alex v2 is the default male body (an in-review preview); the approved v1 stays one click away.
+    await expect(page.getByTestId('technical-asset-info')).toContainText('body_male_alex_v2', { timeout: 15_000 });
+    await expect(statsBar).toContainText('Tris 22,769');
+    const alexVersion = page.getByLabel('Alex body version');
+    await alexVersion.selectOption('body_male_alex');
+    await expect(statsBar).toContainText('Tris 148,968', { timeout: 15_000 });
 
     // Verify genuine WebGL canvas is rendered
     const canvas = page.locator('canvas');
@@ -81,6 +86,9 @@ test.describe('Phase 1 Acceptance Verification', () => {
     const unsupportedSlider = page.getByTestId('morph-neckThickness-slider');
     await expect(unsupportedSlider).toBeDisabled();
     await expect(page.getByTestId('morph-neckThickness-disabled-badge')).toBeVisible();
+
+    await alexVersion.selectOption('body_male_alex_v2');
+    await expect(statsBar).toContainText('Tris 22,769', { timeout: 15_000 });
 
     // Supported morph slider alters value and enables Undo
     const muscularSlider = page.getByTestId('morph-muscularity-number');
@@ -154,7 +162,8 @@ test.describe('Phase 1 Acceptance Verification', () => {
 
     // Future category empty state
     await page.getByTestId('sidebar-coming-soon-toggle').click();
-    await page.getByTestId('category-hair').click();
+    // Hair is live on the V2 body, so use a category that is still a placeholder.
+    await page.getByTestId('category-face').click();
     await expect(page.getByTestId('future-category-empty-state')).toContainText('Phase 2');
 
     // Bottom quick export bar: Copy runtime code works, Export GLB triggers valid download
@@ -201,15 +210,17 @@ test.describe('Phase 1 Acceptance Verification', () => {
   });
 });
 
-test('production previews serve the pinned legacy inventory only', async ({request}) => {
+test('production previews serve the signed legacy inventory plus pinned, labelled previews', async ({request}) => {
   for (const server of [CREATOR_URL, PLAYGROUND_URL]) {
     const source = await (await request.get(server+'/assets/library-provenance.json')).json();
     expect(source.channel).toBe('legacy');
+    expect(source.preview.channel).toBe('preview');
     const registry = await (await request.get(server+'/assets/registry.json')).json();
-    expect(registry.assets).toHaveLength(4);
-    for (const asset of registry.assets) {
-      expect(source.files[asset.modelUrl]).toMatch(/^[a-f0-9]{64}$/);
-      expect(asset.assetQuality).not.toBe('temporary_dev');
-    }
+    const signed = registry.assets.filter((a: {assetQuality: string}) => a.assetQuality !== 'temporary_dev');
+    expect(signed).toHaveLength(4);
+    for (const asset of signed) expect(source.files[asset.modelUrl]).toMatch(/^[a-f0-9]{64}$/);
+    // Everything else is an in-review preview whose bytes are pinned.
+    for (const asset of registry.assets.filter((a: {assetQuality: string}) => a.assetQuality === 'temporary_dev'))
+      expect(source.preview.files[asset.modelUrl].sha256).toMatch(/^[a-f0-9]{64}$/);
   }
 });

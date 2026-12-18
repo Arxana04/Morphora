@@ -12,8 +12,9 @@
     "female_full_bodied"
   ],
   "skeleton": "humanoid_v1",
+  "bodyRevision": "2.0.0",
   "sockets": [],
-  "materialProfile": "skin",
+  "materialProfile": "mixed",
   "physicsProfile": "none",
   "requiredMorphs": [
     "bodyMass",
@@ -30,5 +31,9 @@
   ],
   "contributor": "Mahi (Arxana04)",
   "source": "https://github.com/Arxana04/Morphora (female_base_v2)",
-  "license": "MIT"
+  "license": "MIT",
+  "materialProfiles": {
+    "mat_body_skin": "skin",
+    "mat_hair_anya": "hair"
+  }
 }

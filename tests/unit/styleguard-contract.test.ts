@@ -4,7 +4,7 @@ import {
   HUMANOID_V1_PARENTS,
   HUMANOID_V1_SOCKETS,
 } from "@character-studio/rigging";
-import { legacyAssets } from "../../scripts/runtime-assets";
+import { legacyAssets, previewAssets, runtimeAssets } from "../../scripts/runtime-assets";
 import catalog from "../../styleguard/reference-assets/base-bodies/catalog.json";
 import rig from "../../styleguard/standards/rig.standard.json";
 import fs from "node:fs";
@@ -62,3 +62,37 @@ it("keeps private work out of builds and rejects metadata, byte and link replace
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+it("serves in-review models only as pinned previews beside the signed legacy channel", () => {
+  const files = runtimeAssets(process.cwd());
+  const registry = JSON.parse(files.get("assets/registry.json")!.toString());
+  const preview = registry.assets.filter((a: { assetQuality: string }) => a.assetQuality === "temporary_dev");
+  expect(registry.assets.length - preview.length).toBe(4);
+  expect(preview.map((a: { id: string }) => a.id)).toContain("body_female_anya_v2");
+  for (const a of registry.assets) expect(files.has(a.modelUrl.slice(1))).toBe(true);
+  expect(files.has("assets/alex-preview/male_base_v2.glb")).toBe(true);
+  // Legacy bytes always win over the preview list.
+  for (const [file, data] of legacyAssets(process.cwd()))
+    if (file !== "assets/registry.json" && file !== "assets/library-provenance.json") expect(files.get(file)).toEqual(data);
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "runtime-preview-"));
+  try {
+    const copy = (rel: string) => {
+      fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true });
+      fs.copyFileSync(path.join(process.cwd(), rel), path.join(tmp, rel));
+    };
+    copy("assets/registry.json");
+    const inventory = JSON.parse(fs.readFileSync("styleguard/standards/preview-inventory.json", "utf8"));
+    for (const { source } of Object.values(inventory.files) as { source: string }[]) copy(source);
+    expect(previewAssets(tmp).files.size).toBe(Object.keys(inventory.files).length);
+    fs.writeFileSync(path.join(tmp, "assets/bodies/female/female_base_v2.glb"), "replaced");
+    expect(() => previewAssets(tmp)).toThrow(/mismatch/);
+    copy("assets/bodies/female/female_base_v2.glb");
+    const meta = JSON.parse(fs.readFileSync(path.join(tmp, "assets/registry.json"), "utf8"));
+    meta.assets.push({ ...meta.assets[0], id: "unpinned", assetQuality: "temporary_dev" });
+    fs.writeFileSync(path.join(tmp, "assets/registry.json"), JSON.stringify(meta));
+    expect(() => previewAssets(tmp)).toThrow(/Unpinned preview/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}, 60_000);

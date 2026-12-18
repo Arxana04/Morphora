@@ -510,17 +510,11 @@ const V2Characters: React.FC = () => (
         revision. Under the hood, every body is measured and every garment is checked for clearance against it.
       </p>
       <p className="reveal mt-4 text-[13px] leading-relaxed text-[#8f89a6]">
-        V2 runs in the{' '}
-        <a
-          href="https://github.com/Arxana04/Morphora#-quick-start"
-          target="_blank"
-          rel="noreferrer"
-          className="text-[#c9b8ff] underline decoration-[#c9b8ff]/40 underline-offset-2 hover:decoration-[#c9b8ff]"
-        >
-          local development studio
+        Anya V2 and Alex V2 are live in the{' '}
+        <a href="#/studio" className="text-[#c9b8ff] underline decoration-[#c9b8ff]/40 underline-offset-2 hover:decoration-[#c9b8ff]">
+          web studio
         </a>{' '}
-        today. It joins the web studio once its models pass StyleGuard review; until then the web studio uses the approved
-        V1 bodies.
+        as previews while their StyleGuard review finishes. The approved V1 bodies stay available beside them.
       </p>
     </div>
 

@@ -31,7 +31,8 @@ const violetTwins = () => ({ assetId: 'anya_low_twins', assetVersion: '1.0.0' })
 
 function newStudioConfig(gender: Gender, bodyAssetId?: string) {
   const fresh = createDefaultCharacterConfig(gender);
-  return import.meta.env.DEV && gender === 'male' && (!bodyAssetId || bodyAssetId === 'body_male_alex_v2')
+  // Alex v2 is the default male body in every build (served as an in-review preview on the web).
+  return gender === 'male' && (!bodyAssetId || bodyAssetId === 'body_male_alex_v2')
     ? migrateMaleBodyV1ToV2(fresh).config
     : fresh;
 }

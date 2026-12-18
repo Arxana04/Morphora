@@ -1,0 +1,139 @@
+{
+  "channel": "preview",
+  "note": "In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.",
+  "records": "367666125bf8f69b1fef197f994d07e0493cc5a90f0a7ed07df2042e63922cfc",
+  "files": {
+    "/assets/alex-preview/academy_shirt.glb": {
+      "source": "review/alex-v2/creator-dev/academy_shirt.glb",
+      "sha256": "353ffc7abd048b348e77661dd964f4cd3121e04174d82251485cc7f7a576462b"
+    },
+    "/assets/alex-preview/Alex-motion.glb": {
+      "source": "review/alex-v2/creator-dev/Alex-motion.glb",
+      "sha256": "240e9d0db01d7afca487fa5e6bea20af05d9b96f8be678aae9e3271383dccd3d"
+    },
+    "/assets/alex-preview/charcoal.glb": {
+      "source": "review/alex-v2/creator-dev/charcoal.glb",
+      "sha256": "2ad6cc8cbda5044d027238d174c137c93159f664aa88aa69fe4ac4dabe5ce041"
+    },
+    "/assets/alex-preview/crew_tee.glb": {
+      "source": "review/alex-v2/creator-dev/crew_tee.glb",
+      "sha256": "29a1d1236a37664853c6c8e17453fb4bd80cad896ecb9bab160789486f1306a6"
+    },
+    "/assets/alex-preview/gakuran.glb": {
+      "source": "review/alex-v2/creator-dev/gakuran.glb",
+      "sha256": "dd51fb418a7b25b4fafcbee9431fb7063f762dba664b53e80bf44b1a644a4c0c"
+    },
+    "/assets/alex-preview/hoodie.glb": {
+      "source": "review/alex-v2/creator-dev/hoodie.glb",
+      "sha256": "4d6adf5a31d54f59926b54b53335d6876d0b6b634fb8bbd23344299108ad9e69"
+    },
+    "/assets/alex-preview/male_base_v2.glb": {
+      "source": "review/alex-v2/creator-dev/male_base_v2.glb",
+      "sha256": "a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a"
+    },
+    "/assets/alex-preview/shorts.glb": {
+      "source": "review/alex-v2/creator-dev/shorts.glb",
+      "sha256": "abdac05e6ab70647803bbbba7ca1551c9ffb15494d552066601500657bd57d7a"
+    },
+    "/assets/alex-preview/trousers.glb": {
+      "source": "review/alex-v2/creator-dev/trousers.glb",
+      "sha256": "8032c02e0e4881904832bfd0635bf90bf4841682964217657d453c2dba0186b8"
+    },
+    "/assets/alex-preview/upper-r1/charcoal-icon.png": {
+      "source": "review/alex-v2/upper-r1/views/charcoal-icon.png",
+      "sha256": "a4f6f9012d4ad27ee37eddb7bcf247a9231b7907a5b673fd148adc7afb06a25c"
+    },
+    "/assets/alex-preview/upper-r1/charcoal.glb": {
+      "source": "review/alex-v2/upper-r1/models/charcoal.glb",
+      "sha256": "c4d9c659029e9ee38cab3d56340ceae2496ed9be2d05d19ae02676ae70b970e5"
+    },
+    "/assets/alex-preview/upper-r1/crew_tee-icon.png": {
+      "source": "review/alex-v2/upper-r1/views/crew_tee-icon.png",
+      "sha256": "c4161f65bb663e726c06ef8863d414d1094b59b3d2b9f5b8558221e4715c4f3a"
+    },
+    "/assets/alex-preview/upper-r1/crew_tee.glb": {
+      "source": "review/alex-v2/upper-r1/models/crew_tee.glb",
+      "sha256": "ffa5e2dbff707ee9caa4067a5995b5ba4ef0f2b28d3749b0779d071ddfbbd904"
+    },
+    "/assets/alex-preview/upper-r1/gakuran-icon.png": {
+      "source": "review/alex-v2/upper-r1/views/gakuran-icon.png",
+      "sha256": "234aa2a393076c1d2bffdd9d831bbbe8f8593ad410906700d276a1352dc4cf6e"
+    },
+    "/assets/alex-preview/upper-r1/gakuran.glb": {
+      "source": "review/alex-v2/upper-r1/models/gakuran.glb",
+      "sha256": "2674e9c3dce80845650afa1a4a49e5345a31b5218a8529ba30f92905d7a3d2f8"
+    },
+    "/assets/alex-preview/upper-r1/hoodie-icon.png": {
+      "source": "review/alex-v2/upper-r1/views/hoodie-icon.png",
+      "sha256": "b327fedf78892958260b36848f5d229a9ea4b1bf5e8847b2d7d2db352df1ff31"
+    },
+    "/assets/alex-preview/upper-r1/hoodie.glb": {
+      "source": "review/alex-v2/upper-r1/models/hoodie.glb",
+      "sha256": "904eb7c7888736ecfa674f7678cb46a28db1208bc84b43c1ad23592fa1c5854c"
+    },
+    "/assets/alex-preview/upper-r1/trousers.glb": {
+      "source": "review/alex-v2/upper-r1/models/trousers.glb",
+      "sha256": "89bda27d8eee24abd21978e68d4c41f2b03ae552367f331738460bbafbe6dab6"
+    },
+    "/assets/bodies/female/female_base_v2.glb": {
+      "source": "assets/bodies/female/female_base_v2.glb",
+      "sha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9"
+    },
+    "/assets/clothing/female/crew_tee.glb": {
+      "source": "assets/clothing/female/crew_tee.glb",
+      "sha256": "411eff662c7567425de5c0192e587cb36ced5ae1d97d51779a6e8e7ed5732d1c"
+    },
+    "/assets/clothing/female/hoodie.glb": {
+      "source": "assets/clothing/female/hoodie.glb",
+      "sha256": "9b32e94a64c516a1d3502eacf9bdc4639c019b1aad8df5dccf126cf2556ede42"
+    },
+    "/assets/clothing/female/hoodie.png": {
+      "source": "assets/clothing/female/hoodie.png",
+      "sha256": "7703c31d500b8804b0aeb0c17abdf4e97e644297af288098f11eb2eec0e6033d"
+    },
+    "/assets/clothing/female/shorts.glb": {
+      "source": "assets/clothing/female/shorts.glb",
+      "sha256": "1eb9b7fdb415c3ff3ff21c31d50c85afd71ff4b6306507dcf3fad99bcbf3a09b"
+    },
+    "/assets/clothing/male/baseShorts.png": {
+      "source": "assets/clothing/male/baseShorts.png",
+      "sha256": "02ed295d32bb55e3aa36e4e410693fd5c5e55596a8a2afde4eb9ecf64a6dfff4"
+    },
+    "/assets/clothing/male/charcoal.glb": {
+      "source": "assets/clothing/male/charcoal.glb",
+      "sha256": "4502c388c790d7fb57412eb0efaba1dd63f18ae707e848b2596ed73162c64a2a"
+    },
+    "/assets/clothing/male/charcoal.png": {
+      "source": "assets/clothing/male/charcoal.png",
+      "sha256": "edd607df000aa705c8d50114614950b0b5e2ba521665664a0162c1a7512a5f22"
+    },
+    "/assets/clothing/male/gakuran.glb": {
+      "source": "assets/clothing/male/gakuran.glb",
+      "sha256": "360f2d81547e405499913f37b8dc6cb9dd8d729758258c3017639bd88e88629d"
+    },
+    "/assets/clothing/male/gakuran.png": {
+      "source": "assets/clothing/male/gakuran.png",
+      "sha256": "fd65f448d6c306aafb3fb35a0154513caecf62768db9364585c5e4720aa01f9c"
+    },
+    "/assets/clothing/male/hoodie.glb": {
+      "source": "assets/clothing/male/hoodie.glb",
+      "sha256": "ad27eea2b4cbe37223710f9fdf22e71fbefe1f397185a2ea3703275262db2781"
+    },
+    "/assets/clothing/male/hoodie.png": {
+      "source": "assets/clothing/male/hoodie.png",
+      "sha256": "2abe96160710ab38c26363f3ac3cb4ce918f5790c41ff29076f79adb09b53c6b"
+    },
+    "/assets/clothing/male/trousers.glb": {
+      "source": "assets/clothing/male/trousers.glb",
+      "sha256": "6bc8784b7e0c7cab3df819914f11e2ece2d6c155996a9d59b3afe9e396349c16"
+    },
+    "/assets/clothing/male/trousers.png": {
+      "source": "assets/clothing/male/trousers.png",
+      "sha256": "192248af936c5dda6d89a620bf12b695c84ba0149ecf70e7a7cca7e368b0bed1"
+    },
+    "/assets/hair/anya_low_twins.glb": {
+      "source": "assets/hair/anya_low_twins.glb",
+      "sha256": "b9e18d64cad9405f0d644073f3817af37b265af3c206792c9a1fe0e188ae9718"
+    }
+  }
+}

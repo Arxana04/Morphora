@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
-import { categories, maxBytes, sha, issue } from '../shared-types/index.ts'
+import { categories, maxBytes, sha, issue, referenceBody, genderOf } from '../shared-types/index.ts'
 import { human, summarize, type Report } from '../report-generator/index.ts'
 import { attachEvidence, type Frame } from '../standardized-renderer/index.ts'
 const root = fileURLToPath(new URL('../../', import.meta.url))
@@ -192,7 +192,9 @@ export async function main(args: string[]) {
       if (!Object.hasOwn(r.references, id)) throw Error('Select a validated preset ID from bodyTypes.')
       let reference: Buffer | undefined
       if (category !== 'body') {
-        reference = safe(path.join(root, 'public/references', id.split('_')[0] + '.glb'), maxBytes)
+        const entry = referenceBody(genderOf(id), (metadata as { bodyRevision?: string } | undefined)?.bodyRevision)
+        if (!entry) throw Error('Unknown body revision.')
+        reference = safe(path.join(root, 'public/references', entry.file + '.glb'), maxBytes)
         if ((await sha(reference)) !== r.references[id].sha256) throw Error('Reference changed.')
       }
       try {

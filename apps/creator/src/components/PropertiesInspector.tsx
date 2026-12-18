@@ -423,7 +423,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
           </div>
         </section>
 
-        {import.meta.env.DEV && ['body_male_alex', 'body_male_alex_v2'].includes(config.body.assetId) && (
+        {['body_male_alex', 'body_male_alex_v2'].includes(config.body.assetId) && (
           <label className="block space-y-1.5 text-xs text-[#A19CB5]">
             <span>Alex body version</span>
             <select
@@ -431,7 +431,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
               value={config.body.assetId}
               onChange={(event) => switchAlex(event.target.value === 'body_male_alex_v2')}
             >
-              <option value="body_male_alex_v2">Alex v2 · Local preview</option>
+              <option value="body_male_alex_v2">Alex v2 · Preview (in review)</option>
               <option value="body_male_alex">Alex v1 · Original wardrobe</option>
             </select>
             <span className="block text-[11px]">Alex v2 clothing is in preview. The plaid overshirt requires Lean.</span>

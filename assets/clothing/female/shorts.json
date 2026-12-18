@@ -12,6 +12,7 @@
     "female_full_bodied"
   ],
   "skeleton": "humanoid_v1",
+  "bodyRevision": "2.0.0",
   "sockets": [],
   "materialProfile": "fabric",
   "physicsProfile": "none",
