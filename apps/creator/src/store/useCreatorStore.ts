@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { SculptAppliedSnapshot } from '../mesh-sculpt/SculptSession';
 import {
   AssetCapabilities,
   AssetCategory,
@@ -617,7 +618,11 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
 
   saveCurrentCharacter: async () => {
     const savedConfig = get().config;
-    const record = await saveCharacterRecord(savedConfig);
+    // Dev builds keep an applied Mesh Sculpt with the saved project.
+    const sculpt = import.meta.env.DEV
+      ? (await import('../mesh-sculpt/useSculptStore')).useSculptStore.getState().appliedByCharacter[savedConfig.characterId]
+      : undefined;
+    const record = await saveCharacterRecord(savedConfig, sculpt);
     // Edits made while the save was in flight are still unsaved.
     if (get().config === savedConfig) set({ hasUnsavedChanges: false });
     await get().refreshSavedCharacters();
@@ -625,6 +630,13 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   },
 
   openSavedCharacter: (record) => {
+    if (import.meta.env.DEV) {
+      const saved = record as SavedCharacterRecord & { appliedSculpt?: SculptAppliedSnapshot };
+      // The sculpt module is already loaded in dev, so this lands before the character mounts.
+      void import('../mesh-sculpt/useSculptStore').then(({ useSculptStore }) =>
+        useSculptStore.getState().setAppliedForCharacter(record.config.characterId, saved.appliedSculpt ?? null),
+      );
+    }
     set({
       hasEnteredStudio: true,
       config: structuredClone(record.config),

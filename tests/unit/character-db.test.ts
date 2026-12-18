@@ -52,4 +52,17 @@ describe('creator character storage (localStorage fallback)', () => {
     expect(await listSavedCharacters()).toEqual([]);
     expect(sanitizeSavedRecords('nope')).toEqual([]);
   });
+
+  it('keeps an applied Mesh Sculpt only with the body it was made on', () => {
+    const config = createDefaultCharacterConfig('female', 'female_slim');
+    const sculpt = { sourceAssetId: config.body.assetId, sourceAssetVersion: config.body.assetVersion };
+    const other = { sourceAssetId: 'some_other_body', sourceAssetVersion: '1.0.0' };
+    const rows = [
+      { id: 'a', updatedAt: '2026-01-02', config, appliedSculpt: sculpt },
+      { id: 'b', updatedAt: '2026-01-01', config, appliedSculpt: other },
+    ];
+    const [kept, dropped] = sanitizeSavedRecords(rows) as Array<{ appliedSculpt?: unknown }>;
+    expect(kept!.appliedSculpt).toEqual(sculpt);
+    expect(dropped!.appliedSculpt).toBeUndefined();
+  });
 });
