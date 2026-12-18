@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 350 350">
+  <g fill="none" stroke="#fff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+    <g>
+      <path d="M157 5 Q131 68 57 94 Q44 137 6 168 Q43 198 54 246 Q112 274 136 335 Q125 228 73 167 Q154 113 157 5Z"/>
+      <path d="M154 15 Q127 124 6 168 Q102 192 134 322" stroke-width="11"/>
+    </g>
+    <g transform="rotate(180 170 170)">
+      <path d="M157 5 Q131 68 57 94 Q44 137 6 168 Q43 198 54 246 Q112 274 136 335 Q125 228 73 167 Q154 113 157 5Z"/>
+      <path d="M154 15 Q127 124 6 168 Q102 192 134 322" stroke-width="11"/>
+    </g>
+    <path d="M170 130 201 181 170 212 139 181Z"/>
+    <path d="M140 181 157 178 170 192 183 178 200 181 M170 192V211" stroke-width="10"/>
+  </g>
+</svg>

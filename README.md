@@ -48,26 +48,27 @@
 
 <table>
 <tr>
+<td width="50%"><img src="docs/media/landing-hero.jpg" alt="Morphora landing page: the white Morphora mark and serif headline over an illustrated coastal courier on the hero reel"><p align="center"><sub><b>Landing page</b>: illustrated hero reel with a liquid WebGL reveal</sub></p></td>
+<td width="50%"><img src="docs/media/community-gallery.jpg" alt="Morphora community gallery: eight AI-generated character portraits arranged in a four-column grid"><p align="center"><sub><b>Community gallery</b>: eight AI portraits with a keyboard-friendly viewer</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/media/studio-home.jpg" alt="The studio home menu: the MORPHORA wordmark above Create new character, Anime models, Saved projects and Animations, over a live wireframe terrain"><p align="center"><sub><b>Studio home</b>: live Three.js terrain and the four ways in</sub></p></td>
-<td width="50%"><img src="docs/media/landing.jpg" alt="Morphora landing page: the giant wordmark between a neon sky and city towers"><p align="center"><sub><b>Landing page</b>: layered shader hero over a neon skyline</sub></p></td>
-</tr>
-<tr>
 <td width="50%"><img src="docs/media/studio.png" alt="The studio with Nyx Vale, body presets, morph sliders and render stats"><p align="center"><sub><b>Studio</b>: presets, morphs and live render stats</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/media/ai-assistant.gif" alt="An MCP client renames, reshapes and dresses the character, then attaches a crystal prop to her hand"><p align="center"><sub><b>AI assistant</b>: an MCP client edits the character and attaches a prop</sub></p></td>
-</tr>
-<tr>
 <td width="50%"><img src="docs/media/image-to-3d.png" alt="Image to 3D: a concept image of a crystal shard next to the character holding it"><p align="center"><sub><b>Image → 3D</b>: concept → GLB → in the character's hand</sub></p></td>
-<td width="50%"><img src="docs/media/v2-character.jpg" alt="A V2 female character from a three-quarter view with purple twin tails"><p align="center"><sub><b>V2 characters</b> (preview, in review): illustrated faces, twin tails, fitted clothes</sub></p></td>
 </tr>
 <tr>
-<td colspan="2" align="center"><img src="docs/media/anatomy-view.jpg" width="50%" alt="The studio with the developer Anatomy View open: visualisation modes and camera presets beside the character"><p align="center"><sub><b>Anatomy View</b> (dev): skeleton, weights, normals, measurements</sub></p></td>
+<td width="50%"><img src="docs/media/v2-character.jpg" alt="A V2 female character from a three-quarter view with purple twin tails"><p align="center"><sub><b>V2 characters</b> (preview, in review): illustrated faces, twin tails, fitted clothes</sub></p></td>
+<td width="50%"><img src="docs/media/anatomy-view.jpg" alt="The studio with the developer Anatomy View open: visualisation modes and camera presets beside the character"><p align="center"><sub><b>Anatomy View</b> (dev): skeleton, weights, normals, measurements</sub></p></td>
 </tr>
 </table>
 
 <details>
-<summary><b>🎬 Site tour</b>: scroll story and the seamless hop into the studio</summary>
+<summary><b>🎬 Site tour</b>: scroll from the hero reel to the community gallery</summary>
 <br>
-<img src="docs/media/site-tour.gif" width="100%" alt="Scrolling through the Morphora landing page, then opening the studio with a smooth page transition">
+<img src="docs/media/site-tour-gallery.gif" width="100%" alt="Scrolling through the Morphora landing page from the illustrated hero reel and product sections to the community gallery">
 </details>
 
 All media is captured from the real app with `node scripts/capture-readme-media.mjs`, `node scripts/capture-v2-assets.mjs` and `node scripts/capture-studio-home.mjs` while `pnpm dev:creator` runs.
