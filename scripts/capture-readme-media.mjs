@@ -1,7 +1,7 @@
 // Captures the README's screenshots and GIFs from the running dev server:
 //   pnpm dev:creator   (then, in another terminal)
 //   node scripts/capture-readme-media.mjs [http://localhost:5173]
-// Writes docs/media/{landing,community-gallery}.jpg, {studio,image-to-3d}.png and {demo,ai-assistant,site-tour}.gif.
+// Writes docs/media/landing-hero.jpg, community-gallery.jpg, {studio,image-to-3d}.png and {demo,ai-assistant,site-tour-gallery}.gif.
 // Needs ffmpeg on PATH for the GIFs. The studio is driven through the MCP bridge,
 // so close other studio tabs first: commands go to the most recently focused one.
 import fs from 'node:fs';
@@ -15,7 +15,7 @@ import { readServers } from '../packages/morphora-mcp/lib/bridge.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const url = process.argv[2] ?? 'http://localhost:5173';
-// Optional third argument: capture only this item (stills, demo, ai-assistant or site-tour).
+// Optional third argument: capture only this item (stills, demo, ai-assistant or site-tour-gallery).
 const only = process.argv[3];
 const wanted = (name) => !only || only === name;
 const out = path.join(root, 'docs/media');
@@ -89,7 +89,7 @@ if (wanted('stills')) {
   const page = await browser.newPage({ viewport: VIEW, deviceScaleFactor: 1.5 });
   await page.goto(`${url}/#/`, { waitUntil: 'networkidle' });
   await sleep(2500);
-  await page.screenshot({ path: path.join(out, 'landing.jpg'), type: 'jpeg', quality: 86 });
+  await page.screenshot({ path: path.join(out, 'landing-hero.jpg'), type: 'jpeg', quality: 86 });
 
   await page.goto(`${url}/#/community`);
   await sleep(800);
@@ -160,7 +160,7 @@ await gif(
 
 // ── Site tour: scroll from the hero reel down to the community gallery ───
 await gif(
-  'site-tour',
+  'site-tour-gallery',
   async (page) => {
     await page.goto(`${url}/#/`, { waitUntil: 'networkidle' });
     await sleep(1800);

@@ -48,7 +48,7 @@
 
 <table>
 <tr>
-<td width="50%"><img src="docs/media/landing.jpg" alt="Morphora landing page: the white Morphora mark and serif headline over an illustrated coastal courier on the hero reel"><p align="center"><sub><b>Landing page</b>: illustrated hero reel with a liquid WebGL reveal</sub></p></td>
+<td width="50%"><img src="docs/media/landing-hero.jpg" alt="Morphora landing page: the white Morphora mark and serif headline over an illustrated coastal courier on the hero reel"><p align="center"><sub><b>Landing page</b>: illustrated hero reel with a liquid WebGL reveal</sub></p></td>
 <td width="50%"><img src="docs/media/community-gallery.jpg" alt="Morphora community gallery: eight AI-generated character portraits arranged in a four-column grid"><p align="center"><sub><b>Community gallery</b>: eight AI portraits with a keyboard-friendly viewer</sub></p></td>
 </tr>
 <tr>
@@ -68,7 +68,7 @@
 <details>
 <summary><b>🎬 Site tour</b>: scroll from the hero reel to the community gallery</summary>
 <br>
-<img src="docs/media/site-tour.gif" width="100%" alt="Scrolling through the Morphora landing page from the illustrated hero reel and product sections to the community gallery">
+<img src="docs/media/site-tour-gallery.gif" width="100%" alt="Scrolling through the Morphora landing page from the illustrated hero reel and product sections to the community gallery">
 </details>
 
 All media is captured from the real app with `node scripts/capture-readme-media.mjs`, `node scripts/capture-v2-assets.mjs` and `node scripts/capture-studio-home.mjs` while `pnpm dev:creator` runs.
