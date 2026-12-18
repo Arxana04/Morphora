@@ -1,4 +1,4 @@
-import { fitGarmentClearance } from '@character-studio/cloth-engine';
+import { attachSurface, fitGarmentClearance } from '@character-studio/cloth-engine';
 import { headFrame } from '@character-studio/character-assembler';
 import { layeredBob, sections, type Bob } from './sakuraBob';
 import { sakuraParts } from './sakura';
@@ -290,8 +290,7 @@ function gloves(body: T.SkinnedMesh, name: CastName) {
 
 function transfer(g: T.BufferGeometry, body: T.SkinnedMesh, portrait: boolean) {
   const src = body.geometry;
-  const p = src.getAttribute('position'),
-    dst = g.getAttribute('position');
+  const dst = g.getAttribute('position');
   const index = src.getAttribute('skinIndex'),
     weight = src.getAttribute('skinWeight');
   const joints = new T.Uint16BufferAttribute(new Uint16Array(dst.count * 4), 4);
@@ -304,43 +303,37 @@ function transfer(g: T.BufferGeometry, body: T.SkinnedMesh, portrait: boolean) {
         delta.name = a.name;
         return delta;
       });
-  const correspondence = portrait ? undefined : new Uint32Array(dst.count);
-  const samples = new Map<number, number[]>();
-  const bin = (y: number) => Math.floor(y / 0.04);
-  if (!portrait)
-    for (let i = 0; i < p.count; i++) {
-      const key = bin(p.getY(i));
-      if (!samples.has(key)) samples.set(key, []);
-      samples.get(key)!.push(i);
-    }
+  const correspondence = portrait ? undefined : attachSurface(src, g);
+  const morph = new T.Vector3(), sample = new T.Vector3();
   for (let i = 0; i < dst.count; i++) {
-    if (portrait) {
+    if (!correspondence) {
       joints.setX(i, head);
       weights.setX(i, 1);
       continue;
     }
-    const x = dst.getX(i),
-      y = dst.getY(i),
-      z = dst.getZ(i);
-    let best = Infinity,
-      nearest = -1;
-    for (let k = bin(y) - 3; k <= bin(y) + 3; k++)
-      for (const j of samples.get(k) ?? []) {
-        const d = (x - p.getX(j)) ** 2 + (y - p.getY(j)) ** 2 + (z - p.getZ(j)) ** 2;
-        if (d < best) {
-          best = d;
-          nearest = j;
-        }
+    // Merge identical influences before retaining the four supported by glTF.
+    const blend = new Map<number, number>();
+    for (let k = i*3; k < i*3+3; k++) {
+      const id = correspondence.ids[k]!;
+      for (let c = 0; c < 4; c++) {
+        const bone = index.getComponent(id, c);
+        const w = weight.getComponent(id, c) * correspondence.weights[k]!;
+        if (w > 0) blend.set(bone, (blend.get(bone) ?? 0) + w);
       }
-    if (nearest < 0) throw Error('Costume outside body projection range');
-    correspondence![i] = nearest;
-    for (let c = 0; c < 4; c++) {
-      joints.setComponent(i, c, index.getComponent(nearest, c));
-      weights.setComponent(i, c, weight.getComponent(nearest, c));
     }
-    targets.forEach((delta, k) => {
-      const d = src.morphAttributes.position![k]!;
-      delta.setXYZ(i, d.getX(nearest), d.getY(nearest), d.getZ(nearest));
+    const influences = [...blend].sort((a,b) => b[1]-a[1] || a[0]-b[0]).slice(0,4);
+    const sum = influences.reduce((total, pair) => total + pair[1], 0);
+    if (!sum) throw Error('Missing skin influences');
+    influences.forEach(([bone,w], c) => {
+      joints.setComponent(i, c, bone);
+      weights.setComponent(i, c, w/sum);
+    });
+    targets.forEach((delta, t) => {
+      const d = src.morphAttributes.position![t]!;
+      morph.setScalar(0);
+      for (let k = i*3; k < i*3+3; k++)
+        morph.addScaledVector(sample.fromBufferAttribute(d, correspondence.ids[k]!), correspondence.weights[k]!);
+      delta.setXYZ(i, morph.x, morph.y, morph.z);
     });
   }
   bindCastSurface(g, correspondence);

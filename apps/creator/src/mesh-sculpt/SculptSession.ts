@@ -185,6 +185,7 @@ export class SculptSession {
     this.lastValidActiveId = this.layers.getActiveLayerId();
 
     this.cachedRigStatus = this.rigAdaptation.computeProposals(this.anatomicalParams);
+    this.garmentBridge.updatePositions();
     refitCast(this.instance, this.geometry.originalBindPositions, this.geometry.resolvedBindPositions, this.anatomicalParams);
     this.cachedAttachmentReport = this.attachmentAdaptation.synchronize(this.anatomicalParams);
     this.cachedValidation = validateSculptState({
@@ -305,6 +306,7 @@ export class SculptSession {
     }
 
     this.cachedRigStatus = this.rigAdaptation.computeProposals(this.anatomicalParams);
+    this.garmentBridge.updatePositions();
     refitCast(this.instance, this.geometry.originalBindPositions, this.geometry.resolvedBindPositions, this.anatomicalParams);
     this.cachedAttachmentReport = this.attachmentAdaptation.synchronize(this.anatomicalParams);
     this.dirtyUnsaved = true;
@@ -986,6 +988,7 @@ export class SculptSession {
       this.weightAdaptation.restoreOriginalWeights();
       this.attachmentAdaptation.restoreOriginals();
       this.garmentBridge.restoreReferenceGarments();
+      this.garmentBridge.updatePositions();
     }
     if(discardChanges) refitCast(this.instance,this.geometry.originalBindPositions,this.geometry.resolvedBindPositions,this.sessionParams);
     this.instance.hair.enabled = this.prevHairEnabled;

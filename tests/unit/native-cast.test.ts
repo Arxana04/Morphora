@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { it, expect } from 'vitest';
-import { SkinnedMesh, Vector3 } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { garmentProbe } from '@character-studio/cloth-engine';
+import { AnimationMixer, SkinnedMesh, Vector3 } from 'three';
 import { AssetRegistry } from '@character-studio/asset-registry';
 import { spawnCharacter } from '@character-studio/character-runtime';
 import { createDefaultCharacterConfig } from '@character-studio/shared-types';
@@ -240,6 +242,34 @@ it.each(castNames)(
       expect(body.geometry.getAttribute('position').array).toEqual(before);
       expect(coords(shirt).every((v, i) => v === fitted[i])).toBe(true);
       expect(coords(portrait).every((v, i) => v === widened[i])).toBe(true);
+      if (process.env.POSE_REPORT) {
+        const bytes = new Uint8Array(fs.readFileSync('review/alex-v2/creator-dev/Alex-motion.glb'));
+        const { animations } = await new GLTFLoader().parseAsync(bytes.buffer, '');
+        const mixer = new AnimationMixer(instance.object3D);
+        const point = new Vector3();
+        const posed = (mesh: SkinnedMesh) => {
+          const g = mesh.geometry.clone();
+          const p = g.getAttribute('position');
+          for (let i = 0; i < p.count; i++) {
+            mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld);
+            if (!Number.isFinite(point.lengthSq())) throw Error('Invalid pose ' + mesh.name);
+            p.setXYZ(i,point.x,point.y,point.z);
+          }
+          return g;
+        };
+        expect(animations.length).toBe(5);
+        for (const clip of animations) {
+          mixer.clipAction(clip).play();
+          mixer.setTime(clip.duration * .5);
+          instance.object3D.updateMatrixWorld(true);
+          const skin = posed(body), top = posed(shirt);
+          const result = garmentProbe(skin)(top);
+          fs.appendFileSync(process.env.POSE_REPORT, JSON.stringify({ name, clip:clip.name, ...result })+'\n');
+          skin.dispose();
+          top.dispose();
+          mixer.stopAllAction();
+        }
+      }
     } finally {
       instance.dispose();
       loader.disposeAll();

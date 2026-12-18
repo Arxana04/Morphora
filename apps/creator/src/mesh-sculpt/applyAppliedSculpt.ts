@@ -1,3 +1,5 @@
+import { GarmentFitBridge } from './GarmentFitBridge';
+import { GeometryRevisionManager } from './GeometryRevisionManager';
 import {refitCast} from '../animeModels/refit';
 import type { CharacterInstance } from '@character-studio/character-assembler';
 import { findPrimaryBodyMesh } from '../anatomy/deformedMesh';
@@ -27,6 +29,15 @@ export function applySculptSnapshotToInstance(
       const iso = bodyMesh.userData.__sculptIsolatedGeometry as import('three').BufferGeometry | undefined;
       bodyMesh.geometry = srcGeo;
       const rest=srcGeo.getAttribute('position').array as Float32Array;
+      instance.object3D.traverse(node => {
+        const mesh = node as import('three').Mesh;
+        const source = mesh.userData.__sculptGarmentSourceGeometry;
+        if (source && mesh.geometry === mesh.userData.__sculptGarmentEditableGeometry) {
+          mesh.geometry.dispose();
+          mesh.geometry = source;
+          delete mesh.userData.__sculptGarmentEditableGeometry;
+        }
+      });
       refitCast(instance,rest,rest,{});
       if (iso && iso !== srcGeo) iso.dispose();
       delete bodyMesh.userData.__sculptIsolatedGeometry;
@@ -57,6 +68,7 @@ export function applySculptSnapshotToInstance(
     weights.applySerializedWeights(snapshot.skinWeightCorrections);
   }
 
+  new GarmentFitBridge(instance, geo, new GeometryRevisionManager()).updatePositions();
   refitCast(instance,geo.originalBindPositions,geo.resolvedBindPositions,snapshot.anatomicalParams);
   return true;
 }

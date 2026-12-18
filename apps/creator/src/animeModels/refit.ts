@@ -1,16 +1,17 @@
+import { surfaceDelta, type Attachment } from '@character-studio/cloth-engine';
 import * as T from 'three';
 import { restHairGeometry, type CharacterInstance } from '@character-studio/character-assembler';
 
 // Source positions stay out of GLB extras and are released with the instance geometry.
 const bindings = new WeakMap<
   T.BufferGeometry,
-  { rest: Float32Array; normals: Float32Array; signature?: string; nearest?: Uint32Array }
+  { rest: Float32Array; normals: Float32Array; signature?: string; attachment?: Attachment }
 >();
-export function bindCastSurface(g: T.BufferGeometry, nearest?: Uint32Array) {
+export function bindCastSurface(g: T.BufferGeometry, attachment?: Attachment) {
   bindings.set(g, {
     rest: new Float32Array(g.getAttribute('position').array),
     normals: new Float32Array(g.getAttribute('normal').array),
-    nearest,
+    attachment,
   });
 }
 
@@ -32,22 +33,23 @@ export function refitCast(
     const g = restHairGeometry(node.geometry) ?? node.geometry;
     const binding = bindings.get(node.userData.__sculptGarmentSourceGeometry ?? g);
     if (!binding) return;
-    const { rest, nearest } = binding;
-    if (!nearest) {
+    const { rest, attachment } = binding;
+    if (!attachment) {
       if (binding.signature === signature) return;
       binding.signature = signature;
     }
     const pos = g.getAttribute('position');
+    const delta = new T.Vector3();
     let changed = false;
     for (let i = 0; i < pos.count; i++) {
       let x = rest[i * 3]!,
         y = rest[i * 3 + 1]!,
         z = rest[i * 3 + 2]!;
-      if (nearest) {
-        const j = nearest[i]! * 3;
-        x += edited[j]! - original[j]!;
-        y += edited[j + 1]! - original[j + 1]!;
-        z += edited[j + 2]! - original[j + 2]!;
+      if (attachment) {
+        surfaceDelta(attachment, i, original, edited, delta);
+        x += delta.x;
+        y += delta.y;
+        z += delta.z;
       } else {
         // Apply the same continuous field across portrait, hair, mask and headband.
         const h = y - jaw,

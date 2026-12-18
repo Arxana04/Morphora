@@ -350,19 +350,37 @@ export function fitGarmentClearance(garment: BufferGeometry, skin: BufferGeometr
   solve(0);
   // Resolve broad panels without altering authored topology or morph indices.
   // Reproject after the face correction so a second nearby limb stays clear.
-  const offsets=new Map<number,V>();
-  scanGarment(tree,garment,(a,b,c,n)=>{
-    for(const i of [a,b,c]){
-      const sum = offsets.get(i);
-      if(sum)sum.add(n);else offsets.set(i,n.clone());
-    }
-  });
-  for(const [i,n] of offsets){
-    point.fromBufferAttribute(dst,i).addScaledVector(n.normalize(),.004);
-    dst.setXYZ(i,point.x,point.y,point.z);
-    adjusted++;
+  // Recheck faces incident on displaced vertices. Keep the previous solution
+  // if a move would trade one collision for more on the other side of a fold.
+  function contacts(subset?: Map<number,V>) {
+    const offsets = new Map<number,V>();
+    const count = scanGarment(tree, garment, (a,b,c,n) => {
+      for (const i of [a,b,c]) {
+        const sum = offsets.get(i);
+        if (sum) sum.add(n);
+        else offsets.set(i,n.clone());
+      }
+    }, subset);
+    return { count, offsets };
   }
-  if(offsets.size)solve(0,offsets);
+  let active = contacts();
+  for (let pass = 0; pass < 4 && active.count; pass++) {
+    const previous = new Map<number,V>();
+    for (const [i,n] of active.offsets) {
+      point.fromBufferAttribute(dst,i);
+      previous.set(i,point.clone());
+      point.addScaledVector(n.normalize(), pass === 0 ? .004 : .002);
+      dst.setXYZ(i,point.x,point.y,point.z);
+    }
+    solve(0,active.offsets);
+    const next = contacts(active.offsets);
+    if (next.count >= active.count) {
+      for (const [i,v] of previous) dst.setXYZ(i,v.x,v.y,v.z);
+      break;
+    }
+    adjusted += previous.size;
+    active = next;
+  }
   if (adjusted) {
     dst.needsUpdate = true;
     garment.computeVertexNormals();
@@ -372,12 +390,13 @@ export function fitGarmentClearance(garment: BufferGeometry, skin: BufferGeometr
   return adjusted;
 }
 
-function scanGarment(tree:MeshBVH, garment:BufferGeometry, visit?:(a:number,b:number,c:number,n:V)=>void) {
+function scanGarment(tree:MeshBVH, garment:BufferGeometry, visit?:(a:number,b:number,c:number,n:V)=>void, subset?: Map<number,V>) {
   const p=garment.getAttribute('position'), idx=garment.index;
   const face=new Triangle(), box=new Box3(), n=new V();
   let hits=0;
   for(let i=0;i<(idx?.count??p.count);i+=3){
     const a=idx?idx.getX(i):i,b=idx?idx.getX(i+1):i+1,c=idx?idx.getX(i+2):i+2;
+    if (subset && !subset.has(a) && !subset.has(b) && !subset.has(c)) continue;
     face.a.fromBufferAttribute(p,a);face.b.fromBufferAttribute(p,b);face.c.fromBufferAttribute(p,c);
     box.makeEmpty().expandByPoint(face.a).expandByPoint(face.b).expandByPoint(face.c);
     tree.shapecast({
