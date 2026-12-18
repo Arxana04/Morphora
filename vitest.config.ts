@@ -7,6 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const packages = [
   'shared-types',
   'rigging',
+  'cloth-engine',
   'asset-registry',
   'asset-loader',
   'material-system',

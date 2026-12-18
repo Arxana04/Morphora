@@ -59,6 +59,10 @@ export const BodyMorphKeySchema = z.enum([
   'waistWidth',
   'hipWidth',
   'neckThickness',
+  'shoulderSlope',
+  'torsoDepth',
+  'chestContour',
+  'waistDefinition',
 ]);
 export type BodyMorphKey = z.infer<typeof BodyMorphKeySchema>;
 
@@ -135,6 +139,55 @@ export const BODY_MORPH_DEFINITIONS: ReadonlyArray<{
     description: 'Radial sternocleidomastoid and trapezius volume (requires asset morph target).',
   },
 ];
+
+// Preserve saved morph keys while giving Anya her own targets and ranges.
+const anyaMorph = (key: BodyMorphKey, label: string, defaultValue: number, description: string) =>
+  ({ key, label, min: 0, max: 1, step: 0.01, defaultValue, description });
+
+export const ANYA_MORPH_DEFINITIONS: typeof BODY_MORPH_DEFINITIONS = [
+  anyaMorph('shoulderWidth', 'Shoulder Width', 0.36, 'Clavicle span and shoulder joint spacing.'),
+  anyaMorph('shoulderSlope', 'Shoulder Slope', 0.3, 'Downward slope from neck to upper arm.'),
+  anyaMorph('chestWidth', 'Ribcage Width', 0.38, 'Side-to-side breadth of the upper ribs.'),
+  anyaMorph('torsoDepth', 'Torso Depth', 0.35, 'Front-to-back depth of the torso.'),
+  anyaMorph('chestContour', 'Chest Contour', 0.35, 'Curvature across the front of the chest.'),
+  anyaMorph('waistDefinition', 'Waist Definition', 0.35, 'Taper between the ribs and pelvis.'),
+  anyaMorph('waistWidth', 'Waist Width', 0.28, 'Overall breadth of the midsection.'),
+  anyaMorph('hipWidth', 'Hip Width', 0.42, 'Pelvic breadth and upper thigh transition.'),
+  anyaMorph('bodyMass', 'Body Softness', 0.24, 'Soft tissue around the torso, hips and limbs.'),
+  anyaMorph('muscularity', 'Muscle Definition', 0.26, 'Definition of the limbs and upper back.'),
+  anyaMorph('neckThickness', 'Neck Thickness', 0.4, 'Neck circumference below the jaw.'),
+];
+
+export function bodyMorphDefinitions(assetId: string) {
+  return assetId === 'body_female_anya_v2' || assetId.startsWith('cast_female_') ? ANYA_MORPH_DEFINITIONS : BODY_MORPH_DEFINITIONS;
+}
+
+// Presets describe the saved shape. Each revision explicitly declares which
+// channels it can realize. Inactive saved values survive a V1 round trip.
+export const ANYA_SHOULDER_OFFSETS = { width: 0.010, slope: -0.008 };
+const legacyKeys = BODY_MORPH_DEFINITIONS.map(d => d.key).filter(key => key !== 'neckThickness');
+const alexKeys = BODY_MORPH_DEFINITIONS.map(d => d.key);
+const anyaKeys = ANYA_MORPH_DEFINITIONS.map(d => d.key);
+const legacyClothes = {
+  crew_tee: legacyKeys, academy_shirt: legacyKeys, charcoal: legacyKeys,
+  gakuran: legacyKeys, hoodie: legacyKeys, trousers: legacyKeys,
+};
+export const BODY_REVISIONS = {
+  body_male_alex: { gender: 'male', version: '1.0.0', keys: legacyKeys, slots: legacyClothes },
+  body_female_anya: { gender: 'female', version: '1.0.0', keys: legacyKeys, slots: {} },
+  body_male_alex_v2: {
+    gender: 'male', version: '2.0.0', keys: alexKeys,
+    slots: { ...legacyClothes, crew_tee: alexKeys, gakuran: alexKeys, hoodie: alexKeys, shorts: alexKeys },
+  },
+  body_female_anya_v2: {
+    gender: 'female', version: '2.0.0', keys: anyaKeys, shoulders: ANYA_SHOULDER_OFFSETS,
+    slots: {
+      crew_tee: anyaKeys, hoodie: anyaKeys,
+      shorts: [...legacyKeys, 'neckThickness', 'waistDefinition'],
+      anya_low_twins: ['bodyMass', 'chestWidth', 'torsoDepth', 'chestContour'],
+    },
+  },
+} as const;
 
 export const BodyProportionKeySchema = z.enum([
   'torsoProportion',
@@ -347,6 +400,11 @@ export const BODY_PRESETS: ReadonlyArray<BodyPresetDefinition> = [
       chestWidth: 0.26,
       waistWidth: 0.2,
       hipWidth: 0.28,
+      shoulderSlope: 0.32,
+      torsoDepth: 0.22,
+      chestContour: 0.25,
+      waistDefinition: 0.3,
+      neckThickness: 0.4,
     },
     proportions: { ...DEFAULT_PROPORTIONS, handSize: 0.95, footSize: 0.94 },
   },
@@ -364,6 +422,11 @@ export const BODY_PRESETS: ReadonlyArray<BodyPresetDefinition> = [
       chestWidth: 0.38,
       waistWidth: 0.28,
       hipWidth: 0.42,
+      shoulderSlope: 0.3,
+      torsoDepth: 0.35,
+      chestContour: 0.35,
+      waistDefinition: 0.35,
+      neckThickness: 0.4,
     },
     proportions: { ...DEFAULT_PROPORTIONS },
   },
@@ -381,6 +444,11 @@ export const BODY_PRESETS: ReadonlyArray<BodyPresetDefinition> = [
       chestWidth: 0.54,
       waistWidth: 0.38,
       hipWidth: 0.52,
+      shoulderSlope: 0.18,
+      torsoDepth: 0.45,
+      chestContour: 0.35,
+      waistDefinition: 0.38,
+      neckThickness: 0.4,
     },
     proportions: { ...DEFAULT_PROPORTIONS },
   },
@@ -398,6 +466,11 @@ export const BODY_PRESETS: ReadonlyArray<BodyPresetDefinition> = [
       chestWidth: 0.68,
       waistWidth: 0.48,
       hipWidth: 0.62,
+      shoulderSlope: 0.12,
+      torsoDepth: 0.56,
+      chestContour: 0.4,
+      waistDefinition: 0.3,
+      neckThickness: 0.4,
     },
     proportions: { ...DEFAULT_PROPORTIONS },
   },
@@ -415,6 +488,11 @@ export const BODY_PRESETS: ReadonlyArray<BodyPresetDefinition> = [
       chestWidth: 0.78,
       waistWidth: 0.72,
       hipWidth: 0.9,
+      shoulderSlope: 0.36,
+      torsoDepth: 0.65,
+      chestContour: 0.52,
+      waistDefinition: 0.2,
+      neckThickness: 0.4,
     },
     proportions: { ...DEFAULT_PROPORTIONS },
   },
@@ -432,14 +510,38 @@ export const RigidTransformSchema = z.object({
 export type RigidTransform = z.infer<typeof RigidTransformSchema>;
 
 export const EquippedSlotRefSchema = z.object({
+  eyeWidth:z.number().min(.8).max(1.2).optional(),eyeHeight:z.number().min(.7).max(1.3).optional(),
+  bob: z.record(z.string().max(40), z.union([z.number().finite().min(-1).max(1), HexColorSchema])).optional(),
   assetId: z.string().min(1).max(128),
   assetVersion: z.string().min(1).max(32),
   socket: z.string().min(1).max(64).optional(),
   transform: RigidTransformSchema.optional(),
+  tint: HexColorSchema.optional(),
 });
 export type EquippedSlotRef = z.infer<typeof EquippedSlotRefSchema>;
 
+const headUnit = z.number().finite().min(0).max(1);
+const signedHeadUnit = z.number().finite().min(-1).max(1);
+export const HeadV1Schema = z.object({
+  version:z.literal('head_v1'),
+  cut:z.string().max(64),
+  strength:headUnit,
+  regions:z.record(z.string().max(32),headUnit),
+  parameters:z.record(z.string().max(32),signedHeadUnit),
+  preserveFeatures:z.boolean(),
+  strokes:z.array(z.object({
+    point:z.tuple([signedHeadUnit,signedHeadUnit,signedHeadUnit]),
+    radius:z.number().min(.04).max(.32),
+    delta:z.tuple([signedHeadUnit,signedHeadUnit,signedHeadUnit]),
+    mirror:z.boolean()
+  }).strict()).max(64),
+}).strict();
+export type HeadV1 = z.infer<typeof HeadV1Schema>;
+export const emptyHead = ():HeadV1=>({version:'head_v1',cut:'Original',strength:1,parameters:{},regions:{},preserveFeatures:true,strokes:[]});
+
 export const CharacterConfigV1Schema = z.object({
+  head:HeadV1Schema.optional(),
+  sharedLook:z.object({version:z.literal(1),recipe:z.string().optional(),bareUpper:z.boolean().optional(),bareHair:z.boolean().optional()}).optional(),
   schemaVersion: z.literal(1),
   assetLibraryVersion: z.string().min(1).max(32),
   characterId: z.string().min(1).max(64),
@@ -478,6 +580,15 @@ export const CharacterConfigV1Schema = z.object({
   }),
   appearance: z.object({
     skinTone: HexColorSchema,
+    sakuraEyes: z.object({
+      iris: z.number().min(.75).max(1.2).optional(),
+      pupil: z.number().min(.5).max(1.5).optional(),
+      lashes: z.number().min(0).max(1.4).optional(),
+      lids: z.number().min(.65).max(1.1).optional(),
+      horizontal: z.number().min(-1).max(1).optional(),
+      vertical: z.number().min(-1).max(1).optional(),
+    }).optional(),
+    eyeStyle: z.enum(['original', 'azure', 'sage', 'emerald', 'sakuraJade']).optional(),
   }),
   slots: z.object({
     face: EquippedSlotRefSchema.nullable(),
@@ -500,7 +611,22 @@ export const CharacterConfigV1Schema = z.object({
 export type CharacterConfig = z.infer<typeof CharacterConfigV1Schema>;
 export const CharacterConfigSchema = CharacterConfigV1Schema;
 
+export const SharedComponentSchema=z.object({
+  id:z.string().regex(/^[a-zA-Z0-9_]+$/),version:z.string().regex(/^\d+\.\d+\.\d+$/),
+  donor:z.enum(['Alex','Anya','Naruto','Sasuke','Kakashi','Sakura','Itachi','Hinata','Tsunade','Annie','Shikamaru']),
+  label:z.string().max(100), category:z.enum(['face','eyes','hair','upperClothing','lowerClothing','footwear','accessories']),
+  part:z.string().regex(/^[a-zA-Z]+$/),occupies:z.array(z.string()).min(1),requires:z.array(z.string()),excludes:z.array(z.string()),
+  payload:z.discriminatedUnion('kind',[
+    z.object({kind:z.literal('mesh'),source:z.enum(['builder','glb','embedded'])}),
+    z.object({kind:z.literal('cut')}),
+    z.object({kind:z.literal('eyes'),iris:HexColorSchema,width:z.number().min(.8).max(1.2),height:z.number().min(.7).max(1.3)})
+  ]),
+  targets:z.array(z.string()), revision:z.string().regex(/^[0-9a-f]{64}$/),
+  validation:z.enum(['experimental','unavailable']),reason:z.string(),builder:z.string(),rights:z.string()
+}).strict();
+export type SharedComponent=z.infer<typeof SharedComponentSchema>;
 export const AssetMetadataSchema = z.object({
+  shared:SharedComponentSchema.optional(),
   id: z.string().min(1).max(128),
   version: z.string().min(1).max(32),
   name: z.string().min(1).max(128),
@@ -536,6 +662,7 @@ export type AssetMetadata = z.infer<typeof AssetMetadataSchema>;
 export const AssetRegistryManifestSchema = z.object({
   libraryVersion: z.string().min(1),
   rigVersion: z.literal(RIG_VERSION),
+
   assets: z.array(AssetMetadataSchema),
 });
 export type AssetRegistryManifest = z.infer<typeof AssetRegistryManifestSchema>;
@@ -754,6 +881,7 @@ export function migrateFemaleBodyV1ToV2(
   ];
 
   const nextMorphs: Record<string, number> = {
+    ...getPresetById(parsed.body.preset)?.morphs,
     ...parsed.body.morphs,
     neckThickness: parsed.body.morphs.neckThickness ?? 0.4,
   };

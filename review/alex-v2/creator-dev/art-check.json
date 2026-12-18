@@ -32,14 +32,14 @@
   "calibration": "missing_reviewed_examples",
   "frameMs": {
     "median": 16.699999999999818,
-    "p95": 16.700000000000728
+    "p95": 16.800000000000182
   },
   "calls": 8,
   "triangles": 45538,
   "renderer": "WebKit WebGL",
   "manifest": {
     "male_base_v2": {
-      "sha256": "74d0c17c58d6c8a93332da69afc3d341c4d49e284416a9934e720ca1f3c21839",
+      "sha256": "a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a",
       "errors": 0,
       "warnings": 0
     },
@@ -54,7 +54,7 @@
       "warnings": 0
     },
     "Alex-motion": {
-      "sha256": "f05d24440a6bc05f38412b7d76531c1278efbf254dacb2dda03aa67d7d0df0b2",
+      "sha256": "240e9d0db01d7afca487fa5e6bea20af05d9b96f8be678aae9e3271383dccd3d",
       "errors": 0,
       "warnings": 0
     },
@@ -64,5 +64,5 @@
       "warnings": 0
     }
   },
-  "shader": "85de77e13dce0e1aa038d3c1e8bda6ed727e71a4d5b55eb0c3bc495e4a50921f"
+  "shader": "89494145b137aa5ead6bfd18c47c5cc4adf39e95999ec38911995d79d832a78a"
 }

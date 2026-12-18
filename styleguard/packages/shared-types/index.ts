@@ -106,9 +106,14 @@ export interface Model {
   bounds: { min: number[]; max: number[]; dimensions: number[] }
   bones: Record<string, number[]>
 }
-export type Ref = (typeof catalog.male.presets)[number]
+export type Ref = Omit<(typeof catalog.male.presets)[number], 'morphs'> & {
+  morphs: Record<string, number>
+  jointMorphs?: Record<string, number>
+  shoulders?: { width: number; slope: number }
+}
 export type ReferenceLoader = (gender: 'male' | 'female') => Promise<Uint8Array | undefined>
 export interface ValidationContext extends Model {
+  animeV2?: boolean
   bytes?: Uint8Array
   motion?: boolean
   blocked?: boolean
@@ -161,6 +166,9 @@ export const sha = async (b: Uint8Array) =>
     .map((n) => n.toString(16).padStart(2, '0'))
     .join('')
 export const maxBytes = 32 * 1024 * 1024
-export const preset = (id: string) =>
-  [...catalog.male.presets, ...catalog.female.presets].find((p) => p.id === id)
+import { resolvePreset } from './preset.ts'
+export const preset = (id: string) => {
+  const entry = Object.values(catalog).find((group) => group.presets.some((p) => p.id === id))
+  return entry && resolvePreset(id, entry.version).ref
+}
 export type Outcome = 'PASS_TECHNICAL' | 'CHANGES_REQUIRED' | 'REVIEW_REQUIRED' | 'APPROVED'

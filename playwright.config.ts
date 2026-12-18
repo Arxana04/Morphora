@@ -1,5 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
+const devPort = process.env.CI ? 4175 : 5173;
+
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 90_000,
@@ -15,6 +17,12 @@ export default defineConfig({
     },
   },
   webServer: [
+    {
+      command: `pnpm --filter @character-studio/creator exec vite --port ${devPort} --strictPort`,
+      port: devPort,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60000,
+    },
     {
       command: 'pnpm --filter @character-studio/creator preview --port 4173',
       port: 4173,

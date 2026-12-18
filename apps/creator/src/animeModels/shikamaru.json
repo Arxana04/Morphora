@@ -1,0 +1,20 @@
+{
+  "id": "shikamaru",
+  "version": "1.0.0",
+  "body": "body_male_alex_v2",
+  "bodyVersion": "2.0.0",
+  "parts": {
+    "hair": "High fan ponytail",
+    "face": "Tapered jaw",
+    "mesh": "Mesh arm and leg guards",
+    "eyes": "Narrow dark eyes",
+    "upperClothing": "Charcoal shirt",
+    "lowerClothing": "Cuffed trousers",
+    "footwear": "Open toe sandals",
+    "vest": "Olive field vest",
+    "armband": "Left arm plate",
+    "studs": "Silver studs",
+    "straps": "Right thigh bands",
+    "pouch": "Thigh pouch"
+  }
+}

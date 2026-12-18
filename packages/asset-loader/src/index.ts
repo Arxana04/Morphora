@@ -175,6 +175,9 @@ export class AssetLoader {
     if (options?.signal?.aborted) {
       throw new DOMException('Asset load aborted', 'AbortError');
     }
+    if(metadata.shared && (metadata.shared.payload.kind!=='mesh'||metadata.shared.payload.source!=='glb')){
+      throw Error('Component requires the native creator adapter: '+metadata.id);
+    }
     if (metadata.status !== 'available') {
       throw new Error(
         `Asset "${metadata.id}" (v${metadata.version}) is not available (status: ${metadata.status}).`,
@@ -203,10 +206,23 @@ export class AssetLoader {
 
     template.refCount++;
 
-    // Skeleton-aware clone + per-instance material clone so runtime mutations stay isolated
+    // Skeleton-aware clone + per-instance material & boneInverses clone so runtime mutations stay isolated
     const clonedScene = SkeletonUtils.clone(template.gltf.scene);
     const materialCloneMap = new Map<THREE.Material, THREE.Material>();
+    const skeletonCloneMap = new Map<THREE.Skeleton, THREE.Skeleton>();
     clonedScene.traverse((obj) => {
+      const sk = obj as THREE.SkinnedMesh;
+      if (sk.isSkinnedMesh && sk.skeleton) {
+        let isoSkel = skeletonCloneMap.get(sk.skeleton);
+        if (!isoSkel) {
+          isoSkel = new THREE.Skeleton(
+            sk.skeleton.bones,
+            sk.skeleton.boneInverses.map((m) => m.clone()),
+          );
+          skeletonCloneMap.set(sk.skeleton, isoSkel);
+        }
+        sk.skeleton = isoSkel;
+      }
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh) return;
       if (Array.isArray(mesh.material)) {

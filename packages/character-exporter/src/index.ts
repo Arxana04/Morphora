@@ -1,7 +1,9 @@
+import { bakePortrait } from './portrait.js';
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { CharacterInstance } from '@character-studio/character-assembler';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { blinkWeight, restHairGeometry, type CharacterInstance } from '@character-studio/character-assembler';
 import { setWireframeMode } from '@character-studio/material-system';
 import {
   CharacterConfig,
@@ -64,6 +66,45 @@ function safeFilename(name: string): string {
   return cleaned || 'character';
 }
 
+// Snapshot the native eyelids so a live wink cannot become the GLB rest pose.
+// glTF stores one weight vector per mesh. Preserve unrelated expression weights.
+function exportPose(instance: CharacterInstance) {
+  let native = false;
+  let dynamicHair = false;
+  instance.object3D.traverseVisible(obj => {
+    if (restHairGeometry((obj as THREE.Mesh).geometry)) dynamicHair = true;
+    const dict = (obj as THREE.Mesh).morphTargetDictionary;
+    if (dict?.blinkLeft !== undefined || dict?.blinkRight !== undefined) native = true;
+  });
+  const animations = [...instance.animations];
+  if (!native && !dynamicHair && !instance.config?.slots?.eyes) return { root: instance.object3D, animations };
+  const root = clone(instance.object3D);
+  const tracks: THREE.KeyframeTrack[] = [];
+  const times = Array.from({ length: 41 }, (_, i) => i / 200);
+  root.traverseVisible(obj => {
+    const mesh = obj as THREE.Mesh;
+    const dict = mesh.morphTargetDictionary, weights = mesh.morphTargetInfluences;
+    const rest = restHairGeometry(mesh.geometry);
+    if (rest) {
+      mesh.geometry = rest;
+      if (dict && weights) for (const key of ['turnLeft','turnRight','swingLeft','swingRight']) {
+        const index = dict[key];
+        if (index !== undefined) weights[index] = 0;
+      }
+    }
+    if (!dict || !weights) return;
+    const lids = [dict.blinkLeft, dict.blinkRight].filter((i): i is number => i !== undefined);
+    if (!lids.length) return;
+    for (const i of lids) weights[i] = 0;
+    const values = times.flatMap(t => weights.map((v, i) => lids.includes(i) ? blinkWeight(t / .2) : v));
+    tracks.push(new THREE.NumberKeyframeTrack(mesh.uuid + '.morphTargetInfluences', times, values));
+  });
+  if (tracks.length && !animations.some(clip => clip.name === 'Blink')) {
+    animations.push(new THREE.AnimationClip('Blink', .2, tracks));
+  }
+  return { root, animations };
+}
+
 export async function exportCharacterGlb(
   instance: CharacterInstance,
 ): Promise<GlbExportResult> {
@@ -83,12 +124,15 @@ export async function exportCharacterGlb(
   });
 
   setWireframeMode(instance.object3D, false);
+  let disposePortrait:()=>void=()=>{};
 
   try {
-    instance.object3D.updateMatrixWorld(true);
+    const { root, animations } = exportPose(instance);
+    disposePortrait=bakePortrait(root);
+    root.updateMatrixWorld(true);
     const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
       exporter.parse(
-        instance.object3D,
+        root,
         (result) => {
           if (result instanceof ArrayBuffer) {
             resolve(result);
@@ -102,7 +146,7 @@ export async function exportCharacterGlb(
         {
           binary: true,
           onlyVisible: true,
-          animations: instance.animations,
+          animations,
         },
       );
     });
@@ -113,6 +157,7 @@ export async function exportCharacterGlb(
       filename: `${safeFilename(instance.config.name)}.glb`,
     };
   } finally {
+    disposePortrait();
     // Restore original material wireframe state
     for (const [mat, wasWireframe] of previousWireframes.entries()) {
       if ('wireframe' in mat) {

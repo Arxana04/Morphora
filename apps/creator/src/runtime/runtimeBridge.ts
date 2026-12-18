@@ -12,7 +12,7 @@ import { CharacterRuntime } from '@character-studio/character-runtime';
 
 let runtimePromise: Promise<CharacterRuntime> | null = null;
 let sharedAssembler: CharacterAssembler | null = null;
-const sharedLoader = new AssetLoader();
+let sharedLoader = new AssetLoader();
 
 export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
   const variants = [
@@ -27,10 +27,13 @@ export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
   ] as const;
   const assets = variants.map(([source, id, file, name, category]) => {
     const base = registry.getById(source, '1.0.0')!;
+    // Keep the academy vest on its original v2 model and wardrobe thumbnail.
+    const revisedTop = category === 'upperClothing' && file !== 'academy_shirt';
+    const path = '/assets/alex-preview/' + (revisedTop || file === 'trousers' ? 'upper-r1/' : '') + file;
     return {
       ...base, id, name, category, version: '2.0.0',
-      modelUrl: '/assets/alex-preview/' + file + '.glb',
-      thumbnailUrl: id === 'alex_shorts_v2' ? '/assets/clothing/male/baseShorts.png' : base.thumbnailUrl,
+      modelUrl: path + '.glb',
+      thumbnailUrl: revisedTop ? path + '-icon.png' : id === 'alex_shorts_v2' ? '/assets/clothing/male/baseShorts.png' : base.thumbnailUrl,
       supportedMorphs: ['academy_shirt', 'charcoal', 'trousers'].includes(file) ? base.supportedMorphs : [...base.supportedMorphs, 'neckThickness'],
       assetQuality: 'temporary_dev',
       limitations: ['Local preview. The lean body and fitted outfit are under review.'],
@@ -39,14 +42,22 @@ export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
   return new AssetRegistry({
     libraryVersion: registry.getLibraryVersion(),
     rigVersion: 'humanoid_v1',
-    assets: [...assets, ...registry.getAllAssets()],
+
+    assets: [...assets.map(a=>({...a,shared:registry.getById(a.id)?.shared})), ...registry.getAllAssets().filter(item=>!assets.some(a=>a.id===item.id))],
   });
 }
 
 export async function getCreatorRuntime(): Promise<CharacterRuntime> {
   if (!runtimePromise) {
     runtimePromise = AssetRegistry.fromUrl('/assets/registry.json').then(
-      (registry) => new CharacterRuntime(import.meta.env.DEV ? withAlexPreview(registry) : registry, sharedLoader),
+      async (registry) => {
+        if (import.meta.env.DEV) {
+          const { NativeLoader, registerCast } = await import('../animeModels/native');
+          sharedLoader = new NativeLoader();
+          return new CharacterRuntime(registerCast(withAlexPreview(registry)), sharedLoader);
+        }
+        return new CharacterRuntime(registry, sharedLoader);
+      },
     );
   }
   return runtimePromise;

@@ -36,6 +36,8 @@ export type Analysis = {
 }
 export const fileName = (f: Frame) => 'Isolated-' + f.mode + '-' + f.view.replaceAll(' ', '-') + '.png'
 export function requestData(r: Report, frames: Frame[]): RequestData {
+  if (r.profile?.id === 'morphora-anime-v2' || r.checks.some(c => c.ruleId.startsWith('visual.anime-v2.')))
+    throw Error('Soft-shaded examples cannot calibrate an Anime V2 review.')
   const preset = r.renders[0]?.reference
   if (
     r.technicalOutcome !== 'PASS_TECHNICAL' ||

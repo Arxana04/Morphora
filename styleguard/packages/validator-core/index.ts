@@ -1,3 +1,7 @@
+import { head } from './head.ts'
+import { hairAnimation } from './hair.ts'
+import { blink } from './blink.ts'
+import illustrated from '../../standards/anime-v2.standard.json'
 import { policy, instruction } from '../shared-types/profile.ts'
 import { version as validatorVersion } from '../../package.json'
 import { limits } from '../anatomy-validator/spatial.ts'
@@ -30,10 +34,11 @@ export class Registry {
     return this
   }
   constructor() {
-    for (const r of [geometry, material, skeleton, compatibility, physics, visual]) this.register(r)
+    for (const r of [geometry, material, skeleton, compatibility, physics, visual, blink, hairAnimation, head]) this.register(r)
   }
 }
 export interface Input {
+  visualProfile?: 'morphora-anime-v2'
   motion?: boolean
   progress?: (label: string) => void
   bytes: Uint8Array
@@ -46,6 +51,8 @@ export interface Input {
 export async function validate(input: Input, registry = new Registry()): Promise<Report> {
   const { bytes, filename, category, loadReference } = input
   if (!categories.includes(category)) throw Error('Unknown category')
+  const animeV2 = input.visualProfile === illustrated.id
+  if (input.visualProfile !== undefined && !animeV2) throw Error('Unknown visual profile')
   const spec = standard.parse(input.standard ?? standards[category])
   if (spec.category !== category) throw Error('Standard category mismatch')
   const parsed = metadata.safeParse(input.metadata),
@@ -57,7 +64,7 @@ export async function validate(input: Input, registry = new Registry()): Promise
     metadataHash: await sha(new TextEncoder().encode(JSON.stringify(input.metadata ?? null))),
     category,
     standardVersion: spec.version,
-    profile: await policy(spec, input.standard !== undefined),
+    profile: await policy(spec, input.standard !== undefined, animeV2),
     validatorVersion,
     ruleVersions: { anatomy: limits.version, file: '1.0.0', metadata: '1.0.0' },
     references: {},
@@ -165,6 +172,7 @@ export async function validate(input: Input, registry = new Registry()): Promise
           category,
           loadReference,
           bytes,
+          animeV2,
           motion: input.motion,
           progress: input.progress,
           references: r.references,
@@ -185,7 +193,7 @@ export async function validate(input: Input, registry = new Registry()): Promise
   }
   for (const rule of registry.rules.values()) {
     if (!rule.supportedCategories.includes(category)) continue
-    r.ruleVersions[rule.id] = rule.version
+    r.ruleVersions[rule.id] = animeV2 && rule.id === 'visual' ? illustrated.version : rule.version
     if (!context) {
       add(issue(rule.id, 'skipped', 'No safe decoded model.'))
       continue
@@ -225,7 +233,9 @@ export async function validate(input: Input, registry = new Registry()): Promise
   )
   for (const finding of r.checks) {
     if (finding.status === 'fail' || finding.status === 'review_required') {
-      finding.instruction = instruction(category, finding.ruleId)
+      finding.instruction = animeV2 && finding.category === 'visual'
+        ? illustrated.instruction
+        : instruction(category, finding.ruleId)
     }
   }
   return summarize(r)

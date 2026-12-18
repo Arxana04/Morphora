@@ -111,6 +111,12 @@ def save(b, path):
         for s in anim["samplers"]
         for k in ["input", "output"]
     }
+    indices = {
+        p["indices"]
+        for mesh in g["meshes"]
+        for p in mesh["primitives"]
+        if "indices" in p
+    }
     for index, (a, x) in enumerate(zip(g["accessors"], b.a, strict=True)):
         x = x.astype(
             {5123: "<u2", 5125: "<u4", 5126: "<f4", 5121: "u1"}[a["componentType"]]
@@ -121,7 +127,7 @@ def save(b, path):
             None
             if index in animation_slots or a["type"] == "MAT4"
             else 34963
-            if a["type"] == "SCALAR"
+            if index in indices
             else 34962,
         )
         a["count"] = len(x)

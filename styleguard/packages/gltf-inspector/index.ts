@@ -151,10 +151,12 @@ export function measure(doc: Document, json: any, preset?: Ref, anchor?: Matrix4
     if (cached) return cached
     const local = new Matrix4().fromArray(n.getMatrix())
     if (preset) {
-      const { scale, translation, lift } = presetOffset(n.getName(), preset, drop)
+      const { scale, translation, lift, spread } = presetOffset(n.getName(), preset, drop)
       local.scale(new Vector3(scale, scale, scale))
       local.setPosition(
-        new Vector3(...n.getTranslation()).multiplyScalar(translation).add(new Vector3(0, lift, 0)),
+        new Vector3(...n.getTranslation())
+          .multiplyScalar(translation)
+          .add(new Vector3(Math.sign(n.getTranslation()[0]) * spread, lift, 0)),
       )
     }
     const parent = n.getParentNode()

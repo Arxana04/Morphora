@@ -1,8 +1,9 @@
 {
   "male": {
     "body": "bodies/male/alex_body.glb",
-    "version": "1.0.0",
     "sha256": "5ef142680d4a3085b182e2996fb19767035a79c9ce681cf0ecd4f1eedd882266",
+    "version": "1.0.0",
+    "schemaVersion": 2,
     "presets": [
       {
         "id": "male_slim",
@@ -104,12 +105,356 @@
         },
         "defaultHeight": 1.78
       }
-    ]
+    ],
+    "proportions": [
+      {
+        "key": "torsoProportion",
+        "min": 0.85,
+        "max": 1.15,
+        "defaultValue": 1,
+        "neutral": 1
+      },
+      {
+        "key": "armProportion",
+        "min": 0.85,
+        "max": 1.15,
+        "defaultValue": 1,
+        "neutral": 1
+      },
+      {
+        "key": "legProportion",
+        "min": 0.85,
+        "max": 1.15,
+        "defaultValue": 1,
+        "neutral": 1
+      },
+      {
+        "key": "neckProportion",
+        "min": 0.85,
+        "max": 1.2,
+        "defaultValue": 1,
+        "neutral": 1
+      },
+      {
+        "key": "handSize",
+        "min": 0.8,
+        "max": 1.25,
+        "defaultValue": 1,
+        "neutral": 1
+      },
+      {
+        "key": "footSize",
+        "min": 0.8,
+        "max": 1.25,
+        "defaultValue": 1,
+        "neutral": 1
+      }
+    ],
+    "revisions": {
+      "1.0.0": {
+        "id": "body_male_alex",
+        "parameters": [
+          {
+            "key": "bodyMass",
+            "target": "bodyMass",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.35
+          },
+          {
+            "key": "muscularity",
+            "target": "muscularity",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.35
+          },
+          {
+            "key": "shoulderWidth",
+            "target": "shoulderWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.5
+          },
+          {
+            "key": "chestWidth",
+            "target": "chestWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.5
+          },
+          {
+            "key": "waistWidth",
+            "target": "waistWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.45
+          },
+          {
+            "key": "hipWidth",
+            "target": "hipWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.45
+          }
+        ],
+        "slots": {
+          "crew_tee": [
+            "bodyMass",
+            "muscularity",
+            "shoulderWidth",
+            "chestWidth",
+            "waistWidth",
+            "hipWidth"
+          ],
+          "academy_shirt": [
+            "bodyMass",
+            "muscularity",
+            "shoulderWidth",
+            "chestWidth",
+            "waistWidth",
+            "hipWidth"
+          ],
+          "charcoal": [
+            "bodyMass",
+            "muscularity",
+            "shoulderWidth",
+            "chestWidth",
+            "waistWidth",
+            "hipWidth"
+          ],
+          "gakuran": [
+            "bodyMass",
+            "muscularity",
+            "shoulderWidth",
+            "chestWidth",
+            "waistWidth",
+            "hipWidth"
+          ],
+          "hoodie": [
+            "bodyMass",
+            "muscularity",
+            "shoulderWidth",
+            "chestWidth",
+            "waistWidth",
+            "hipWidth"
+          ],
+          "trousers": [
+            "bodyMass",
+            "muscularity",
+            "shoulderWidth",
+            "chestWidth",
+            "waistWidth",
+            "hipWidth"
+          ]
+        },
+        "slotPresets": {
+          "crew_tee": [
+            "male_slim",
+            "male_lean",
+            "male_athletic",
+            "male_muscular",
+            "male_heavy"
+          ],
+          "academy_shirt": [
+            "male_slim",
+            "male_lean",
+            "male_athletic",
+            "male_muscular",
+            "male_heavy"
+          ],
+          "charcoal": [
+            "male_lean"
+          ],
+          "gakuran": [
+            "male_lean"
+          ],
+          "hoodie": [
+            "male_lean"
+          ],
+          "trousers": [
+            "male_slim",
+            "male_lean",
+            "male_athletic",
+            "male_muscular",
+            "male_heavy"
+          ]
+        }
+      },
+      "2.0.0": {
+        "id": "body_male_alex_v2",
+        "parameters": [
+          {
+            "key": "bodyMass",
+            "target": "bodyMass",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.35
+          },
+          {
+            "key": "muscularity",
+            "target": "muscularity",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.35
+          },
+          {
+            "key": "shoulderWidth",
+            "target": "shoulderWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.5
+          },
+          {
+            "key": "chestWidth",
+            "target": "chestWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.5
+          },
+          {
+            "key": "waistWidth",
+            "target": "waistWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.45
+          },
+          {
+            "key": "hipWidth",
+            "target": "hipWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.45
+          },
+          {
+            "key": "neckThickness",
+            "target": "neckThickness",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.4
+          }
+        ],
+        "slots": {
+          "crew_tee": [
+            "bodyMass",
+            "muscularity",
+            "shoulderWidth",
+            "chestWidth",
+            "waistWidth",
+            "hipWidth",
+            "neckThickness"
+          ],
+          "academy_shirt": [
+            "bodyMass",
+            "muscularity",
+            "shoulderWidth",
+            "chestWidth",
+            "waistWidth",
+            "hipWidth"
+          ],
+          "charcoal": [
+            "bodyMass",
+            "muscularity",
+            "shoulderWidth",
+            "chestWidth",
+            "waistWidth",
+            "hipWidth"
+          ],
+          "gakuran": [
+            "bodyMass",
+            "muscularity",
+            "shoulderWidth",
+            "chestWidth",
+            "waistWidth",
+            "hipWidth",
+            "neckThickness"
+          ],
+          "hoodie": [
+            "bodyMass",
+            "muscularity",
+            "shoulderWidth",
+            "chestWidth",
+            "waistWidth",
+            "hipWidth",
+            "neckThickness"
+          ],
+          "trousers": [
+            "bodyMass",
+            "muscularity",
+            "shoulderWidth",
+            "chestWidth",
+            "waistWidth",
+            "hipWidth"
+          ],
+          "shorts": [
+            "bodyMass",
+            "muscularity",
+            "shoulderWidth",
+            "chestWidth",
+            "waistWidth",
+            "hipWidth",
+            "neckThickness"
+          ]
+        },
+        "slotPresets": {
+          "crew_tee": [
+            "male_slim",
+            "male_lean",
+            "male_athletic",
+            "male_muscular",
+            "male_heavy"
+          ],
+          "academy_shirt": [
+            "male_slim",
+            "male_lean",
+            "male_athletic",
+            "male_muscular",
+            "male_heavy"
+          ],
+          "charcoal": [
+            "male_lean"
+          ],
+          "gakuran": [
+            "male_lean"
+          ],
+          "hoodie": [
+            "male_lean"
+          ],
+          "trousers": [
+            "male_slim",
+            "male_lean",
+            "male_athletic",
+            "male_muscular",
+            "male_heavy"
+          ],
+          "shorts": [
+            "male_slim",
+            "male_lean",
+            "male_athletic",
+            "male_muscular",
+            "male_heavy"
+          ]
+        }
+      }
+    }
   },
   "female": {
     "body": "bodies/female/anya_body.glb",
-    "version": "1.0.0",
     "sha256": "175dcc7c4ca74b3f7b8cfc74283a2d880eeac5d16a47c4c6cd553606919c79cf",
+    "version": "1.0.0",
+    "schemaVersion": 2,
     "presets": [
       {
         "id": "female_petite",
@@ -119,7 +464,12 @@
           "shoulderWidth": 0.24,
           "chestWidth": 0.26,
           "waistWidth": 0.2,
-          "hipWidth": 0.28
+          "hipWidth": 0.28,
+          "shoulderSlope": 0.32,
+          "torsoDepth": 0.22,
+          "chestContour": 0.25,
+          "waistDefinition": 0.3,
+          "neckThickness": 0.4
         },
         "proportions": {
           "torsoProportion": 1,
@@ -139,7 +489,12 @@
           "shoulderWidth": 0.36,
           "chestWidth": 0.38,
           "waistWidth": 0.28,
-          "hipWidth": 0.42
+          "hipWidth": 0.42,
+          "shoulderSlope": 0.3,
+          "torsoDepth": 0.35,
+          "chestContour": 0.35,
+          "waistDefinition": 0.35,
+          "neckThickness": 0.4
         },
         "proportions": {
           "torsoProportion": 1,
@@ -159,7 +514,12 @@
           "shoulderWidth": 0.56,
           "chestWidth": 0.54,
           "waistWidth": 0.38,
-          "hipWidth": 0.52
+          "hipWidth": 0.52,
+          "shoulderSlope": 0.18,
+          "torsoDepth": 0.45,
+          "chestContour": 0.35,
+          "waistDefinition": 0.38,
+          "neckThickness": 0.4
         },
         "proportions": {
           "torsoProportion": 1,
@@ -179,7 +539,12 @@
           "shoulderWidth": 0.74,
           "chestWidth": 0.68,
           "waistWidth": 0.48,
-          "hipWidth": 0.62
+          "hipWidth": 0.62,
+          "shoulderSlope": 0.12,
+          "torsoDepth": 0.56,
+          "chestContour": 0.4,
+          "waistDefinition": 0.3,
+          "neckThickness": 0.4
         },
         "proportions": {
           "torsoProportion": 1,
@@ -199,7 +564,12 @@
           "shoulderWidth": 0.64,
           "chestWidth": 0.78,
           "waistWidth": 0.72,
-          "hipWidth": 0.9
+          "hipWidth": 0.9,
+          "shoulderSlope": 0.36,
+          "torsoDepth": 0.65,
+          "chestContour": 0.52,
+          "waistDefinition": 0.2,
+          "neckThickness": 0.4
         },
         "proportions": {
           "torsoProportion": 1,
@@ -211,6 +581,278 @@
         },
         "defaultHeight": 1.66
       }
-    ]
+    ],
+    "proportions": [
+      {
+        "key": "torsoProportion",
+        "min": 0.85,
+        "max": 1.15,
+        "defaultValue": 1,
+        "neutral": 1
+      },
+      {
+        "key": "armProportion",
+        "min": 0.85,
+        "max": 1.15,
+        "defaultValue": 1,
+        "neutral": 1
+      },
+      {
+        "key": "legProportion",
+        "min": 0.85,
+        "max": 1.15,
+        "defaultValue": 1,
+        "neutral": 1
+      },
+      {
+        "key": "neckProportion",
+        "min": 0.85,
+        "max": 1.2,
+        "defaultValue": 1,
+        "neutral": 1
+      },
+      {
+        "key": "handSize",
+        "min": 0.8,
+        "max": 1.25,
+        "defaultValue": 1,
+        "neutral": 1
+      },
+      {
+        "key": "footSize",
+        "min": 0.8,
+        "max": 1.25,
+        "defaultValue": 1,
+        "neutral": 1
+      }
+    ],
+    "revisions": {
+      "1.0.0": {
+        "id": "body_female_anya",
+        "parameters": [
+          {
+            "key": "bodyMass",
+            "target": "bodyMass",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.35
+          },
+          {
+            "key": "muscularity",
+            "target": "muscularity",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.35
+          },
+          {
+            "key": "shoulderWidth",
+            "target": "shoulderWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.5
+          },
+          {
+            "key": "chestWidth",
+            "target": "chestWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.5
+          },
+          {
+            "key": "waistWidth",
+            "target": "waistWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.45
+          },
+          {
+            "key": "hipWidth",
+            "target": "hipWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.45
+          }
+        ],
+        "slots": {},
+        "slotPresets": {}
+      },
+      "2.0.0": {
+        "id": "body_female_anya_v2",
+        "parameters": [
+          {
+            "key": "shoulderWidth",
+            "target": "shoulderWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.36
+          },
+          {
+            "key": "shoulderSlope",
+            "target": "shoulderSlope",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.3
+          },
+          {
+            "key": "chestWidth",
+            "target": "chestWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.38
+          },
+          {
+            "key": "torsoDepth",
+            "target": "torsoDepth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.35
+          },
+          {
+            "key": "chestContour",
+            "target": "chestContour",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.35
+          },
+          {
+            "key": "waistDefinition",
+            "target": "waistDefinition",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.35
+          },
+          {
+            "key": "waistWidth",
+            "target": "waistWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.28
+          },
+          {
+            "key": "hipWidth",
+            "target": "hipWidth",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.42
+          },
+          {
+            "key": "bodyMass",
+            "target": "bodyMass",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.24
+          },
+          {
+            "key": "muscularity",
+            "target": "muscularity",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.26
+          },
+          {
+            "key": "neckThickness",
+            "target": "neckThickness",
+            "min": 0,
+            "max": 1,
+            "neutral": 0,
+            "defaultValue": 0.4
+          }
+        ],
+        "slots": {
+          "crew_tee": [
+            "shoulderWidth",
+            "shoulderSlope",
+            "chestWidth",
+            "torsoDepth",
+            "chestContour",
+            "waistDefinition",
+            "waistWidth",
+            "hipWidth",
+            "bodyMass",
+            "muscularity",
+            "neckThickness"
+          ],
+          "hoodie": [
+            "shoulderWidth",
+            "shoulderSlope",
+            "chestWidth",
+            "torsoDepth",
+            "chestContour",
+            "waistDefinition",
+            "waistWidth",
+            "hipWidth",
+            "bodyMass",
+            "muscularity",
+            "neckThickness"
+          ],
+          "shorts": [
+            "bodyMass",
+            "muscularity",
+            "shoulderWidth",
+            "chestWidth",
+            "waistWidth",
+            "hipWidth",
+            "neckThickness",
+            "waistDefinition"
+          ],
+          "anya_low_twins": [
+            "bodyMass",
+            "chestWidth",
+            "torsoDepth",
+            "chestContour"
+          ]
+        },
+        "slotPresets": {
+          "crew_tee": [
+            "female_petite",
+            "female_slim",
+            "female_athletic",
+            "female_strong",
+            "female_full_bodied"
+          ],
+          "hoodie": [
+            "female_petite",
+            "female_slim",
+            "female_athletic",
+            "female_strong",
+            "female_full_bodied"
+          ],
+          "shorts": [
+            "female_petite",
+            "female_slim",
+            "female_athletic",
+            "female_strong",
+            "female_full_bodied"
+          ],
+          "anya_low_twins": [
+            "female_petite",
+            "female_slim",
+            "female_athletic",
+            "female_strong",
+            "female_full_bodied"
+          ]
+        },
+        "shoulders": {
+          "width": 0.01,
+          "slope": -0.008
+        }
+      }
+    }
   }
 }

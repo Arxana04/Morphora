@@ -18,3 +18,10 @@
 ## Verify a change
 
 Run pnpm build, pnpm typecheck and pnpm test. For viewport work also run pnpm test:e2e after installing Playwright Chromium. Report failures and skipped checks. For asset changes follow styleguard/docs/MAINTAINER_WORKFLOW.md. Regenerate evidence from the exact candidate through the review process. Never hand-edit signatures or relax tests to accept a mismatch.
+
+## Body analysis
+
+For ClothEngine changes, follow [the validation guide](docs/cloth-engine/VALIDATION.md).
+Preserve original primitive order and separate rest, live and masked geometry.
+Regenerate the local tables from the candidate when changing measurements.
+Keep the independent StyleGuard reference checks intact.

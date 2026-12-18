@@ -50,6 +50,9 @@ importers:
       '@character-studio/character-runtime':
         specifier: workspace:*
         version: link:../../packages/character-runtime
+      '@character-studio/cloth-engine':
+        specifier: workspace:*
+        version: link:../../packages/cloth-engine
       '@character-studio/material-system':
         specifier: workspace:*
         version: link:../../packages/material-system
@@ -257,6 +260,28 @@ importers:
       three:
         specifier: ^0.187.0
         version: 0.187.0
+    devDependencies:
+      '@types/three':
+        specifier: ^0.187.0
+        version: 0.187.0
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+  packages/cloth-engine:
+    dependencies:
+      '@character-studio/rigging':
+        specifier: workspace:*
+        version: link:../rigging
+      three:
+        specifier: ^0.187.0
+        version: 0.187.0
+      three-mesh-bvh:
+        specifier: 0.8.3
+        version: 0.8.3(three@0.187.0)
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
     devDependencies:
       '@types/three':
         specifier: ^0.187.0

@@ -87,6 +87,10 @@ it('runs real spring joints, records changing strand positions and respects the 
   const run = r.checks.find(
     (x) => x.ruleId === 'physics.clip' && (x.measuredValue as Run).name === 'Jump',
   )!.measuredValue as Run
+  expect(r.checks.find((c) => c.ruleId === 'hair.animation.inputs')).toMatchObject({
+    status: 'pass',
+    measuredValue: { evidence: [{ profile: 'medium', count: 72, roots: 8, tips: 8 }] },
+  })
   expect(run.springJoints).toBe(1)
   expect(run.steps).toBeGreaterThanOrEqual(120)
   expect(run.frames.some((f) => f.springDegrees! > 1 && f.hairDisplacementMm! > 20)).toBe(true)
@@ -94,11 +98,22 @@ it('runs real spring joints, records changing strand positions and respects the 
   expect(run.frames.every((f) => f.springPose?.length === 1 && f.driftMm < 0.1)).toBe(true)
   expect(r.checks.find((x) => x.ruleId === 'physics.simulation')?.status).toBe('pass')
 })
-function edit(change: (s: any) => void) {
+it('rejects a strand with a missing motion profile or flexibility stream', async () => {
+  for (const key of ['profile', 'stream']) {
+    const bytes = edit((_, g) => {
+      if (key === 'profile') delete g.meshes[0].extras.hairAnimation
+      else delete g.meshes[0].primitives[0].attributes._HAIRFLEX
+    })
+    const r = await validate({ ...sample, bytes, motion: false })
+    expect(r.checks.find((c) => c.ruleId === 'hair.animation.inputs')?.status).toBe('fail')
+    expect(r.outcome).toBe('CHANGES_REQUIRED')
+  }
+})
+function edit(change: (s: any, gltf: any) => void) {
   const b = Buffer.from(strand),
     n = b.readUInt32LE(12),
     g = JSON.parse(b.subarray(20, 20 + n).toString())
-  change(g.extensions.VRMC_springBone)
+  change(g.extensions.VRMC_springBone, g)
   const json = Buffer.from(JSON.stringify(g)),
     pad = Buffer.alloc(Math.ceil(json.length / 4) * 4, 32)
   json.copy(pad)

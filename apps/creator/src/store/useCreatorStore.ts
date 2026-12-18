@@ -1,3 +1,7 @@
+import {equipShared,migrateLook} from '../animeModels/shared';
+import type {AssetMetadata} from '@character-studio/shared-types';
+import { nativeId, isExtra, type Extra, identify, outfit, profiles, type WardrobeSlot } from '../animeModels/nativeProfiles';
+import { characters } from '../animeModels/catalog';
 import { create } from 'zustand';
 import {
   AssetCapabilities,
@@ -20,14 +24,52 @@ import {
   duplicateCharacterRecord,
   listSavedCharacters,
   renameCharacterRecord,
+  readHistory,
   saveCharacterRecord,
 } from '../storage/characterDb';
+
+const violetTwins = () => ({ assetId: 'anya_low_twins', assetVersion: '1.0.0' });
+
+import recipe from '../animeModels/shikamaru.json';
+
+export function shikamaruProject(){
+ const c=studioProject('male',recipe.body,recipe.bodyVersion);
+ c.name='Shikamaru';
+ c.sharedLook={version:1,recipe:recipe.id+'@'+recipe.version};
+ const ref=(part:string)=>({assetId:recipe.id+'_'+part,assetVersion:recipe.version});
+ c.head={version:'head_v1',cut:c.name,strength:1,parameters:{},regions:{},preserveFeatures:true,strokes:[]};
+ const slots=['face','hair','eyes','upperClothing','lowerClothing','footwear'] as const;
+ for(const part of slots)c.slots[part]=ref(part);
+ c.slots.accessories=Object.keys(recipe.parts).filter(k=>!slots.some(s=>s===k)).map(ref);
+ return c;
+}
 
 function newStudioConfig(gender: Gender, bodyAssetId?: string) {
   const fresh = createDefaultCharacterConfig(gender);
   return import.meta.env.DEV && gender === 'male' && (!bodyAssetId || bodyAssetId === 'body_male_alex_v2')
     ? migrateMaleBodyV1ToV2(fresh).config
     : fresh;
+}
+
+export function studioProject(gender:Gender,bodyAssetId?:string,bodyAssetVersion?:string){
+    const fresh = newStudioConfig(gender, bodyAssetId);
+    if (bodyAssetId) fresh.body.assetId = bodyAssetId;
+    if (bodyAssetVersion) fresh.body.assetVersion = bodyAssetVersion;
+    const name = identify(bodyAssetId ?? '');
+    if (name) {
+      fresh.sharedLook={version:1};
+      fresh.name = characters[name];
+      fresh.appearance.skinTone = profiles[name].skin;
+      fresh.body.height = Number((1.795 * profiles[name].size).toFixed(3));
+      Object.assign(fresh.slots, outfit(name));
+    }
+    if (bodyAssetId === 'body_female_anya_v2') {
+      fresh.body.morphs = { ...fresh.body.morphs, neckThickness: 0.4 };
+      fresh.slots.hair = violetTwins();
+      fresh.slots.upperClothing = { assetId: 'anya_crew_tee_v2', assetVersion: '2.0.0' };
+      fresh.slots.lowerClothing = { assetId: 'anya_shorts_v2', assetVersion: '2.0.0' };
+    }
+    return fresh;
 }
 
 export type CameraViewPreset =
@@ -77,6 +119,7 @@ interface CreatorState {
   wireframe: boolean;
   showSkeleton: boolean;
   showGrid: boolean;
+  gridColor: 'default' | 'white' | 'black';
   showShadows: boolean;
   viewportBackground: string;
   dpr: number;
@@ -97,10 +140,19 @@ interface CreatorState {
   setSelectedCategory: (category: AssetCategory) => void;
   setName: (name: string) => void;
   setGender: (gender: Gender, bodyAssetId?: string, bodyAssetVersion?: string) => void;
+  setBob: (settings: Record<string,number|string>) => void;
+  setEyeSize:(key:'eyeWidth'|'eyeHeight',value:number)=>void;
+  libraryOpen:boolean;
+  showLibrary:(open:boolean)=>void;
+  applyLibrary:(item:AssetMetadata|null,action:'equip'|'remove'|'reset'|'restore',tint?:string,conflicts?:AssetMetadata[])=>void;
+  setCastTint: (id: string, color: string) => void;
+  toggleCastSlot: (slot: WardrobeSlot | Extra | 'restore' | 'clear') => void;
   setPants: (item: { id: string; version: string } | null) => void;
+  setTwinTails: (enabled: boolean) => void;
   setShirt: (assetId: string, assetVersion: string) => void;
   setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string, resetShirt?: boolean) => void;
   setHeight: (height: number) => void;
+  setHead: (head: CharacterConfig['head'], key:string) => void;
   setMorph: (key: BodyMorphKey, value: number) => void;
   resetMorph: (key: BodyMorphKey) => void;
   setProportion: (key: BodyProportionKey, value: number) => void;
@@ -122,6 +174,7 @@ interface CreatorState {
   setWireframe: (enabled: boolean) => void;
   setShowSkeleton: (enabled: boolean) => void;
   setShowGrid: (enabled: boolean) => void;
+  setGridColor: (color: 'default' | 'white' | 'black') => void;
   setShowShadows: (enabled: boolean) => void;
   setViewportBackground: (hex: string) => void;
   setDpr: (dpr: number) => void;
@@ -188,6 +241,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   wireframe: false,
   showSkeleton: false,
   showGrid: true,
+  gridColor: 'default',
   showShadows: true,
   viewportBackground: '#101116',
   dpr: typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1,
@@ -242,7 +296,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
           // Incompatible slots are filtered/cleared cleanly for Phase 1
           slots: {
             face: null,
-            hair: null,
+            hair: isFemaleV2 ? violetTwins() : null,
             eyes: null,
             upperClothing: isFemaleV2
               ? { assetId: 'anya_crew_tee_v2', assetVersion: '2.0.0' }
@@ -258,11 +312,62 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       });
     }),
 
+  setBob: settings => set(state=>applyWithHistory(state,'Sakura hair',prev=>{
+    if(prev.slots.hair?.assetId===nativeId('Sakura','hair')) prev.slots.hair.bob=settings;
+    return prev;
+  })),
+  setEyeSize:(key,value)=>set(state=>applyWithHistory(state,key,c=>{
+    if(c.slots.eyes)c.slots.eyes[key]=value;
+    return c;
+  })),
+  libraryOpen:false,
+  showLibrary:libraryOpen=>set({libraryOpen}),
+  applyLibrary:(item,action,tint,conflicts=[])=>set(state=>applyWithHistory(state,'library:'+item?.id+':'+action+(tint?':color':''),prev=>{
+    if(!item||action==='restore'){
+      const fresh=prev.sharedLook?.recipe===recipe.id+'@'+recipe.version && prev.body.assetId===recipe.body?shikamaruProject():studioProject(prev.gender,prev.body.assetId,prev.body.assetVersion);
+      return {...prev,slots:fresh.slots,sharedLook:fresh.sharedLook,head:prev.head?{...prev.head,cut:fresh.head?.cut??'Original',strength:1}:fresh.head};
+    }
+    for(const other of conflicts)prev=equipShared(prev,other,'remove');
+    return equipShared(prev,item,action,tint);
+  })),
+  setCastTint: (id,color) => set(state=>applyWithHistory(state,'tint:'+id,prev=>{
+    const refs = [...prev.slots.accessories, prev.slots.hair, prev.slots.upperClothing,
+      prev.slots.lowerClothing, prev.slots.footwear];
+    const item = refs.find(ref=>ref?.assetId===id);
+    if (item) item.tint=color;
+    return prev;
+  })),
+  toggleCastSlot: (slot) => set(state => applyWithHistory(state, 'cast:' + slot, prev => {
+    const name = identify(prev.body.assetId);
+    if (!name) return prev;
+    const original = outfit(name);
+    if (isExtra(slot)) {
+      const item = original.accessories.find(ref=>ref.assetId===nativeId(name,slot));
+      if (!item) return prev;
+      const old = prev.slots.accessories;
+      const accessories = old.some(a=>a.assetId===item.assetId) ? old.filter(a=>a.assetId!==item.assetId) : [...old,item];
+      return {...prev,slots:{...prev.slots,accessories}};
+    }
+    const patch = slot === 'restore' ? original : slot === 'clear'
+      ? { accessories:[], hair:null, upperClothing:null, lowerClothing:null, footwear:null }
+      : { [slot]: prev.slots[slot] ? null : original[slot] };
+    return { ...prev, slots: { ...prev.slots, ...patch } };
+  })),
+
   setPants: (item) =>
     set((state) =>
       applyWithHistory(state, 'pants:' + (item?.id ?? 'default'), (prev) => ({
         ...prev,
         slots: { ...prev.slots, lowerClothing: item ? { assetId: item.id, assetVersion: item.version } : null },
+      })),
+    ),
+
+  setTwinTails: (enabled) =>
+    set((state) => state.config.body.assetId !== 'body_female_anya_v2' ? {} :
+      applyWithHistory(state, 'hair:' + enabled, (prev) => ({
+        ...prev,
+        sharedLook: prev.sharedLook && {...prev.sharedLook, bareHair:false},
+        slots: { ...prev.slots, hair: enabled ? violetTwins() : null },
       })),
     ),
 
@@ -312,6 +417,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       })),
     ),
 
+  setHead: (head,key) => set(state=>applyWithHistory(state,'head:'+key,prev=>({...prev,head,slots:head && head.cut===prev.head?.cut?prev.slots:{...prev.slots,face:null}}))),
   setMorph: (key, value) =>
     set((state) =>
       applyWithHistory(state, `morph:${key}`, (prev) => ({
@@ -413,14 +519,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   },
 
   enterStudioWithGender: (gender, bodyAssetId, bodyAssetVersion) => {
-    const fresh = newStudioConfig(gender, bodyAssetId);
-    if (bodyAssetId) fresh.body.assetId = bodyAssetId;
-    if (bodyAssetVersion) fresh.body.assetVersion = bodyAssetVersion;
-    if (bodyAssetId === 'body_female_anya_v2') {
-      fresh.body.morphs = { ...fresh.body.morphs, neckThickness: 0.4 };
-      fresh.slots.upperClothing = { assetId: 'anya_crew_tee_v2', assetVersion: '2.0.0' };
-      fresh.slots.lowerClothing = { assetId: 'anya_shorts_v2', assetVersion: '2.0.0' };
-    }
+    const fresh=bodyAssetId===recipe.id?shikamaruProject():studioProject(gender,bodyAssetId,bodyAssetVersion);
     set({
       hasEnteredStudio: true,
       selectedCategory: 'body',
@@ -470,6 +569,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   setWireframe: (enabled) => set({ wireframe: enabled }),
   setShowSkeleton: (enabled) => set({ showSkeleton: enabled }),
   setShowGrid: (enabled) => set({ showGrid: enabled }),
+  setGridColor: (color) => set({ gridColor: color }),
   setShowShadows: (enabled) => set({ showShadows: enabled }),
   setViewportBackground: (hex) => set({ viewportBackground: hex }),
   setDpr: (dpr) => set({ dpr: Math.min(2, Math.max(0.75, dpr)) }),
@@ -490,19 +590,31 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   },
 
   saveCurrentCharacter: async () => {
-    const record = await saveCharacterRecord(get().config);
-    set({ hasUnsavedChanges: false });
+    const {config,undoStack,redoStack} = get();
+    const snapshot = import.meta.env.DEV && identify(config.body.assetId)
+      ? (await import('../mesh-sculpt/useSculptStore')).useSculptStore.getState().appliedByCharacter[config.characterId]
+      : undefined;
+    const record = await saveCharacterRecord(config, snapshot,config.sharedLook?{undoStack,redoStack}:undefined);
+    if(get().config===config)set({ hasUnsavedChanges: false });
     await get().refreshSavedCharacters();
     return record;
   },
 
-  openSavedCharacter: (record) => {
+  openSavedCharacter: async (record) => {
+    const upgrade=import.meta.env.DEV && !!identify(record.config.body.assetId) && !record.config.sharedLook;
+    const config=upgrade?migrateLook(record.config):structuredClone(record.config);
+    if(upgrade)config.characterId='char_'+crypto.randomUUID();
+
+    if (import.meta.env.DEV && identify(record.config.body.assetId)) {
+      const { useSculptStore } = await import('../mesh-sculpt/useSculptStore');
+      const saved = record as SavedCharacterRecord & { appliedSculpt?: import('../mesh-sculpt/SculptSession').SculptAppliedSnapshot };
+      useSculptStore.getState().setAppliedForCharacter(config.characterId, saved.appliedSculpt ?? null);
+    }
     set({
       hasEnteredStudio: true,
-      config: structuredClone(record.config),
-      undoStack: [],
-      redoStack: [],
-      hasUnsavedChanges: false,
+      config,
+      ...readHistory(record as Parameters<typeof readHistory>[0],config),
+      hasUnsavedChanges: upgrade,
       lastActionKey: null,
       errorMessage: null,
     });
