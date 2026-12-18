@@ -276,8 +276,6 @@
 }
 /* Only the word moves, so the measured wrapper stays put and progress reaches 1. */
 .footer-wordmark-img {
-  -webkit-mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.35));
-  mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.35));
   transform: translate3d(0, calc((1 - var(--p, 1)) * 18%), 0) scale(calc(0.94 + var(--p, 1) * 0.06));
   transform-origin: 50% 100%;
 }

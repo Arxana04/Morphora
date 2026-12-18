@@ -21,9 +21,8 @@ import {
   Wand2,
 } from 'lucide-react';
 import { BODY_MORPH_DEFINITIONS, BODY_PRESETS, HUMANOID_BONE_COUNT_HINT } from './siteFacts';
-import { MorphoraEmblem, MorphoraMark, MorphoraWordmarkImage } from '../brand/MorphoraLogo';
+import { MorphoraEmblem, MorphoraMark, MorphoraWordmarkArt } from '../brand/MorphoraLogo';
 import dunesUrl from '../assets/morphora-hero-bg.jpg';
-import wordmarkUrl from '../assets/morphora-wordmark.png';
 import { GlassPill, type GlassPillItem } from './GlassPill';
 import { HeroBackdrop } from './HeroBackdrop';
 import { REPO_URL, STUDIO_HREF } from './router';
@@ -100,8 +99,7 @@ const Nav: React.FC<{ scrolled: boolean; section: string | null }> = ({ scrolled
     <div className="site-progress" aria-hidden="true" />
     <nav aria-label="Main" className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-5 sm:px-8">
       <a href="#/" className="flex items-center gap-2.5 rounded-full" aria-label="Morphora home" data-testid="site-home-link">
-        <MorphoraMark size={32} className="vt-brand" title="" />
-        <MorphoraWordmarkImage height={13} alt="Morphora" className="hidden sm:block" />
+        <MorphoraMark size={36} className="vt-brand" title="Morphora" />
       </a>
       <GlassPill
         label="Sections"
@@ -148,9 +146,9 @@ const Hero: React.FC = () => (
     <HeroBackdrop className="hero-back absolute inset-0 -z-40" layer="back" />
     <div
       aria-hidden="true"
-      className="hero-wordmark site-wordmark font-display pointer-events-none absolute inset-x-0 bottom-[17%] -z-30 select-none text-center text-[clamp(3.4rem,min(15.4vw,22vh),15.5rem)] font-bold"
+      className="hero-wordmark pointer-events-none absolute inset-x-0 bottom-[19%] -z-30 flex select-none justify-center px-[3vw]"
     >
-      morphora
+      <MorphoraWordmarkArt className="block h-auto w-[min(94vw,calc(26vh*8.1),1500px)]" />
     </div>
     <HeroBackdrop className="pointer-events-none absolute inset-x-0 bottom-0 -z-20 h-[44%]" layer="front" heightFraction={0.44} />
     <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[16%] bg-gradient-to-t from-[#07060b] to-transparent" />
@@ -749,8 +747,7 @@ const Footer: React.FC<{ onBackToTop: () => void }> = ({ onBackToTop }) => (
     <div className="relative mx-auto grid max-w-7xl grid-cols-2 gap-x-8 gap-y-12 px-5 pt-20 sm:px-8 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
       <div className="col-span-2 max-w-sm lg:col-span-1">
         <a href="#/" onClick={(e) => { e.preventDefault(); onBackToTop(); }} className="inline-flex items-center gap-2.5 rounded-full" aria-label="Back to the top of the Morphora home page">
-          <MorphoraMark size={40} title="" />
-          <MorphoraWordmarkImage height={16} alt="Morphora" />
+          <MorphoraMark size={48} title="Morphora" />
         </a>
         <p className="mt-5 text-[14.5px] leading-relaxed text-[#a8a3bd]">
           The open character studio for anime-style 3D. Shape, dress and ship rigged characters, by hand or with your AI.
@@ -810,8 +807,8 @@ const Footer: React.FC<{ onBackToTop: () => void }> = ({ onBackToTop }) => (
     </div>
 
     <div data-scroll="in-view" aria-hidden="true" className="footer-wordmark pointer-events-none select-none px-4 sm:px-8">
-      {/* Mahi's wordmark, kept near its native resolution so the line art stays crisp. */}
-      <img src={wordmarkUrl} alt="" draggable={false} className="footer-wordmark-img mx-auto block w-full max-w-[1100px]" />
+      {/* Mahi's wordmark as vector art: crisp at any width. */}
+      <MorphoraWordmarkArt className="footer-wordmark-img mx-auto block h-auto w-full max-w-[1600px]" />
     </div>
   </footer>
 );
