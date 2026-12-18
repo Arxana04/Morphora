@@ -12,6 +12,7 @@ import {
 } from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
+  bindGarment,
   Surface,
   readThree,
   revision,
@@ -253,4 +254,39 @@ it('constrains nearest triangles to permitted regions, facing, distance and revi
   ).toBeNull();
   expect(() => engine.sampleSurface([0, 0, 0], { ...query, revision: 'obsolete' })).toThrow();
   engine.dispose();
+});
+
+it('preserves garment clearance through rotation, rejects stale targets and leaves outliers untouched', () => {
+  const base = fixture(weld(new BoxGeometry(1, 1, 1)));
+  base.descriptor.groups = { chest: Array.from({ length: base.positions.length / 3 }, (_, i) => i) };
+  const source = new Float32Array([0.1, 0.2, 0.52, 5, 5, 5]);
+  const link = bindGarment(base, {
+    positions: source,
+    id: 'panel',
+    assetRevision: '1',
+    bodyShape: revision(base).shape,
+    regions: ['chest'],
+    maxDistanceM: 0.04,
+  });
+  expect(link.bound).toBe(1);
+  const target = structuredClone(base);
+  const axis = new Vector3(0, 1, 0),
+    angle = Math.PI / 4;
+  for (let i = 0; i < target.positions.length; i += 3)
+    new Vector3()
+      .fromArray(target.positions, i)
+      .applyAxisAngle(axis, angle)
+      .toArray(target.positions, i);
+  const shape = revision(target).shape;
+  const result = link.preview(target, shape);
+  expect(result.unresolved).toEqual([1]);
+  expect(
+    new Vector3()
+      .fromArray(result.positions)
+      .distanceTo(new Vector3().fromArray(source).applyAxisAngle(axis, angle)),
+  ).toBeLessThan(1e-6);
+  expect(result.positions.slice(3)).toEqual(source.slice(3));
+  expect(() => link.preview(target, revision(base).shape)).toThrow(/Stale/);
+  target.indices.reverse();
+  expect(() => link.preview(target, revision(target).shape)).toThrow(/incompatible/);
 });

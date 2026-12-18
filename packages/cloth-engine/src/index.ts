@@ -5,4 +5,5 @@ export * from './profile.js';
 export * from './anatomy.js';
 export * from './scheduler.js';
 export * from './sculpt.js';
+export * from './fitting.js';
 export * from './attachment.js';

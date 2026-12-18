@@ -6,7 +6,7 @@ import {
 } from '../../apps/creator/src/anatomy/DeformationInspector';
 import { SculptSession } from '../../apps/creator/src/mesh-sculpt/SculptSession';
 import { applySculptSnapshotToInstance } from '../../apps/creator/src/mesh-sculpt/applyAppliedSculpt';
-import { MeshBasicMaterial } from 'three';
+import { MeshBasicMaterial, SkinnedMesh, Vector3 } from 'three';
 import { BodyVisibility } from '../../packages/character-assembler/src/visibility';
 import { report } from './cloth-report';
 import fs from 'node:fs';
@@ -21,7 +21,13 @@ import {
   migrateMaleBodyV1ToV2,
 } from '@character-studio/shared-types';
 import { withAlexPreview } from '../../apps/creator/src/runtime/runtimeBridge';
-import { readMorphora, analyze, revision, SculptBridge } from '@character-studio/cloth-engine';
+import {
+  bindGarment,
+  readMorphora,
+  analyze,
+  revision,
+  SculptBridge,
+} from '@character-studio/cloth-engine';
 
 const registry = withAlexPreview(
   new AssetRegistry(JSON.parse(fs.readFileSync('assets/registry.json', 'utf8'))),
@@ -198,9 +204,50 @@ for (const gender of ['male', 'female'] as const)
           mesh.geometry = ref;
           expect(revision(readMorphora(actor)).shape).toBe(key);
         }
+        const prior = new Set<SkinnedMesh>();
+        actor.object3D.traverse((m) => {
+          if (m instanceof SkinnedMesh) prior.add(m);
+        });
+        const teeId = gender === 'male' ? 'alex_crew_tee_v2' : 'anya_crew_tee_v2';
+        await actor.assembler.setAsset('upperClothing', teeId);
+        const garments: SkinnedMesh[] = [];
+        actor.object3D.traverse((m) => {
+          if (m instanceof SkinnedMesh && !prior.has(m)) garments.push(m);
+        });
+        expect(garments).toHaveLength(1);
         const editor = new SculptSession(actor),
           real = new SculptBridge(editor, () => {});
         expect(revision(real.capture().state).shape).toBe(key);
+        const tee = garments[0]!;
+        actor.object3D.updateMatrixWorld(true);
+        const original = tee.geometry.getAttribute('position').array.slice();
+        const positions = new Float32Array(original.length),
+          point = new Vector3();
+        for (let i = 0; i < positions.length; i += 3) {
+          tee
+            .getVertexPosition(i / 3, point)
+            .applyMatrix4(tee.matrixWorld)
+            .sub(actor.object3D.position);
+          point.y -= state.floorOffset!;
+          point.toArray(positions, i);
+        }
+        const binding = bindGarment(state, {
+          id: teeId,
+          assetRevision: registry.getById(teeId)!.version,
+          positions,
+          regions: [
+            'chest',
+            'waist',
+            'pelvis',
+            'LeftShoulder',
+            'RightShoulder',
+            'LeftUpperArm',
+            'RightUpperArm',
+          ],
+          maxDistanceM: 0.12,
+          bodyShape: key,
+        });
+        expect(binding.bound).toBeGreaterThan(positions.length / 6);
         for (const [param, metric] of [
           ['waistWidth', 'waist'],
           ['shoulderWidth', 'shoulderWidth'],
@@ -209,6 +256,21 @@ for (const gender of ['male', 'female'] as const)
           const captured = real.capture();
           const after = analyze(captured.state);
           expect(after.layers).toBe(1);
+          if (param === 'waistWidth') {
+            const fit = binding.preview(captured.state, after.revision.shape);
+            expect(fit.positions.some((x, i) => Math.abs(x - positions[i]!) > 0.001)).toBe(true);
+            expect(fit.reliableSign).toBe(false);
+            expect(tee.geometry.getAttribute('position').array).toEqual(original);
+            if (process.env.UCE_PROFILES)
+              fs.writeFileSync(
+                process.env.UCE_PROFILES + '/' + teeId + '.txt',
+                JSON.stringify({
+                  vertices: positions.length / 3,
+                  bound: binding.bound,
+                  unresolved: fit.unresolved.length,
+                }),
+              );
+          }
           const old = p.measurements.find((m) => m.id === metric)!.value;
           const next = after.measurements.find((m) => m.id === metric)!.value;
           expect(next).toBeGreaterThan(old!);

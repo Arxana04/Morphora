@@ -27,3 +27,5 @@ This draft stacks on Anatomy View PR #1 at `5045540`. It covers canonical body p
 - [Measurement definitions](MEASUREMENTS.md)
 - [Validation and blockers](VALIDATION.md)
 - [Performance](PERFORMANCE.md)
+
+[Phase 2 garment attachment preview](PHASE_2.md) documents the first independent fitting API and its limits.
