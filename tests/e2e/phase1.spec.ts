@@ -5,10 +5,14 @@ const PLAYGROUND_URL = 'http://localhost:4174';
 
 test.describe('Phase 1 Acceptance Verification', () => {
   test('Splash reveals the branded menu and Animations opens the studio', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+    await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
     await page.goto(CREATOR_URL, { waitUntil: 'domcontentloaded' });
     const splash = page.getByTestId('morphora-intro-splash');
     await expect(splash).toBeVisible();
+    await page.clock.fastForward(2300);
     await expect(splash).toBeHidden();
+    await page.clock.resume();
     await expect(page.getByAltText('MORPHORA')).toBeVisible();
     await page.getByTestId('home-animations').click();
     await expect(page.getByText('Inspector — Animation', { exact: true })).toBeVisible();
