@@ -93,3 +93,5 @@ export function resetDefaultRuntimeCache(): void {
   defaultRegistryPromise = null;
   defaultLoader.disposeAll();
 }
+export { Morphora, validateClips, type PortableCharacter } from './portable.js';
+export type { CharacterSource } from './importer.js';

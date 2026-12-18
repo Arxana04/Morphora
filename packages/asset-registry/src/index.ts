@@ -124,6 +124,12 @@ export class AssetRegistry {
     );
   }
 
+  assertCompatible(asset:AssetMetadata,body:AssetMetadata,preset:BodyPresetId):void {
+    if(asset.rigVersion!==body.rigVersion || !this.isCompatibleWithPreset(asset,preset) ||
+      (asset.compatibleBodies && !asset.compatibleBodies.includes(body.id+'@'+body.version)))
+      throw Error('Incompatible asset '+asset.id+' for '+body.id+'@'+body.version+' on '+preset);
+  }
+
   isCompatibleWithPreset(asset: AssetMetadata, presetId: BodyPresetId): boolean {
     if (asset.compatibleBodyPresets.length === 0) return true;
     return asset.compatibleBodyPresets.includes(presetId);

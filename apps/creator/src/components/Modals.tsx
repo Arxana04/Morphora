@@ -278,6 +278,7 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     URL.revokeObjectURL(url);
   };
 
+  const [sidecar,setSidecar]=useState<string>();
   const handleDownloadGlb = async () => {
     setExportingGlb(true);
     setGlbError(null);
@@ -288,6 +289,7 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       if (!report.valid) {
         throw new Error(`Exported GLB validation failed: ${report.errors.join(', ')}`);
       }
+      setSidecar(JSON.stringify(result.manifest,null,2));
       const blob = new Blob([result.buffer], { type: 'model/gltf-binary' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -351,8 +353,8 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         {/* Mode 2: GLB Export */}
         <section className="rounded border border-[#2A2638] bg-[#1A1724] p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-[#F5F3FB]">2. GLB Binary Asset (.glb)</h3>
-            <span className="text-[10px] text-emerald-400">Clean Pose • Verified</span>
+            <h3 className="text-xs font-semibold text-[#F5F3FB]">2. Review GLB · Standard materials</h3>
+            <span className="text-[10px] text-emerald-400">Neutral pose · Review only</span>
           </div>
           <p className="text-[11px] text-[#A19CB5]">
             Exports assembled geometry, materials, skeleton, skin weights, and morph target values.
@@ -369,6 +371,8 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             {!readyForGlb ? 'Loading character…' : exportingGlb ? 'Exporting & Validating GLB...' : 'Export & Download .glb'}
           </button>
 
+          {sidecar && glbStatus && <a className="text-xs underline" download="manifest.json"
+            href={'data:application/json;charset=utf-8,'+encodeURIComponent(sidecar)}>Download matching manifest.json</a>}
           {glbStatus && (
             <div
               data-testid="glb-export-status"

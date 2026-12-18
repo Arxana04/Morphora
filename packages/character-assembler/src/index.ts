@@ -1,3 +1,5 @@
+import { bindPoseCorrectives } from './upperFit.js';
+export { upperFitDrivers, bindPoseCorrectives } from './upperFit.js';
 import { HairAnimation } from './hair.js';
 export { HairAnimation, hairProfiles, restHairGeometry } from './hair.js';
 export { PreviewWind, type WindProvider } from './wind.js';
@@ -58,6 +60,7 @@ export interface CharacterInstance {
   readonly config: CharacterConfig;
   readonly capabilities: AssetCapabilities;
   readonly animations: THREE.AnimationClip[];
+  dependencies(): import('@character-studio/shared-types').Dependency[];
   readonly boneMap: Partial<Record<HumanoidBoneName, THREE.Bone>>;
   readonly allBones: THREE.Bone[];
   getStats(): {
@@ -78,7 +81,7 @@ export interface CharacterAssembler {
   setAsset(
     slot: AssetSlot,
     assetId: string,
-    options?: { socket?: string; transform?: RigidTransform },
+    options?: { version?: string; socket?: string; transform?: RigidTransform },
   ): Promise<void>;
   applyBodyMask(slot: AssetSlot, mask: BodyMask, verified: {bodyHash:string;assetHash:string}): void;
   removeAsset(slot: AssetSlot): void;
@@ -261,6 +264,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
             `Asset "${slotMeta.id}" (category ${slotMeta.category}) cannot be equipped in slot "${entry.key}".`,
           );
         }
+        this.registry.assertCompatible(slotMeta, bodyMeta, config.body.preset);
         const acquiredSlot = await this.loader.acquire(slotMeta, { signal: controller.signal });
         pendingSlots.set(entry.key, {
           acquired: acquiredSlot,
@@ -279,6 +283,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
       const rootGroup = new THREE.Group();
       rootGroup.name = `Character_${config.characterId}`;
+      acquiredBody.scene.userData.morphoraSlot='body';
       rootGroup.add(acquiredBody.scene);
 
       this.config = config;
@@ -300,8 +305,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         for (const [key, value] of Object.entries(bodyMeta.defaultMorphs)) {
           config.body.morphs[key] ??= preset?.morphs[key as BodyMorphKey] ?? value;
         }
-        this.bindArmCorrectives(acquiredBody.scene);
       }
+      bindPoseCorrectives(acquiredBody.scene);
 
       // Measure unscaled height in neutral rest pose before applying proportions/height
       this.baseUnscaledHeight = measureUnscaledHeight(acquiredBody.scene);
@@ -426,27 +431,12 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
     if (slotKey === 'lowerClothing' && (meta.id === 'alex_trousers' || meta.id === 'alex_trousers_v2')) {
       this.showBaseShorts(false);
-      acquired.scene.traverse((obj) => {
-        const garment = obj as THREE.SkinnedMesh;
-        if (!garment.isSkinnedMesh) return;
-        const drivers = (['Left', 'Right'] as const).map(side => {
-          const name = side === 'Left' ? 'LeftLowerLeg' : 'RightLowerLeg';
-          const joint = this.boneMap[name];
-          const index = garment.morphTargetDictionary?.['bend' + side];
-          return { joint, index, rest: this.restPoseMap.get(name)?.quaternion };
-        });
-        garment.onBeforeRender = () => {
-          for (const {joint, index, rest} of drivers) {
-            if (joint && rest && index !== undefined && garment.morphTargetInfluences) {
-              garment.morphTargetInfluences[index] = THREE.MathUtils.smoothstep(joint.quaternion.angleTo(rest), .15, 1.65);
-            }
-          }
-        };
-      });
     }
-    if (slotKey === 'upperClothing' && this.config?.body.assetId === 'body_female_anya_v2') {
-      this.bindArmCorrectives(acquired.scene);
-    }
+    bindPoseCorrectives(acquired.scene);
+    acquired.scene.userData.morphoraSlot=slotKey;
+    acquired.scene.traverse(node=>{
+      if(node instanceof THREE.Bone) this.reference.locals.set(node, node.matrix.clone());
+    });
     this.slotInstances.set(slotKey, acquired);
     if (slotKey === 'hair' || slotKey === 'upperClothing') this.syncHairFit();
   }
@@ -538,12 +528,12 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   async setAsset(
     slot: AssetSlot,
     assetId: string,
-    options?: { socket?: string; transform?: RigidTransform },
+    options?: { version?: string; socket?: string; transform?: RigidTransform },
   ): Promise<void> {
     if (!this.config || !this.rootGroup) {
       throw new Error('Cannot set asset before loading a base character.');
     }
-    const meta = this.registry.getById(assetId);
+    const meta = this.registry.getById(assetId,options?.version);
     if (!meta) {
       throw new Error(`Asset "${assetId}" is not registered.`);
     }
@@ -569,6 +559,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       return;
     }
 
+    this.registry.assertCompatible(meta,this.bodyInstance!.metadata,this.config.body.preset);
     const ref = {
       assetId: meta.id,
       assetVersion: meta.version,
@@ -744,30 +735,6 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     }
   }
 
-  private bindArmCorrectives(scene: THREE.Object3D): void {
-    scene.traverse((obj) => {
-      const mesh = obj as THREE.SkinnedMesh;
-      const weights = mesh.morphTargetInfluences;
-      if (!mesh.isSkinnedMesh || !weights) return;
-      const drivers = (['Left', 'Right'] as const).flatMap((side) => {
-        const index = mesh.morphTargetDictionary?.['raise' + side];
-        const arm = this.boneMap[`${side}UpperArm`];
-        const shoulder = this.boneMap[`${side}Shoulder`];
-        if (index === undefined || !arm || !shoulder) return [];
-        return [{ index, arm, shoulder }];
-      });
-      if (!drivers.length) return;
-      const axis = new THREE.Vector3();
-      mesh.onBeforeRender = () => {
-        for (const { index, arm, shoulder } of drivers) {
-          // Local elevation ignores torso bends and twist around the humerus.
-          axis.set(0, -1, 0).applyQuaternion(arm.quaternion).applyQuaternion(shoulder.quaternion);
-          weights[index] = THREE.MathUtils.smoothstep(axis.y, -0.56, 0.65);
-        }
-      };
-    });
-  }
-
   private applyMorphToScene(name: string, value: number): void {
     const applyOn = (obj: THREE.Object3D) => {
       obj.traverse((child) => {
@@ -816,6 +783,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.rootGroup.position.y = -box.min.y;
       this.rootGroup.updateMatrixWorld(true);
     }
+    this.reference.locals.set(this.rootGroup,this.rootGroup.matrix.clone());
   }
 
   private buildInstanceHandle(): CharacterInstance {
@@ -843,6 +811,17 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       },
       capabilities,
       animations: bodyInst.animations,
+      dependencies: () => {
+        const sources=new Map(this.slotInstances);
+        sources.set('body',bodyInst);
+        return Array.from(sources, ([slot,{metadata:m,sha256}])=>({
+          slot,id:m.id,version:m.version,sha256,topology:'glb-sha256:'+sha256,rig:m.rigVersion,
+          approval:m.assetQuality==='temporary_dev'?'review' as const:'unverified' as const,
+          source:m.license.source,
+          fit:m.category==='upperClothing'||m.category==='lowerClothing'
+            ? {body:bodyInst.sha256,rig:m.rigVersion,profile:'assembled-v1'}:undefined,
+        }));
+      },
       boneMap,
       allBones,
       getStats: () => {

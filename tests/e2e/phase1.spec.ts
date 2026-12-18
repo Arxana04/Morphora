@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-const CREATOR_URL = 'http://localhost:4173';
-const PLAYGROUND_URL = 'http://localhost:4174';
+const CREATOR_URL = 'http://localhost:'+(process.env.CREATOR_TEST_PORT ?? 4173);
+const PLAYGROUND_URL = 'http://localhost:'+(process.env.PLAYGROUND_TEST_PORT ?? 4174);
 
 test.describe('Phase 1 Acceptance Verification', () => {
   test('Creator Studio loads 3D character, supports camera/gender/morphs/undo/save/export/import', async ({

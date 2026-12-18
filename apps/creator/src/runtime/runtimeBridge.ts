@@ -1,13 +1,7 @@
 import { AssetLoader } from '@character-studio/asset-loader';
 import { AssetRegistry } from '@character-studio/asset-registry';
-import {
-  CharacterAssembler,
-  CharacterInstance,
-} from '@character-studio/character-assembler';
-import {
-  exportCharacterGlb,
-  GlbExportResult,
-} from '@character-studio/character-exporter';
+import { CharacterAssembler, CharacterInstance } from '@character-studio/character-assembler';
+import { exportCharacterGlb, GlbExportResult } from '@character-studio/character-exporter';
 import { CharacterRuntime } from '@character-studio/character-runtime';
 
 let runtimePromise: Promise<CharacterRuntime> | null = null;
@@ -18,7 +12,13 @@ export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
   const variants = [
     ['body_male_alex', 'body_male_alex_v2', 'male_base_v2', 'Alex v2', 'body'],
     ['alex_crew_tee', 'alex_crew_tee_v2', 'crew_tee', 'White crew-neck T-shirt', 'upperClothing'],
-    ['alex_academy_shirt', 'alex_academy_shirt_v2', 'academy_shirt', 'Ivory vest & green tie', 'upperClothing'],
+    [
+      'alex_academy_shirt',
+      'alex_academy_shirt_v2',
+      'academy_shirt',
+      'Ivory vest & green tie',
+      'upperClothing',
+    ],
     ['alex_charcoal', 'alex_charcoal_v2', 'charcoal', 'Charcoal plaid overshirt', 'upperClothing'],
     ['alex_gakuran', 'alex_gakuran_v2', 'gakuran', 'Gakuran with white shirt', 'upperClothing'],
     ['alex_hoodie', 'alex_hoodie_v2', 'hoodie', 'Black pullover hoodie', 'upperClothing'],
@@ -31,10 +31,21 @@ export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
     const revisedTop = category === 'upperClothing' && file !== 'academy_shirt';
     const path = '/assets/alex-preview/' + (revisedTop || file === 'trousers' ? 'upper-r1/' : '') + file;
     return {
-      ...base, id, name, category, version: '2.0.0',
+      ...base,
+      id,
+      name,
+      category,
+      version: '2.0.0',
+      compatibleBodies: ['body_male_alex_v2@2.0.0'],
       modelUrl: path + '.glb',
-      thumbnailUrl: revisedTop ? path + '-icon.png' : id === 'alex_shorts_v2' ? '/assets/clothing/male/baseShorts.png' : base.thumbnailUrl,
-      supportedMorphs: ['academy_shirt', 'charcoal', 'trousers'].includes(file) ? base.supportedMorphs : [...base.supportedMorphs, 'neckThickness'],
+      thumbnailUrl: revisedTop
+        ? path + '-icon.png'
+        : id === 'alex_shorts_v2'
+          ? '/assets/clothing/male/baseShorts.png'
+          : base.thumbnailUrl,
+      supportedMorphs: ['academy_shirt', 'charcoal', 'trousers'].includes(file)
+        ? base.supportedMorphs
+        : [...base.supportedMorphs, 'neckThickness'],
       assetQuality: 'temporary_dev',
       limitations: ['Local preview. The lean body and fitted outfit are under review.'],
     };
@@ -42,7 +53,16 @@ export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
   return new AssetRegistry({
     libraryVersion: registry.getLibraryVersion(),
     rigVersion: 'humanoid_v1',
-    assets: [...assets, ...registry.getAllAssets()],
+    assets: [
+      ...assets,
+      ...registry.getAllAssets().map((asset) => {
+        if (asset.id === 'anya_low_twins' || (asset.version === '2.0.0' && asset.gender.includes('female')))
+          return { ...asset, compatibleBodies: ['body_female_anya_v2@2.0.0'] };
+        if (asset.id.startsWith('alex_') && asset.category.endsWith('Clothing'))
+          return { ...asset, compatibleBodies: ['body_male_alex@1.0.0'] };
+        return asset;
+      }),
+    ],
   });
 }
 
@@ -77,7 +97,9 @@ export async function exportCurrentCharacterGlb(): Promise<GlbExportResult> {
   if (!instance) {
     throw new Error('No character is currently loaded to export.');
   }
-  return exportCharacterGlb(instance);
+  const body = instance.dependencies().find((a) => a.slot === 'body')!;
+  const motion = import.meta.env.DEV ? await (await import('./alexMotion')).motionFor(body) : undefined;
+  return exportCharacterGlb(instance, { mode: 'review', motion });
 }
 
 export function getLoaderCacheStats() {

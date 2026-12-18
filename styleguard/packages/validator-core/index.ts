@@ -1,3 +1,4 @@
+import { portableExport } from './export.ts'
 import { hairAnimation } from './hair.ts'
 import { blink } from './blink.ts'
 import illustrated from '../../standards/anime-v2.standard.json'
@@ -33,7 +34,7 @@ export class Registry {
     return this
   }
   constructor() {
-    for (const r of [geometry, material, skeleton, compatibility, physics, visual, blink, hairAnimation]) this.register(r)
+    for (const r of [geometry, material, skeleton, compatibility, physics, visual, blink, hairAnimation, portableExport]) this.register(r)
   }
 }
 export interface Input {
