@@ -81,11 +81,15 @@ for (const gender of ['male', 'female'] as const)
           variants.add(
             JSON.stringify(pack.vertices.map((i) => coords[i * 3 + 2])),
           );
+          actor.face.express('smile', 0.5);
           actor.face.blink('left');
           actor.face.update(0.08);
           if (assetId === 'square') {
             const glb = await exportCharacterGlb(actor);
-            expect((await validateExportedGlb(glb.buffer)).valid).toBe(true);
+            const report = await validateExportedGlb(glb.buffer);
+            expect(report.valid).toBe(true);
+            expect(report.morphTargetNames).toContain('jawOpen');
+            expect(report.morphInfluences.smile).toBeCloseTo(0.5);
           }
         } finally {
           actor.dispose();

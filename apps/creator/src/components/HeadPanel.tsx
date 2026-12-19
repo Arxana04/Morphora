@@ -17,6 +17,7 @@ export function HeadPanel({ width }: { width: number }) {
     setWireframe,
     showSkeleton,
     setShowSkeleton,
+    triggerCameraPreset,
   } = useCreatorStore();
   const head: HeadSelection = config.slots.head ?? {
     assetId: 'original',
@@ -42,7 +43,20 @@ export function HeadPanel({ width }: { width: number }) {
       ) : (
         <>
           <div className="flex gap-1 flex-wrap">
-            {['Color', 'Hair hidden', 'Clay'].map((v) => (
+            <button
+              className={button}
+              onClick={() => triggerCameraPreset('face')}
+            >
+              Focus face
+            </button>
+            {[
+              'Color',
+              'Hair hidden',
+              'Clay',
+              ...(config.slots.head
+                ? ['Head only', 'Landmarks', 'Neck seam', 'Skin weights']
+                : []),
+            ].map((v) => (
               <button
                 className={button}
                 key={v}

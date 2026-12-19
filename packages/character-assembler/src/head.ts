@@ -1,3 +1,4 @@
+import { bindFace } from './facialBinding.js';
 import * as T from 'three';
 import type { HeadSelection } from '@character-studio/shared-types';
 import packs from './heads.json' with { type: 'json' };
@@ -131,10 +132,12 @@ export function replaceHead(
     if (i % 5 === 0 && from.y > pack.eye - 0.045)
       samples.push({ from, delta: to.sub(from) });
   });
+  g.userData.headVertices = pack.vertices;
   g.computeBoundingSphere();
   g.computeBoundingBox();
   skin.userData.head = {
     ...selection,
+    landmarks: bindFace(skin, pack.vertices, base, fade, pack.eye),
     source: pack.revision,
     boundary: pack.boundary,
   };
