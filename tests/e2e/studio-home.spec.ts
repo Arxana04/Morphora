@@ -206,3 +206,25 @@ test('Orbit saves edits locally and exports the chosen shell material', async ({
   await page.getByRole('button',{name:'Reset appearance'}).click();
   await expect(page.getByLabel('Shell',{exact:true})).toHaveValue('#f2f1ff');
 });
+
+test('AniGuard rejects unreadable video locally and keeps built-in playback usable', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', req => {
+    // Studio sends an unrelated presence heartbeat even before a video is selected.
+    const presence = req.url() === CREATOR_URL + '/__morphora/agent/presence';
+    if (req.url().includes('pose_landmarker') || (!presence && req.method() === 'POST') ||
+        req.postDataBuffer()?.includes('invalid video')) requests.push(req.url());
+  });
+  await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
+  await page.goto(CREATOR_URL + '/#/studio');
+  for (const id of ['home-create-character', 'choose-archetype-male', 'category-animations']) {
+    await page.getByTestId(id).click();
+  }
+  await page.getByLabel('Video motion', { exact: true }).setInputFiles({
+    name: 'broken.mp4', mimeType: 'video/mp4', buffer: Buffer.from('invalid video'),
+  });
+  await expect(page.getByText(/Cannot decode this video/)).toBeVisible({ timeout: 25000 });
+  expect(requests).toEqual([]);
+  await page.getByTestId('anim-clip-run').click();
+  await expect(page.getByLabel('Inspector animation timeline')).not.toHaveValue('0');
+});

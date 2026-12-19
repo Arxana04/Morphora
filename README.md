@@ -183,6 +183,7 @@ Every push and pull request runs typechecking, unit tests (Vitest), production b
 | Character assembly, rigging, loading, materials and export | [packages](packages) |
 | Asset IDs, versions and runtime paths | [assets/registry.json](assets/registry.json) |
 | Asset builders and packaging | [scripts](scripts) |
+| Animation checks and local video motion | [AniGuard](docs/ANIGUARD.md) |
 | Fitting, validation and signed publication | [styleguard](styleguard) |
 | Candidate geometry and evidence | [Alex V2](review/alex-v2/README.md) and [Anya V2](review/anya-v2/VALIDATION_REPORT.md) |
 | Unit and browser tests | [tests](tests) |

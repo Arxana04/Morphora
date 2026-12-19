@@ -1,3 +1,4 @@
+import { solveVideo, VIDEO, type Frame } from '../aniguard/motion';
 import { resolveAssetUrl, sha256, type Dependency } from '@character-studio/shared-types';
 import { upperFitDrivers } from './upperFit';
 import { create } from 'zustand';
@@ -5,12 +6,14 @@ import { AnimationMixer, AnimationClip, Object3D, Quaternion, Vector3 } from 'th
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const useMotion = create<{
+  frames: Frame[] | null;
+  review: string;
   clip: string;
   playing: boolean;
   fraction: number;
   seek: number | null;
   speed: number;
-}>(() => ({ clip: '', playing: false, fraction: 0, seek: null, speed: 1 }));
+}>(() => ({ frames: null, review: '', clip: '', playing: false, fraction: 0, seek: null, speed: 1 }));
 
 // Update both controlled sliders immediately. Waiting for a render frame
 // can let a second range event restore the previous playback position.
@@ -92,6 +95,8 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
   void warm.catch(() => { if (clips === warm) clips = undefined; });
   const mixer = new AnimationMixer(root);
   const fit = upperFitDrivers(root);
+  let source: Frame[] | null = null;
+  let custom: AnimationClip | undefined;
   let current = '',
     pending = false,
     available: AnimationClip[] | undefined,
@@ -99,12 +104,18 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
     elapsed = 0;
   return {
     update(dt: number) {
-      const { clip, playing, seek, speed } = useMotion.getState();
+      const { clip, playing, seek, speed, frames } = useMotion.getState();
+      if (source !== frames) {
+        if (custom) mixer.uncacheClip(custom);
+        source = frames;
+        custom = undefined;
+        if (clip === VIDEO) current = '';
+      }
       if (!clip && !current) {
         fit();
         return;
       }
-      if (!available) {
+      if (!available && clip !== VIDEO) {
         if (!pending) {
           pending = true;
           (clips ??= loadClips())
@@ -122,7 +133,21 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
         }
         return;
       }
-      const anim = available.find((c) => c.name === clip);
+      if (clip === VIDEO && frames && !custom) {
+        mixer.stopAllAction();
+        try {
+          const solved = solveVideo(root, frames);
+          custom = solved.clip;
+          useMotion.setState({ review: solved.sliding
+            ? 'AniGuard · Possible foot sliding. Check the timeline.'
+            : 'AniGuard · In-place preview. Motion is not saved.' });
+        } catch (error) {
+          current = '';
+          useMotion.setState({ frames: null, clip: '', playing: false, review: String(error) });
+          return;
+        }
+      }
+      const anim = clip === VIDEO ? custom : available?.find((c) => c.name === clip);
       if (current !== clip) {
         mixer.stopAllAction();
         current = clip;

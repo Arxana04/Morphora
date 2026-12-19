@@ -1,3 +1,4 @@
+import { VideoMotion } from '../aniguard/VideoMotion';
 import { HeadPanel } from './HeadPanel';
 import { resolveAssetUrl } from '@character-studio/shared-types';
 import React from 'react';
@@ -225,6 +226,7 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
       </div>
 
       <div className="space-y-1.5">
+        <VideoMotion />
         {clips.map(([id, label, desc]) => (
           <button
             key={label}
