@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "Fukurou",
+  "name": "Fukurou",
+  "category": "body",
+  "version": "0.3.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "mixed",
+  "materialProfiles": {
+    "wardrobe_skin_0": "skin",
+    "portrait_skin_0": "skin",
+    "wardrobe_cotton_0": "fabric",
+    "wardrobe_leather_0": "leather",
+    "portrait_eyes_-137": "eyes",
+    "portrait_hair_0": "hair",
+    "portrait_eyes_137": "eyes",
+    "portrait_eyes_0": "eyes"
+  },
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "blinkLeft",
+    "blinkRight"
+  ],
+  "contributor": "Anime World",
+  "source": "Anime World 697e766, tools/cp9. Alex catalog 1.0.0 and Alex v2 motion at Morphora 0c34256. CP9 reference study. Review pending.",
+  "license": "Character study for review only. Alex base MIT. No franchise or redistribution rights asserted."
+}

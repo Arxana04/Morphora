@@ -1,0 +1,230 @@
+{
+  "Blueno.glb": {
+    "sha256": "3bd00f3ae278f7ecb4f337b4bbcb6312cd949e6e863a2210a5bd4b76fb4a365a",
+    "sidecarSha256": "7d08cbc708e5e9ed6f926341dcf76a1f466fffdee4618dba5e910d1379dfc750",
+    "meshCount": 7,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "blinkLeft",
+      "blinkRight"
+    ],
+    "clips": [
+      "Idle",
+      "Walk_Forward",
+      "Run_Forward",
+      "Sprint_Forward",
+      "Jump"
+    ],
+    "khronosErrors": 0,
+    "khronosWarnings": 0
+  },
+  "Fukurou.glb": {
+    "sha256": "7862de67078d1a3567984aff31c42bf1ac1cc1ad6a4543adf5df5c77d5372588",
+    "sidecarSha256": "9f00950519116e3f65291a166f7346a5aadd5e82b2f2f4b1a370dd47d45c1c7a",
+    "meshCount": 8,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "blinkLeft",
+      "blinkRight"
+    ],
+    "clips": [
+      "Idle",
+      "Walk_Forward",
+      "Run_Forward",
+      "Sprint_Forward",
+      "Jump"
+    ],
+    "khronosErrors": 0,
+    "khronosWarnings": 0
+  },
+  "Jabra.glb": {
+    "sha256": "500d69def5dae8b8d3a2655a1a701c8eae8671b808b7e5ea31680b12b3b409d0",
+    "sidecarSha256": "286d00db690af8a1bd983940e57eb2389fae177ba9f7f91caafdd4d55a315a1b",
+    "meshCount": 8,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "blinkLeft",
+      "blinkRight"
+    ],
+    "clips": [
+      "Idle",
+      "Walk_Forward",
+      "Run_Forward",
+      "Sprint_Forward",
+      "Jump"
+    ],
+    "khronosErrors": 0,
+    "khronosWarnings": 0
+  },
+  "Jabra_Wolf.glb": {
+    "sha256": "e1863a1401b335d019148e0ee18aec33e0ca7e90580b102a80341fea7e949577",
+    "sidecarSha256": "56c531b0d4d38da05b21eb6b74cc3b0fa33cc9118b714b048ab40b9415970f19",
+    "meshCount": 7,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "blinkLeft",
+      "blinkRight"
+    ],
+    "clips": [
+      "Idle",
+      "Walk_Forward",
+      "Run_Forward",
+      "Sprint_Forward",
+      "Jump"
+    ],
+    "khronosErrors": 0,
+    "khronosWarnings": 0
+  },
+  "Kaku.glb": {
+    "sha256": "540a3bb66104cd529154343d9cbba5653d53512f3603ac2d10b67f3ea9d64571",
+    "sidecarSha256": "52eb3b692f75adcaec71185764e2cbcbf6651428662bedce8e8ab9413106752e",
+    "meshCount": 9,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "blinkLeft",
+      "blinkRight"
+    ],
+    "clips": [
+      "Idle",
+      "Walk_Forward",
+      "Run_Forward",
+      "Sprint_Forward",
+      "Jump"
+    ],
+    "khronosErrors": 0,
+    "khronosWarnings": 0
+  },
+  "Kaku_Giraffe.glb": {
+    "sha256": "279615a4183ec94b074e819ec69295e96ba1b51937b350e287c0bae4051a0bb4",
+    "sidecarSha256": "622c79208980cf9db2b733d59ee37719969c98fc680872491f4684e8402246b2",
+    "meshCount": 6,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "blinkLeft",
+      "blinkRight"
+    ],
+    "clips": [
+      "Idle",
+      "Walk_Forward",
+      "Run_Forward",
+      "Sprint_Forward",
+      "Jump"
+    ],
+    "khronosErrors": 0,
+    "khronosWarnings": 0
+  },
+  "Kalifa.glb": {
+    "sha256": "cff042d868ff06fd9d84282cf57c2ccf8739559e31a68fe6870adede4e2afb29",
+    "sidecarSha256": "91e4c1d9c3a270d1f193826a089cf00ba846c5edd13e5fcb7ab08efb3cc6d32d",
+    "meshCount": 9,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "blinkLeft",
+      "blinkRight"
+    ],
+    "clips": [
+      "Idle",
+      "Walk_Forward",
+      "Run_Forward",
+      "Sprint_Forward",
+      "Jump"
+    ],
+    "khronosErrors": 0,
+    "khronosWarnings": 0
+  },
+  "Kumadori.glb": {
+    "sha256": "01c2fdf0011c6702590f16728bc5d1c6c3601748abbea356446056f3c9d3df2c",
+    "sidecarSha256": "01ff55c48aaca12505fd9b225f26e84aa61ded1ba070e4c7098a0d6498230427",
+    "meshCount": 9,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "blinkLeft",
+      "blinkRight"
+    ],
+    "clips": [
+      "Idle",
+      "Walk_Forward",
+      "Run_Forward",
+      "Sprint_Forward",
+      "Jump"
+    ],
+    "khronosErrors": 0,
+    "khronosWarnings": 0
+  },
+  "Nero.glb": {
+    "sha256": "88abefec969c0439f9180078a1582c2c359d99df6d3ce2025069d7d88404b4ba",
+    "sidecarSha256": "e9323fd62cbcb1c347eeaa432817acccafc75d98cf5a9ba277a3a41a4c80583d",
+    "meshCount": 9,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "blinkLeft",
+      "blinkRight"
+    ],
+    "clips": [
+      "Idle",
+      "Walk_Forward",
+      "Run_Forward",
+      "Sprint_Forward",
+      "Jump"
+    ],
+    "khronosErrors": 0,
+    "khronosWarnings": 0
+  },
+  "Rob_Lucci.glb": {
+    "sha256": "d7fb03794fba7b9322601f736fb90d0cf395aafcc8edad4d66dfea5088fe1c0b",
+    "sidecarSha256": "9056885319a5712b47bd2786801c756a5689831b32ea0b3481f9d9b8256fd135",
+    "meshCount": 9,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "blinkLeft",
+      "blinkRight"
+    ],
+    "clips": [
+      "Idle",
+      "Walk_Forward",
+      "Run_Forward",
+      "Sprint_Forward",
+      "Jump"
+    ],
+    "khronosErrors": 0,
+    "khronosWarnings": 0
+  },
+  "Rob_Lucci_Leopard.glb": {
+    "sha256": "e57bebbae765d79a1a810932197d6da016cbedb136fde0a45c10bd51463f7e16",
+    "sidecarSha256": "8e8d92458d18dbc10e5791a76b30a408a856bbfc92a699f23ef9c86548c1ac51",
+    "meshCount": 7,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "blinkLeft",
+      "blinkRight"
+    ],
+    "clips": [
+      "Idle",
+      "Walk_Forward",
+      "Run_Forward",
+      "Sprint_Forward",
+      "Jump"
+    ],
+    "khronosErrors": 0,
+    "khronosWarnings": 0
+  },
+  "Spandam.glb": {
+    "sha256": "5b7a44a354d322fac16e6d719a537ea4a088617597aa74ce3167fbe5bd4c4bdd",
+    "sidecarSha256": "fcce04c23930b8d93247e7e74d0e2656e579c969a74d325efabd89a531b209f7",
+    "meshCount": 8,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "blinkLeft",
+      "blinkRight"
+    ],
+    "clips": [
+      "Idle",
+      "Walk_Forward",
+      "Run_Forward",
+      "Sprint_Forward",
+      "Jump"
+    ],
+    "khronosErrors": 0,
+    "khronosWarnings": 0
+  }
+}
