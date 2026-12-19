@@ -259,8 +259,8 @@ const ProductShot: React.FC = () => {
         <img
           src={`${import.meta.env.BASE_URL}site/${showProp ? 'studio-prop' : 'studio'}.jpg`}
           alt={showProp
-            ? 'Light-mode studio showing the reference image and a crystal prop attached to the right hand.'
-            : 'Light-mode studio showing a purple-haired character alongside body presets and morph sliders.'}
+            ? 'Morphora Studio in light mode showing the reference image and a crystal prop attached to the right hand.'
+            : 'Morphora Studio in light mode showing a purple-haired character alongside body presets and morph sliders.'}
           width={1440} height={900}
           className="block w-full"
           loading="lazy"
