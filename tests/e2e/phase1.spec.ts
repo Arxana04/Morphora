@@ -164,8 +164,8 @@ test.describe('Phase 1 Acceptance Verification', () => {
 
     // Future category empty state
     await page.getByTestId('sidebar-coming-soon-toggle').click();
-    // Hair is live on the V2 body, so use a category that is still a placeholder.
-    await page.getByTestId('category-face').click();
+    // Hair and Face are live on the V2 body, so use a category that is still a placeholder.
+    await page.getByTestId('category-eyes').click();
     await expect(page.getByTestId('future-category-empty-state')).toContainText('Phase 2');
 
     // Bottom quick export bar: Copy runtime code works, Export GLB triggers valid download

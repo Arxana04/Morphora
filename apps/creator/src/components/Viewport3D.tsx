@@ -411,7 +411,9 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     } else if (useMotion.getState().clip) {
       motion.current?.update(delta);
     }
-    anime.current?.inspect(faceMode);
+    const studio = useCreatorStore.getState();
+    const view = studio.selectedCategory === 'face' ? studio.headView : 'Color';
+    anime.current?.inspect(view === 'Clay' ? 'Neutral' : faceMode, view);
     anime.current?.update(_.size.width, _.size.height, delta, wireframe || (import.meta.env.DEV && suppressOutlineRef.current));
     // Camera preset smooth lerp
     if (transitionRef.current.active && controlsRef.current) {

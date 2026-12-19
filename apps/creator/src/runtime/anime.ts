@@ -328,9 +328,18 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
     pairs.push([obj, hull]);
   });
   parent.add(lines);
+  const hairVisibility = new Map<T.Mesh,boolean>();
+  root.traverse(node => {
+    if (!(node instanceof T.Mesh)) return;
+    let hair = node.name.endsWith('_Hair');
+    node.traverseAncestors(parent => { if (parent.userData.morphoraSlot === 'hair') hair = true; });
+    if (hair) hairVisibility.set(node, node.visible);
+  });
   const inverse = new T.Matrix4();
   return {
-    inspect(mode: FaceMode) {
+    inspect(mode: FaceMode, view = 'Color') {
+      for (const [mesh, visible] of hairVisibility)
+        mesh.visible = visible && view !== 'Hair hidden' && view !== 'Clay';
       inspection.value = inspectionModes.indexOf(mode);
     },
     update(width: number, height: number, _dt: number, hideOutline = false) {
@@ -353,6 +362,7 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
       }
     },
     dispose() {
+      for (const [mesh, visible] of hairVisibility) mesh.visible = visible;
       lines.removeFromParent();
       for (const [, hull] of pairs)
         for (const m of [hull.material].flat()) m.dispose();
