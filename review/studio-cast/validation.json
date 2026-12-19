@@ -1,0 +1,72 @@
+{
+  "Sakura": {
+    "sha256": "c0b61b833bd6844c32e57e719a9e609fa938d6e609a5a42056ad27b57d7e9f13",
+    "meshCount": 12,
+    "skinnedMeshCount": 12,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness",
+      "waistDefinition",
+      "shoulderSlope",
+      "torsoDepth",
+      "chestContour",
+      "raiseLeft",
+      "raiseRight"
+    ],
+    "animationCount": 0
+  },
+  "Naruto": {
+    "sha256": "b12895640ddd9cf834393c59a344ee01b70392a4cce2f9e97e72c2cd51043343",
+    "meshCount": 11,
+    "skinnedMeshCount": 11,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness"
+    ],
+    "animationCount": 0
+  },
+  "Itachi": {
+    "sha256": "bb270de0df7d7ca293267c24c04c5deb8bb3aeffe053e194acc52ce237d128cb",
+    "meshCount": 11,
+    "skinnedMeshCount": 11,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness"
+    ],
+    "animationCount": 0
+  },
+  "Kakashi": {
+    "sha256": "9ecdeaa8af508f261c922b640a1d94658de85321fdd3879b5ef228ad2027341e",
+    "meshCount": 16,
+    "skinnedMeshCount": 16,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness"
+    ],
+    "animationCount": 0
+  }
+}
