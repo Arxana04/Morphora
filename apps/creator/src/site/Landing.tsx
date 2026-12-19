@@ -1,3 +1,4 @@
+import { HairIcon } from '../components/HairIcon';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -8,7 +9,6 @@ import {
   Eye,
   Image as ImageIcon,
   Scan,
-  Scissors,
   Layers,
   Lock,
   Menu,
@@ -242,19 +242,26 @@ const Pillars: React.FC = () => (
 
 const ProductShot: React.FC = () => {
   const [ok, setOk] = useState(true);
+  const [showProp, setShowProp] = useState(false);
   if (!ok) return null;
   return (
     <div className="product-shot">
-      <figure className="overflow-hidden rounded-2xl bg-[#0d0b14]">
-        <div className="flex items-center gap-1.5 border-b border-white/5 px-4 py-2.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-          <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-          <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-          <span className="ml-3 text-[11px] text-[#b6afc7]">Morphora Studio</span>
+      <figure className="overflow-hidden rounded-2xl bg-[#f7f5fc]">
+        <div className="flex items-center justify-center gap-1 border-b border-[#ded8ed] p-2" role="group" aria-label="Studio preview">
+          {['Character editor', 'Image → 3D'].map((title, i) => (
+            <button key={title} type="button" aria-pressed={showProp === (i === 1)}
+              onClick={() => setShowProp(i === 1)}
+              className="cursor-pointer rounded-full px-4 py-2 text-xs font-medium text-[#514766] hover:bg-[#eee8fc] aria-pressed:bg-[#e3dafa] aria-pressed:text-[#462194]">
+              {title}
+            </button>
+          ))}
         </div>
         <img
-          src={`${import.meta.env.BASE_URL}site/studio.jpg`}
-          alt="The Morphora studio showing a purple-haired character alongside body presets and morph sliders."
+          src={`${import.meta.env.BASE_URL}site/${showProp ? 'studio-prop' : 'studio'}.jpg`}
+          alt={showProp
+            ? 'Morphora Studio in light mode showing the reference image and a crystal prop attached to the right hand.'
+            : 'Morphora Studio in light mode showing a purple-haired character alongside body presets and morph sliders.'}
+          width={1440} height={900}
           className="block w-full"
           loading="lazy"
           onError={() => setOk(false)}
@@ -406,7 +413,7 @@ const ImageTo3D: React.FC = () => (
             </figure>
           </div>
           <div className="flex flex-col items-center gap-2 text-[11px] text-[#3a3150]">
-            <span className="hidden rounded-full border border-[#120b22]/10 bg-white px-3 py-1.5 shadow-sm sm:inline">img2threejs</span>
+            <span className="hidden rounded-full border border-[#120b22]/10 bg-white px-3 py-1.5 shadow-sm sm:inline">Studio import</span>
             <ArrowRight className="h-4 w-4 text-[#5b3df0]" />
             <span className="hidden font-mono text-[10px] text-[#6b6385] sm:inline">GLB · 3.2k tris</span>
           </div>
@@ -417,7 +424,7 @@ const ImageTo3D: React.FC = () => (
                   src={`${import.meta.env.BASE_URL}site/demo-result.jpg`}
                   alt="The studio viewport: Nyx Vale holding the crystal shard in her right hand."
                   loading="lazy"
-                  className="h-full w-full origin-[42%_32%] scale-[1.45] object-cover object-[42%_50%]"
+                  className="h-full w-full origin-[50%_8%] scale-[1.25] object-cover"
                 />
               </div>
               <figcaption className="absolute bottom-4 left-4 rounded-full bg-black/50 px-2.5 py-1 text-[10.5px] text-white/85 backdrop-blur">
@@ -432,7 +439,7 @@ const ImageTo3D: React.FC = () => (
 );
 
 const V2_FEATURES: Array<[typeof Eye, string, string]> = [
-  [Scissors, 'Hair with motion', 'Twin tails swing with the body, with presets and live tuning.'],
+  [HairIcon, 'Hair with motion', 'Twin tails swing with the body, with presets and live tuning.'],
   [Eye, 'Faces that blink', 'Natural blink timing and facial animation on the V2 heads.'],
   [Shirt, 'Garments that fit', 'Modular tops and bottoms fitted to each body revision by ClothEngine.'],
   [Scan, 'Anatomy View', 'Skeleton, weights, normals, clearance and measurements, side by side.'],

@@ -1,6 +1,7 @@
+import { HairIcon } from '../components/HairIcon';
 import { Trousers } from "../components/Trousers"
 import React, { useEffect, useMemo, useState } from 'react'
-import { User, Scissors, Droplets, Shirt, Footprints, Glasses, Palette, Undo2, Redo2, Grid3X3, Box, Scan, Eye, EyeOff } from 'lucide-react'
+import { User, SwatchBook, Shirt, Footprints, Glasses, Palette, Undo2, Redo2, Grid3X3, Box, Scan, Eye, EyeOff } from 'lucide-react'
 import { StudioGround } from '../components/StudioGround'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
@@ -107,8 +108,8 @@ export function CastPreview(props:Props) {
 
 const categories = [
   {title:'Base body', icon:User},
-  {title:'Hair', icon:Scissors, match:/_hair$/},
-  {title:'Skin', icon:Droplets, match:/Body$|_face$/},
+  {title:'Hair', icon:HairIcon, match:/_hair$/},
+  {title:'Skin', icon:SwatchBook, match:/Body$|_face$/},
   {title:'Tops', icon:Shirt, match:/_(shirt|vest|outerwear|sleeve)$/},
   {title:'Bottoms', icon:Trousers, match:/_(trousers|shorts)$/},
   {title:'Footwear', icon:Footprints, match:/_shoes$/},

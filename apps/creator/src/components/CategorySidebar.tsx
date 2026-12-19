@@ -1,16 +1,16 @@
+import { HairIcon } from './HairIcon';
 import { Trousers } from "./Trousers";
 import React, { useState } from 'react';
 import type { AssetCategory } from '@character-studio/shared-types';
 import {
-  Activity,
-  Cpu,
+  Clapperboard,
+  BotMessageSquare,
   ChevronDown,
-  Droplets,
+  SwatchBook,
   Eye,
   Footprints,
   Glasses,
   Palette,
-  Scissors,
   Shirt,
   Smile,
   Sword,
@@ -52,7 +52,7 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
     label: 'Hair',
     phase: 2,
     implemented: false,
-    icon: Scissors,
+    icon: HairIcon,
     summary: 'Modular anime hairstyles, bangs, ponytails, and hair shaders.',
   },
   {
@@ -68,7 +68,7 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
     label: 'Skin',
     phase: 2,
     implemented: false,
-    icon: Droplets,
+    icon: SwatchBook,
     summary: 'Detailed skin texture maps, subsurface tuning, and markings.',
   },
   {
@@ -124,7 +124,7 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
     label: 'Animation',
     phase: 4,
     implemented: false,
-    icon: Activity,
+    icon: Clapperboard,
     summary: 'Retargeted idle, locomotion, combat clips, and expressions.',
   },
   {
@@ -239,7 +239,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
           <NavItem
             id="assistant"
             label="AI Assistant"
-            icon={Cpu}
+            icon={BotMessageSquare}
             selected={selectedCategory === 'assistant'}
             onClick={() => setSelectedCategory('assistant')}
             title={agentBridge === 'connected' ? 'MCP connected' : 'Connect Claude, Codex or Antigravity'}
@@ -290,7 +290,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
                 title={cat.summary}
                 selected={selectedCategory === cat.id}
                 onClick={() => setSelectedCategory(cat.id)}
-                trailing={<span className="text-[9px] text-[#575270]">Phase {cat.phase}</span>}
+                trailing={<span className="text-[9px] whitespace-nowrap text-[#575270]">Phase {cat.phase}</span>}
               />
             ))}
           </div>

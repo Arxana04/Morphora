@@ -336,7 +336,7 @@ export const HeroReel: React.FC<{
     let next = -1;
     let queuedTap: [number, number] | undefined;
     let transStart = 0;
-    let transDur = TRANSITION_S * 1000;
+    const transDur = TRANSITION_S * 1000;
     let slideStart = performance.now();
     let isPaused = false;
     let inView = true;
@@ -374,8 +374,6 @@ export const HeroReel: React.FC<{
       }
       if (to === cur) return;
       next = to;
-      // A tap answers fast; the automatic change takes its time.
-      transDur = origin ? 1050 : TRANSITION_S * 1000;
       radial = origin ? 1 : 0;
       if (origin) clickOrigin = origin;
       transStart = now;

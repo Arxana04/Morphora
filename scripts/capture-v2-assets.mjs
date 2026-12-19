@@ -20,11 +20,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-webgl'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
 // Skip the once-per-session brand intro, then leave the studio home menu.
-await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
+await page.addInitScript(() => {
+  sessionStorage.setItem('morphora.intro.seen', '1');
+  localStorage.setItem('morphora.studio.theme', 'light');
+});
 await page.goto(`${url}/#/studio`, { waitUntil: 'networkidle' });
 await page.getByTestId('home-create-character').click();
 await page.getByTestId('choose-archetype-female').click();
-await page.getByTestId('render-stats-bar').waitFor();
+await page.waitForSelector('[data-testid="bottom-export-glb-btn"]:enabled');
 await sleep(2500);
 
 /** Agent screenshots are PNG data URLs; re-encode as JPEG for the site. */
@@ -44,7 +47,9 @@ async function save(dataUrl, name) {
 }
 
 // Twin tails from three-quarter view.
-await agent.command('update_character', { name: 'Nyx Vale', preset: 'female_athletic', skinTone: '#F0CDBB' });
+await agent.command('update_character', { name: 'Nyx Vale', gender: 'female', preset: 'female_athletic', skinTone: '#F0CDBB' });
+await page.getByRole('button', { name: 'Idle', exact: true }).click();
+await page.getByRole('button', { name: 'Pause', exact: true }).waitFor();
 await sleep(1500);
 await save((await agent.command('screenshot', { view: 'threeQuarterLeft' })).dataUrl, 'v2-hair.jpg');
 
