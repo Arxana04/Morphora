@@ -10,6 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { disposeObjectMaterialsAndGeometries } from '@character-studio/asset-loader'
 import { resolveAssetUrl, sha256 } from '@character-studio/shared-types'
 import revisions from '../../../../review/studio-cast/validation.json'
+import { fitNejiLayers } from './nejiFit'
 import { fitNarutoTrousers } from './trouserFit'
 import { clonePreviewClips } from '../runtime/alexMotion'
 
@@ -25,11 +26,16 @@ function maskCoveredSkin(root:T.Group) {
   const body = root.getObjectByName('AlexBody')
   if (!(body instanceof T.SkinnedMesh)) return
   const material = (body as Part).material
+  const shirt = root.getObjectByName('Neji_shirt')
   material.onBeforeCompile = shader => {
+    // Only mask the covered upper arm while the shirt is equipped.
+    shader.uniforms.coverUpperArms = { get value() { return shirt?.visible ?? false } }
     shader.vertexShader = 'varying vec3 restPosition;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nrestPosition = position;')
-    shader.fragmentShader = 'varying vec3 restPosition;\n' + shader.fragmentShader.replace(
+    shader.fragmentShader = 'uniform bool coverUpperArms;\nvarying vec3 restPosition;\n' + shader.fragmentShader.replace(
       '#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        if (coverUpperArms && restPosition.y > 0.94 && restPosition.y < 1.29
+            && abs(restPosition.x) > 0.105) discard;
         if (restPosition.y > 0.36 && restPosition.y < 1.02 && abs(restPosition.x) < 0.19) discard;`)
   }
 }
@@ -92,6 +98,7 @@ export function CastPreview(props:Props) {
       if(signal.aborted) dispose(loaded)
       else {
         fitNarutoTrousers(loaded)
+        if (props.name === 'Neji') fitNejiLayers(loaded)
         loaded.traverse(o=>{if(o instanceof T.Mesh) o.castShadow=true})
         maskCoveredSkin(loaded)
         setRoot(loaded)
