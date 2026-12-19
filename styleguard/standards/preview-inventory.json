@@ -323,6 +323,10 @@
       "source": "review/studio-cast/Naruto.glb",
       "sha256": "b12895640ddd9cf834393c59a344ee01b70392a4cce2f9e97e72c2cd51043343"
     },
+    "/assets/studio-cast/Neji.glb": {
+      "source": "review/studio-cast/Neji.glb",
+      "sha256": "5c4fbb49098e6087c6665e07ec8a560707f1d515b5ee14c24c1611b26cf0ba2e"
+    },
     "/assets/studio-cast/Sakura.glb": {
       "source": "review/studio-cast/Sakura.glb",
       "sha256": "c0b61b833bd6844c32e57e719a9e609fa938d6e609a5a42056ad27b57d7e9f13"

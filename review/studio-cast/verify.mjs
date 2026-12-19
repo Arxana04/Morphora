@@ -4,7 +4,7 @@ import { validateExportedGlb } from '../../packages/character-exporter/dist/inde
 
 globalThis.self = globalThis;
 const results = {};
-for (const name of ['Sakura', 'Naruto', 'Itachi', 'Kakashi', 'Hinata']) {
+for (const name of ['Sakura', 'Naruto', 'Itachi', 'Kakashi', 'Hinata', 'Neji']) {
   const bytes = await readFile(new URL(name + '.glb', import.meta.url));
   const report = await validateExportedGlb(Uint8Array.from(bytes).buffer);
   if (!report.valid || !report.skinnedMeshCount || !report.boneCount) {

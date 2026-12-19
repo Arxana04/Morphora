@@ -90,5 +90,21 @@
       "raiseRight"
     ],
     "animationCount": 0
+  },
+  "Neji": {
+    "sha256": "5c4fbb49098e6087c6665e07ec8a560707f1d515b5ee14c24c1611b26cf0ba2e",
+    "meshCount": 9,
+    "skinnedMeshCount": 9,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness"
+    ],
+    "animationCount": 0
   }
 }
