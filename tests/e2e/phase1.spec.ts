@@ -97,22 +97,21 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await muscularSlider.fill('0.91');
     await expect(page.getByTestId('btn-undo')).toBeEnabled();
 
-    // Gender switch to Female loads female asset and updates 5 female presets
+    // The inspector reflects the config immediately. Wait for the matching
+    // assembled scene before issuing the next history action on SwiftShader.
+    const expectAssembled = async (id: string) => {
+      await expect(page.getByTestId('technical-asset-info')).toContainText(id, { timeout: 10_000 });
+      await expect(page.getByTestId('bottom-export-glb-btn')).toBeEnabled({ timeout: 30_000 });
+      await expect(statsBar).toContainText('Bones 62');
+    };
     await page.getByTestId('gender-female').click();
     await expect(page.getByTestId('preset-female_petite')).toBeVisible();
-    await expect(page.getByTestId('technical-asset-info')).toContainText('body_female_anya', {
-      timeout: 10_000,
-    });
+    await expectAssembled('body_female_anya');
 
-    // Undo restores male configuration, Redo restores female configuration
     await page.getByTestId('btn-undo').click();
-    await expect(page.getByTestId('technical-asset-info')).toContainText('body_male_alex', {
-      timeout: 10_000,
-    });
+    await expectAssembled('body_male_alex');
     await page.getByTestId('btn-redo').click();
-    await expect(page.getByTestId('technical-asset-info')).toContainText('body_female_anya', {
-      timeout: 10_000,
-    });
+    await expectAssembled('body_female_anya');
 
     // Name, Save, Reload, and Open from IndexedDB
     await page.getByTestId('character-name-input').fill('Aria Vanguard');
@@ -141,6 +140,7 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await expect(page.getByTestId('download-glb-btn')).toBeDisabled();
     await expect(page.getByTestId('bottom-export-glb-btn')).toBeDisabled();
     releaseModel();
+    await expectAssembled('body_female_anya');
     await expect(page.getByTestId('download-glb-btn')).toBeEnabled({timeout: 15000});
     const [glbDownload] = await Promise.all([
       page.waitForEvent('download'),
