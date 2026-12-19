@@ -1,3 +1,4 @@
+import {createHeadView} from '../runtime/headView';
 import { Appearance } from './StudioTheme';
 import { HairPanel } from './HairPanel';
 import { previewMotion, useMotion } from '../runtime/alexMotion';
@@ -249,13 +250,14 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
 
   // Load or update character cleanly through ModularCharacterAssembler (never procedural!)
   const motion = useRef<ReturnType<typeof previewMotion> | null>(null);
+  const headPreview = useRef<ReturnType<typeof createHeadView> | null>(null);
   const anime = useRef<ReturnType<typeof illustrate> | null>(null);
   const suppressOutlineRef = useRef(false);
   const suppressAnimeOutline = React.useCallback((suppress: boolean) => {
     suppressOutlineRef.current = suppress;
   }, []);
   const setCameraProjection = useCreatorStore((s) => s.setCameraProjection);
-  useEffect(() => () => { motion.current?.dispose(); motion.current = null; anime.current?.dispose(); anime.current = null; }, []);
+  useEffect(() => () => { motion.current?.dispose(); motion.current = null; headPreview.current?.restore(); headPreview.current = null; anime.current?.dispose(); anime.current = null; }, []);
   const loadedBodyKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -326,13 +328,14 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
         if (characterMountRef.current) {
           motion.current?.dispose();
           motion.current = null;
-          anime.current?.dispose();
+          headPreview.current?.restore(); headPreview.current = null; anime.current?.dispose();
           anime.current = null;
           characterMountRef.current.clear();
           characterMountRef.current.add(inst.object3D, inst.hair.debug);
           propManager.bind(characterMountRef.current, inst.boneMap);
           if (isIllustratedBody(config.body.assetId)) {
             motion.current = previewMotion(inst.object3D, setErrorMessage);
+            headPreview.current = createHeadView(inst.object3D, characterMountRef.current);
             anime.current = illustrate(inst.object3D, characterMountRef.current);
             inst.face.attachMaterials();
           }
@@ -413,8 +416,9 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     }
     const studio = useCreatorStore.getState();
     const view = studio.selectedCategory === 'face' ? studio.headView : 'Color';
-    anime.current?.inspect(view === 'Clay' ? 'Neutral' : faceMode, view);
-    anime.current?.update(_.size.width, _.size.height, delta, wireframe || (import.meta.env.DEV && suppressOutlineRef.current));
+    headPreview.current?.inspect(view);
+    anime.current?.inspect(view === 'Clay' ? 'Neutral' : faceMode);
+    anime.current?.update(_.size.width, _.size.height, delta, wireframe || view !== 'Color' || (import.meta.env.DEV && suppressOutlineRef.current));
     // Camera preset smooth lerp
     if (transitionRef.current.active && controlsRef.current) {
       const alpha = Math.min(1, delta * 9);

@@ -1,4 +1,3 @@
-import {createHeadView} from './headView';
 import * as T from 'three';
 
 export const inspectionModes = [
@@ -329,11 +328,9 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
     pairs.push([obj, hull]);
   });
   parent.add(lines);
-  const headView = createHeadView(root,parent);
   const inverse = new T.Matrix4();
   return {
-    inspect(mode: FaceMode, view = 'Color') {
-      headView.inspect(view);
+    inspect(mode: FaceMode) {
       inspection.value = inspectionModes.indexOf(mode);
     },
     update(width: number, height: number, _dt: number, hideOutline = false) {
@@ -350,13 +347,12 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
       inverse.copy(parent.matrixWorld).invert();
       for (const [mesh, hull] of pairs) {
         hull.geometry = mesh.geometry;
-        hull.visible = mesh.visible && mesh.layers.isEnabled(0);
+        hull.visible = mesh.visible;
         hull.matrix.multiplyMatrices(inverse, mesh.matrixWorld);
         hull.matrixWorldNeedsUpdate = true;
       }
     },
     dispose() {
-      headView.restore();
       lines.removeFromParent();
       for (const [, hull] of pairs)
         for (const m of [hull.material].flat()) m.dispose();
