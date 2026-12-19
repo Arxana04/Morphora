@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "assetLibraryVersion": "1.0.0",
+  "characterId": "char_mxu0lm2h",
+  "name": "Sakura Haruno",
+  "gender": "female",
+  "body": {
+    "assetId": "cast_female_sakura_body",
+    "assetVersion": "0.1.0",
+    "preset": "female_slim",
+    "height": 1.671,
+    "morphs": {
+      "bodyMass": 0.24,
+      "muscularity": 0.26,
+      "shoulderWidth": 0.36,
+      "chestWidth": 0.38,
+      "waistWidth": 0.28,
+      "hipWidth": 0.42,
+      "shoulderSlope": 0.3,
+      "torsoDepth": 0.35,
+      "chestContour": 0.35,
+      "waistDefinition": 0.35,
+      "neckThickness": 0.4
+    },
+    "proportions": {
+      "torsoProportion": 1,
+      "armProportion": 1,
+      "legProportion": 1,
+      "neckProportion": 1,
+      "handSize": 1,
+      "footSize": 1
+    }
+  },
+  "rig": {
+    "version": "humanoid_v1"
+  },
+  "appearance": {
+    "skinTone": "#F5D8C7"
+  },
+  "slots": {
+    "face": null,
+    "hair": {
+      "assetId": "cast_female_sakura_hair",
+      "assetVersion": "0.1.0"
+    },
+    "eyes": null,
+    "upperClothing": {
+      "assetId": "cast_female_sakura_upperClothing",
+      "assetVersion": "0.1.0"
+    },
+    "lowerClothing": {
+      "assetId": "cast_female_sakura_lowerClothing",
+      "assetVersion": "0.1.0"
+    },
+    "footwear": {
+      "assetId": "cast_female_sakura_footwear",
+      "assetVersion": "0.1.0"
+    },
+    "accessories": [
+      {
+        "assetId": "cast_female_sakura_protector",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_female_sakura_shorts",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_female_sakura_sleeve",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_female_sakura_gloves",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_female_sakura_wraps",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_female_sakura_pouch",
+        "assetVersion": "0.1.0"
+      }
+    ],
+    "weapon": null
+  },
+  "physics": {
+    "profile": null
+  },
+  "animation": {
+    "profile": null
+  },
+  "sharedLook": {
+    "version": 1
+  }
+}

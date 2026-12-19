@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "assetLibraryVersion": "1.0.0",
+  "characterId": "char_mxu0lqxb",
+  "name": "Kakashi Hatake",
+  "gender": "male",
+  "body": {
+    "assetId": "body_male_alex_v2",
+    "assetVersion": "2.0.0",
+    "preset": "male_lean",
+    "height": 1.81,
+    "morphs": {
+      "bodyMass": 0,
+      "muscularity": 0.1,
+      "shoulderWidth": 0.045,
+      "chestWidth": 0.03,
+      "waistWidth": 0,
+      "hipWidth": 0,
+      "neckThickness": 0.07
+    },
+    "proportions": {
+      "torsoProportion": 1,
+      "armProportion": 1.012,
+      "legProportion": 1.018,
+      "neckProportion": 1.015,
+      "handSize": 1,
+      "footSize": 1
+    }
+  },
+  "rig": {
+    "version": "humanoid_v1"
+  },
+  "appearance": {
+    "skinTone": "#F6C39E"
+  },
+  "slots": {
+    "face": {
+      "assetId": "cast_male_kakashi_face",
+      "assetVersion": "0.1.0",
+      "expression": "relaxed"
+    },
+    "hair": {
+      "assetId": "cast_male_kakashi_hair",
+      "assetVersion": "0.1.0"
+    },
+    "eyes": {
+      "assetId": "cast_male_kakashi_eyes",
+      "assetVersion": "0.1.0",
+      "leftIris": "sharingan",
+      "eyeHeight": 0.76,
+      "eyeWidth": 1.04
+    },
+    "upperClothing": {
+      "assetId": "cast_male_kakashi_upperClothing",
+      "assetVersion": "0.1.0"
+    },
+    "lowerClothing": {
+      "assetId": "cast_male_kakashi_lowerClothing",
+      "assetVersion": "0.1.0"
+    },
+    "footwear": {
+      "assetId": "cast_male_kakashi_footwear",
+      "assetVersion": "0.1.0"
+    },
+    "accessories": [
+      {
+        "assetId": "cast_male_kakashi_shinWraps",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_male_kakashi_protector",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_male_kakashi_mask",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_male_kakashi_leftGlove",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_male_kakashi_rightGlove",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_male_kakashi_beltPouch",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_male_kakashi_wraps",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_male_kakashi_pouch",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_male_kakashi_vest",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_male_kakashi_patches",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_male_kakashi_scar",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_male_kakashi_brows",
+        "assetVersion": "0.1.0"
+      }
+    ],
+    "weapon": null
+  },
+  "physics": {
+    "profile": null
+  },
+  "animation": {
+    "profile": null
+  },
+  "sharedLook": {
+    "version": 1,
+    "recipe": "kakashi@3",
+    "bareHair": true,
+    "bareUpper": true
+  },
+  "head": {
+    "version": "head_v1",
+    "cut": "Kakashi",
+    "strength": 0.48,
+    "parameters": {
+      "jawWidth": -0.1,
+      "chinLength": -0.06,
+      "chinWidth": 0.12,
+      "cheekFullness": -0.07,
+      "noseBridge": 0.12,
+      "noseProjection": 0.09,
+      "mouthWidth": -0.08,
+      "lipFullness": -0.11,
+      "earAngle": -0.08,
+      "browHeight": -0.13,
+      "browArch": -0.17
+    },
+    "regions": {},
+    "preserveFeatures": true,
+    "strokes": []
+  }
+}
