@@ -1,3 +1,4 @@
+import { Appearance } from './StudioTheme';
 import { HairPanel } from './HairPanel';
 import { previewMotion, useMotion } from '../runtime/alexMotion';
 import { illustrate, inspectionModes, type FaceMode } from '../runtime/anime';
@@ -264,9 +265,10 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       const bodyKey = `${config.gender}:${config.body.assetId}@${config.body.assetVersion}:${JSON.stringify(config.slots)}`;
       try {
         const assembler = await getCreatorAssembler();
+        if (cancelled) return;
         const existing = assembler.getInstance();
 
-        if (existing && loadedBodyKeyRef.current === bodyKey) {
+        if (existing && existing === instanceRef.current && loadedBodyKeyRef.current === bodyKey) {
           // Fast incremental updates without reloading GLB
           for (const [k, v] of Object.entries(config.body.morphs)) {
             assembler.setMorph(k, v);
@@ -295,16 +297,22 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
           return;
         }
 
+        // Invalidate before yielding. A quick A → B → A must supersede B's
+        // assembly, even while A is still mounted and visible.
+        loadedBodyKeyRef.current = null;
         setLoadingState(true, 0.25);
+        const sculpt = import.meta.env.DEV && !devSculptEnabled ? await Promise.all([
+          import('../mesh-sculpt/useSculptStore'),
+          import('../mesh-sculpt/applyAppliedSculpt'),
+        ]) : null;
+        if (cancelled) return;
         const inst = await assembler.loadCharacter(config);
         if (cancelled) return;
 
-        if (import.meta.env.DEV && !devSculptEnabled) {
-          const [{ useSculptStore }, { applySculptSnapshotToInstance }] = await Promise.all([
-            import('../mesh-sculpt/useSculptStore'),
-            import('../mesh-sculpt/applyAppliedSculpt'),
-          ]);
-          if (cancelled) return;
+        // loadCharacter detaches the previous meshes. Commit the new rig and
+        // its outlines in this same turn, without another asynchronous gap.
+        if (sculpt) {
+          const [{ useSculptStore }, { applySculptSnapshotToInstance }] = sculpt;
           const snap = useSculptStore.getState().appliedByCharacter[config.characterId];
           if (!applySculptSnapshotToInstance(inst, snap) && snap)
             useSculptStore.getState().set({ statusBanner: 'Sculpt incompatible with this body or preset.' });
@@ -323,10 +331,8 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
           characterMountRef.current.clear();
           characterMountRef.current.add(inst.object3D, inst.hair.debug);
           propManager.bind(characterMountRef.current, inst.boneMap);
-          if (config.body.assetId === 'body_male_alex_v2') {
-            motion.current = previewMotion(inst.object3D, setErrorMessage);
-          }
           if (isIllustratedBody(config.body.assetId)) {
+            motion.current = previewMotion(inst.object3D, setErrorMessage);
             anime.current = illustrate(inst.object3D, characterMountRef.current);
             inst.face.attachMaterials();
           }
@@ -693,7 +699,9 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   const setGridColor = useCreatorStore((s) => s.setGridColor);
   const showShadows = useCreatorStore((s) => s.showShadows);
   const setShowShadows = useCreatorStore((s) => s.setShowShadows);
-  const viewportBackground = useCreatorStore((s) => s.viewportBackground);
+  const { light } = React.useContext(Appearance);
+  const background = useCreatorStore((s) => s.viewportBackground);
+  const viewportBackground = light && background === '#0A0910' ? '#eeebf7' : background;
   const dpr = useCreatorStore((s) => s.dpr);
   const isLoadingCharacter = useCreatorStore((s) => s.isLoadingCharacter);
   const errorMessage = useCreatorStore((s) => s.errorMessage);
@@ -733,6 +741,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     };
 
     const onWheel = (e: WheelEvent) => {
+      // Compact tool rows scroll independently of the model camera.
+      if (e.target instanceof Element && e.target.closest('.studio-view-tools')) return;
       e.preventDefault();
       const ctrl = controlsRef.current;
       if (!ctrl) return;
@@ -817,7 +827,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   );
 
   return (
-    <div className="flex-1 h-full flex flex-col min-w-0 select-none">
+    <div className="human-viewport flex-1 h-full flex flex-col min-w-0 select-none">
       <div
         ref={containerRef}
         data-testid="viewport-container"
@@ -853,7 +863,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         )}
 
         {/* Top Viewport Controls Overlay */}
-        <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-start justify-between gap-2">
+        <div className="studio-view-tools pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-start justify-between gap-2">
           {/* Camera Angle & Focus Presets */}
           <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-[#110F18]/75 px-1.5 py-1 backdrop-blur-md shadow-lg shadow-black/30">
             <span className="px-1 text-[10px] font-medium uppercase tracking-wider text-[#A19CB5] flex items-center gap-1">
@@ -1084,7 +1094,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
             </div>
 
             {import.meta.env.DEV && onToggleDevAnatomy && (
-              <div className="flex items-center gap-1">
+              <div className="view-secondary-actions flex items-center gap-1">
                 <button
                   type="button"
                   data-testid="btn-dev-view"

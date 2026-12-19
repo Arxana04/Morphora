@@ -1,4 +1,4 @@
-import { useMotion } from '../runtime/alexMotion';
+import { useMotion, seekMotion } from '../runtime/alexMotion';
 import React, { useState } from 'react';
 import { exportCharacterConfigJson, validateExportedGlb } from '@character-studio/character-exporter';
 import { Check, Code2, Download, FileJson, Play } from 'lucide-react';
@@ -19,7 +19,7 @@ export function spawnCodeSnippet(configJson: string): string {
   ].join('\n');
 }
 
-function AlexPlayback() {
+function MotionPlayback() {
   const {clip,playing,fraction}=useMotion();
   return <div className="flex flex-wrap items-center gap-1.5">
     {['','Idle','Walk_Forward','Run_Forward','Sprint_Forward','Jump'].map(name=>
@@ -29,7 +29,7 @@ function AlexPlayback() {
         {name.replace('_Forward','')||'Rest'}
       </button>)}
     <button type="button" disabled={!clip} className="w-11 cursor-pointer disabled:opacity-40" onClick={()=>useMotion.setState({playing:!playing})}>{playing?'Pause':'Play'}</button>
-    <input type="range" aria-label="Animation timeline" className="w-24 studio-slider" disabled={!clip} min={0} max={1} step={.001} value={fraction} onChange={e=>useMotion.setState({seek:Number(e.target.value),playing:false})}/>
+    <input type="range" aria-label="Animation timeline" className="w-24 studio-slider" disabled={!clip} min={0} max={1} step={.001} value={fraction} onInput={e=>seekMotion(e.currentTarget.valueAsNumber)}/>
   </div>;
 }
 
@@ -93,11 +93,11 @@ export const BottomToolbar: React.FC = () => {
       {/* Row 1: Animation Preview Strip (disabled until valid clips exist) + Live Render Stats */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2 min-w-0">
-          {config.body.assetId === 'body_male_alex_v2' ? (
-            <AlexPlayback />
+          {['body_male_alex_v2','body_female_anya_v2'].includes(config.body.assetId) ? (
+            <MotionPlayback />
           ) : (
             <span className="flex items-center gap-1.5 text-[10.5px] text-[#6C6782]" data-testid="animation-unavailable">
-              <Play className="w-3 h-3" aria-hidden /> Animation preview is available on the Alex v2 body. More clips arrive in Phase 4.
+              <Play className="w-3 h-3" aria-hidden /> Motion previews are available for Alex v2, Anya v2 and Studio cast.
             </span>
           )}
         </div>

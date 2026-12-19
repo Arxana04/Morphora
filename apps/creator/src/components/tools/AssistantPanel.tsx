@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, Bot, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Cpu, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { useCreatorStore } from '../../store/useCreatorStore';
 import { Card, CopyBlock, PanelHeader, StatusDot, useCopy } from './ui';
 
@@ -38,8 +38,8 @@ const ClientInstructions: React.FC<{ client: ClientId; serverPath: string }> = (
       return (
         <div className="space-y-2">
           <p className="text-[10.5px] leading-relaxed text-[#A19CB5]">
-            Working inside this repository? It already ships a <code className="text-[#C9BAFF]">.mcp.json</code>. Approve the{' '}
-            <b className="text-[#DEDBEA]">morphora</b> server when Claude Code asks. To use it from any folder, run:
+            Working inside this repository? It already ships a <code className="text-[var(--accent)]">.mcp.json</code>. Approve the{' '}
+            <b className="text-[var(--ink)]">morphora</b> server when Claude Code asks. To use it from any folder, run:
           </p>
           <CopyBlock id="claude-cmd" label="Terminal" text={`claude mcp add --scope user morphora -- node ${quoted}`} wrap />
         </div>
@@ -60,8 +60,8 @@ const ClientInstructions: React.FC<{ client: ClientId; serverPath: string }> = (
       return (
         <div className="space-y-2">
           <p className="text-[10.5px] leading-relaxed text-[#A19CB5]">
-            In Antigravity open the Agent panel menu → <b className="text-[#DEDBEA]">MCP Servers</b> → <b className="text-[#DEDBEA]">Manage MCP Servers</b> →{' '}
-            <b className="text-[#DEDBEA]">View raw config</b>, add this entry and save:
+            In Antigravity open the Agent panel menu → <b className="text-[var(--ink)]">MCP Servers</b> → <b className="text-[var(--ink)]">Manage MCP Servers</b> →{' '}
+            <b className="text-[var(--ink)]">View raw config</b>, add this entry and save:
           </p>
           <CopyBlock id="antigravity-json" label="mcp_config.json" text={mcpJson(serverPath)} />
         </div>
@@ -93,20 +93,21 @@ export const AssistantPanel: React.FC = () => {
 
   const serverPath = agentInfo?.mcpServerPath ?? '<path-to-Morphora>/packages/morphora-mcp/bin/morphora-mcp.mjs';
   const status =
-    agentBridge === 'ready'
-      ? { tone: 'ok' as const, title: 'Ready for your assistant', body: 'The studio bridge is running. Connect an assistant below, then just ask.' }
+    agentBridge === 'connected'
+      ? { title: 'MCP connected', body: 'Your assistant is connected to this studio.' }
+      : agentBridge === 'ready'
+      ? { title: 'Ready for your assistant', body: 'The studio bridge is running. Connect an assistant below, then just ask.' }
       : agentBridge === 'unavailable'
         ? {
-            tone: 'off' as const,
             title: 'Assistant bridge not available',
             body: 'Assistants connect through the local studio server. Run `pnpm dev:creator` (or `pnpm --filter @character-studio/creator preview`) and open that page.',
           }
-        : { tone: 'warn' as const, title: 'Connecting to the studio bridge…', body: 'Reconnecting automatically.' };
+        : { title: 'Connecting to the studio bridge…', body: 'Reconnecting automatically.' };
 
   return (
     <div data-testid="assistant-panel" className="pb-4">
       <PanelHeader
-        icon={<Bot className="w-3.5 h-3.5" />}
+        icon={<Cpu className="w-3.5 h-3.5" />}
         title="AI Assistant"
         subtitle="Let Claude, Codex or Antigravity edit your character, check its work with screenshots and import 3D models, through the Model Context Protocol (MCP)."
       />
@@ -114,11 +115,9 @@ export const AssistantPanel: React.FC = () => {
         <div
           data-testid="assistant-status"
           data-state={agentBridge}
-          className="flex gap-2.5 rounded-lg border border-[#2A2638] bg-[#15131E] p-3"
+          className="flex gap-2.5 rounded-lg border border-[#2A2638] bg-[var(--panel)] p-3"
         >
-          <div className="pt-1">
-            <StatusDot tone={status.tone} />
-          </div>
+          {agentBridge === 'connected' && <div className="pt-1"><StatusDot tone="ok" /></div>}
           <div className="min-w-0">
             <div className="text-xs font-medium text-[#F5F3FB]">{status.title}</div>
             <p className="mt-0.5 text-[10.5px] leading-relaxed text-[#A19CB5]">{status.body}</p>
@@ -135,7 +134,7 @@ export const AssistantPanel: React.FC = () => {
                 aria-selected={client === c.id}
                 data-testid={`assistant-tab-${c.id}`}
                 onClick={() => setClient(c.id)}
-                className="rounded px-1 py-1 text-[10.5px] text-[#A19CB5] hover:text-white aria-selected:bg-[#7C5CFF]/25 aria-selected:text-[#F5F3FB] cursor-pointer"
+                className="rounded px-1 py-1 text-[10.5px] text-[#A19CB5] hover:text-[var(--ink)] aria-selected:bg-[#7C5CFF]/25 aria-selected:text-[#F5F3FB] cursor-pointer"
               >
                 {c.label}
               </button>
@@ -152,7 +151,7 @@ export const AssistantPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => copy(`prompt-${index}`, prompt)}
-                  className="w-full text-left rounded-md border border-[#2A2638] bg-[#0E0C14] px-2.5 py-1.5 text-[10.5px] leading-relaxed text-[#DEDBEA] hover:border-[#7C5CFF] cursor-pointer"
+                  className="w-full text-left rounded-md border border-[#2A2638] bg-[var(--paper)] px-2.5 py-1.5 text-[10.5px] leading-relaxed text-[var(--ink)] hover:border-[#7C5CFF] cursor-pointer"
                 >
                   “{prompt}”
                   <span className="block mt-0.5 text-[9.5px] text-[#7E7994]">{copied === `prompt-${index}` ? 'Copied ✓' : 'Click to copy'}</span>
@@ -179,7 +178,7 @@ export const AssistantPanel: React.FC = () => {
                     <AlertCircle className="mt-0.5 w-3 h-3 shrink-0 text-red-400" />
                   )}
                   <div className="min-w-0 flex-1">
-                    <span className="text-[#DEDBEA]">{entry.summary}</span>
+                    <span className="text-[var(--ink)]">{entry.summary}</span>
                     {entry.detail && <div className="text-red-300/90 break-words">{entry.detail}</div>}
                   </div>
                   <span className="shrink-0 text-[#6C6782]">{relativeTime(entry.at, now)}</span>

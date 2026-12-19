@@ -1,4 +1,7 @@
+import { OrbitEditor } from './OrbitEditor';
 import React from 'react';
+import { ThemeToggle } from '../components/StudioTheme';
+import { MorphoraWordmark } from '../brand/MorphoraLogo';
 import { Canvas } from '@react-three/fiber';
 import { Bounds, OrbitControls, useGLTF } from '@react-three/drei';
 import { ArrowLeft, Box, Download, FolderPlus, PawPrint } from 'lucide-react';
@@ -40,7 +43,7 @@ const Viewer: React.FC<{ model: NonHumanModel }> = ({ model }) => (
       <directionalLight position={[3, 4, 5]} intensity={2} />
       <directionalLight position={[-4, 2, -3]} intensity={1.2} color="#e040fb" />
       <React.Suspense fallback={null}>
-        <Bounds fit clip observe margin={1.2}>
+        <Bounds fit clip observe margin={1.4}>
           <Model url={assetUrl(model.model)} />
         </Bounds>
       </React.Suspense>
@@ -74,6 +77,7 @@ const EmptyState: React.FC = () => (
 export default function NonHumanLibrary({ close }: { close: () => void }) {
   const [selected, select] = React.useState<NonHumanModel | null>(NON_HUMAN_MODELS[0] ?? null);
   const count = NON_HUMAN_MODELS.length;
+  if (count === 1 && selected?.id === 'orbit') return <ViewerBoundary><OrbitEditor model={selected} close={close}/></ViewerBoundary>;
 
   return (
     <main data-testid="non-human-library" className="h-[100dvh] overflow-auto bg-[#07060b] text-[#F5F3FB]">
@@ -86,17 +90,19 @@ export default function NonHumanLibrary({ close }: { close: () => void }) {
         >
           <ArrowLeft className="h-4 w-4" /> Back
         </button>
+        <div className="hidden sm:block"><MorphoraWordmark /></div>
         <PawPrint className="ml-2 h-4 w-4 text-[#C9B8FF]" aria-hidden="true" />
         <h1 className="text-[18px] font-semibold">Non-human</h1>
         <span className="text-[12px] text-[#A19CB5]">
           {count} {count === 1 ? 'model' : 'models'}
         </span>
+        <div className="ml-auto"><ThemeToggle /></div>
       </header>
 
       {count === 0 ? (
         <EmptyState />
       ) : (
-        <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid gap-5 p-5 md:grid-cols-[minmax(0,1fr)_300px]">
           <section className="relative min-h-[60vh] overflow-hidden rounded-2xl border border-white/[0.06] bg-[radial-gradient(70%_70%_at_50%_40%,#2a2140_0%,#0b0912_75%)]">
             {selected && <Viewer model={selected} />}
           </section>
@@ -111,11 +117,11 @@ export default function NonHumanLibrary({ close }: { close: () => void }) {
                     className="group relative block aspect-[3/4] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#0F0D16] text-left transition-colors hover:border-[#7C5CFF]/60 aria-pressed:border-[#B4A2FF] cursor-pointer"
                   >
                     {m.thumbnail ? (
-                      <img src={assetUrl(m.thumbnail)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                      <img src={assetUrl(m.thumbnail)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain pt-2 pb-16" />
                     ) : (
                       <Box className="absolute left-1/2 top-1/3 h-8 w-8 -translate-x-1/2 text-[#7E7994]" aria-hidden="true" />
                     )}
-                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2.5">
+                    <span className="absolute inset-x-0 bottom-0 bg-[#1A1724] text-[#F5F3FB] p-2.5">
                       <span className="block text-[13px] font-medium">{m.name}</span>
                       <span className="block text-[11px] text-[#BDB4DC]">{kindLabel(m.kind)}</span>
                     </span>

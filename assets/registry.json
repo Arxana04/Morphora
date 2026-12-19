@@ -415,6 +415,978 @@
         "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
       },
       "status": "available"
+    },
+    {
+      "id": "alex_swept",
+      "version": "1.0.0",
+      "name": "Windswept blue",
+      "category": "hair",
+      "gender": [
+        "male"
+      ],
+      "modelUrl": "/assets/hair/alex_swept.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "rigid",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Alex v2 head socket preview. Check clearance with high collars."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ],
+      "defaultSocket": "socket_head_top"
+    },
+    {
+      "id": "alex_academy_shirt_v2",
+      "version": "2.1.0",
+      "name": "Ivory vest & green tie",
+      "category": "upperClothing",
+      "gender": [
+        "male"
+      ],
+      "modelUrl": "/assets/clothing/academy-r2/academy_shirt.glb",
+      "thumbnailUrl": "/assets/clothing/academy-r2/academy_shirt.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "armFit"
+      ],
+      "defaultMorphs": {
+        "armFit": 1
+      },
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Tailored V2 preview. Check hem clearance in motion."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "alex_studio_relay_v2",
+      "version": "2.0.0",
+      "name": "Relay jersey",
+      "category": "upperClothing",
+      "gender": [
+        "male"
+      ],
+      "modelUrl": "/assets/clothing/studio/alex_relay.glb",
+      "thumbnailUrl": "/assets/clothing/studio/alex_relay.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "armholeLeft",
+        "hipBreakLeft",
+        "armholeRight",
+        "hipBreakRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from review/alex-v2/upper-r1/models/crew_tee.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "alex_studio_dawn_v2",
+      "version": "2.0.0",
+      "name": "Sunrise wrap print",
+      "category": "upperClothing",
+      "gender": [
+        "male"
+      ],
+      "modelUrl": "/assets/clothing/studio/alex_dawn.glb",
+      "thumbnailUrl": "/assets/clothing/studio/alex_dawn.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "armholeLeft",
+        "hipBreakLeft",
+        "armholeRight",
+        "hipBreakRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from review/alex-v2/upper-r1/models/crew_tee.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "alex_studio_circuit_v2",
+      "name": "Circuit jacket",
+      "version": "2.0.0",
+      "gender": [
+        "male"
+      ],
+      "category": "upperClothing",
+      "modelUrl": "/assets/clothing/studio/alex_circuit.glb",
+      "thumbnailUrl": "/assets/clothing/studio/alex_circuit.png",
+      "attachmentType": "skinned",
+      "rigVersion": "humanoid_v1",
+      "compatibleBodyPresets": [
+        "male_lean"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "sleeveFoldLeft",
+        "armholeLeft",
+        "hipBreakLeft",
+        "sleeveFoldRight",
+        "armholeRight",
+        "hipBreakRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from review/alex-v2/upper-r1/models/hoodie.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "alex_studio_garden_v2",
+      "name": "Plum blossom hoodie",
+      "version": "2.0.0",
+      "gender": [
+        "male"
+      ],
+      "category": "upperClothing",
+      "modelUrl": "/assets/clothing/studio/alex_garden.glb",
+      "thumbnailUrl": "/assets/clothing/studio/alex_garden.png",
+      "attachmentType": "skinned",
+      "rigVersion": "humanoid_v1",
+      "compatibleBodyPresets": [
+        "male_lean"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "sleeveFoldLeft",
+        "armholeLeft",
+        "hipBreakLeft",
+        "sleeveFoldRight",
+        "armholeRight",
+        "hipBreakRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from review/alex-v2/upper-r1/models/hoodie.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "alex_studio_academy_v2",
+      "version": "2.0.0",
+      "name": "Mariner tee",
+      "category": "upperClothing",
+      "gender": [
+        "male"
+      ],
+      "modelUrl": "/assets/clothing/studio/alex_academy.glb",
+      "thumbnailUrl": "/assets/clothing/studio/alex_academy.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "armholeLeft",
+        "hipBreakLeft",
+        "armholeRight",
+        "hipBreakRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from review/alex-v2/upper-r1/models/crew_tee.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "alex_studio_dash_v2",
+      "version": "2.0.0",
+      "name": "Track shorts",
+      "category": "lowerClothing",
+      "gender": [
+        "male"
+      ],
+      "modelUrl": "/assets/clothing/studio/alex_dash.glb",
+      "thumbnailUrl": "/assets/clothing/studio/alex_dash.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from review/alex-v2/creator-dev/shorts.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "alex_studio_summit_v2",
+      "name": "Summit utility",
+      "version": "2.0.0",
+      "gender": [
+        "male"
+      ],
+      "category": "lowerClothing",
+      "modelUrl": "/assets/clothing/studio/alex_summit.glb",
+      "thumbnailUrl": "/assets/clothing/studio/alex_summit.png",
+      "attachmentType": "skinned",
+      "rigVersion": "humanoid_v1",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "bendLeft",
+        "bendRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from review/alex-v2/upper-r1/models/trousers.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "alex_studio_wave_v2",
+      "version": "2.0.0",
+      "name": "Indigo tide",
+      "category": "lowerClothing",
+      "gender": [
+        "male"
+      ],
+      "modelUrl": "/assets/clothing/studio/alex_wave.glb",
+      "thumbnailUrl": "/assets/clothing/studio/alex_wave.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from review/alex-v2/creator-dev/shorts.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "alex_studio_lattice_v2",
+      "name": "Academy tartan",
+      "version": "2.0.0",
+      "gender": [
+        "male"
+      ],
+      "category": "lowerClothing",
+      "modelUrl": "/assets/clothing/studio/alex_lattice.glb",
+      "thumbnailUrl": "/assets/clothing/studio/alex_lattice.png",
+      "attachmentType": "skinned",
+      "rigVersion": "humanoid_v1",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "bendLeft",
+        "bendRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from review/alex-v2/upper-r1/models/trousers.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "alex_studio_night_v2",
+      "name": "Night runner",
+      "version": "2.0.0",
+      "gender": [
+        "male"
+      ],
+      "category": "lowerClothing",
+      "modelUrl": "/assets/clothing/studio/alex_night.glb",
+      "thumbnailUrl": "/assets/clothing/studio/alex_night.png",
+      "attachmentType": "skinned",
+      "rigVersion": "humanoid_v1",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "bendLeft",
+        "bendRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from review/alex-v2/upper-r1/models/trousers.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "anya_studio_relay_v2",
+      "version": "2.0.0",
+      "name": "Relay jersey",
+      "category": "upperClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/clothing/studio/anya_relay.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "waistDefinition",
+        "shoulderSlope",
+        "torsoDepth",
+        "chestContour",
+        "raiseLeft",
+        "raiseRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from assets/clothing/female/crew_tee.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+      },
+      "status": "available",
+      "thumbnailUrl": "/assets/clothing/studio/anya_relay.png",
+      "compatibleBodies": [
+        "body_female_anya_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "anya_studio_dawn_v2",
+      "version": "2.0.0",
+      "name": "Sunrise wrap print",
+      "category": "upperClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/clothing/studio/anya_dawn.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "waistDefinition",
+        "shoulderSlope",
+        "torsoDepth",
+        "chestContour",
+        "raiseLeft",
+        "raiseRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from assets/clothing/female/crew_tee.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+      },
+      "status": "available",
+      "thumbnailUrl": "/assets/clothing/studio/anya_dawn.png",
+      "compatibleBodies": [
+        "body_female_anya_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "anya_studio_circuit_v2",
+      "version": "2.0.0",
+      "name": "Circuit jacket",
+      "category": "upperClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/clothing/studio/anya_circuit.glb",
+      "thumbnailUrl": "/assets/clothing/studio/anya_circuit.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "waistDefinition",
+        "shoulderSlope",
+        "torsoDepth",
+        "chestContour",
+        "raiseLeft",
+        "raiseRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from assets/clothing/female/hoodie.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_female_anya_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "anya_studio_garden_v2",
+      "version": "2.0.0",
+      "name": "Plum blossom hoodie",
+      "category": "upperClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/clothing/studio/anya_garden.glb",
+      "thumbnailUrl": "/assets/clothing/studio/anya_garden.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "waistDefinition",
+        "shoulderSlope",
+        "torsoDepth",
+        "chestContour",
+        "raiseLeft",
+        "raiseRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from assets/clothing/female/hoodie.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_female_anya_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "anya_studio_academy_v2",
+      "version": "2.0.0",
+      "name": "Mariner tee",
+      "category": "upperClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/clothing/studio/anya_academy.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "waistDefinition",
+        "shoulderSlope",
+        "torsoDepth",
+        "chestContour",
+        "raiseLeft",
+        "raiseRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from assets/clothing/female/crew_tee.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+      },
+      "status": "available",
+      "thumbnailUrl": "/assets/clothing/studio/anya_academy.png",
+      "compatibleBodies": [
+        "body_female_anya_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "anya_studio_dash_v2",
+      "version": "2.0.0",
+      "name": "Track shorts",
+      "category": "lowerClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/clothing/studio/anya_dash.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "waistDefinition"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from assets/clothing/female/shorts.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+      },
+      "status": "available",
+      "thumbnailUrl": "/assets/clothing/studio/anya_dash.png",
+      "compatibleBodies": [
+        "body_female_anya_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "anya_studio_summit_v2",
+      "version": "2.0.0",
+      "name": "Summit utility",
+      "category": "lowerClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/clothing/studio/anya_summit.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "waistDefinition"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from assets/clothing/female/shorts.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+      },
+      "status": "available",
+      "thumbnailUrl": "/assets/clothing/studio/anya_summit.png",
+      "compatibleBodies": [
+        "body_female_anya_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "anya_studio_wave_v2",
+      "version": "2.0.0",
+      "name": "Indigo tide",
+      "category": "lowerClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/clothing/studio/anya_wave.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "waistDefinition"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from assets/clothing/female/shorts.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+      },
+      "status": "available",
+      "thumbnailUrl": "/assets/clothing/studio/anya_wave.png",
+      "compatibleBodies": [
+        "body_female_anya_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "anya_studio_lattice_v2",
+      "version": "2.0.0",
+      "name": "Academy tartan",
+      "category": "lowerClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/clothing/studio/anya_lattice.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "waistDefinition"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from assets/clothing/female/shorts.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+      },
+      "status": "available",
+      "thumbnailUrl": "/assets/clothing/studio/anya_lattice.png",
+      "compatibleBodies": [
+        "body_female_anya_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "anya_studio_night_v2",
+      "version": "2.0.0",
+      "name": "Night runner",
+      "category": "lowerClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/clothing/studio/anya_night.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "waistDefinition"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from assets/clothing/female/shorts.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+      },
+      "status": "available",
+      "thumbnailUrl": "/assets/clothing/studio/anya_night.png",
+      "compatibleBodies": [
+        "body_female_anya_v2@2.0.0"
+      ]
     }
   ]
 }

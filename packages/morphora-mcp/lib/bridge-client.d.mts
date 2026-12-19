@@ -8,4 +8,4 @@ export function discoverBridge(env?: Record<string, string | undefined>): { url:
 export function createBridgeClient(options?: {
   env?: Record<string, string | undefined>;
   fetchImpl?: typeof fetch;
-}): BridgeClient;
+}): BridgeClient & { maintainSession(signal: AbortSignal): Promise<void> };

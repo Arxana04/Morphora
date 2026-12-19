@@ -1,21 +1,21 @@
 # Landing hero media
 
-The landing page in `apps/creator/src/site/HeroReel.tsx` displays four original scenes generated for Morphora with Codex image generation. These illustrations convey character ideas. The separate studio screenshot shows the actual editor.
+The four illustrated stills use the [model lineup](../../review/studio-cast/lineup.webp) from PR #25 as the reference for image generation. They are concept illustrations, not direct renders or new editor presets. See the [model review notes](../../review/studio-cast/README.md) for limitations. Rights review remains outstanding before public distribution.
 
-| File under `apps/creator/public/site/hero` | Scene |
+| File under `apps/creator/public/site/hero` | Model |
 | --- | --- |
-| `wind.webp` | Coastal courier |
-| `rain.webp` | Last train home |
-| `spring.webp` | Magnolia garden |
-| `dunes.webp` | Desert companions |
+| `naruto.webp` | Naruto v4 |
+| `sakura.webp` | Sakura 0.1.0 |
+| `kakashi.webp` | Kakashi v3 |
+| `itachi.webp` | Itachi v2 |
 
-The WebP files were encoded at quality 87. The earlier violet JPEGs remain available locally. The page no longer references them. No video is needed.
+The WebP files were encoded at quality 85. The studio banner in `site/studio/duo.webp` uses both human archetype renders as references, with an illustrative wireframe and transform gizmo. The navigation cards use the cast lineup. The banner keeps both hairlines in frame with a top-aligned crop.
 
 ## Art direction
 
 The [Ideogram home page](https://ideogram.ai/) informed the composition and interaction. At 1200 × 760 its hero was 656 px high with 80 px gutters, a 64 px serif headline, 18 px supporting copy and a 104 px tools strip. Product sections used white space, 32 px sans-serif headings and three equal panels with 16 px gaps. The reference showed irregular, iridescent edges spreading through the image while the text remained stationary.
 
-Morphora uses Source Serif 4 with optical sizing for the headline and Geist for navigation, body text and section headings. The artwork, WebGL shaders and timing are original. Edit the horizontal focus in `HERO_SLIDES` to keep each face visible on narrow screens.
+Morphora uses Source Serif 4 with optical sizing for the headline and Geist for navigation, body text and section headings. The WebGL shaders and timing are original. Edit the horizontal focus in `HERO_SLIDES` to keep each face visible on narrow screens.
 
 ## Interaction
 

@@ -311,7 +311,8 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
  * Transport-agnostic JSON-RPC message handler. Returns the response object, or
  * null for notifications.
  */
-export function createMcpServer({ handlers = createToolHandlers() } = {}) {
+export function createMcpServer({ handlers = createToolHandlers(), onConnected } = {}) {
+  let connected = false;
   let initialized = false;
 
   async function handleMessage(message) {
@@ -335,6 +336,11 @@ export function createMcpServer({ handlers = createToolHandlers() } = {}) {
         });
       }
       case 'notifications/initialized':
+        if (initialized && !connected) {
+          connected = true;
+          onConnected?.();
+        }
+        return null;
       case 'notifications/cancelled':
         return null;
       case 'ping':
@@ -362,7 +368,18 @@ export function createMcpServer({ handlers = createToolHandlers() } = {}) {
 }
 
 /** Runs the server over stdio. Logs go to stderr; stdout carries only protocol messages. */
-export function runStdioServer({ input = process.stdin, output = process.stdout, server = createMcpServer() } = {}) {
+export function runStdioServer({ input = process.stdin, output = process.stdout, server } = {}) {
+  if (!server) {
+    const client = createBridgeClient();
+    const session = new AbortController();
+    const stop = () => session.abort();
+    input.once('end', stop);
+    input.once('close', stop);
+    server = createMcpServer({
+      handlers: createToolHandlers({ client }),
+      onConnected: () => void client.maintainSession(session.signal),
+    });
+  }
   let buffer = '';
   const write = (message) => output.write(JSON.stringify(message) + '\n');
   input.setEncoding('utf8');

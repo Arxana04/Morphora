@@ -1,3 +1,4 @@
+import { Appearance, ThemeToggle } from './StudioTheme';
 import React, { useState } from 'react';
 import {
   Download,
@@ -39,7 +40,9 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   const undoCount = useCreatorStore((s) => s.undoStack.length);
   const redoCount = useCreatorStore((s) => s.redoStack.length);
   const dpr = useCreatorStore((s) => s.dpr);
-  const viewportBackground = useCreatorStore((s) => s.viewportBackground);
+  const { light } = React.useContext(Appearance);
+  const background = useCreatorStore((s) => s.viewportBackground);
+  const viewportBackground = light && background === '#0A0910' ? '#eeebf7' : background;
   const showStats = useCreatorStore((s) => s.showStats);
   const gridColor = useCreatorStore((s) => s.gridColor);
 
@@ -70,7 +73,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   };
 
   return (
-    <header className="h-14 shrink-0 bg-[#07060b] px-4 flex items-center justify-between gap-3">
+    <header className="editor-bar h-14 shrink-0 bg-[#07060b] px-4 flex items-center justify-between gap-3">
       {/* Left: Logo + Character Name */}
       <div className="flex items-center gap-3 min-w-0">
         <a
@@ -88,7 +91,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
           title="Back to start"
           className="rounded-md cursor-pointer hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF]"
         >
-          <MorphoraWordmark size={26} subtitle="" />
+          <MorphoraWordmark size={26} />
         </button>
 
         <span className="h-4 w-px bg-[#2A2638]" />
@@ -104,7 +107,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             value={config.name}
             maxLength={64}
             onChange={(e) => setName(e.target.value)}
-            className="w-48 bg-[#0F0D16] border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-xs text-[#F5F3FB] focus:outline-none focus:border-[#7C5CFF] focus:ring-2 focus:ring-[#7C5CFF]/25"
+            className="w-48 min-w-0 max-w-full bg-[#0F0D16] border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-xs text-[#F5F3FB] focus:outline-none focus:border-[#7C5CFF] focus:ring-2 focus:ring-[#7C5CFF]/25"
           />
           {hasUnsavedChanges && (
             <span
@@ -181,7 +184,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
         <button
           type="button"
-          data-testid="btn-import"
+          data-testid="btn-import" title="Import character"
           onClick={onOpenImport}
           className="h-8 px-3 rounded-lg text-xs text-[#F5F3FB] hover:bg-white/[0.05] border border-white/[0.08] flex items-center gap-1.5 cursor-pointer transition-colors"
         >
@@ -190,13 +193,14 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
         <button
           type="button"
-          data-testid="btn-export"
+          data-testid="btn-export" title="Export character"
           onClick={onOpenExport}
           className="btn-primary h-8 px-3.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" /> Export
         </button>
 
+        <ThemeToggle />
         <button
           type="button"
           data-testid="btn-settings"
@@ -246,7 +250,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             <div className="space-y-1.5">
               <span className="text-[11px] text-[#A19CB5] block">Background Color</span>
               <div className="flex items-center gap-1.5">
-                {['#0A0910', '#110F18', '#232733', '#0a0b0e', '#2d313d'].map((hex) => (
+                {['#0A0910', '#232733', '#746e89', '#eeebf7', '#ffffff'].map((hex) => (
                   <button
                     key={hex}
                     type="button"

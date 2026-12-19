@@ -1,4 +1,6 @@
+import { ThemeToggle } from '../components/StudioTheme'
 import React, { useEffect, useMemo, useState } from 'react'
+import { StudioGround } from '../components/StudioGround'
 import { Canvas, type ThreeEvent } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as T from 'three'
@@ -7,15 +9,54 @@ import { editedModel, meshes, type Edit } from './edits'
 import { downloadModel } from './rig'
 import './editor.css'
 
+import { CastPreview, characters } from './CastPreview'
+import { MorphoraWordmark } from '../brand/MorphoraLogo'
+import { getCreatorRuntime } from '../runtime/runtimeBridge'
+import { useMotion } from '../runtime/alexMotion'
+import { useCreatorStore } from '../store/useCreatorStore'
+
 const joints = ['hand-l','hand-r','toes-l','toes-r','head','body','hip','arm-l','elbow-l','arm-r','elbow-r','thigh-l','shin-l','foot-l','thigh-r','shin-r','foot-r']
 
-export default function AnimeModels({ close }:{close:()=>void}) {
-  const [name, select] = useState(names[0]!)
+export default function AnimeModels({ close, motion }:{close:()=>void; motion?:boolean}) {
+  const [classic, setClassic] = useState(false)
+  const [name, select] = useState<string>(characters[0])
+  const [clip, setClip] = useState(motion ? 'Walk_Forward' : '')
+  const enterStudioWithGender = useCreatorStore((s) => s.enterStudioWithGender);
+  const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory);
+
+  const openAnimations = async () => {
+    try {
+      const runtime = await getCreatorRuntime();
+      const bodies = runtime.registry.listAvailableByCategory('body', 'male');
+      const preferred = bodies.find((b) => b.id === 'body_male_alex_v2') ?? bodies[0];
+      enterStudioWithGender('male', preferred?.id, preferred?.version);
+    } catch {
+      enterStudioWithGender('male');
+    }
+    setSelectedCategory('animations');
+    useMotion.setState({ clip: 'Idle', playing: true, fraction: 0, seek: 0 });
+  };
+
   return <main className="cast-editor">
-    <header><button onClick={close}>← Back</button><strong>Anime Models</strong>
-      <span>8 characters</span></header>
-    <nav>{names.map(n => <button key={n} aria-pressed={name===n} onClick={()=>select(n)}>{n}</button>)}</nav>
-    <Editor key={name} name={name}/>
+    <header>
+      <button onClick={close}>← Back</button>
+      <MorphoraWordmark />
+      <strong>Anime models</strong>
+      <ThemeToggle />
+    </header>
+    <nav aria-label="Characters">
+      <select aria-label="Collection" value={classic ? 'classic' : 'studio'} onChange={e=>{
+        const legacy = e.target.value === 'classic'
+        setClassic(legacy)
+        select(legacy ? names[0]! : characters[0])
+      }}>
+        <option value="studio">Studio cast</option><option value="classic">Classic</option>
+      </select>
+      {(classic ? names : characters).map(n => <button key={n} aria-pressed={name===n} onClick={()=>select(n)}>{n}</button>)}
+      {motion && <button onClick={openAnimations}>Alex editor ↗</button>}
+    </nav>
+    {classic ? <Editor key={name} name={name}/> :
+      <CastPreview key={name} name={name} clip={clip} setClip={setClip}/>}
   </main>
 }
 
@@ -33,7 +74,11 @@ function Editor({name}:{name:string}) {
   const [view, setView] = useState('Color')
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
-  const actor = useMemo(()=>editedModel(name,edits),[name,edits])
+  const actor = useMemo(()=>{
+    const model = editedModel(name,edits)
+    meshes(model).forEach(mesh=>{mesh.castShadow=true})
+    return model
+  },[name,edits])
   const parts = useMemo(()=>meshes(actor),[actor])
   const pivot = actor.getObjectByName(joint)!
   useEffect(()=>{
@@ -76,9 +121,10 @@ function Editor({name}:{name:string}) {
   }
   return <section>
     <div className="cast-stage">
-      <Canvas camera={{position:[0,0.92,3.5],fov:34,near:0.01}} dpr={[1,1.6]}>
+      <Canvas shadows camera={{position:[0,1.35,3.6],fov:34,near:0.01}} dpr={[1,1.6]}>
         <hemisphereLight intensity={1.65} groundColor="#aaa0c2"/>
-        <directionalLight position={[3,5,4]} intensity={1.8}/>
+        <directionalLight castShadow shadow-bias={-.0003} shadow-mapSize={[1024,1024]} position={[3,5,4]} intensity={1.8}/>
+        <StudioGround/>
         <primitive object={actor} onClick={click}/>
         <OrbitControls makeDefault target={[0,0.92,0]} minDistance={0.15} maxDistance={7}/>
       </Canvas>

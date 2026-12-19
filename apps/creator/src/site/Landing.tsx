@@ -16,10 +16,10 @@ import {
   Terminal,
   SlidersHorizontal,
   Undo2,
-  Wand2,
+  Wrench,
 } from 'lucide-react';
 import { BODY_MORPH_DEFINITIONS, BODY_PRESETS, HUMANOID_BONE_COUNT_HINT } from './siteFacts';
-import { MorphoraLineMark, MorphoraMark, MorphoraWordmarkArt } from '../brand/MorphoraLogo';
+import { MorphoraLineMark } from '../brand/MorphoraLogo';
 import { CommunityGallery } from './CommunityGallery';
 import { HeroReel } from './HeroReel';
 import { REPO_URL, STUDIO_HREF } from './router';
@@ -530,12 +530,12 @@ const AiSection: React.FC = () => (
         </div>
         <dl className="mt-9 grid grid-cols-2 gap-5">
           {[
-            [Wand2, '12 tools', 'Edit, screenshot, import, export'],
+            [Wrench, '12 tools', 'Edit, screenshot, import, export'],
             [Undo2, 'One undo', 'Every AI edit is a single step'],
             [Camera, 'Sees its work', 'Viewport screenshots from any angle'],
             [Lock, 'Local bridge', 'Token-protected studio connection'],
           ].map(([Icon, title, body], i) => {
-            const I = Icon as typeof Wand2;
+            const I = Icon as typeof Wrench;
             return (
               <div key={i} className="reveal" style={{ '--reveal-delay': `${i * 80}ms` } as React.CSSProperties}>
                 <dt className="flex items-center gap-2 text-[14px] font-semibold">
@@ -679,7 +679,7 @@ const Footer: React.FC<{ onBackToTop: () => void }> = ({ onBackToTop }) => (
             className="inline-flex items-center gap-3 rounded-full"
             aria-label="Back to the top of the Morphora home page"
           >
-            <MorphoraMark size={40} title="Morphora" />
+            <MorphoraLineMark size={40} />
             <span className="font-serif-display text-[34px] leading-none tracking-[-0.01em]">Morphora</span>
           </a>
           <p className="mt-4 max-w-[30ch] text-[16px] leading-snug text-[#3a3150]">
@@ -750,8 +750,7 @@ const Footer: React.FC<{ onBackToTop: () => void }> = ({ onBackToTop }) => (
     </div>
 
     <div data-scroll="in-view" aria-hidden="true" className="footer-wordmark pointer-events-none select-none px-4 sm:px-8">
-      {/* Mahi's wordmark, tone on tone like a watermark of the brand. */}
-      <MorphoraWordmarkArt ghost className="footer-wordmark-img mx-auto block h-auto w-full max-w-[1600px]" />
+      <div aria-hidden="true" className="footer-wordmark-img font-serif-display text-center text-[19vw] tracking-[-.07em] leading-none opacity-20">Morphora</div>
     </div>
   </footer>
 );

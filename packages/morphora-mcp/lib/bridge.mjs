@@ -120,7 +120,13 @@ export function createAgentBridge(options) {
   let lastAgentAt = 0;
   let wroteState = false;
 
+  // Keep authenticated MCP sessions separate from browser tabs.
+  const sessions = new Set();
+  const sendSession = res => res.write(`event: mcp\ndata: ${sessions.size > 0}\n\n`);
+  const broadcastSession = () => browsers.forEach(browser => sendSession(browser.res));
+
   const keepAlive = setInterval(() => {
+    for (const session of sessions) session.write(': keep-alive\n\n');
     for (const browser of browsers) browser.res.write(': keep-alive\n\n');
   }, 15_000);
   keepAlive.unref?.();
@@ -206,6 +212,7 @@ export function createAgentBridge(options) {
       });
       res.write(`event: hello\ndata: ${JSON.stringify({ id: browser.id })}\n\n`);
       browsers.push(browser);
+      sendSession(res);
       req.on('close', () => {
         const index = browsers.indexOf(browser);
         if (index >= 0) browsers.splice(index, 1);
@@ -252,6 +259,17 @@ export function createAgentBridge(options) {
     // ── Agent-facing (token required) ───────────────────────────────
     if (!hasToken(req)) return sendJson(res, 401, { error: 'Missing or invalid Morphora bridge token.' });
     lastAgentAt = Date.now();
+
+    if (route === '/session' && method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
+      res.write(': connected\n\n');
+      sessions.add(res);
+      if (sessions.size === 1) broadcastSession();
+      res.on('close', () => {
+        if (sessions.delete(res) && sessions.size === 0) broadcastSession();
+      });
+      return;
+    }
 
     if (route === '/health' && method === 'GET') {
       return sendJson(res, 200, { bridge: 'ready', url: publishedUrl, browserConnected: browsers.length > 0, studioTabs: browsers.length });
@@ -313,6 +331,7 @@ export function createAgentBridge(options) {
     },
     close() {
       clearInterval(keepAlive);
+      for (const session of sessions) session.end();
       for (const [id, entry] of pending) {
         clearTimeout(entry.timer);
         entry.reject(new Error('The studio server shut down.'));

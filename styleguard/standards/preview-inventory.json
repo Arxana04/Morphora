@@ -1,7 +1,7 @@
 {
   "channel": "preview",
   "note": "In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.",
-  "records": "367666125bf8f69b1fef197f994d07e0493cc5a90f0a7ed07df2042e63922cfc",
+  "records": "630a4d78487c81287de38bb3ca5811764accb7d2c36a86d25ec8e482c393253c",
   "files": {
     "/assets/alex-preview/academy_shirt.glb": {
       "source": "review/alex-v2/creator-dev/academy_shirt.glb",
@@ -79,6 +79,14 @@
       "source": "assets/bodies/female/female_base_v2.glb",
       "sha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9"
     },
+    "/assets/clothing/academy-r2/academy_shirt.glb": {
+      "source": "assets/clothing/academy-r2/academy_shirt.glb",
+      "sha256": "eddab12b3f2a2d95f04cb384fef9c19f0587668c5dfbc95283c95f472bdf6875"
+    },
+    "/assets/clothing/academy-r2/academy_shirt.png": {
+      "source": "assets/clothing/academy-r2/academy_shirt.png",
+      "sha256": "559acca8aa3f7486ae088b98e830b362619512ceb8483f2f54b21a8594ad53fe"
+    },
     "/assets/clothing/female/crew_tee.glb": {
       "source": "assets/clothing/female/crew_tee.glb",
       "sha256": "411eff662c7567425de5c0192e587cb36ced5ae1d97d51779a6e8e7ed5732d1c"
@@ -131,9 +139,189 @@
       "source": "assets/clothing/male/trousers.png",
       "sha256": "192248af936c5dda6d89a620bf12b695c84ba0149ecf70e7a7cca7e368b0bed1"
     },
+    "/assets/clothing/studio/alex_academy.glb": {
+      "source": "assets/clothing/studio/alex_academy.glb",
+      "sha256": "720e73c3c583391e91db10c2164dc30e60d956f0986701963bbec55d1869e2a4"
+    },
+    "/assets/clothing/studio/alex_academy.png": {
+      "source": "assets/clothing/studio/alex_academy.png",
+      "sha256": "fbedaa1fe3d7575a4cf7b26d7b5c4773f2882d1dff0f13d72bd894db3e01627a"
+    },
+    "/assets/clothing/studio/alex_circuit.glb": {
+      "source": "assets/clothing/studio/alex_circuit.glb",
+      "sha256": "df26fc3d6f4d2819576198949e43fed6e2186d349a0988bc1b7391c8eab9ea83"
+    },
+    "/assets/clothing/studio/alex_circuit.png": {
+      "source": "assets/clothing/studio/alex_circuit.png",
+      "sha256": "20c7bf90c8d075b23a1133fb37455a8c72432a810c4e0aeed74291053117130e"
+    },
+    "/assets/clothing/studio/alex_dash.glb": {
+      "source": "assets/clothing/studio/alex_dash.glb",
+      "sha256": "c0b9c4c9fc8bfecd3d1d54203fb189a8de6291c8fc90ef9fb77ffec71f6475e1"
+    },
+    "/assets/clothing/studio/alex_dash.png": {
+      "source": "assets/clothing/studio/alex_dash.png",
+      "sha256": "5aac89f5d4c398322cfa0727e8d42f02fe9824e213c75995fc4f83dc33731049"
+    },
+    "/assets/clothing/studio/alex_dawn.glb": {
+      "source": "assets/clothing/studio/alex_dawn.glb",
+      "sha256": "b22fd9427c57e0f4adf3cfa0b2342c73966cbad3e807a3657f71f5365819cfe6"
+    },
+    "/assets/clothing/studio/alex_dawn.png": {
+      "source": "assets/clothing/studio/alex_dawn.png",
+      "sha256": "07bb5a154e6c75a33932cc9c06f6b301a702df290e7ec02355a7fa51592ef4c1"
+    },
+    "/assets/clothing/studio/alex_garden.glb": {
+      "source": "assets/clothing/studio/alex_garden.glb",
+      "sha256": "9c88bbcf2a44daa76d1cad24aa18771420e0c8fe83c64126b5f0c68cf5e9c000"
+    },
+    "/assets/clothing/studio/alex_garden.png": {
+      "source": "assets/clothing/studio/alex_garden.png",
+      "sha256": "9636c1d17f676dc9b369f481ed4db183d5d4d6605616a2c8588c53b472e2932c"
+    },
+    "/assets/clothing/studio/alex_lattice.glb": {
+      "source": "assets/clothing/studio/alex_lattice.glb",
+      "sha256": "519fa8f36eb2aae35d35c4f11b49afec15cde2072b8faafbd3cacc19b8287daa"
+    },
+    "/assets/clothing/studio/alex_lattice.png": {
+      "source": "assets/clothing/studio/alex_lattice.png",
+      "sha256": "261ab54e64a15f593960b22adcac50dc9736af20da464b1aaff9140fc66b1455"
+    },
+    "/assets/clothing/studio/alex_night.glb": {
+      "source": "assets/clothing/studio/alex_night.glb",
+      "sha256": "506514e7284a980d3e7d5e6b904e848d1842d6c52b5e6b27ca92013fa27b9101"
+    },
+    "/assets/clothing/studio/alex_night.png": {
+      "source": "assets/clothing/studio/alex_night.png",
+      "sha256": "faa001f9572cd236de383205e85ac3d63682fb319591c32a728dad6e9028e179"
+    },
+    "/assets/clothing/studio/alex_relay.glb": {
+      "source": "assets/clothing/studio/alex_relay.glb",
+      "sha256": "b2de71ff581fd8c2bf9e82ca6e77e5944db69bb40657689f2b686a6cdb0ad26f"
+    },
+    "/assets/clothing/studio/alex_relay.png": {
+      "source": "assets/clothing/studio/alex_relay.png",
+      "sha256": "c2e3c34303767ce0da31284d3590343967c74e4abfec50eb6a1b2690767bbe64"
+    },
+    "/assets/clothing/studio/alex_summit.glb": {
+      "source": "assets/clothing/studio/alex_summit.glb",
+      "sha256": "f5fc7a8d09ae1b7ebdeba0186d14b60222bf7fd02ea6c8dc1fa7daeb455dcb01"
+    },
+    "/assets/clothing/studio/alex_summit.png": {
+      "source": "assets/clothing/studio/alex_summit.png",
+      "sha256": "ce31409e180d99f52eafee1a888309b5994fd192b0fdd75a569f5868998a5a65"
+    },
+    "/assets/clothing/studio/alex_wave.glb": {
+      "source": "assets/clothing/studio/alex_wave.glb",
+      "sha256": "58a0b9ac85e1736026f07efddca18c30d91bdaaf749420b43128d007f2214afb"
+    },
+    "/assets/clothing/studio/alex_wave.png": {
+      "source": "assets/clothing/studio/alex_wave.png",
+      "sha256": "5d6a27fbacf879087c8ee6b3fb9a1563af1a994494210202fb73d2cf7a5290f5"
+    },
+    "/assets/clothing/studio/anya_academy.glb": {
+      "source": "assets/clothing/studio/anya_academy.glb",
+      "sha256": "46981ce2fa58655acd0174c3592617d40821485ae8fb175bcce79904dfcf868e"
+    },
+    "/assets/clothing/studio/anya_academy.png": {
+      "source": "assets/clothing/studio/anya_academy.png",
+      "sha256": "b7946178903e8501a2ac440d4eea0318c25c3b26158a768dea0d0e696b28cb0e"
+    },
+    "/assets/clothing/studio/anya_circuit.glb": {
+      "source": "assets/clothing/studio/anya_circuit.glb",
+      "sha256": "2f0a5f64be0102b099b040fc8ace07bbc27929679a20bf2c33920a7d37e8f03f"
+    },
+    "/assets/clothing/studio/anya_circuit.png": {
+      "source": "assets/clothing/studio/anya_circuit.png",
+      "sha256": "f2e974ebbb57622e99ebc79441d2973fadf4c2ba17846b52802f402741e00971"
+    },
+    "/assets/clothing/studio/anya_dash.glb": {
+      "source": "assets/clothing/studio/anya_dash.glb",
+      "sha256": "0a2a32398b756bd794a3bb2fe820d676b35db69f730b7f9a0a0cd501606519c2"
+    },
+    "/assets/clothing/studio/anya_dash.png": {
+      "source": "assets/clothing/studio/anya_dash.png",
+      "sha256": "4a4b8f527d1d92391f750a96b461e811ff7d706a2713f0573d69b0be60b5f47b"
+    },
+    "/assets/clothing/studio/anya_dawn.glb": {
+      "source": "assets/clothing/studio/anya_dawn.glb",
+      "sha256": "54b74129660b40b7b61d5bb0303d8937d39250bd9500a482a7676acad85890fe"
+    },
+    "/assets/clothing/studio/anya_dawn.png": {
+      "source": "assets/clothing/studio/anya_dawn.png",
+      "sha256": "2310c776352aeb143e108207f347b26a0dd9bb657be1c04a33df0aa1077a0cde"
+    },
+    "/assets/clothing/studio/anya_garden.glb": {
+      "source": "assets/clothing/studio/anya_garden.glb",
+      "sha256": "59601d317248c264242b994bc474bf56ac93b1e99472252a7356d6f5f079ac10"
+    },
+    "/assets/clothing/studio/anya_garden.png": {
+      "source": "assets/clothing/studio/anya_garden.png",
+      "sha256": "e39515507d328e977664a3d0d594835b4e032620f7adf79596a01d15c0a3b686"
+    },
+    "/assets/clothing/studio/anya_lattice.glb": {
+      "source": "assets/clothing/studio/anya_lattice.glb",
+      "sha256": "eaf8dcfbde91163d81285ce495f8515d273c9a2ce40bd8d8a286f106de20ec0f"
+    },
+    "/assets/clothing/studio/anya_lattice.png": {
+      "source": "assets/clothing/studio/anya_lattice.png",
+      "sha256": "b68835e7f32f1f1affa9df4dbee7f61df9be052bc46e971b2eeb4f908e185a24"
+    },
+    "/assets/clothing/studio/anya_night.glb": {
+      "source": "assets/clothing/studio/anya_night.glb",
+      "sha256": "4138c1ff95c0e069fbcd88732915feab3269da214d35370741b9915bcab63592"
+    },
+    "/assets/clothing/studio/anya_night.png": {
+      "source": "assets/clothing/studio/anya_night.png",
+      "sha256": "8e1ecb7f91a8b34e281368662404a4a2a4e63e3c9e3c4a9cc780a7714decd9bb"
+    },
+    "/assets/clothing/studio/anya_relay.glb": {
+      "source": "assets/clothing/studio/anya_relay.glb",
+      "sha256": "a854919c6ca9088d2e2257a3de8fccc599ab313085801843ba6a7ea5a0caa979"
+    },
+    "/assets/clothing/studio/anya_relay.png": {
+      "source": "assets/clothing/studio/anya_relay.png",
+      "sha256": "c394623ab7e8c6ef4e930f77d70c972706cb3ef6f0516529725ae3798d848303"
+    },
+    "/assets/clothing/studio/anya_summit.glb": {
+      "source": "assets/clothing/studio/anya_summit.glb",
+      "sha256": "09ec36c280193a012c8ce33036e6726c6731bc43a6dbc97cfe07a7248f090783"
+    },
+    "/assets/clothing/studio/anya_summit.png": {
+      "source": "assets/clothing/studio/anya_summit.png",
+      "sha256": "d7670bc37d6d0740fe3d4b9f8f89af648ab1114f9dc695a6d492f9b63b0e650c"
+    },
+    "/assets/clothing/studio/anya_wave.glb": {
+      "source": "assets/clothing/studio/anya_wave.glb",
+      "sha256": "f697eb2bab94cc8c0c20c6f771ed38231df48f6f642041f740fcadbbe6689ee6"
+    },
+    "/assets/clothing/studio/anya_wave.png": {
+      "source": "assets/clothing/studio/anya_wave.png",
+      "sha256": "b644e694b03dfd2f17c6c8fd8f32285730e685384dc79286d2e8dc4674ac1054"
+    },
+    "/assets/hair/alex_swept.glb": {
+      "source": "assets/hair/alex_swept.glb",
+      "sha256": "6804e5fd37af30ebb7b70afcd681f7e6585aa68c2f668a1bb7274e47986271b2"
+    },
     "/assets/hair/anya_low_twins.glb": {
       "source": "assets/hair/anya_low_twins.glb",
       "sha256": "b9e18d64cad9405f0d644073f3817af37b265af3c206792c9a1fe0e188ae9718"
+    },
+    "/assets/studio-cast/Itachi.glb": {
+      "source": "review/studio-cast/Itachi.glb",
+      "sha256": "bb270de0df7d7ca293267c24c04c5deb8bb3aeffe053e194acc52ce237d128cb"
+    },
+    "/assets/studio-cast/Kakashi.glb": {
+      "source": "review/studio-cast/Kakashi.glb",
+      "sha256": "9ecdeaa8af508f261c922b640a1d94658de85321fdd3879b5ef228ad2027341e"
+    },
+    "/assets/studio-cast/Naruto.glb": {
+      "source": "review/studio-cast/Naruto.glb",
+      "sha256": "b12895640ddd9cf834393c59a344ee01b70392a4cce2f9e97e72c2cd51043343"
+    },
+    "/assets/studio-cast/Sakura.glb": {
+      "source": "review/studio-cast/Sakura.glb",
+      "sha256": "c0b61b833bd6844c32e57e719a9e609fa938d6e609a5a42056ad27b57d7e9f13"
     }
   }
 }

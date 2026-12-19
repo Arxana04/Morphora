@@ -34,7 +34,7 @@ export const SUPPORTED_PROTOCOL_VERSIONS: string[];
 export const SERVER_INSTRUCTIONS: string;
 export const TOOLS: McpTool[];
 export function createToolHandlers(options?: { client?: BridgeClient; tmpDir?: string }): ToolHandlers;
-export function createMcpServer(options?: { handlers?: Partial<ToolHandlers> }): {
+export function createMcpServer(options?: { onConnected?: () => void; handlers?: Partial<ToolHandlers> }): {
   handleMessage(message: unknown): Promise<Record<string, any> | null>;
 };
 export function runStdioServer(options?: {

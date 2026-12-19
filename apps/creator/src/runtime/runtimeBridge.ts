@@ -56,6 +56,7 @@ export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
     assets: [
       ...assets,
       ...registry.getAllAssets().map((asset) => {
+        if (asset.compatibleBodies?.includes('body_male_alex_v2@2.0.0')) return asset;
         if (asset.id === 'anya_low_twins' || (asset.version === '2.0.0' && asset.gender.includes('female')))
           return { ...asset, compatibleBodies: ['body_female_anya_v2@2.0.0'] };
         if (asset.id.startsWith('alex_') && asset.category.endsWith('Clothing'))

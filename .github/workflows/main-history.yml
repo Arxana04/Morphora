@@ -1,0 +1,55 @@
+name: Maintain main and backup
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+  checks: read
+  statuses: read
+jobs:
+  history:
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Only metadata from GitHub. Never check out or execute pull request code.
+      - name: Merge tested changes and retain the previous main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PREVIOUS: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          api="repos/$REPO"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            case "$BRANCH" in main|backup-main|dependabot/*|'') exit 0 ;; esac
+            pr=$(gh pr list -R "$REPO" -B main -H "$BRANCH" --json number,headRefOid,isCrossRepository,isDraft |
+              jq -r --arg sha "$HEAD_SHA" '.[] | select(.headRefOid == $sha and (.isCrossRepository or .isDraft | not)) | .number')
+            [[ -n "$pr" ]] || exit 0
+            gh pr checks "$pr" -R "$REPO" --watch --interval 15
+            [[ "$(gh pr view "$pr" -R "$REPO" --json mergeStateStatus -q .mergeStateStatus)" == CLEAN ]] || exit 1
+            merged=$(gh api -X PUT "$api/pulls/$pr/merge" -f sha="$HEAD_SHA" -f merge_method=merge --jq 'select(.merged) | .sha')
+            [[ -n "$merged" ]]
+            PREVIOUS=$(gh api "$api/commits/$merged" --jq '.parents[0].sha')
+            # GITHUB_TOKEN merges don't trigger push workflows.
+            gh workflow run pages.yml -R "$REPO" --ref main
+          fi
+          # Fast-forward only. A delayed job must never roll the backup back.
+          gh api -X PATCH "$api/git/refs/heads/backup-main" -f sha="$PREVIOUS" -F force=false
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            # The lease preserves commits pushed after the tested head.
+            git init -q
+            gh auth setup-git
+            git push --force-with-lease="refs/heads/$BRANCH:$HEAD_SHA" "https://github.com/$REPO.git" ":refs/heads/$BRANCH"
+          fi

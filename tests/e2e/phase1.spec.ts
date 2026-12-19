@@ -36,10 +36,12 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await expect(page.getByTestId('choose-archetype-nonhuman')).toBeEnabled();
     await expect(page.getByTestId('choose-anime-models')).toBeEnabled();
 
-    // The Non-human library opens, shows its empty state, and returns.
+    // The Non-human library shows a selectable, downloadable model and returns.
     await page.getByTestId('choose-archetype-nonhuman').click();
     await expect(page.getByTestId('non-human-library')).toBeVisible();
-    await expect(page.getByTestId('non-human-empty')).toBeVisible();
+    await expect(page.getByTestId('non-human-viewer')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Orbit/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('link', {name:'Download GLB'})).toHaveAttribute('href', /orbit\.glb$/);
     await page.getByTestId('non-human-back').click();
     await expect(page.getByTestId('start-screen')).toBeVisible();
 

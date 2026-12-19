@@ -1,21 +1,21 @@
+import { Trousers } from "./Trousers";
 import React, { useState } from 'react';
 import type { AssetCategory } from '@character-studio/shared-types';
 import {
   Activity,
-  Bot,
+  Cpu,
   ChevronDown,
   Droplets,
   Eye,
   Footprints,
   Glasses,
-  Layers,
   Palette,
   Scissors,
   Shirt,
   Smile,
   Sword,
   User,
-  Wand2,
+  ScanLine,
   Wind,
 } from 'lucide-react';
 import { StatusDot } from './tools/ui';
@@ -84,7 +84,7 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
     label: 'Bottoms',
     phase: 3,
     implemented: true,
-    icon: Layers,
+    icon: Trousers,
     summary: 'Trousers, skirts, tactical legwear, and waist armor.',
   },
   {
@@ -185,8 +185,7 @@ const NavItem: React.FC<{
 );
 
 export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
-  // Hair styles (twin tails) are available on the Anya V2 body.
-  const anya = useCreatorStore((s) => s.config.body.assetId === 'body_female_anya_v2');
+  const supportsV2 = useCreatorStore((s) => ['body_male_alex_v2','body_female_anya_v2'].includes(s.config.body.assetId));
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory);
   const agentBridge = useCreatorStore((s) => s.agentBridge);
@@ -210,7 +209,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
     });
   };
 
-  const isAvailable = (cat: CategoryMeta) => cat.implemented || (anya && cat.id === 'hair');
+  const isAvailable = (cat: CategoryMeta) => cat.implemented || (supportsV2 && (cat.id === 'hair' || cat.id === 'animations'));
   const available = CUSTOMIZATION_CATEGORIES.filter(isAvailable);
   const upcoming = CUSTOMIZATION_CATEGORIES.filter((cat) => !isAvailable(cat));
   const selectedIsUpcoming = upcoming.some((cat) => cat.id === selectedCategory);
@@ -228,25 +227,23 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
           <NavItem
             id="imageTo3d"
             label="Image → 3D"
-            icon={Wand2}
+            icon={ScanLine}
             selected={selectedCategory === 'imageTo3d'}
             onClick={() => setSelectedCategory('imageTo3d')}
             trailing={
               propCount > 0 ? (
                 <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#7C5CFF]/20 text-[#B4A2FF]">{propCount}</span>
-              ) : (
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#E85CF5]/12 text-[#F2A4FA]">New</span>
-              )
+              ) : null
             }
           />
           <NavItem
             id="assistant"
             label="AI Assistant"
-            icon={Bot}
+            icon={Cpu}
             selected={selectedCategory === 'assistant'}
             onClick={() => setSelectedCategory('assistant')}
-            title={agentBridge === 'ready' ? 'Assistant bridge ready' : 'Connect Claude, Codex or Antigravity'}
-            trailing={<StatusDot tone={agentBridge === 'ready' ? 'ok' : agentBridge === 'unavailable' ? 'off' : 'warn'} />}
+            title={agentBridge === 'connected' ? 'MCP connected' : 'Connect Claude, Codex or Antigravity'}
+            trailing={agentBridge === 'connected' ? <span data-testid="mcp-connected" role="img" aria-label="MCP connected"><StatusDot tone="ok" /></span> : null}
           />
         </div>
 

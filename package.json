@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "ship": "bash scripts/ship.sh",
     "dev:creator": "pnpm --filter @character-studio/creator dev",
     "dev:playground": "pnpm --filter @character-studio/playground dev",
     "build:packages": "pnpm -r --filter './packages/*' build",

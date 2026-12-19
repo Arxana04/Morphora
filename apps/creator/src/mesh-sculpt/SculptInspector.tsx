@@ -18,7 +18,7 @@ import {
   ShieldAlert,
   Shirt,
   Sliders,
-  Sparkles,
+  Clapperboard,
   Trash2,
   Unlock,
   Wrench,
@@ -48,7 +48,7 @@ const TABS: Array<{ id: SculptInspectorTab; label: string; icon: React.Component
   { id: 'selection', label: 'Select', icon: Activity },
   { id: 'rig', label: 'Rig/Wt', icon: Bone },
   { id: 'clothing', label: 'Cloth', icon: Shirt },
-  { id: 'animation', label: 'Anim', icon: Sparkles },
+  { id: 'animation', label: 'Anim', icon: Clapperboard },
   { id: 'validation', label: 'Valid', icon: ShieldAlert },
 ];
 

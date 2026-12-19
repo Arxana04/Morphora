@@ -1,5 +1,6 @@
 // HTTP client the MCP server uses to reach the studio bridge.
 import fs from 'node:fs';
+import { isIPv4 } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BRIDGE_PREFIX, STATE_DIR, STATE_FILE, TOKEN_HEADER } from './protocol.mjs';
@@ -27,9 +28,10 @@ function isAlive(pid) {
 /** True for http(s) URLs on this machine (localhost, 127.x, ::1). */
 export function isLoopback(url) {
   try {
-    const { protocol, hostname } = new URL(url);
+    const { protocol, hostname, username, password } = new URL(url);
+    if (username || password) return false;
     if (protocol !== 'http:' && protocol !== 'https:') return false;
-    return hostname === 'localhost' || hostname.endsWith('.localhost') || /^127\./.test(hostname) || hostname === '[::1]';
+    return hostname === 'localhost' || hostname.endsWith('.localhost') || (isIPv4(hostname) && hostname.startsWith('127.')) || hostname === '[::1]';
   } catch {
     return false;
   }
@@ -84,7 +86,7 @@ export function createBridgeClient({ env = process.env, fetchImpl = globalThis.f
     }
     for (const server of servers) {
       try {
-        const res = await fetchImpl(`${server.url}${BRIDGE_PREFIX}/health`, { headers: { [TOKEN_HEADER]: server.token } });
+        const res = await fetchImpl(`${server.url}${BRIDGE_PREFIX}/health`, { redirect: 'error', headers: { [TOKEN_HEADER]: server.token } });
         if (res.ok && (await res.json())?.browserConnected) return server;
       } catch {
         // Not reachable: try the next one.
@@ -99,6 +101,7 @@ export function createBridgeClient({ env = process.env, fetchImpl = globalThis.f
     try {
       response = await fetchImpl(`${url}${BRIDGE_PREFIX}${route}`, {
         ...init,
+        redirect: 'error',
         headers: { ...(init.headers ?? {}), [TOKEN_HEADER]: token },
       });
     } catch (error) {
@@ -125,6 +128,32 @@ export function createBridgeClient({ env = process.env, fetchImpl = globalThis.f
 
   return {
     health: () => request('/health'),
+    async maintainSession(signal) {
+      while (!signal.aborted) {
+        try {
+          const { url, token } = await pickServer();
+          // Session files can supply the port, never a remote destination.
+          if (!isLoopback(url)) return;
+          const source = new URL(url);
+          const session = new URL('http://localhost');
+          if (source.hostname === '[::1]') session.hostname = '[::1]';
+          if (source.hostname === '127.0.0.1') session.hostname = '127.0.0.1';
+          if (source.protocol === 'https:') session.protocol = 'https:';
+          session.port = source.port;
+          session.pathname = BRIDGE_PREFIX + '/session';
+          const response = await fetchImpl(session, {
+            signal, headers: { [TOKEN_HEADER]: token }, redirect: 'error',
+          });
+          // Consume keep-alives without buffering a long-running session.
+          if (response.ok && response.body) {
+            await response.body.pipeTo(new WritableStream(), { signal });
+          }
+        } catch {
+          // The studio can start after the MCP client or restart during editing.
+        }
+        if (!signal.aborted) await new Promise(resolve => setTimeout(resolve, 3000).unref());
+      }
+    },
     async command(command, args = {}) {
       const body = await request('/command', {
         method: 'POST',
