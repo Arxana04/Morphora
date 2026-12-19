@@ -1,3 +1,4 @@
+import { articulationVersion, switchArticulation } from '../runtime/articulation';
 import { useMotion } from '../runtime/alexMotion';
 import React, { useState } from 'react';
 import { exportCharacterConfigJson, validateExportedGlb } from '@character-studio/character-exporter';
@@ -9,12 +10,22 @@ const ANIMATION_MODES = ['Idle', 'Walk', 'Run', 'Sprint', 'Combat'] as const;
 
 function AlexPlayback() {
   const {clip,playing,fraction}=useMotion();
+  const config = useCreatorStore(s=>s.config);
+  const load = useCreatorStore(s=>s.loadNewConfig);
+  const adaptive = config.body.assetVersion === articulationVersion;
   return <div className="flex flex-wrap items-center gap-1.5">
-    {['','Idle','Walk_Forward','Run_Forward','Sprint_Forward','Jump'].map(name=>
+    {import.meta.env.DEV && !config.sharedLook?.recipe && (
+      <button type="button" aria-pressed={adaptive} data-testid="articulation-preview"
+        className="rounded border border-[#9275E8] px-2 py-1 cursor-pointer aria-pressed:bg-[#9275E8]/25"
+        onClick={()=>{useMotion.setState({seek:fraction});load(switchArticulation(config));}}>
+        Adaptive rig
+      </button>
+    )}
+    {['','Arm_Raise','Pullover','Idle','Walk_Forward','Run_Forward','Sprint_Forward','Jump'].map(name=>
       <button key={name} type="button" aria-pressed={clip===name}
         className="rounded border border-[#30333E] px-2 py-1 text-[#c7c8d6] hover:border-[#9275E8] aria-pressed:bg-[#9275E8]/25 aria-pressed:text-[#cebaff] cursor-pointer"
         onClick={()=>useMotion.setState({clip:name,playing:!!name,fraction:0,seek:0})}>
-        {name.replace('_Forward','')||'Rest'}
+        {name.replace('_Forward','').replace('_',' ')||'Rest'}
       </button>)}
     <button type="button" disabled={!clip} className="w-11 cursor-pointer disabled:opacity-40" onClick={()=>useMotion.setState({playing:!playing})}>{playing?'Pause':'Play'}</button>
     <input type="range" aria-label="Animation timeline" className="w-24 studio-slider" disabled={!clip} min={0} max={1} step={.001} value={fraction} onChange={e=>useMotion.setState({seek:Number(e.target.value),playing:false})}/>

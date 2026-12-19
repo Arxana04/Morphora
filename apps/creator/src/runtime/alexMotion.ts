@@ -1,3 +1,4 @@
+import { bindDynamicGarments } from '@character-studio/cloth-engine';
 import { upperFitDrivers } from './upperFit';
 import { create } from 'zustand';
 import { AnimationMixer, AnimationClip, Object3D, Mesh, Texture } from 'three';
@@ -14,7 +15,7 @@ export const useMotion = create<{
 let clips: Promise<AnimationClip[]> | undefined;
 async function loadClips() {
   const data = await new GLTFLoader().loadAsync(
-    '/assets/alex-preview/Alex-motion.glb',
+    '/assets/alex-preview/articulation-r1/Alex-motion.glb',
   );
   data.scene.traverse((obj) => {
     if (!(obj instanceof Mesh)) return;
@@ -31,6 +32,7 @@ async function loadClips() {
 export function previewMotion(root: Object3D, fail: (error: string) => void) {
   const mixer = new AnimationMixer(root);
   const fit = upperFitDrivers(root);
+  const garments = bindDynamicGarments(root);
   let current = '',
     pending = false,
     available: AnimationClip[] | undefined,
@@ -64,7 +66,7 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
         current = clip;
         if (anim) mixer.clipAction(anim).play();
       }
-      if (!anim) { fit(); return; }
+      if (!anim) { fit(); garments?.update(); return; }
       if (seek !== null) {
         mixer.setTime(Math.min(0.99999, seek) * anim.duration);
         useMotion.setState({ seek: null, fraction: seek });
@@ -79,11 +81,14 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
         }
       }
       fit();
+      garments?.update();
     },
     dispose() {
+      garments?.dispose();
       disposed = true;
       mixer.stopAllAction();
       mixer.uncacheRoot(root);
+      fit();
     },
   };
 }

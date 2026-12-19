@@ -1,0 +1,151 @@
+{
+  "male_base_v2": {
+    "source": "a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a",
+    "sha256": "492b2ec352c635a720e96b403a3397ee7412b1e47eeaceabc7bde863db22ce98",
+    "before": [
+      {
+        "compression": 0.64124,
+        "stretch": 2.04579
+      },
+      {
+        "compression": 0.64199,
+        "stretch": 2.09213
+      }
+    ],
+    "after": [
+      {
+        "compression": 0.20684,
+        "stretch": 1.36022
+      },
+      {
+        "compression": 0.14925,
+        "stretch": 1.36014
+      }
+    ]
+  },
+  "academy_shirt": {
+    "source": "353ffc7abd048b348e77661dd964f4cd3121e04174d82251485cc7f7a576462b",
+    "sha256": "97f0adbfb8cde0171f4b0d049e3015f42cf452eb2ca4008f17ad365e412307f4",
+    "before": [
+      {
+        "compression": 0.98511,
+        "stretch": 6.37669
+      },
+      {
+        "compression": 0.98536,
+        "stretch": 6.37669
+      }
+    ],
+    "after": [
+      {
+        "compression": 0.22158,
+        "stretch": 1.36322
+      },
+      {
+        "compression": 0.22205,
+        "stretch": 1.36169
+      }
+    ]
+  },
+  "crew_tee": {
+    "source": "ffa5e2dbff707ee9caa4067a5995b5ba4ef0f2b28d3749b0779d071ddfbbd904",
+    "sha256": "5d97f7823bd3899e97d65d4667feae8b62049eb7d469284d7d93d9bcb17b83c0",
+    "before": [
+      {
+        "compression": 0.64693,
+        "stretch": 3.04229
+      },
+      {
+        "compression": 0.65136,
+        "stretch": 3.04696
+      }
+    ],
+    "after": [
+      {
+        "compression": 0.21538,
+        "stretch": 1.34987
+      },
+      {
+        "compression": 0.21733,
+        "stretch": 1.35622
+      }
+    ]
+  },
+  "hoodie": {
+    "source": "904eb7c7888736ecfa674f7678cb46a28db1208bc84b43c1ad23592fa1c5854c",
+    "sha256": "634e29e4de42eb4c9c2ec78d8a9d7e8bc01f7e61b6eb019815af9f8214d79255",
+    "before": [
+      {
+        "compression": 0.88877,
+        "stretch": 4.71037
+      },
+      {
+        "compression": 0.65694,
+        "stretch": 4.71074
+      }
+    ],
+    "after": [
+      {
+        "compression": 0.22392,
+        "stretch": 1.36463
+      },
+      {
+        "compression": 0.22364,
+        "stretch": 1.36655
+      }
+    ]
+  },
+  "charcoal": {
+    "source": "c4d9c659029e9ee38cab3d56340ceae2496ed9be2d05d19ae02676ae70b970e5",
+    "sha256": "1f9b669622a683acb01cffb78668b1b6bce73fba6f50e5ae9de2225b5ed2dcad",
+    "before": [
+      {
+        "compression": 0.66253,
+        "stretch": 13.6513
+      },
+      {
+        "compression": 0.66447,
+        "stretch": 13.62696
+      }
+    ],
+    "after": [
+      {
+        "compression": 0.22703,
+        "stretch": 1.36468
+      },
+      {
+        "compression": 0.22229,
+        "stretch": 1.36473
+      }
+    ]
+  },
+  "gakuran": {
+    "source": "2674e9c3dce80845650afa1a4a49e5345a31b5218a8529ba30f92905d7a3d2f8",
+    "sha256": "e22492c57a34a94269dfc7e2f5d97045f9f6c1127a3df73e4328f566135f3da9",
+    "before": [
+      {
+        "compression": 0.63445,
+        "stretch": 5.6093
+      },
+      {
+        "compression": 0.64937,
+        "stretch": 5.63802
+      }
+    ],
+    "after": [
+      {
+        "compression": 0.22264,
+        "stretch": 1.36609
+      },
+      {
+        "compression": 0.22387,
+        "stretch": 1.36415
+      }
+    ]
+  },
+  "motion": {
+    "source": "240e9d0db01d7afca487fa5e6bea20af05d9b96f8be678aae9e3271383dccd3d",
+    "sha256": "2dbcf04cf8e51307fb49ad5e0d75f47d3f3f761914f516ae94349ff962ea8a42",
+    "body": "492b2ec352c635a720e96b403a3397ee7412b1e47eeaceabc7bde863db22ce98"
+  }
+}

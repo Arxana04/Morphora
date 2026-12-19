@@ -165,7 +165,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
               aria-label={item.name}
               aria-pressed={active}
               data-testid={item.id}
-              onClick={() => !active && (pants ? setPants(item) : setShirt(item.id, item.version))}
+              onClick={() => !active && (pants ? setPants(item) : setShirt(item.id, alexPreview && body.assetVersion === '2.1.0' ? body.assetVersion : item.version))}
               className="relative flex aspect-square min-w-0 items-center justify-center rounded-lg border border-[#30333E] bg-[#1D2029] p-1.5 text-xs text-[#F1F1F5] transition-colors hover:border-[#9275E8] focus-visible:outline-2 focus-visible:outline-[#B5A2F4] aria-pressed:bg-[#9275E8]/20 aria-pressed:border-[#9275E8] cursor-pointer"
             >
               {item.thumbnailUrl ? (

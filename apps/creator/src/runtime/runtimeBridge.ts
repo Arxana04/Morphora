@@ -54,7 +54,8 @@ export async function getCreatorRuntime(): Promise<CharacterRuntime> {
         if (import.meta.env.DEV) {
           const { NativeLoader, registerCast } = await import('../animeModels/native');
           sharedLoader = new NativeLoader();
-          return new CharacterRuntime(registerCast(withAlexPreview(registry)), sharedLoader);
+          const { registerArticulation } = await import('./articulation');
+          return new CharacterRuntime(registerArticulation(registerCast(withAlexPreview(registry))), sharedLoader);
         }
         return new CharacterRuntime(registry, sharedLoader);
       },
