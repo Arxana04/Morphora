@@ -125,6 +125,25 @@ export function createBridgeClient({ env = process.env, fetchImpl = globalThis.f
 
   return {
     health: () => request('/health'),
+    async maintainSession(signal) {
+      while (!signal.aborted) {
+        try {
+          const { url, token } = await pickServer();
+          const response = await fetchImpl(`${url}${BRIDGE_PREFIX}/session`, {
+            signal, headers: { [TOKEN_HEADER]: token }, redirect: 'error',
+          });
+          // Consume keep-alives without buffering a long-running session.
+          if (response.ok && response.body) {
+            for await (const chunk of response.body) {
+              if (signal.aborted) return;
+            }
+          }
+        } catch {
+          // The studio can start after the MCP client or restart during editing.
+        }
+        if (!signal.aborted) await new Promise(resolve => setTimeout(resolve, 3000).unref());
+      }
+    },
     async command(command, args = {}) {
       const body = await request('/command', {
         method: 'POST',

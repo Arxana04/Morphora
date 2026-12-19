@@ -26,6 +26,13 @@ it('restores ink, shader, clipping, material, bone and visibility on successive 
     const lines = scene.children.at(-1)!;
     ink.update(800, 600, 1 / 60);
     expect(lines.visible).toBe(true);
+    // An assembly swap can detach the rig before the next frame.
+    scene.remove(character);
+    ink.update(800, 600, 1 / 60);
+    expect(lines.visible).toBe(false);
+    scene.add(character);
+    ink.update(800, 600, 1 / 60);
+    expect(lines.visible).toBe(true);
     const pose = captureBoneSnapshot([bone]);
     const overlays = new T.Group();
     scene.add(overlays);

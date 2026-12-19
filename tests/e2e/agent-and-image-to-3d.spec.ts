@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,6 +68,22 @@ test('Image → 3D import and AI assistant bridge drive the live studio', async 
   // ── AI assistant bridge ─────────────────────────────────────────
   await page.getByTestId('category-assistant').click();
   await expect(page.getByTestId('assistant-status')).toHaveAttribute('data-state', 'ready', { timeout: 15_000 });
+  const indicator = page.getByTestId('mcp-connected');
+  await expect(indicator).toHaveCount(0);
+  const preview = readServers(STATE_FILE).find(s => s.url === CREATOR_URL)!;
+  const mcp = spawn(process.execPath, [path.resolve('packages/morphora-mcp/bin/morphora-mcp.mjs')], {
+    env: { ...process.env, MORPHORA_URL: preview.url, MORPHORA_TOKEN: preview.token },
+  });
+  try {
+    mcp.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }) + '\n');
+    mcp.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
+    await expect(indicator).toBeVisible();
+    await expect(page.getByTestId('assistant-status')).toHaveAttribute('data-state', 'connected');
+  } finally {
+    mcp.stdin.end();
+  }
+  await expect(indicator).toHaveCount(0);
+  await expect(page.getByTestId('assistant-status')).toHaveAttribute('data-state', 'ready');
   await page.getByTestId('assistant-tab-codex').click();
   await expect(page.getByTestId('assistant-panel')).toContainText('mcp_servers.morphora');
 

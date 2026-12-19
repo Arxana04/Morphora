@@ -54,6 +54,9 @@ export async function startAgentClient(): Promise<void> {
     setAgentBridge('ready');
     reportPresence();
   };
+  source.addEventListener('mcp', event => {
+    setAgentBridge((event as MessageEvent<string>).data === 'true' ? 'connected' : 'ready');
+  });
   source.onerror = () => setAgentBridge('connecting');
 
   let queue: Promise<void> = Promise.resolve();

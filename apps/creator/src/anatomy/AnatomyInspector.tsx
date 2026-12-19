@@ -20,7 +20,7 @@ import {
   Search,
   Shirt,
   Sliders,
-  Sparkles,
+  Clapperboard,
   Trash2,
   X,
 } from 'lucide-react';
@@ -60,7 +60,7 @@ const TABS: Array<{ id: AnatomyTab; label: string; icon: React.ComponentType<{ c
   { id: 'weights', label: 'Weights', icon: Activity },
   { id: 'morphs', label: 'Morphs', icon: Sliders },
   { id: 'clothing', label: 'Clothing', icon: Shirt },
-  { id: 'animation', label: 'Anim', icon: Sparkles },
+  { id: 'animation', label: 'Anim', icon: Clapperboard },
   { id: 'diagnostics', label: 'Diag', icon: AlertTriangle },
 ];
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bot, Box, ExternalLink, Image as ImageIcon, Loader2, Trash2, Wand2 } from 'lucide-react';
+import { Cpu, Box, ExternalLink, Image as ImageIcon, Loader2, Trash2, ScanLine } from 'lucide-react';
 import { MAX_PROP_SIZE, MIN_PROP_SIZE, PROP_PLACEMENTS, propManager } from '../../runtime/props';
 import { useCreatorStore, type PropPlacement } from '../../store/useCreatorStore';
 import { Card, CopyBlock, DropZone, PanelHeader, StatusDot } from './ui';
@@ -57,14 +57,13 @@ export const ImageTo3DPanel: React.FC = () => {
     }
   };
 
-  const assistantReady = agentBridge === 'ready';
+  const assistantReady = agentBridge === 'connected';
 
   return (
     <div data-testid="image-to-3d-panel" className="pb-4">
       <PanelHeader
-        icon={<Wand2 className="w-3.5 h-3.5" />}
+        icon={<ScanLine className="w-3.5 h-3.5" />}
         title="Image → 3D"
-        badge="New"
         subtitle="Turn a photo into a 3D prop for your character: pin the reference, generate a model, then place it on the body."
       />
 
@@ -85,7 +84,7 @@ export const ImageTo3DPanel: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => updateReference({ mode: reference.mode === 'card' ? 'overlay' : 'card', visible: true })}
-                    className="px-2 py-0.5 rounded border border-[#2A2638] text-[10.5px] text-[#DEDBEA] hover:border-[#7C5CFF] cursor-pointer"
+                    className="px-2 py-0.5 rounded border border-[#2A2638] text-[10.5px] text-[var(--ink)] hover:border-[#7C5CFF] cursor-pointer"
                   >
                     {reference.mode === 'card' ? 'Overlay on viewport' : 'Show as card'}
                   </button>
@@ -128,11 +127,10 @@ export const ImageTo3DPanel: React.FC = () => {
           </label>
 
           <div className="rounded-md border border-[#7C5CFF]/35 bg-[#7C5CFF]/[0.06] p-2.5 space-y-2">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#E4DCFF]">
-              <Bot className="w-3.5 h-3.5 text-[#B4A2FF]" /> With your AI assistant
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--ink)]">
+              <Cpu className="w-3.5 h-3.5 text-[#B4A2FF]" /> With your AI assistant
               <span className="ml-auto flex items-center gap-1 text-[10px] font-normal text-[#A19CB5]">
-                <StatusDot tone={assistantReady ? 'ok' : agentBridge === 'unavailable' ? 'off' : 'warn'} />
-                {assistantReady ? 'Bridge ready' : agentBridge === 'unavailable' ? 'Not available' : 'Connecting'}
+                {assistantReady && <><StatusDot tone="ok" /> MCP connected</>}
               </span>
             </div>
             <p className="text-[10.5px] leading-relaxed text-[#A19CB5]">
@@ -159,7 +157,7 @@ export const ImageTo3DPanel: React.FC = () => {
           </div>
 
           <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#DEDBEA]">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--ink)]">
               <Box className="w-3.5 h-3.5 text-[#A19CB5]" /> Or import a GLB you already have
             </div>
             {importing ? (
@@ -187,13 +185,13 @@ export const ImageTo3DPanel: React.FC = () => {
           ) : (
             <ul className="space-y-2" data-testid="prop-list">
               {props.map((prop) => (
-                <li key={prop.id} className="rounded-md border border-[#2A2638] bg-[#0E0C14] p-2 space-y-1.5" data-testid={`prop-${prop.id}`}>
+                <li key={prop.id} className="rounded-md border border-[#2A2638] bg-[var(--paper)] p-2 space-y-1.5" data-testid={`prop-${prop.id}`}>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] text-[#F5F3FB] truncate flex-1" title={prop.name}>
                       {prop.name}
                     </span>
                     {prop.source === 'agent' && (
-                      <span className="text-[9px] px-1 rounded bg-[#7C5CFF]/20 text-[#C9BAFF]">AI</span>
+                      <span className="text-[9px] px-1 rounded bg-[#7C5CFF]/20 text-[var(--accent)]">AI</span>
                     )}
                     <span className="text-[10px] text-[#7E7994]">{prop.triangles.toLocaleString()} tris</span>
                     <button

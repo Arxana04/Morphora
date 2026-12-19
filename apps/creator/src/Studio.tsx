@@ -1,3 +1,4 @@
+import { StudioTheme } from './components/StudioTheme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { CharacterInstance } from '@character-studio/character-assembler';
 import { BottomToolbar } from './components/BottomToolbar';
@@ -29,7 +30,7 @@ const Studio: React.FC = () => {
   const [leftWidth, setLeftWidth] = useState(210);
   const [rightWidth, setRightWidth] = useState(320);
   const [modal, setModal] = useState<'library' | 'import' | 'export' | null>(null);
-  const [entryView, setEntryView] = useState<'home' | 'create' | 'anime'>('home');
+  const [entryView, setEntryView] = useState<'home' | 'create' | 'anime' | 'motion'>('home');
   const [showIntro, setShowIntro] = useState(() => !introSeen());
 
   const draggingRef = useRef<'left' | 'right' | null>(null);
@@ -213,25 +214,28 @@ const Studio: React.FC = () => {
   }, []);
 
   return (
-    <>
+    <StudioTheme>
       {!hasEnteredStudio ? (
         entryView === 'home' ? (
           <HomeScreen
+            onImport={() => setModal('import')}
             onCreateNew={() => setEntryView('create')}
+            onAnimations={() => setEntryView('motion')}
             onAnimeModels={() => setEntryView('anime')}
             onOpenSaved={() => setModal('library')}
           />
         ) : (
           <StartScreen
             key={entryView}
-            initialLibrary={entryView === 'anime' ? 'anime' : null}
+            initialLibrary={entryView === 'create' ? null : 'anime'}
+            motion={entryView === 'motion'}
             onBackToHome={() => setEntryView('home')}
             onOpenLibrary={() => setModal('library')}
             onOpenImport={() => setModal('import')}
           />
         )
       ) : (
-        <div className="h-screen w-screen flex flex-col bg-[#07060b] text-[#F5F3FB] overflow-hidden">
+        <div className="human-editor h-screen w-screen flex flex-col bg-[#07060b] text-[#F5F3FB] overflow-hidden">
           <TopNavBar
             onOpenLibrary={() => setModal('library')}
             onOpenImport={() => setModal('import')}
@@ -330,7 +334,7 @@ const Studio: React.FC = () => {
           }}
         />
       )}
-    </>
+    </StudioTheme>
   );
 };
 

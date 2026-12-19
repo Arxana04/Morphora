@@ -11,12 +11,13 @@ import {
   SECURITY_LIMITS,
   SKIN_TONE_SWATCHES,
 } from '@character-studio/shared-types';
-import { AlertTriangle, CheckCircle2, Info, Lock, RotateCcw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, Lock, RotateCcw, Shirt } from 'lucide-react';
+import { Trousers } from './Trousers';
 import { CUSTOMIZATION_CATEGORIES } from './CategorySidebar';
 import { changeBodyPreset, changeGender, listClothing } from '../runtime/studioActions';
 import { AssistantPanel } from './tools/AssistantPanel';
 import { ImageTo3DPanel } from './tools/ImageTo3DPanel';
-import { useMotion } from '../runtime/alexMotion';
+import { useMotion, seekMotion } from '../runtime/alexMotion';
 import { useCreatorStore } from '../store/useCreatorStore';
 
 interface SliderRowProps {
@@ -137,10 +138,10 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
   return (
     <section className="p-3 space-y-2">
       <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">
-        {gender === 'female' ? (pants ? 'Female shorts' : 'Female shirts') : pants ? 'Male pants' : 'Male shirts'}
+        {pants ? 'Bottoms' : 'Tops'} · {items.length} styles
       </h2>
-      <div className="grid grid-cols-3 gap-2">
-        {pants && !alexPreview && (
+      <div className="grid grid-cols-2 gap-2">
+        {pants && !alexPreview && gender === 'male' && (
           <button
             type="button"
             data-testid="base-shorts"
@@ -156,7 +157,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
           </button>
         )}
         {items.map((item) => {
-          const active = slots[category]?.assetId === item.id;
+          const active = slots[category]?.assetId === item.id && slots[category]?.assetVersion === item.version;
           return (
             <button
               key={item.id}
@@ -166,15 +167,18 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
               aria-pressed={active}
               data-testid={item.id}
               onClick={() => !active && (pants ? setPants(item) : setShirt(item.id, item.version))}
-              className="relative flex aspect-square min-w-0 items-center justify-center rounded-lg border border-[#2A2638] bg-[#1A1724] p-1.5 text-xs text-[#F5F3FB] transition-colors hover:border-[#7C5CFF] focus-visible:outline-2 focus-visible:outline-[#B4A2FF] aria-pressed:bg-[#7C5CFF]/20 aria-pressed:border-[#7C5CFF] cursor-pointer"
+              className="relative flex flex-col min-w-0 items-center justify-center gap-1 rounded-lg border border-[#2A2638] bg-[#1A1724] p-1.5 text-xs text-[#F5F3FB] transition-colors hover:border-[#7C5CFF] focus-visible:outline-2 focus-visible:outline-[#B4A2FF] aria-pressed:bg-[#7C5CFF]/20 aria-pressed:border-[#7C5CFF] cursor-pointer"
             >
               {item.thumbnailUrl ? (
-                <img src={resolveAssetUrl(item.thumbnailUrl)} alt="" draggable={false} className="size-full object-contain" />
+                <img src={resolveAssetUrl(item.thumbnailUrl)} alt="" draggable={false} className="h-24 w-full object-contain drop-shadow-sm" />
               ) : (
-                item.name
+                <div className="grid h-24 place-items-center">
+                  {pants ? <Trousers size={58} /> : <Shirt size={60} strokeWidth={1.25} />}
+                </div>
               )}
+              <span className="text-center leading-tight">{item.name}</span>
               {item.assetQuality === 'temporary_dev' && (
-                <span className="absolute bottom-1 rounded bg-[#151621]/90 px-1.5 text-[10px] text-[#D3C9F7]">
+                <span className="rounded-full bg-[#7C5CFF]/10 px-2 py-0.5 text-[10px] text-[var(--accent)]">
                   Preview
                 </span>
               )}
@@ -207,7 +211,7 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
     >
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
-          Animations · Alex v2
+          Motion preview
         </span>
         <button
           type="button"
@@ -251,9 +255,7 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
           max={1}
           step={0.001}
           value={fraction}
-          onChange={(e) =>
-            useMotion.setState({ seek: Number(e.target.value), playing: false })
-          }
+          onInput={e=>seekMotion(e.currentTarget.valueAsNumber)}
         />
       </div>
     </aside>
@@ -265,6 +267,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   const config = useCreatorStore((s) => s.config);
   const capabilities = useCreatorStore((s) => s.capabilities);
 
+  const setSweptHair = useCreatorStore((s) => s.setSweptHair);
   const setTwinTails = useCreatorStore((s) => s.setTwinTails);
   const setHeight = useCreatorStore((s) => s.setHeight);
   const setMorph = useCreatorStore((s) => s.setMorph);
@@ -284,6 +287,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
       original.body.assetId = 'body_male_alex';
       original.body.assetVersion = '1.0.0';
       delete original.body.morphs.neckThickness;
+      if (original.slots.hair?.assetId === 'alex_swept') original.slots.hair = null;
       original.slots.upperClothing = alexShirtForVersion(config.slots.upperClothing?.assetId, false, config.body.preset);
       original.slots.lowerClothing = config.slots.lowerClothing?.assetId === 'alex_trousers_v2'
         ? { assetId: 'alex_trousers', assetVersion: '1.0.0' } : null;
@@ -313,24 +317,33 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
     );
   }
 
-  if (selectedCategory === 'hair' && config.body.assetId === 'body_female_anya_v2') {
-    const twins = config.slots.hair?.assetId === 'anya_low_twins';
+  if (selectedCategory === 'hair' && ['body_female_anya_v2','body_male_alex_v2'].includes(config.body.assetId)) {
+    const male = config.body.assetId === 'body_male_alex_v2';
+    const choices = male ? [
+      ['alex_layered','Layered fringe','layered'], ['alex_swept','Windswept blue','swept'],
+    ] : [
+      ['anya_bob','Layered bob','bob'], ['anya_low_twins','Violet twin tails','twins'],
+    ];
     return (
-      <aside style={{ width }} className="shrink-0 h-full p-3 space-y-2 border-l border-[#2A2638] bg-[#0F0D16]">
-        <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">Anya · Hair</h2>
-        {['Layered bob', 'Violet low twin tails'].map((name, i) => (
-          <button key={name} type="button" aria-pressed={twins === Boolean(i)}
-            data-testid={i ? 'anya_low_twins' : 'anya_bob'}
-            onClick={() => twins !== Boolean(i) && setTwinTails(Boolean(i))}
-            className="block w-full p-3 text-left text-xs rounded-lg border border-[#2A2638] text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer">
-            {name}
-          </button>
-        ))}
+      <aside style={{width}} className="shrink-0 h-full p-3 rounded-2xl border border-[#2A2638] bg-[#0F0D16]">
+        <h2 className="text-xs font-semibold uppercase text-[#A19CB5] mb-3">Hair · 2 styles</h2>
+        <div className="grid grid-cols-2 gap-2">
+          {choices.map(([id,name,image],i)=>{
+            const active = i ? config.slots.hair?.assetId === id : !config.slots.hair;
+            return <button key={id} type="button" aria-pressed={active} data-testid={id}
+              onClick={()=>!active && (male ? setSweptHair : setTwinTails)(Boolean(i))}
+              className="relative flex flex-col gap-2 items-center p-2 rounded-xl border border-[#2A2638] bg-[#1A1724] text-xs text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer">
+              <img alt="" className="aspect-square object-contain" src={import.meta.env.BASE_URL+'site/studio/'+image+'.webp'}/>
+              {name}
+              {active && <CheckCircle2 className="absolute top-1 right-1 size-4 rounded-full bg-[#302A48] text-[#C5B5FF]"/>}
+            </button>
+          })}
+        </div>
       </aside>
     );
   }
 
-  if (selectedCategory === 'animations' && config.body.assetId === 'body_male_alex_v2') {
+  if (selectedCategory === 'animations' && ['body_male_alex_v2','body_female_anya_v2'].includes(config.body.assetId)) {
     return <AnimationInspector width={width} />;
   }
 
@@ -453,7 +466,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
                   className={`w-full px-3 py-2 rounded text-left border transition-colors cursor-pointer flex items-center justify-between ${
                     active
                       ? 'bg-[#7C5CFF]/22 border-[#7C5CFF] text-[#F5F3FB]'
-                      : 'bg-[#1A1724] border-[#2A2638] text-[#F5F3FB]/90 hover:border-[#7C5CFF]/50'
+                      : 'bg-[#1A1724] border-[#2A2638] text-[#F5F3FB] hover:border-[#7C5CFF]/50'
                   }`}
                 >
                   <span className="text-xs font-medium">{preset.name}</span>

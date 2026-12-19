@@ -28,7 +28,11 @@ export const NON_HUMAN_KINDS: ReadonlyArray<{ id: NonHumanKind; label: string }>
   { id: 'other', label: 'Other' },
 ];
 
-export const NON_HUMAN_MODELS: NonHumanModel[] = [];
+export const NON_HUMAN_MODELS: NonHumanModel[] = [{
+  id: 'orbit', name: 'Orbit', kind: 'robot', model: 'non-human/orbit.glb',
+  thumbnail: 'site/studio/orbit.webp', credit: 'Morphora', license: 'MIT',
+  description: 'A little exploration robot with a segmented tail and a waving paw. Drag to rotate or zoom in to see the details.',
+}];
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const ASSET = /^[\w./-]+\.(glb|jpe?g|png|webp)$/i;

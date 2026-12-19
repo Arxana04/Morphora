@@ -30,6 +30,14 @@ for (const name of ['crew_tee', 'charcoal', 'gakuran', 'hoodie'])
   files['/assets/alex-preview/upper-r1/' + name + '-icon.png'] = 'review/alex-v2/upper-r1/views/' + name + '-icon.png';
 files['/assets/clothing/male/baseShorts.png'] = 'assets/clothing/male/baseShorts.png';
 
+// Dressed studio previews retain the exact rig and garment revisions from review.
+const cast = JSON.parse(read('review/studio-cast/validation.json'));
+for (const [name, { sha256 }] of Object.entries(cast)) {
+  const source = 'review/studio-cast/' + name + '.glb';
+  if (digest(read(source)) !== sha256) throw Error('Cast revision mismatch: ' + name);
+  files['/assets/studio-cast/' + name + '.glb'] = source;
+}
+
 const inventory = {
   channel: 'preview',
   note: 'In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.',

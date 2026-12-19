@@ -45,11 +45,25 @@ function profile(name: string): Kind {
   return matches.find(([pattern]) => pattern.test(name))?.[1] ?? 'cotton';
 }
 
+// Conservative bind-space interiors for the V2 tee, hoodie and shorts.
+// This affects only the composite preview. Keep garment edges, collision
+// geometry, inspection views and exported skin untouched.
+const covered = `
+uniform vec3 outfit;
+bool coveredInterior(vec3 p) {
+  float x=abs(p.x);
+  if (outfit.z>.5 && x<.15 && p.y>.64 && p.y<.851) return true;
+  if (outfit.x>.5 && x<.176 && p.y>.904 && p.y<1.176) return true;
+  return outfit.y>.5 && x>.155 && x<.403 && p.y>.92 && p.y<1.21;
+}
+`;
+
 const hullVertex = `
 #include <common>
 #include <morphtarget_pars_vertex>
 #include <skinning_pars_vertex>
 #ifdef FACE_HULL
+ varying vec3 hullBind;
  #ifndef ANYA_FACE
  attribute float _facezone;
  #endif
@@ -77,6 +91,7 @@ void main(){
    #ifdef ANYA_FACE
      float _facezone=anyaPortrait(position,uv);
    #endif
+   hullBind=position;
    faceFacing=_facezone*dot(n,toEye);
    w*=mix(1.,.77,_facezone);
    mvPosition.z-=.0007*_facezone;
@@ -87,12 +102,19 @@ void main(){
 }`;
 const hullFragment = `
 uniform vec3 ink;
+#ifdef ANYA_FACE
+ varying vec3 hullBind;
+ ${covered}
+#endif
 #ifdef FACE_HULL
  varying float faceFacing;
 #endif
 void main(){
  #ifdef FACE_HULL
    if(faceFacing>.65)discard;
+   #ifdef ANYA_FACE
+     if(coveredInterior(hullBind))discard;
+   #endif
  #endif
  gl_FragColor=vec4(ink,1.);
  #include <colorspace_fragment>
@@ -111,6 +133,7 @@ function paint(
   kind: Kind,
   inspection: { value: number },
   anya: boolean,
+  outfit: { value: T.Vector3 },
 ) {
   const [, , low, mid, soft, spec, threshold] = ramps[kind];
   const twins = mat.name === 'mat_hair_violet_twins';
@@ -120,6 +143,7 @@ function paint(
     'morphora-anime-v2.1-' + (anya ? 'anya-' : '') + kind + mat.name;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.inspection = inspection;
+    shader.uniforms.outfit = outfit;
     const skin = kind === 'skin';
     shader.vertexShader =
       (skin
@@ -135,12 +159,14 @@ function paint(
 `,
       );
     shader.fragmentShader =
+      (skin && anya ? covered : '') +
       (skin ? 'varying float portraitMask;\n' : '') +
       'uniform int inspection; varying vec3 bindPoint; varying vec2 atlas;\n' +
       shader.fragmentShader
         .replace(
           '#include <opaque_fragment>',
           `
+    ${anya && skin ? 'if(inspection==0 && coveredInterior(bindPoint))discard;' : ''}
     // Three transforms skinned normals and directional lights to view space.
     vec3 N=normalize(normal);
     vec3 V=normalize(vViewPosition);
@@ -259,6 +285,10 @@ function paint(
 export function illustrate(root: T.Object3D, parent: T.Object3D) {
   const anya = Boolean(root.getObjectByName('AnyaBody'));
   const inspection = { value: 0 };
+  const outfit = { value: new T.Vector3() };
+  const tee = root.getObjectByName('AnyaCrewTee');
+  const hoodie = root.getObjectByName('AnyaBasicHoodie');
+  const shorts = root.getObjectByName('AnyaShorts');
   const lines = new T.Group(),
     size = new T.Vector2(1, 1);
   const restore = new Map<T.MeshStandardMaterial, () => void>();
@@ -269,7 +299,7 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
     const hulls = mats.map((mat: T.MeshStandardMaterial) => {
       const kind = profile(mat.name);
       if (!restore.has(mat))
-        restore.set(mat, paint(mat, kind, inspection, anya));
+        restore.set(mat, paint(mat, kind, inspection, anya, outfit));
       const [ink, width] = ramps[kind];
       return new T.ShaderMaterial({
         defines: kind === 'skin' ? { FACE_HULL: 1, ANYA_FACE: anya } : {},
@@ -277,6 +307,7 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
         depthTest: true,
         depthWrite: false,
         uniforms: {
+          outfit,
           ink: { value: new T.Color(ink) },
           viewportPx: { value: size },
           widthPx: { value: width },
@@ -303,9 +334,15 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
       inspection.value = inspectionModes.indexOf(mode);
     },
     update(width: number, height: number, _dt: number, hideOutline = false) {
+      if (anya) {
+        const composite = !hideOutline && inspection.value === 0;
+        outfit.value.set(composite && (tee?.visible || hoodie?.visible) ? 1:0,
+          composite && hoodie?.visible ? 1:0, composite && shorts?.visible ? 1:0);
+      }
       size.set(width, height);
       lines.visible =
-        !hideOutline && (inspection.value === 0 || inspection.value === 7);
+        root.parent === parent && !hideOutline && (inspection.value === 0 || inspection.value === 7);
+      if (!lines.visible) return;
       root.updateWorldMatrix(true, true);
       inverse.copy(parent.matrixWorld).invert();
       for (const [mesh, hull] of pairs) {

@@ -83,7 +83,7 @@ export interface ReferenceImage {
   visible: boolean;
 }
 
-export type AgentBridgeState = 'checking' | 'unavailable' | 'connecting' | 'ready';
+export type AgentBridgeState = 'checking' | 'unavailable' | 'connecting' | 'ready' | 'connected';
 
 export interface AgentLogEntry {
   id: string;
@@ -157,6 +157,7 @@ interface CreatorState {
   setGender: (gender: Gender, bodyAssetId?: string, bodyAssetVersion?: string) => void;
   setPants: (item: { id: string; version: string } | null) => void;
   setTwinTails: (enabled: boolean) => void;
+  setSweptHair: (enabled: boolean) => void;
   setShirt: (assetId: string, assetVersion: string) => void;
   setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string, resetShirt?: boolean) => void;
   setHeight: (height: number) => void;
@@ -377,6 +378,14 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       applyWithHistory(state, 'pants:' + (item?.id ?? 'default'), (prev) => ({
         ...prev,
         slots: { ...prev.slots, lowerClothing: item ? { assetId: item.id, assetVersion: item.version } : null },
+      })),
+    ),
+
+  setSweptHair: (enabled) =>
+    set((state) => state.config.body.assetId !== 'body_male_alex_v2' ? {} :
+      applyWithHistory(state, 'hair:' + enabled, (prev) => ({
+        ...prev,
+        slots: { ...prev.slots, hair: enabled ? {assetId:'alex_swept',assetVersion:'1.0.0'} : null },
       })),
     ),
 

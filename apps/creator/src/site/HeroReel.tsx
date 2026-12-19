@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-/** Original key art with a WebGL liquid reveal. The poster also covers reduced motion. */
+/** Studio cast artwork with a WebGL liquid reveal. The poster also covers reduced motion. */
 export interface ReelSlide {
   id: string;
   label: string;
@@ -15,10 +15,10 @@ const base = import.meta.env.BASE_URL;
 const media = (name: string) => `${base}site/hero/${name}`;
 
 export const HERO_SLIDES: ReelSlide[] = [
-  { id: 'wind', focus: 0.81, label: 'Coastal courier', poster: media('wind.webp') },
-  { id: 'rain', focus: 0.84, label: 'Last train home', poster: media('rain.webp') },
-  { id: 'spring', focus: 0.79, label: 'Magnolia garden', poster: media('spring.webp') },
-  { id: 'dunes', focus: 0.85, label: 'Desert companions', poster: media('dunes.webp') },
+  { id: 'naruto', focus: 0.78, label: 'Naruto', poster: media('naruto.webp') },
+  { id: 'sakura', focus: 0.62, label: 'Sakura', poster: media('sakura.webp') },
+  { id: 'kakashi', focus: 0.74, label: 'Kakashi', poster: media('kakashi.webp') },
+  { id: 'itachi', focus: 0.64, label: 'Itachi', poster: media('itachi.webp') },
 ];
 
 const TRANSITION_S = 1.65;

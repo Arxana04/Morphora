@@ -36,7 +36,7 @@ test.describe('Landing page', () => {
     await expect(label).not.toHaveText(before ?? '');
     const hero = page.locator('section#overview');
     await hero.dblclick({ position: { x: 300, y: 145 } });
-    await expect(label).toHaveText('Desert companions');
+    await expect(label).toHaveText('Itachi');
 
     for (const id of ['overview', 'platform', 'statement', 'how-it-works', 'image-to-3d', 'ai', 'developers']) {
       await expect(page.locator(`section#${id}`)).toHaveCount(1);
@@ -130,7 +130,7 @@ test.describe('Landing page', () => {
     await expect(page.getByTestId('hero-reel')).toHaveCSS('opacity', '0');
     await expect(page.getByRole('button', { name: 'Pause the background animation' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Next artwork' }).press('Enter');
-    await expect(page.locator('.hero-reel-poster')).toHaveAttribute('src', /rain.webp$/);
+    await expect(page.locator('.hero-reel-poster')).toHaveAttribute('src', /sakura.webp$/);
     await expect(page.getByTestId('hero-reel')).toHaveCSS('opacity', '0');
     await context.close();
   });

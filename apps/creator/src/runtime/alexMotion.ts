@@ -1,8 +1,7 @@
 import { resolveAssetUrl, sha256, type Dependency } from '@character-studio/shared-types';
-import { disposeObjectMaterialsAndGeometries } from '@character-studio/asset-loader';
 import { upperFitDrivers } from './upperFit';
 import { create } from 'zustand';
-import { AnimationMixer, AnimationClip, Object3D } from 'three';
+import { AnimationMixer, AnimationClip, Object3D, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const useMotion = create<{
@@ -12,6 +11,12 @@ export const useMotion = create<{
   seek: number | null;
   speed: number;
 }>(() => ({ clip: '', playing: false, fraction: 0, seek: null, speed: 1 }));
+
+// Update both controlled sliders immediately. Waiting for a render frame
+// can let a second range event restore the previous playback position.
+export function seekMotion(fraction: number) {
+  useMotion.setState({ fraction, seek: fraction, playing: false });
+}
 
 let clips: Promise<AnimationClip[]> | undefined;
 const revision = 'a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a';
@@ -31,9 +36,31 @@ async function loadClips() {
   const bytes = await res.arrayBuffer();
   if ((await sha256(bytes)) !== motion.sha256)
     throw Error('Motion revision changed. Verify compatibility first.');
-  const data = await new GLTFLoader().parseAsync(bytes, '');
-  disposeObjectMaterialsAndGeometries(data.scene, { disposeGeometries: true, disposeTextures: true });
-  return data.animations;
+  return parseMotionClips(bytes);
+}
+
+// The library contains a second dressed character. Only decode the animation
+// channels and their target nodes, leaving the embedded meshes and textures out.
+export async function parseMotionClips(bytes: ArrayBuffer) {
+  const loader = new GLTFLoader();
+  loader.register(parser => ({
+    name: 'MorphoraMotionOnly',
+    beforeRoot() {
+      parser.json.scenes = [{nodes: []}];
+      parser.json.scene = 0;
+      return null;
+    },
+  }));
+  return (await loader.parseAsync(bytes, '')).animations;
+}
+// Return independent tracks so preview retargeting never mutates the export library.
+export async function clonePreviewClips() {
+  try {
+    return (await (clips ??= loadClips())).map(clip => clip.clone());
+  } catch (error) {
+    clips = undefined;
+    throw error;
+  }
 }
 export async function motionFor(body: Dependency) {
   if (body.id !== 'body_male_alex_v2') return undefined;
@@ -41,7 +68,28 @@ export async function motionFor(body: Dependency) {
   return { asset: motion, clips: await (clips ??= loadClips()) };
 }
 
+// Anya's humerus is vertical in bone space, while Alex's lower-arm
+// offset angles outward. Transfer the swing, leaving room for the sleeves.
+export function anyaPreviewClips(source: AnimationClip[]) {
+  return source.map(original => {
+    const clip = original.clone();
+    for (const track of clip.tracks) {
+      if (!/^(Left|Right)UpperArm\.quaternion$/.test(track.name)) continue;
+      const side = track.name.startsWith('Left') ? 1 : -1;
+      const clearance = new Quaternion().setFromAxisAngle(new Vector3(0,0,1), side * .16);
+      const q = new Quaternion();
+      for (let i=0; i<track.values.length; i+=4) {
+        q.fromArray(track.values,i).multiply(clearance).normalize().toArray(track.values,i);
+      }
+    }
+    return clip;
+  });
+}
+
 export function previewMotion(root: Object3D, fail: (error: string) => void) {
+  // Start fetching while the user is choosing an outfit. Retry on demand.
+  const warm = clips ??= loadClips();
+  void warm.catch(() => { if (clips === warm) clips = undefined; });
   const mixer = new AnimationMixer(root);
   const fit = upperFitDrivers(root);
   let current = '',
@@ -61,7 +109,7 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
           pending = true;
           (clips ??= loadClips())
             .then((result) => {
-              available = result;
+              if (!disposed) available = root.getObjectByName('AnyaBody') ? anyaPreviewClips(result) : result;
             })
             .catch((error) => {
               clips = undefined;
@@ -78,7 +126,11 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
       if (current !== clip) {
         mixer.stopAllAction();
         current = clip;
-        if (anim) mixer.clipAction(anim).play();
+        if (anim) {
+          mixer.clipAction(anim).play();
+          // A wardrobe change rebuilds the mixer even on a paused frame.
+          mixer.setTime(Math.min(.99999, useMotion.getState().fraction) * anim.duration);
+        }
       }
       if (!anim) {
         fit();

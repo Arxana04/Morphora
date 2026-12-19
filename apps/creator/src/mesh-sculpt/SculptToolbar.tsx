@@ -16,7 +16,7 @@ import {
   Ruler,
   Shrink,
   Slash,
-  Sparkles,
+  Blend,
 } from 'lucide-react';
 import { useSculptStore } from './useSculptStore';
 import type { SculptToolId } from './types';
@@ -32,7 +32,7 @@ const SCULPT_TOOLS: Array<{
   { id: 'move', label: 'Move', tip: 'Incremental directional move brush (M)', icon: Move },
   { id: 'inflate', label: 'Inflate', tip: 'Inflate volume along surface normals (I)', icon: Expand },
   { id: 'deflate', label: 'Deflate', tip: 'Deflate volume inward along normals (D)', icon: Shrink },
-  { id: 'smooth', label: 'Smooth', tip: 'Volume-aware Taubin smooth (S)', icon: Sparkles },
+  { id: 'smooth', label: 'Smooth', tip: 'Volume-aware Taubin smooth (S)', icon: Blend },
   { id: 'relax', label: 'Relax', tip: 'Tangential topology relaxation (R)', icon: Layers2 },
   { id: 'flatten', label: 'Flatten', tip: 'Flatten surface toward local fitted plane (F)', icon: ArrowUpDown },
   { id: 'pinch', label: 'Pinch', tip: 'Pinch vertices toward brush center (P)', icon: Minimize2 },

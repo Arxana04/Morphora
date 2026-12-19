@@ -22,3 +22,71 @@
   .cast-editor aside { overflow:visible }
   .cast-editor nav { flex-wrap:nowrap; overflow:auto; flex-shrink:0 }
 }
+
+.cast-editor { background:var(--paper); color:var(--ink); font-family:"Geist Variable",sans-serif }
+.cast-editor header, .cast-editor nav { border-color:var(--line); gap:10px }
+.cast-editor nav { flex-wrap:nowrap; overflow:auto; flex-shrink:0; white-space:nowrap }
+.cast-editor aside { background:var(--panel); border-color:var(--line) }
+.cast-editor :is(button, select) { color:var(--ink); border-color:var(--line) }
+.cast-editor select { background:var(--paper) }
+.cast-editor h2 { font: 34px/1 "Source Serif 4 Variable", Georgia, serif; letter-spacing:-.05em }
+.cast-editor h3 { color:var(--accent) }
+.cast-editor .cast-preview label { text-transform:capitalize; gap:4px }
+.cast-preview input[type=range] { width:44% }
+.cast-preview input[type=color] { cursor:pointer; width:48px }
+.cast-loading { flex:1; display:grid; place-items:center }
+@media(max-width:720px) {
+  .cast-editor header strong { display:none }
+  .cast-editor header,.cast-editor nav { padding:8px 12px }
+  .cast-editor .cast-preview { grid-template-rows: minmax(210px, 46dvh) minmax(0,1fr) }
+  .cast-editor .cast-preview aside { overflow:auto; padding:14px; gap:8px }
+}
+@media(max-width:540px) {
+  .cast-editor nav { gap:6px; flex-wrap:wrap; max-height:110px }
+  .cast-editor nav :is(select,button) { padding:7px 9px; font-size:13px }
+  .cast-editor nav select { flex-basis:100% }
+  .cast-editor nav button:last-child:not([aria-pressed]) { order:-1 }
+  .cast-editor nav:has(button:last-child:not([aria-pressed])) select { flex-basis:auto; flex-grow:1; order:-2 }
+}
+
+.studio-shell[data-theme="light"] .cast-stage {
+  background:radial-gradient(ellipse at 50% 38%,#fff 0%,#f1eefb 52%,#dfd9ef 100%);
+}
+.cast-editor .cast-stage footer { color:var(--muted) }
+.cast-editor .cast-preview { grid-template-columns: 158px minmax(0,1fr) 310px }
+.cast-tools { display:flex; flex-direction:column; gap:5px; padding:14px 10px; background:var(--panel); border-right:1px solid var(--line); overflow:auto }
+.cast-tools button, .cast-visibility { display:flex; gap:10px; align-items:center; padding:11px; border-color:transparent }
+.cast-tools button span { font-size:14px; color:inherit }
+.cast-tools button svg { flex:none; color:var(--accent) }
+.cast-viewport-tools { position:absolute; display:flex; gap:3px; top:12px; left:50%; transform:translateX(-50%); z-index:2; background:var(--panel); border:1px solid var(--line); padding:3px; border-radius:14px }
+.cast-viewport-tools button { padding:7px; border-color:transparent; background:transparent }
+.cast-preview .cast-swatches button { width:25px; height:25px; border-radius:50%; padding:0; border:1px solid var(--line) }
+.cast-preview .cast-swatches button:hover { outline:2px solid var(--accent) }
+.cast-preview .cast-value { font-size:11px; color:var(--muted); order:1; min-width:32px; text-align:right }
+.cast-preview input[type=range] { width:37% }
+.cast-preview aside { gap:10px; padding:18px }
+.cast-preview h3 { border-top:1px solid var(--line); padding-top:14px; margin-top:6px }
+.cast-preview aside button { font-size:13px; padding:7px 10px }
+@media(max-width:870px) {
+  .cast-editor .cast-preview { grid-template-columns:56px minmax(0,1fr) 292px }
+  .cast-tools { padding:10px 7px }
+  .cast-tools button span { display:none }
+}
+@media(max-width:720px) {
+  .cast-editor .cast-preview { grid-template-columns:1fr; grid-template-rows:minmax(190px,40dvh) 46px minmax(0,1fr) }
+  .cast-tools { grid-row:2; flex-direction:row; padding:3px 8px; border-block:1px solid var(--line) }
+  .cast-tools button { padding:6px 9px; white-space:nowrap; gap:6px }
+  .cast-tools button span { display:block }
+  .cast-preview aside { grid-row:3 }
+  .cast-viewport-tools { top:3px }
+  .cast-viewport-tools button { padding:4px }
+  .cast-preview .cast-stage footer { bottom:1px; font-size:10px }
+}
+
+.cast-preview aside .cast-playback { flex-direction:column; align-items:stretch; gap:10px; order:-1 }
+.cast-preview aside :is(h2,small[role="status"]) { order:-2 }
+.cast-preview aside .cast-playback h3 { margin-top:0 }
+@media(min-width:871px) and (max-width:1050px) {
+  .cast-editor .cast-preview { grid-template-columns:144px minmax(0,1fr) 300px }
+  .cast-tools button { padding:10px 6px }
+}

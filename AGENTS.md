@@ -46,3 +46,7 @@ For ClothEngine changes, follow [the validation guide](docs/cloth-engine/VALIDAT
 Preserve original primitive order and separate rest, live and masked geometry.
 Regenerate the local tables from the candidate when changing measurements.
 Keep the independent StyleGuard reference checks intact.
+
+## Interface iconography
+
+Do not use sparkle symbols, sparkle icons or magic wands in any website, studio, developer tool or visual asset. Choose a task-specific icon instead.

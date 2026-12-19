@@ -425,7 +425,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       }
     }
 
-    if (slotKey === 'lowerClothing' && (meta.id === 'alex_trousers' || meta.id === 'alex_trousers_v2')) {
+    if (slotKey === 'lowerClothing' && (meta.id === 'alex_trousers' || meta.id === 'alex_trousers_v2' || meta.id.startsWith('alex_studio_'))) {
       this.showBaseShorts(false);
     }
     bindPoseCorrectives(acquired.scene);
@@ -439,9 +439,11 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   private syncHairFit(): void {
     const hair = this.slotInstances.get('hair');
-    const bob = this.bodyInstance?.scene.getObjectByName('AnyaBody_Hair');
-    if (bob) bob.visible = !hair;
-    const hasHood = this.slotInstances.get('upperClothing')?.metadata.id === 'anya_hoodie_v2';
+    const body = this.bodyInstance?.scene;
+    const original = body?.getObjectByName('AnyaBody_Hair') ?? body?.getObjectByName('AlexBody_Hair');
+    if (original) original.visible = !hair;
+    const topId = this.slotInstances.get('upperClothing')?.metadata.id;
+    const hasHood = topId === 'anya_hoodie_v2' || topId === 'anya_studio_circuit_v2' || topId === 'anya_studio_garden_v2';
     hair?.scene.traverse((node) => {
       const mesh = node as THREE.Mesh;
       const index = mesh.morphTargetDictionary?.hoodClearance;

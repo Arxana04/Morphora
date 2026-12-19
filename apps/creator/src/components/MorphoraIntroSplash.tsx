@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import morphoraGemUrl from '../assets/morphora-gem.png';
-import morphoraWingsUrl from '../assets/morphora-wings.png';
+import { MorphoraLineMark } from '../brand/MorphoraLogo';
 
 interface MorphoraIntroSplashProps {
   onComplete: () => void;
@@ -63,47 +62,8 @@ const CenteredSymbolHalf: React.FC = () => (
         </defs>
       </svg>
 
-      {/* Flowing wings + sweeping iridescent light sheen */}
-      <div className="morphora-float relative h-full w-full">
-        <img
-          src={morphoraWingsUrl}
-          alt=""
-          draggable={false}
-          className="h-full w-full object-contain select-none"
-        />
-
-        {/* Iridescent flowing sheen masked strictly to wings silhouette */}
-        <div
-          className="absolute inset-0 overflow-hidden pointer-events-none"
-          style={{
-            WebkitMaskImage: `url(${morphoraWingsUrl})`,
-            WebkitMaskSize: 'contain',
-            WebkitMaskRepeat: 'no-repeat',
-            WebkitMaskPosition: 'center',
-            maskImage: `url(${morphoraWingsUrl})`,
-            maskSize: 'contain',
-            maskRepeat: 'no-repeat',
-            maskPosition: 'center',
-          }}
-        >
-          <div
-            className="morphora-flow-sweep h-full w-full"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(212,198,255,0.65) 50%, rgba(255,255,255,0) 100%)',
-              mixBlendMode: 'screen',
-            }}
-          />
-        </div>
-
-        {/* Center faceted gem with subtle twinkle */}
-        <img
-          src={morphoraGemUrl}
-          alt="Morphora"
-          draggable={false}
-          className="morphora-gem-twinkle absolute inset-0 h-full w-full object-contain select-none"
-        />
-
+      <div className="morphora-float relative h-full w-full text-white">
+        <MorphoraLineMark className="h-full w-full" />
         {/* Subtle 4-point star glint over the gem */}
         <svg
           viewBox="0 0 40 40"
