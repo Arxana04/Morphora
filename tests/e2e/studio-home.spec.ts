@@ -123,6 +123,12 @@ test('a slow hoodie request cannot replace a reselected tee or break hair change
   await id('choose-archetype-male').click();
   await expect(stats).toContainText('Tris 22,769', { timeout: 30_000 });
   await expect(page.locator('.studio-view-tools .shadow-lg').first()).toHaveCSS('box-shadow', 'none');
+  await id('category-face').click();
+  await id('head-square').click();
+  await expect(id('head-square')).toHaveAttribute('aria-pressed', 'true');
+  await expect(id('bottom-export-glb-btn')).toBeEnabled({ timeout: 20_000 });
+  await id('head-original').click();
+  await expect(id('bottom-export-glb-btn')).toBeEnabled({ timeout: 20_000 });
   await id('category-hair').hover();
   await expect(id('category-hair')).toHaveCSS('background-color', 'rgb(238, 232, 252)');
   await id('category-upperClothing').click();
@@ -151,6 +157,12 @@ test('a slow hoodie request cannot replace a reselected tee or break hair change
   await expect(stats).toContainText('Meshes 4', { timeout: 20_000 });
   await id('category-body').click();
   await id('gender-female').click();
+  await id('category-face').click();
+  await id('head-heart').click();
+  await expect(id('head-heart')).toHaveAttribute('aria-pressed', 'true');
+  await expect(id('bottom-export-glb-btn')).toBeEnabled({ timeout: 20_000 });
+  await id('head-original').click();
+  await expect(id('bottom-export-glb-btn')).toBeEnabled({ timeout: 20_000 });
   await id('category-hair').click();
   await id('anya_bob').click();
   await expect(id('anya_bob')).toHaveAttribute('aria-pressed', 'true');

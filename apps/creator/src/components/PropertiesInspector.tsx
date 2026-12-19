@@ -1,3 +1,4 @@
+import { HeadPanel } from './HeadPanel';
 import { resolveAssetUrl } from '@character-studio/shared-types';
 import React from 'react';
 import {
@@ -284,6 +285,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
       loadNewConfig(migrateMaleBodyV1ToV2(config).config);
     } else {
       const original = structuredClone(config);
+      delete original.slots.head;
       original.body.assetId = 'body_male_alex';
       original.body.assetVersion = '1.0.0';
       delete original.body.morphs.neckThickness;
@@ -317,6 +319,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
     );
   }
 
+  if (selectedCategory === 'face') return <HeadPanel width={width} />;
   if (selectedCategory === 'hair' && ['body_female_anya_v2','body_male_alex_v2'].includes(config.body.assetId)) {
     const male = config.body.assetId === 'body_male_alex_v2';
     const choices = male ? [
