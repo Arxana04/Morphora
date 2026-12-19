@@ -36,6 +36,13 @@ function lids(profile: Atlas) {
     float closure=vMapUv.x>.5?blinkLR.x:blinkLR.y;
     float x=min(vMapUv.x,1.-vMapUv.x)*1024.;
     float y=vMapUv.y*${profile === 'anyaTall' ? '2048.' : '1024.'};
+    // Portrait eyes are painted. Offset only the aperture interior, keeping the lash fixed.
+    vec2 iris = vec2((x-327.)/87.,(y-354.)/52.);
+    float pupil = 1.-smoothstep(.54,1.,length(iris));
+    if(pupil>0. && dot(eyeLook,eyeLook)>0.) {
+      vec2 gazeUV=vMapUv-eyeLook*vec2(.015,.009)*pupil;
+      diffuseColor.rgb=diffuse*texture2D(map,gazeUV).rgb;
+    }
     float feather=clamp(.55*fwidth(y),.8,6.);
     if(closure>0. && x>154. && x<456. && y>238. && y<456.) {
       float u=clamp((x-216.)/230.,0.,1.);
@@ -94,6 +101,27 @@ export class FacialAnimation {
   private phase = 0;
   private active: Side | null = null;
   private repeat = false;
+  readonly gaze = new THREE.Vector2();
+  private expressionMeshes: THREE.Mesh[] = [];
+  express(
+    channel:
+      | 'smile'
+      | 'frown'
+      | 'jawOpen'
+      | 'mouthClose'
+      | 'browUp'
+      | 'browDown'
+      | 'visemeO'
+      | 'visemeM',
+    value: number,
+  ) {
+    if (!Number.isFinite(value)) return;
+    for (const mesh of this.expressionMeshes) {
+      const index = mesh.morphTargetDictionary?.[channel];
+      if (index !== undefined && mesh.morphTargetInfluences)
+        mesh.morphTargetInfluences[index] = THREE.MathUtils.clamp(value, 0, 1);
+    }
+  }
   private uniform = { value: new THREE.Vector2() };
   private bindings: ((left: number, right: number) => void)[] = [];
   private paints = new Map<THREE.Material, Atlas>();
@@ -108,24 +136,37 @@ export class FacialAnimation {
     root.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh) return;
+      if (mesh.userData.head) this.expressionMeshes.push(mesh);
       const dict = mesh.morphTargetDictionary,
         values = mesh.morphTargetInfluences;
-      if (dict && values && (dict.blinkLeft !== undefined || dict.blinkRight !== undefined)) {
+      if (
+        dict &&
+        values &&
+        (dict.blinkLeft !== undefined || dict.blinkRight !== undefined)
+      ) {
         for (const side of ['Left', 'Right'] as const) {
           const index = dict['blink' + side];
           if (index === undefined) continue;
           const squint = dict['squint' + side];
           this.bindings.push((l, r) => {
-            const residual = 1 - THREE.MathUtils.clamp(values[squint ?? -1] ?? 0, 0, 1);
+            const residual =
+              1 - THREE.MathUtils.clamp(values[squint ?? -1] ?? 0, 0, 1);
             values[index] = (side === 'Left' ? l : r) * residual;
           });
         }
         return;
       }
-      const profile = mesh.userData.blinkAtlas ?? mesh.parent?.userData.blinkAtlas ?? atlas;
+      const profile =
+        mesh.userData.blinkAtlas ?? mesh.parent?.userData.blinkAtlas ?? atlas;
       if (!['anya', 'anyaTall', 'alex'].includes(profile)) return;
-      for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-        if (mat.name !== 'mat_body_skin' || !(mat as THREE.MeshStandardMaterial).map) continue;
+      for (const mat of Array.isArray(mesh.material)
+        ? mesh.material
+        : [mesh.material]) {
+        if (
+          mat.name !== 'mat_body_skin' ||
+          !(mat as THREE.MeshStandardMaterial).map
+        )
+          continue;
         mesh.userData.blinkAtlas = profile;
         this.paints.set(mat, profile);
       }
@@ -148,9 +189,13 @@ export class FacialAnimation {
       ) => {
         previous.call(mat, shader, renderer);
         shader.uniforms.blinkLR = this.uniform;
+        shader.uniforms.eyeLook = { value: this.gaze };
         shader.fragmentShader =
-          'uniform vec2 blinkLR;\n' +
-          shader.fragmentShader.replace('#include <map_fragment>', lids(profile));
+          'uniform vec2 eyeLook; uniform vec2 blinkLR;\n' +
+          shader.fragmentShader.replace(
+            '#include <map_fragment>',
+            lids(profile),
+          );
       };
       mat.onBeforeCompile = compile;
       mat.needsUpdate = true;
@@ -173,9 +218,24 @@ export class FacialAnimation {
   }
   private schedule() {
     const [min, max] = this.interval;
-    this.remaining = Math.max(0.05, THREE.MathUtils.lerp(min, max, this.random()));
+    this.remaining = Math.max(
+      0.05,
+      THREE.MathUtils.lerp(min, max, this.random()),
+    );
   }
   reset() {
+    this.gaze.set(0, 0);
+    for (const channel of [
+      'smile',
+      'frown',
+      'jawOpen',
+      'mouthClose',
+      'browUp',
+      'browDown',
+      'visemeO',
+      'visemeM',
+    ] as const)
+      this.express(channel, 0);
     this.active = null;
     this.repeat = false;
     this.phase = 0;
@@ -234,6 +294,7 @@ export class FacialAnimation {
     for (const restore of this.restore) restore();
     this.restore = [];
     this.bindings = [];
+    this.expressionMeshes = [];
     this.paints.clear();
   }
 }

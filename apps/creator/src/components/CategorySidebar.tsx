@@ -41,9 +41,9 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
   },
   {
     id: 'face',
-    label: 'Face',
+    label: 'Head & Face',
     phase: 2,
-    implemented: false,
+    implemented: true,
     icon: Smile,
     summary: 'Facial anatomy, nose, jawline, lips, eyebrows, and facial morphs.',
   },
