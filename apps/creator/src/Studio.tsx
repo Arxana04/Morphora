@@ -74,7 +74,7 @@ const Studio: React.FC = () => {
   const wasInStudioRef = useRef(hasEnteredStudio);
   useEffect(() => {
     if (wasInStudioRef.current && !hasEnteredStudio) {
-      useMotion.setState({ clip: '', playing: false, fraction: 0, seek: null });
+      useMotion.setState({ clip: '', playing: false, fraction: 0, seek: null, frames: null, review: '' });
       if (import.meta.env.DEV && devAnatomyMod) devAnatomyMod.useAnatomyStore.getState().setEnabled(false);
       if (import.meta.env.DEV && devSculptMod) devSculptMod.useSculptStore.getState().set({ enabled: false });
     }

@@ -156,6 +156,7 @@ export default defineConfig({
   base,
   plugins: [react(), tailwindcss(), serveSharedDirsPlugin(['assets', 'presets']), agentBridgePlugin()],
   resolve: {
+    alias: { 'pose-runtime': path.resolve(__dirname, 'node_modules/@mediapipe/tasks-vision/wasm') },
     dedupe: ['three', 'react', 'react-dom'],
   },
   server: {

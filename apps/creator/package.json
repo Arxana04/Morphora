@@ -24,6 +24,7 @@
     "@fontsource-variable/source-serif-4": "^5.3.2",
     "@fontsource-variable/unbounded": "^5.3.1",
     "@fontsource/instrument-serif": "^5.3.1",
+    "@mediapipe/tasks-vision": "0.10.32",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "lucide-react": "^1.91.0",
