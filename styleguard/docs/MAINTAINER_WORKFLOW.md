@@ -1,5 +1,7 @@
 # Maintainer review
 
+For character work, inspect the [inheritance record](CHARACTER_INHERITANCE.md) against the [Alex standard](../standards/ALEX_CANONICAL_INHERITANCE.md). Verify the exact foundation and candidate independently. Treat deferred checks as unverified and request missing evidence before approval.
+
 Use the [publication security checklist](PUBLICATION_SECURITY.md) before enabling contributions. A repository review, training label and signed asset approval serve different purposes.
 
 1. **Identify the revision.** Confirm the head commit independently. Check the submission manifest, source, contributor rights and license, hashes and claimed categories. Stop if the reviewer controls the submission or provenance is unclear.

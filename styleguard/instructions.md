@@ -1,5 +1,9 @@
 # Morphora authoring guide
 
+## When a request says “StyleGuard”
+
+Apply the [Alex canonical inheritance standard](standards/ALEX_CANONICAL_INHERITANCE.md) alongside this guide and the relevant pages below. For a new character, run all 13 steps in section 12 and complete the [character review record](docs/CHARACTER_INHERITANCE.md). Use Alex as the male foundation and quality reference, or Anya or another approved compatible foundation as anatomy requires. Keep each character’s editable changes separate. For a single asset, apply the corresponding construction and integration checks on its intended foundation.
+
 Alex v2 and Anya v2 follow the [Anime Rendering and Character Art Direction V2](instructions/anime-v2.md) and its [visual review profile](standards/anime-v2.standard.json). Compare each model with its soft-shaded baseline under identical lighting. Record a fresh artistic decision for each V2 review.
 
 Legacy validation profile **morphora_anime_v1** · version **1.0.0** · [machine-readable policy](standards/profile.standard.json)

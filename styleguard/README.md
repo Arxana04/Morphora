@@ -1,5 +1,7 @@
 # StyleGuard
 
+For character work, “StyleGuard” invokes the [Alex canonical inheritance standard](standards/ALEX_CANONICAL_INHERITANCE.md) and the [character review workflow](docs/CHARACTER_INHERITANCE.md) alongside the category guides. This is an authoring requirement. The CLI cannot establish character likeness, source history or editor behavior from a GLB alone.
+
 A local developer tool for inspecting community GLB and VRM submissions. The TypeScript rule engine runs without React. The browser inspector and CLI share rules, pinned reference data and a six-camera renderer. Maintainers can review and publish signed assets to a local library.
 
 Start with the [asset authoring guide](instructions.md), [baseline audit](STYLEGUARD_AUDIT.md) and [current milestone status](PROGRESS.md). Read the [fitting guide](docs/FITTING.md) for rigged reference export, variant preparation, layered clearance and mask generation. Version 0.7 signs evidence against the versioned anime profile. Missing required skin or truncated contact scans block signing even when inspection returns a technical pass.

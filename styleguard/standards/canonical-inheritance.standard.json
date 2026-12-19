@@ -1,0 +1,86 @@
+{
+  "id": "alex-canonical-inheritance",
+  "version": "1.0.0",
+  "scope": "character-authoring",
+  "inheritApprovals": false,
+  "rig": "humanoid_v1",
+  "implementationCommit": "0c3425623fa2d9bbeaacf161c1a21ddc618349a4",
+  "foundations": [
+    {
+      "id": "body_male_alex",
+      "version": "1.0.0",
+      "gender": "male",
+      "role": "technical-reference",
+      "path": "assets/bodies/male/alex_body.glb",
+      "sha256": "5ef142680d4a3085b182e2996fb19767035a79c9ce681cf0ecd4f1eedd882266",
+      "jointCount": 62,
+      "morphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth"
+      ]
+    },
+    {
+      "id": "body_male_alex_v2",
+      "version": "2.0.0",
+      "gender": "male",
+      "role": "development-preview",
+      "path": "review/alex-v2/creator-dev/male_base_v2.glb",
+      "sha256": "a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a",
+      "jointCount": 62,
+      "morphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ]
+    },
+    {
+      "id": "body_female_anya",
+      "version": "1.0.0",
+      "gender": "female",
+      "role": "technical-reference",
+      "path": "assets/bodies/female/anya_body.glb",
+      "sha256": "175dcc7c4ca74b3f7b8cfc74283a2d880eeac5d16a47c4c6cd553606919c79cf",
+      "jointCount": 62,
+      "morphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth"
+      ]
+    },
+    {
+      "id": "body_female_anya_v2",
+      "version": "2.0.0",
+      "gender": "female",
+      "role": "development-preview",
+      "path": "assets/bodies/female/female_base_v2.glb",
+      "sha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
+      "jointCount": 62,
+      "morphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "waistDefinition",
+        "shoulderSlope",
+        "torsoDepth",
+        "chestContour",
+        "raiseLeft",
+        "raiseRight"
+      ]
+    }
+  ]
+}

@@ -21,6 +21,10 @@ It controls the studio the user has open in the browser; see its README for setu
   `pnpm build:packages` after changing a package if you typecheck an app on its own.
 # Working in Morphora (contributor rules)
 
+## StyleGuard
+
+When the user says “StyleGuard”, apply the [Alex canonical inheritance standard](styleguard/standards/ALEX_CANONICAL_INHERITANCE.md), the [authoring guide](styleguard/instructions.md) and the applicable asset guides together. For a new character, follow the full pipeline through Anime models registration, editing, fitting, motion and export. Use the [character review record](styleguard/docs/CHARACTER_INHERITANCE.md) to track the exact foundation, customizations and evidence. For a component change, check its affected dependencies on the existing character. Honor the requested validation mode. Mark deferred testing **unverified**. Never inherit approval.
+
 ## Start with the right branch
 
 - Keep only main and backup-main permanently. Run `pnpm setup:push` once per clone to install the local GitHub CLI hook. A normal `git push -u origin HEAD` from a temporary branch then opens its PR. Use `pnpm ship` to retry. GitHub Actions may lack permission to create PRs. The main history workflow merges passing, ready same-repository PRs, removes their unchanged source branches, and advances backup-main to the previous main tip. Never develop on backup-main.
