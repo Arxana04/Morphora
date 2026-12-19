@@ -67,11 +67,12 @@ async function hideLocalPaths(page) {
 async function openStudio(page, gender = 'female') {
   await hideLocalPaths(page);
   // Skip the once-per-session brand intro, then leave the studio home menu.
-  await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
+  await page.addInitScript(() => { sessionStorage.setItem('morphora.intro.seen', '1'); localStorage.setItem('morphora.studio.theme', 'light'); });
   await page.goto(`${url}/#/studio`, { waitUntil: 'networkidle' });
   await page.getByTestId('home-create-character').click();
   await page.getByTestId(`choose-archetype-${gender}`).click();
-  await page.getByTestId('render-stats-bar').waitFor();
+  await page.waitForSelector('[data-testid="bottom-export-glb-btn"]:enabled');
+  await page.getByRole('button', { name: 'Idle', exact: true }).click();
   await sleep(1500);
 }
 
@@ -91,9 +92,9 @@ if (wanted('stills')) {
   await sleep(2500);
   await page.screenshot({ path: path.join(out, 'landing-hero.jpg'), type: 'jpeg', quality: 86 });
 
-  await page.goto(`${url}/#/community`);
+  await page.locator('#community').evaluate(el => el.scrollIntoView({ behavior: 'instant', block: 'center' }));
   await sleep(800);
-  await page.evaluate(() => Promise.all([...document.querySelectorAll('#community img')].map((img) => img.decode().catch(() => {}))));
+  await page.evaluate(() => Promise.all([...document.querySelectorAll('#community img')].map((img) => { img.loading = 'eager'; return img.decode(); })));
   await sleep(500);
   await page.screenshot({ path: path.join(out, 'community-gallery.jpg'), type: 'jpeg', quality: 86 });
 
@@ -103,11 +104,13 @@ if (wanted('stills')) {
   await sleep(1500);
   await page.screenshot({ path: path.join(out, 'image-to-3d.png') });
 
-  await openStudio(page);
+  await page.close();
+  const editor = await browser.newPage({ viewport: VIEW, deviceScaleFactor: 1.5 });
+  await openStudio(editor);
   await agent.command('update_character', NYX);
   await sleep(1500);
-  await page.screenshot({ path: path.join(out, 'studio.png') });
-  await page.close();
+  await editor.screenshot({ path: path.join(out, 'studio.png') });
+  await editor.close();
   console.log('stills done');
 }
 
