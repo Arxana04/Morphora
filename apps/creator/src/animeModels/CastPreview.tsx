@@ -13,13 +13,13 @@ import revisions from '../../../../review/studio-cast/validation.json'
 import { fitNarutoTrousers } from './trouserFit'
 import { clonePreviewClips } from '../runtime/alexMotion'
 
-export const characters = ['Naruto', 'Sakura', 'Kakashi', 'Itachi'] as const
+export const characters = ['Naruto', 'Sakura', 'Kakashi', 'Itachi', 'Neji'] as const
 type Part = T.SkinnedMesh<T.BufferGeometry,T.MeshStandardMaterial>
 type Look = { shape: Record<string,number>; tint: Record<string,string>; hidden?:Record<string,boolean>; finish?:Record<string,number> }
 const label = (s:string) => s.replace(/^[^_]+_/, '').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./, c=>c.toUpperCase())
 const empty = ():Look => ({shape:{}, tint:{}})
 
-// Preview-only visibility mask in the Alex bind space. All three dressed
+// Preview-only visibility mask in the Alex bind space. The dressed
 // Alex variants cover the thighs and waist. Keep hands and exposed limbs.
 function maskCoveredSkin(root:T.Group) {
   const body = root.getObjectByName('AlexBody')
@@ -113,7 +113,7 @@ const categories = [
   {title:'Tops', icon:Shirt, match:/_(shirt|vest|outerwear|sleeve)$/},
   {title:'Bottoms', icon:Trousers, match:/_(trousers|shorts)$/},
   {title:'Footwear', icon:Footprints, match:/_shoes$/},
-  {title:'Accessories', icon:Glasses, match:/_(protector|patches|wraps|pouch|bracers|shinWraps|necklace|ring|beltPouch|gloves|leftGlove|rightGlove|mask|nails|scar)$/},
+  {title:'Accessories', icon:Glasses, match:/_(protector|patches|wraps|pouch|bracers|shinWraps|necklace|ring|beltPouch|gloves|leftGlove|rightGlove|mask|nails|scar|plate|belt)$/},
   {title:'Materials', icon:Palette, match:/.*/},
 ]
 

@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "assetLibraryVersion": "1.0.0",
+  "characterId": "char_mxusy6ug",
+  "name": "Neji Hyuga",
+  "gender": "male",
+  "body": {
+    "assetId": "body_male_alex_v2",
+    "assetVersion": "2.0.0",
+    "preset": "male_lean",
+    "height": 1.76,
+    "morphs": {
+      "bodyMass": 0,
+      "muscularity": 0.055,
+      "shoulderWidth": 0.025,
+      "chestWidth": 0.02,
+      "waistWidth": 0,
+      "hipWidth": 0,
+      "neckThickness": 0.04
+    },
+    "proportions": {
+      "torsoProportion": 1,
+      "armProportion": 1.012,
+      "legProportion": 1.022,
+      "neckProportion": 1.015,
+      "handSize": 1,
+      "footSize": 1
+    }
+  },
+  "rig": {
+    "version": "humanoid_v1"
+  },
+  "appearance": {
+    "skinTone": "#F6D1BE"
+  },
+  "slots": {
+    "face": {
+      "assetId": "cast_male_neji_face",
+      "assetVersion": "0.1.0",
+      "expression": "relaxed"
+    },
+    "hair": {
+      "assetId": "cast_male_neji_hair",
+      "assetVersion": "0.1.0"
+    },
+    "eyes": {
+      "assetId": "cast_male_neji_eyes",
+      "assetVersion": "0.1.0",
+      "eyeHeight": 1,
+      "eyeWidth": 1,
+      "design": {
+        "iris": 0
+      }
+    },
+    "upperClothing": {
+      "assetId": "cast_male_neji_upperClothing",
+      "assetVersion": "0.1.0"
+    },
+    "lowerClothing": {
+      "assetId": "cast_male_neji_lowerClothing",
+      "assetVersion": "0.1.0"
+    },
+    "footwear": {
+      "assetId": "cast_male_neji_footwear",
+      "assetVersion": "0.1.0"
+    },
+    "accessories": [
+      {
+        "assetId": "cast_male_neji_protector",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_male_neji_plate",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_male_neji_belt",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_male_neji_outerwear",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_male_neji_brows",
+        "assetVersion": "0.1.0"
+      }
+    ],
+    "weapon": null
+  },
+  "physics": {
+    "profile": null
+  },
+  "animation": {
+    "profile": null
+  },
+  "sharedLook": {
+    "version": 1,
+    "recipe": "neji@2",
+    "bareHair": true,
+    "bareUpper": true
+  },
+  "head": {
+    "version": "head_v1",
+    "cut": "Neji",
+    "strength": 1,
+    "parameters": {
+      "jawWidth": -0.105,
+      "chinLength": 0.115,
+      "chinWidth": -0.04,
+      "cheekFullness": -0.045,
+      "noseWidth": -0.12,
+      "noseProjection": 0.115,
+      "noseBridge": 0.21,
+      "eyeTilt": 0.05,
+      "mouthWidth": -0.13,
+      "earAngle": -0.115,
+      "browHeight": -0.045
+    },
+    "regions": {},
+    "preserveFeatures": true,
+    "strokes": []
+  }
+}

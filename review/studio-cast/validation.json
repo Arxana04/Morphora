@@ -68,5 +68,21 @@
       "neckThickness"
     ],
     "animationCount": 0
+  },
+  "Neji": {
+    "sha256": "a7946bf85eb1239b0657a1125f8c4d2e50c7ccb2f80334cb44b1e74ffd237a19",
+    "meshCount": 9,
+    "skinnedMeshCount": 9,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness"
+    ],
+    "animationCount": 0
   }
 }
