@@ -94,6 +94,9 @@ export function VideoMotion() {
           </button>
         </div>
       )}
+      {frames && clip === VIDEO && review && (
+        <p>Export GLB includes this motion and garment adjustments.</p>
+      )}
       <p role="status" className="text-[11px]">
         {status || review}
       </p>

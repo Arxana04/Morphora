@@ -11,7 +11,7 @@ export async function capture(file: File, signal: AbortSignal, report: (s: strin
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
-  const type = ['video/mp4', 'video/webm', 'video/quicktime'].find(t => t === file.type);
+  const type = ['video/mp4', 'video/webm', 'video/quicktime'].find((t) => t === file.type);
   if (!type || file.size === 0) throw Error('Choose a non-empty MP4, WebM or MOV video.');
   // Use a browser-created media blob with an allowlisted MIME type. No filename
   // or user-supplied URL is interpreted as a resource address.
@@ -64,10 +64,10 @@ export async function capture(file: File, signal: AbortSignal, report: (s: strin
       },
     );
     const frames: Frame[] = [];
-    const count = Math.ceil(video.duration * 15);
+    const count = Math.ceil(video.duration * 24);
     for (let i = 0; i < count; i++) {
       signal.throwIfAborted();
-      const time = i / 15;
+      const time = i / 24;
       if (i) {
         const seek = wait('seeked');
         video.currentTime = time;
@@ -80,6 +80,7 @@ export async function capture(file: File, signal: AbortSignal, report: (s: strin
         frames.push({
           time,
           points,
+          screen: image.map(({ x, y }) => ({ x: (x * video.videoWidth) / video.videoHeight, y })),
           floorY: Math.max(image[27]!.y, image[28]!.y),
           hipY: (image[23]!.y + image[24]!.y) / 2,
         });

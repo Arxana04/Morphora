@@ -9,7 +9,13 @@ import {
 } from 'three';
 
 export type Landmark = { x: number; y: number; z: number; visibility?: number };
-export type Frame = { time: number; points: Landmark[]; floorY?: number; hipY?: number };
+export type Frame = {
+  time: number;
+  points: Landmark[];
+  screen?: { x: number; y: number }[];
+  floorY?: number;
+  hipY?: number;
+};
 export const VIDEO = 'Video preview';
 
 // The preview rig permits relative joint rotations and a single root translation.
@@ -95,6 +101,35 @@ export function solveVideo(root: Object3D, frames: Frame[]) {
   let sliding = 0;
   const height = frames.map(() => 0);
   const flight = flightOffsets(frames);
+  const axis = new Vector3();
+  const read = (f: Frame, k: number) => {
+    const p = f.points[k];
+    if (!p || ![p.x, p.y, p.z].every(Number.isFinite)) throw Error('Keep the full body visible.');
+    return new Vector3(p.x, -p.y, -p.z);
+  };
+  for (const f of frames) for (const k of [11, 23]) axis.add(read(f, k).sub(read(f, k + 1)));
+  const profile = Math.abs(axis.z) > Math.abs(axis.x);
+  const yaw = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.atan2(axis.z, axis.x));
+  const hinge = new Vector3(1, 0, 0);
+  const estimated = new Set<number>();
+  let lean = 0;
+  const spine = frames.map((f, i) => {
+    const torso = read(f, 11).add(read(f, 12)).sub(read(f, 23)).sub(read(f, 24)).applyQuaternion(yaw);
+    lean = MathUtils.lerp(
+      lean,
+      MathUtils.clamp(Math.atan2(torso.z, Math.max(0.1, torso.y)), -0.22, 0.55),
+      i ? 0.35 : 1,
+    );
+    return new Quaternion().setFromAxisAngle(hinge, lean);
+  });
+  if (root.getObjectByName('Spine'))
+    tracks.push(
+      new QuaternionKeyframeTrack(
+        'Spine.quaternion',
+        times,
+        spine.flatMap((q) => q.toArray()),
+      ),
+    );
   const feet: Vector3[][] = [];
   for (const [s, side] of ['Left', 'Right'].entries()) {
     const upper = new Map<string, Quaternion[]>();
@@ -108,21 +143,56 @@ export function solveVideo(root: Object3D, frames: Frame[]) {
       const keys: number[] = [];
       const smooth = new Vector3();
       let previous: Quaternion | undefined;
+      const ankles: number[] = [];
       const samples: Vector3[] = [];
       frames.forEach(({ points }, i) => {
-        const point = (k: number) => {
-          const p = points[k + s];
-          if (!p || (p.visibility ?? 1) < 0.35 || ![p.x, p.y, p.z].every(Number.isFinite))
-            throw Error('Keep both arms and legs visible in every frame.');
-          return new Vector3(p.x, -p.y, -p.z);
-        };
-        const tip = point(b);
-        const direction = tip.clone().sub(point(a));
+        const hidden = [a, b].some((k) => (points[k + s]?.visibility ?? 1) < 0.35);
+        const other = 1 - s;
+        if (
+          hidden &&
+          (!profile ||
+            chain !== 'arm' ||
+            [a, b].some((k) => (points[k + other]?.visibility ?? 1) < 0.35))
+        )
+          throw Error('Keep both arms and legs visible in every frame.');
+        const index = hidden ? other : s;
+        const direction = read(frames[i]!, b + index)
+          .sub(read(frames[i]!, a + index))
+          .applyQuaternion(yaw);
+        // In profile, image-plane angles avoid depth jitter on nearly overlapping legs.
+        const screen = frames[i]!.screen;
+        if (profile && screen) {
+          const start = screen[a + index]!,
+            end = screen[b + index]!;
+          const forward = (start.x - end.x) * Math.sign(axis.z);
+          if (Math.hypot(forward, start.y - end.y) > 0.018) {
+            direction.normalize();
+            const pitch = Math.atan2(forward, end.y - start.y);
+            direction.set(MathUtils.clamp(direction.x, -0.2, 0.2), -Math.cos(pitch), Math.sin(pitch));
+          }
+        }
+        if (hidden) {
+          estimated.add(i);
+          direction.x *= -1;
+          if (!lower) direction.z *= -1;
+        }
         if (direction.length() < 0.015) throw Error('Could not resolve ' + side + part);
         const dt = i ? times[i]! - times[i - 1]! : 0;
         if (dt > 0.21) throw Error('Tracking lost. Try a clear, continuous shot.');
         smooth.lerp(direction.normalize(), i ? 1 - Math.exp(-dt * 22) : 1).normalize();
-        const basis = lower ? upper.get(chain)![i]! : parent;
+        const basis = lower
+          ? upper.get(chain)![i]!
+          : chain === 'arm'
+            ? spine[i]!.clone().multiply(parent)
+            : parent;
+        if (!lower) {
+          const sign = s ? -1 : 1;
+          smooth.x =
+            sign *
+            MathUtils.clamp(sign * smooth.x, chain === 'arm' ? 0.15 : -0.09, chain === 'arm' ? 1 : 0.58);
+          if (chain === 'leg') smooth.z = Math.max(smooth.z, -0.64);
+          smooth.normalize();
+        }
         const target = smooth.clone().applyQuaternion(basis.clone().invert());
         const swing = new Quaternion().setFromUnitVectors(
           rest.clone().normalize().applyQuaternion(joint.quaternion),
@@ -130,6 +200,20 @@ export function solveVideo(root: Object3D, frames: Frame[]) {
         );
         const limit = MathUtils.degToRad(lower ? 150 : chain === 'leg' ? 120 : 170);
         const local = new Quaternion().rotateTowards(swing, limit).multiply(joint.quaternion);
+        if (lower) {
+          const knee = chain === 'leg';
+          let bend = rest.angleTo(target);
+          if (hidden) {
+            // Match flexion on the visible side independently of counter-swing.
+            const humerus = read(frames[i]!, 13 + other).sub(read(frames[i]!, 11 + other));
+            const forearm = read(frames[i]!, 15 + other).sub(read(frames[i]!, 13 + other));
+            bend = humerus.angleTo(forearm);
+          }
+          local
+            .setFromAxisAngle(hinge, (knee ? 1 : -1) * Math.min(bend, knee ? 2.55 : 2.45))
+            .multiply(joint.quaternion);
+        }
+        if (previous) local.copy(previous.clone().rotateTowards(local, dt * (lower ? 16 : 12)));
         if (previous && previous.dot(local) < 0) local.set(-local.x, -local.y, -local.z, -local.w);
         previous = local;
         keys.push(...local.toArray());
@@ -141,8 +225,12 @@ export function solveVideo(root: Object3D, frames: Frame[]) {
             .add(rest.clone().applyQuaternion(world[i]!));
           height[i] = Math.max(height[i]!, -foot.y);
           samples.push(foot);
+          const level = world[i]!.clone().invert();
+          ankles.push(...new Quaternion().rotateTowards(level, 0.85).toArray());
         }
       });
+      if (ankles.length)
+        tracks.push(new QuaternionKeyframeTrack(side + 'Foot.quaternion', times, ankles));
       if (samples.length) feet.push(samples);
       if (!lower) upper.set(chain, world);
       tracks.push(new QuaternionKeyframeTrack(side + part + '.quaternion', times, keys));
@@ -169,5 +257,5 @@ export function solveVideo(root: Object3D, frames: Frame[]) {
   );
   const clip = new AnimationClip(VIDEO, -1, tracks);
   checkClip(clip, root);
-  return { clip, sliding };
+  return { clip, sliding, estimated: estimated.size };
 }

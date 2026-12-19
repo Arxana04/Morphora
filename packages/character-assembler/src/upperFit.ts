@@ -37,6 +37,13 @@ export function upperFitDrivers(root: Object3D) {
 
 // Shared by assembled and imported skins. These are authored corrective
 // channels, separate from the cloth engine's fitting service.
+const poseUpdates = new WeakMap<SkinnedMesh, () => void>();
+
+// Offline animation sampling has no renderer to trigger onBeforeRender.
+export function applyPoseCorrectives(mesh: SkinnedMesh) {
+  poseUpdates.get(mesh)?.();
+}
+
 export function bindPoseCorrectives(root: Object3D) {
   root.traverse((o) => {
     const mesh = o as SkinnedMesh;
@@ -64,9 +71,12 @@ export function bindPoseCorrectives(root: Object3D) {
         });
       }
     }
-    if (updates.length)
-      mesh.onBeforeRender = () => {
+    if (updates.length) {
+      const updatePose = () => {
         for (const update of updates) update();
       };
+      mesh.onBeforeRender = updatePose;
+      poseUpdates.set(mesh, updatePose);
+    }
   });
 }

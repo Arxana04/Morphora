@@ -155,6 +155,7 @@ if (!/^\/([A-Za-z0-9._-]+\/)*$/.test(base)) throw new Error(`MORPHORA_BASE must 
 export default defineConfig({
   base,
   plugins: [react(), tailwindcss(), serveSharedDirsPlugin(['assets', 'presets']), agentBridgePlugin()],
+  optimizeDeps: { exclude: ['pose-runtime'] },
   resolve: {
     alias: { 'pose-runtime': path.resolve(__dirname, 'node_modules/@mediapipe/tasks-vision/wasm') },
     dedupe: ['three', 'react', 'react-dom'],

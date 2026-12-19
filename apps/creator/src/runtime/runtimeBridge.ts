@@ -47,7 +47,9 @@ export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
         ? base.supportedMorphs
         : [...base.supportedMorphs, 'neckThickness'],
       assetQuality: 'temporary_dev',
-      limitations: ['Preview, in review. The lean body and fitted outfit are not yet StyleGuard-approved.'],
+      limitations: [
+        'Preview, in review. The lean body and fitted outfit are not yet StyleGuard-approved.',
+      ],
     };
   });
   return new AssetRegistry({
@@ -57,7 +59,10 @@ export function withAlexPreview(registry: AssetRegistry): AssetRegistry {
       ...assets,
       ...registry.getAllAssets().map((asset) => {
         if (asset.compatibleBodies?.includes('body_male_alex_v2@2.0.0')) return asset;
-        if (asset.id === 'anya_low_twins' || (asset.version === '2.0.0' && asset.gender.includes('female')))
+        if (
+          asset.id === 'anya_low_twins' ||
+          (asset.version === '2.0.0' && asset.gender.includes('female'))
+        )
           return { ...asset, compatibleBodies: ['body_female_anya_v2@2.0.0'] };
         if (asset.id.startsWith('alex_') && asset.category.endsWith('Clothing'))
           return { ...asset, compatibleBodies: ['body_male_alex@1.0.0'] };
@@ -99,7 +104,10 @@ export async function exportCurrentCharacterGlb(): Promise<GlbExportResult> {
     throw new Error('No character is currently loaded to export.');
   }
   const body = instance.dependencies().find((a) => a.slot === 'body')!;
-  const motion = await (await import('./alexMotion')).motionFor(body);
+  const library = await import('./alexMotion');
+  const reviewMotion = library.activeMotion(instance.object3D);
+  if (reviewMotion) return exportCharacterGlb(instance, { mode: 'review', reviewMotion });
+  const motion = await library.motionFor(body);
   return exportCharacterGlb(instance, { mode: 'review', motion });
 }
 

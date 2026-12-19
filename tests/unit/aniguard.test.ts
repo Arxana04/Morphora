@@ -81,3 +81,71 @@ it('estimates a bounded flight arc and ignores knee lifts or missing landings', 
   expect(flightOffsets(frames.slice(0, 4))).toEqual([0, 0, 0, 0]);
   expect(flightOffsets(frames.map((f) => ({ ...f, hipY: 0.5 })))).toEqual([0, 0, 0, 0, 0]);
 });
+
+it('projects garment particles out of capsule sides, center and round caps', async () => {
+  const { projectContact } = await import('../../apps/creator/src/aniguard/cloth');
+  const { Vector3 } = await import('three');
+  const cap = { start: new Vector3(), axis: new Vector3(0, 1, 0), radius: 0.1 };
+  for (const p of [new Vector3(0.03, 0.5, 0), new Vector3(0, 0.5, 0), new Vector3(0, 1.03, 0)]) {
+    projectContact(p, cap);
+    expect(p.distanceTo(new Vector3(0, Math.min(1, p.y), 0))).toBeCloseTo(0.1);
+  }
+  const outside = new Vector3(0.2, 0.4, 0);
+  projectContact(outside, cap);
+  expect(outside.x).toBe(0.2);
+});
+
+it('constrains knees and elbows to opposing hinge directions', () => {
+  const frames = [0, 0.05, 0.1].map((time) => ({
+    time,
+    points: Array.from({ length: 33 }, (_, k) => ({
+      x: 0,
+      y: k / 10,
+      z: [15, 16, 27, 28].includes(k) ? 0.3 : 0,
+    })),
+  }));
+  const { clip } = solveVideo(rig, frames);
+  for (const side of ['Left', 'Right']) {
+    for (const part of ['LowerArm', 'LowerLeg']) {
+      const q = clip.tracks.find((t) => t.name === side + part + '.quaternion')!.values;
+      expect(q[1]).toBeCloseTo(0);
+      expect(q[2]).toBeCloseTo(0);
+      expect(q[0]! * (part === 'LowerArm' ? -1 : 1)).toBeGreaterThan(0);
+    }
+  }
+});
+
+it('bakes relative cloth offsets on both garment slots and restores shared geometry on clear', async () => {
+  const { bakeCloth } = await import('../../apps/creator/src/aniguard/cloth');
+  const { SkinnedMesh, AnimationMixer } = await import('three');
+  const skins: InstanceType<typeof SkinnedMesh>[] = [];
+  rig.traverse((node) => {
+    if (node instanceof SkinnedMesh) skins.push(node);
+  });
+  const [run] = (await parseMotionClips(bytes)).filter((c) => c.name === 'Run_Forward');
+  const clothing = skins.filter((m) => /tee|short/i.test(m.name));
+  expect(clothing.map((m) => m.name)).toHaveLength(2);
+  const before = clothing.map((m) => m.geometry);
+  for (const mesh of clothing)
+    mesh.userData.morphoraSlot = /tee/i.test(mesh.name) ? 'upperClothing' : 'lowerClothing';
+  const clip = run!.clone();
+  const dispose = bakeCloth(rig, clip);
+  const mixer = new AnimationMixer(rig);
+  try {
+    mixer.clipAction(clip).play();
+    mixer.setTime(clip.duration * 0.36);
+    for (const m of clothing) {
+      const start = m.morphTargetDictionary!.AniGuardFrame0!;
+      expect(m.morphTargetInfluences!.slice(start).reduce((a, b) => a + b, 0)).toBeCloseTo(1);
+      const offsets = m.geometry.morphAttributes.position![start + 1]!.array;
+      expect(offsets.every(Number.isFinite)).toBe(true);
+      expect(offsets.some((x) => Math.abs(x) > 0.0001)).toBe(true);
+    }
+  } finally {
+    mixer.stopAllAction();
+    mixer.uncacheRoot(rig);
+    dispose();
+    clothing.forEach((m) => delete m.userData.morphoraSlot);
+  }
+  clothing.forEach((m, i) => expect(m.geometry).toBe(before[i]));
+});
