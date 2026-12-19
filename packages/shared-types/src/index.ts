@@ -1,3 +1,4 @@
+import {headSchema} from './head.js'; export * from './head.js';
 import { z } from 'zod';
 
 export const SCHEMA_VERSION = 1 as const;
@@ -564,6 +565,7 @@ export const CharacterConfigV1Schema = z.object({
     skinTone: HexColorSchema,
   }),
   slots: z.object({
+    head: headSchema.optional(),
     face: EquippedSlotRefSchema.nullable(),
     hair: EquippedSlotRefSchema.nullable(),
     eyes: EquippedSlotRefSchema.nullable(),
