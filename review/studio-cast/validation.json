@@ -68,5 +68,27 @@
       "neckThickness"
     ],
     "animationCount": 0
+  },
+  "Hinata": {
+    "sha256": "94a571802ebed24893e84765c4326923bb0d5829bf182e8e081a7a27d0341038",
+    "meshCount": 11,
+    "skinnedMeshCount": 11,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness",
+      "waistDefinition",
+      "shoulderSlope",
+      "torsoDepth",
+      "chestContour",
+      "raiseLeft",
+      "raiseRight"
+    ],
+    "animationCount": 0
   }
 }

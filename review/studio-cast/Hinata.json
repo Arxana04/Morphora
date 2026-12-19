@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "assetLibraryVersion": "1.0.0",
+  "characterId": "char_mxurv82l",
+  "name": "Hinata Hyuga",
+  "gender": "female",
+  "body": {
+    "assetId": "body_female_anya_v2",
+    "assetVersion": "2.0.0",
+    "preset": "female_slim",
+    "height": 1.66,
+    "morphs": {
+      "bodyMass": 0.24,
+      "muscularity": 0.02,
+      "shoulderWidth": 0.36,
+      "chestWidth": 0.38,
+      "waistWidth": 0.28,
+      "hipWidth": 0.42,
+      "shoulderSlope": 0.3,
+      "torsoDepth": 0.35,
+      "chestContour": 0.35,
+      "waistDefinition": 0.35,
+      "neckThickness": 0.18
+    },
+    "proportions": {
+      "torsoProportion": 1,
+      "armProportion": 1,
+      "legProportion": 1.01,
+      "neckProportion": 1,
+      "handSize": 1,
+      "footSize": 1
+    }
+  },
+  "rig": {
+    "version": "humanoid_v1"
+  },
+  "appearance": {
+    "skinTone": "#FFDFC9"
+  },
+  "slots": {
+    "face": {
+      "assetId": "cast_female_hinata_face",
+      "assetVersion": "0.1.0",
+      "expression": "relaxed"
+    },
+    "hair": {
+      "assetId": "cast_female_hinata_hair",
+      "assetVersion": "0.1.0"
+    },
+    "eyes": {
+      "assetId": "cast_female_hinata_eyes",
+      "assetVersion": "0.1.0",
+      "eyeHeight": 1,
+      "eyeWidth": 1,
+      "design": {
+        "iris": 0
+      }
+    },
+    "upperClothing": {
+      "assetId": "cast_female_hinata_upperClothing",
+      "assetVersion": "0.1.0"
+    },
+    "lowerClothing": {
+      "assetId": "cast_female_hinata_lowerClothing",
+      "assetVersion": "0.1.0"
+    },
+    "footwear": {
+      "assetId": "cast_female_hinata_footwear",
+      "assetVersion": "0.1.0"
+    },
+    "accessories": [
+      {
+        "assetId": "cast_female_hinata_neckPlate",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_female_hinata_innerMesh",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_female_hinata_wraps",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_female_hinata_pouch",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_female_hinata_shinWraps",
+        "assetVersion": "0.1.0"
+      },
+      {
+        "assetId": "cast_female_hinata_brows",
+        "assetVersion": "0.1.0"
+      }
+    ],
+    "weapon": null
+  },
+  "physics": {
+    "profile": null
+  },
+  "animation": {
+    "profile": null
+  },
+  "sharedLook": {
+    "version": 1,
+    "recipe": "hinata@2",
+    "bareHair": true,
+    "bareUpper": true
+  },
+  "head": {
+    "version": "head_v1",
+    "cut": "Original",
+    "strength": 1,
+    "parameters": {
+      "jawWidth": -0.07,
+      "chinLength": 0.04,
+      "chinWidth": 0.045,
+      "cheekFullness": 0.065,
+      "noseBridge": 0.045,
+      "noseProjection": -0.04,
+      "mouthWidth": -0.07,
+      "eyeTilt": 0.02,
+      "browHeight": 0.035
+    },
+    "regions": {},
+    "preserveFeatures": true,
+    "strokes": []
+  }
+}
