@@ -8,7 +8,7 @@ const url = process.argv[2] ?? 'http://localhost:5173';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5 });
-await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
+await page.addInitScript(() => { sessionStorage.setItem('morphora.intro.seen', '1'); localStorage.setItem('morphora.studio.theme', 'light'); });
 await page.goto(`${url}/#/studio`, { waitUntil: 'networkidle' });
 await page.getByTestId('home-screen').waitFor();
 await page.waitForTimeout(2500);

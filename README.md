@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="docs/brand/logo.png" width="128" alt="Morphora logo">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="apps/creator/public/favicon.svg">
+  <img src="docs/brand/mark-on-light.svg" width="128" alt="Morphora logo">
+</picture>
 
 <h1>Morphora</h1>
 
@@ -48,12 +51,12 @@
 
 <table>
 <tr>
-<td width="50%"><img src="docs/media/landing-hero.jpg" alt="Morphora landing page: the white Morphora mark and serif headline over an illustrated coastal courier on the hero reel"><p align="center"><sub><b>Landing page</b>: illustrated hero reel with a liquid WebGL reveal</sub></p></td>
+<td width="50%"><img src="docs/media/landing-hero.jpg" alt="Morphora landing page: the white Morphora mark and serif headline over the anime hero reel"><p align="center"><sub><b>Landing page</b>: illustrated hero reel with a liquid WebGL reveal</sub></p></td>
 <td width="50%"><img src="docs/media/community-gallery.jpg" alt="Morphora community gallery: eight AI-generated character portraits arranged in a four-column grid"><p align="center"><sub><b>Community gallery</b>: eight AI portraits with a keyboard-friendly viewer</sub></p></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/media/studio-home.jpg" alt="The studio home menu: the MORPHORA wordmark above Create new character, Anime models, Saved projects and Animations, over a live wireframe terrain"><p align="center"><sub><b>Studio home</b>: live Three.js terrain and the four ways in</sub></p></td>
-<td width="50%"><img src="docs/media/studio.png" alt="The studio with Nyx Vale, body presets, morph sliders and render stats"><p align="center"><sub><b>Studio</b>: presets, morphs and live render stats</sub></p></td>
+<td width="50%"><img src="docs/media/studio-home.jpg" alt="Light-mode studio home with the character creator, anime models, saved projects and animations"><p align="center"><sub><b>Studio home</b>: light mode and project shortcuts</sub></p></td>
+<td width="50%"><img src="docs/media/studio.png" alt="Light-mode studio with Nyx Vale, body presets, morph sliders and render stats"><p align="center"><sub><b>Studio</b>: presets, morphs and live render stats</sub></p></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/media/ai-assistant.gif" alt="An MCP client renames, reshapes and dresses the character, then attaches a crystal prop to her hand"><p align="center"><sub><b>AI assistant</b>: an MCP client edits the character and attaches a prop</sub></p></td>
