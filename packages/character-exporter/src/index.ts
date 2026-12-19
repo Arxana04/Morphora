@@ -2,7 +2,11 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { blinkWeight, restHairGeometry, type CharacterInstance } from '@character-studio/character-assembler';
+import {
+  blinkWeight,
+  restHairGeometry,
+  type CharacterInstance,
+} from '@character-studio/character-assembler';
 import {
   descriptorSchema,
   animeRamps,
@@ -73,6 +77,7 @@ function safeFilename(name: string): string {
 
 export interface SnapshotOptions {
   sculpt?: SculptData;
+  reviewMotion?: THREE.AnimationClip;
   motion?: { clips: THREE.AnimationClip[]; asset: Dependency };
   mode?: 'review' | 'production';
   /** Host-side lookup in its verified StyleGuard publication catalog. Never read from a package. */
@@ -84,6 +89,7 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
   if (options.motion) assets.push(options.motion.asset);
   const mode = options.mode ?? 'review';
   if (mode === 'production') {
+    if (options.reviewMotion) throw Error('Custom animation requires review mode');
     if (
       options.sculpt ||
       assets.some((a) => a.approval === 'review' || options.approved?.(Object.freeze({ ...a })) !== true)
@@ -153,7 +159,11 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
       excluded.push(node);
   });
   for (const node of excluded) node.removeFromParent();
-  const animations = [...instance.animations, ...(options.motion?.clips ?? [])].map((clip) => clip.clone());
+  const animations = [
+    ...(options.reviewMotion ? [options.reviewMotion] : []),
+    ...instance.animations,
+    ...(options.motion?.clips ?? []),
+  ].map((clip) => clip.clone());
   const tracks: THREE.KeyframeTrack[] = [];
   const times = Array.from({ length: 41 }, (_, n) => n / 200);
   root.traverseVisible((node) => {
@@ -172,6 +182,10 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
       weights = node.morphTargetInfluences;
     if (!dict || !weights) return;
     for (const [key, index] of Object.entries(dict)) {
+      if (/^AniGuardFrame/.test(key)) {
+        weights[index] = 0;
+        continue;
+      }
       controls.add(key);
       if (/^(blink|raise|bend|sleeveFold|armhole|hipBreak|turn|swing)(Left|Right)$/.test(key))
         weights[index] = 0;
@@ -179,7 +193,9 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
     const lids = [dict.blinkLeft, dict.blinkRight].filter((x): x is number => x !== undefined);
     if (!lids.length) return;
     facial.add('native-blink');
-    const values = times.flatMap((t) => weights.map((v, k) => (lids.includes(k) ? blinkWeight(t / 0.2) : v)));
+    const values = times.flatMap((t) =>
+      weights.map((v, k) => (lids.includes(k) ? blinkWeight(t / 0.2) : v)),
+    );
     tracks.push(new THREE.NumberKeyframeTrack(node.uuid + '.morphTargetInfluences', times, values));
   });
   if (tracks.length && !animations.some((c) => c.name === 'Blink'))

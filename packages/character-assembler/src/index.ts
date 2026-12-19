@@ -1,6 +1,6 @@
 import {replaceHead} from './head.js';
 import { bindPoseCorrectives } from './upperFit.js';
-export { upperFitDrivers, bindPoseCorrectives } from './upperFit.js';
+export { upperFitDrivers, bindPoseCorrectives, applyPoseCorrectives } from './upperFit.js';
 import { HairAnimation } from './hair.js';
 export { HairAnimation, hairProfiles, restHairGeometry } from './hair.js';
 export { PreviewWind, type WindProvider } from './wind.js';

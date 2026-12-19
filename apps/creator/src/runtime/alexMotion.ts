@@ -1,3 +1,4 @@
+import { bakeCloth } from '../aniguard/cloth';
 import { solveVideo, VIDEO, type Frame } from '../aniguard/motion';
 import { resolveAssetUrl, sha256, type Dependency } from '@character-studio/shared-types';
 import { upperFitDrivers } from './upperFit';
@@ -46,10 +47,10 @@ async function loadClips() {
 // channels and their target nodes, leaving the embedded meshes and textures out.
 export async function parseMotionClips(bytes: ArrayBuffer) {
   const loader = new GLTFLoader();
-  loader.register(parser => ({
+  loader.register((parser) => ({
     name: 'MorphoraMotionOnly',
     beforeRoot() {
-      parser.json.scenes = [{nodes: []}];
+      parser.json.scenes = [{ nodes: [] }];
       parser.json.scene = 0;
       return null;
     },
@@ -59,7 +60,7 @@ export async function parseMotionClips(bytes: ArrayBuffer) {
 // Return independent tracks so preview retargeting never mutates the export library.
 export async function clonePreviewClips() {
   try {
-    return (await (clips ??= loadClips())).map(clip => clip.clone());
+    return (await (clips ??= loadClips())).map((clip) => clip.clone());
   } catch (error) {
     clips = undefined;
     throw error;
@@ -74,29 +75,41 @@ export async function motionFor(body: Dependency) {
 // Anya's humerus is vertical in bone space, while Alex's lower-arm
 // offset angles outward. Transfer the swing, leaving room for the sleeves.
 export function anyaPreviewClips(source: AnimationClip[]) {
-  return source.map(original => {
+  return source.map((original) => {
     const clip = original.clone();
     for (const track of clip.tracks) {
       if (!/^(Left|Right)UpperArm\.quaternion$/.test(track.name)) continue;
       const side = track.name.startsWith('Left') ? 1 : -1;
-      const clearance = new Quaternion().setFromAxisAngle(new Vector3(0,0,1), side * .16);
+      const clearance = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), side * 0.16);
       const q = new Quaternion();
-      for (let i=0; i<track.values.length; i+=4) {
-        q.fromArray(track.values,i).multiply(clearance).normalize().toArray(track.values,i);
+      for (let i = 0; i < track.values.length; i += 4) {
+        q.fromArray(track.values, i).multiply(clearance).normalize().toArray(track.values, i);
       }
     }
     return clip;
   });
 }
 
+const baked = new WeakMap<Object3D, { clip: AnimationClip; frames: Frame[] }>();
+export function activeMotion(root: Object3D) {
+  const state = useMotion.getState();
+  if (state.clip !== VIDEO) return;
+  const ready = baked.get(root);
+  if (!ready || ready.frames !== state.frames)
+    throw Error('Wait for video motion to finish processing.');
+  return ready.clip;
+}
 export function previewMotion(root: Object3D, fail: (error: string) => void) {
   // Start fetching while the user is choosing an outfit. Retry on demand.
-  const warm = clips ??= loadClips();
-  void warm.catch(() => { if (clips === warm) clips = undefined; });
+  const warm = (clips ??= loadClips());
+  void warm.catch(() => {
+    if (clips === warm) clips = undefined;
+  });
   const mixer = new AnimationMixer(root);
   const fit = upperFitDrivers(root);
   let source: Frame[] | null = null;
   let custom: AnimationClip | undefined;
+  let release: (() => void) | undefined;
   let current = '',
     pending = false,
     available: AnimationClip[] | undefined,
@@ -105,7 +118,14 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
   return {
     update(dt: number) {
       const { clip, playing, seek, speed, frames } = useMotion.getState();
-      if (source !== frames) {
+      if (source !== frames || (custom && clip !== VIDEO)) {
+        if (custom) {
+          mixer.stopAllAction();
+          release?.();
+          release = undefined;
+          baked.delete(root);
+          current = '';
+        }
         if (custom) mixer.uncacheClip(custom);
         source = frames;
         custom = undefined;
@@ -120,7 +140,8 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
           pending = true;
           (clips ??= loadClips())
             .then((result) => {
-              if (!disposed) available = root.getObjectByName('AnyaBody') ? anyaPreviewClips(result) : result;
+              if (!disposed)
+                available = root.getObjectByName('AnyaBody') ? anyaPreviewClips(result) : result;
             })
             .catch((error) => {
               clips = undefined;
@@ -137,10 +158,16 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
         mixer.stopAllAction();
         try {
           const solved = solveVideo(root, frames);
+          release = bakeCloth(root, solved.clip);
           custom = solved.clip;
-          useMotion.setState({ review: solved.sliding
-            ? 'AniGuard · Possible foot sliding. Check the timeline.'
-            : 'AniGuard · In-place preview. Motion is not saved.' });
+          baked.set(root, { clip: custom, frames });
+          useMotion.setState({
+            review: [
+              'AniGuard · In-place motion.',
+              solved.estimated ? solved.estimated + ' frames with estimated arm motion.' : '',
+              solved.sliding ? 'Possible foot sliding. Check the timeline.' : '',
+            ].join(' '),
+          });
         } catch (error) {
           current = '';
           useMotion.setState({ frames: null, clip: '', playing: false, review: String(error) });
@@ -154,7 +181,7 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
         if (anim) {
           mixer.clipAction(anim).play();
           // A wardrobe change rebuilds the mixer even on a paused frame.
-          mixer.setTime(Math.min(.99999, useMotion.getState().fraction) * anim.duration);
+          mixer.setTime(Math.min(0.99999, useMotion.getState().fraction) * anim.duration);
         }
       }
       if (!anim) {
@@ -180,6 +207,8 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
       disposed = true;
       mixer.stopAllAction();
       mixer.uncacheRoot(root);
+      release?.();
+      baked.delete(root);
     },
   };
 }
