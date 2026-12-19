@@ -32,6 +32,31 @@ def encode(a):
     return base64.b64encode(a.tobytes()).decode()
 
 
+def preserve_orientation(rest, candidate, faces, fade):
+    """Project thin triangles back to positive signed area without moving the weld."""
+    a, b, c = rest[faces].astype(float).transpose(1, 0, 2)
+    normal = np.cross(b - a, c - a)
+    area = np.linalg.norm(normal, axis=1)
+    normal /= np.maximum(area[:, None], 1e-30)
+    for _ in range(100):
+        a, b, c = candidate[faces].astype(float).transpose(1, 0, 2)
+        signed = (np.cross(b - a, c - a) * normal).sum(1)
+        bad = np.where(signed < 0.3 * area)[0]
+        if not len(bad):
+            return
+        for k in bad:
+            tri = faces[k]
+            verts = candidate[tri].astype(float)
+            gradient = np.cross(
+                np.roll(verts, -1, axis=0) - np.roll(verts, 1, axis=0), normal[k]
+            )
+            gradient[fade[tri] == 0] = 0
+            delta = gradient * ((0.65 * area[k] - signed[k]) / (gradient**2).sum())
+            for i, d in zip(tri, delta):
+                candidate[(rest == rest[i]).all(1)] += d
+    raise ValueError("Unresolved inverted triangles")
+
+
 def bake(name, path, eye, pivot):
     data = (root / path).read_bytes()
     n = struct.unpack_from("<I", data, 12)[0]
@@ -93,6 +118,8 @@ def bake(name, path, eye, pivot):
         result = (q + np.column_stack([dx, dy, dz]) * fade[:, None] * 0.001).astype(
             "<f4"
         )
+        if key != "original":
+            preserve_orientation(q, result, local.reshape(-1, 3), fade)
         shapes[key] = encode(result)
         for col, angle in enumerate([0, -45, -90, 180, 90, 45]):
             a = np.deg2rad(angle)
