@@ -1,6 +1,6 @@
 # Studio model review
 
-These four GLBs were exported from the local Studio workspace on December 19, 2026. Each contains the dressed model in its rest pose with 62 bones and no animation clips.
+The original four GLBs were exported on December 19, 2026. Hinata was exported on December 20 with her hood down. Each contains the dressed model in its rest pose with 62 bones and no animation clips.
 
 ![Front and back views of Sakura, Naruto, Itachi and Kakashi](lineup.webp)
 
@@ -10,6 +10,7 @@ These four GLBs were exported from the local Studio workspace on December 19, 20
 | [Naruto](Naruto.glb) | naruto@4 | Alex v2 | 11 |
 | [Itachi](Itachi.glb) | itachi@2 | Alex v2 | 11 |
 | [Kakashi](Kakashi.glb) | kakashi@3 | Alex v2 | 16 |
+| [Hinata](Hinata.glb) | hinata@2 | Anya v2 | 11 |
 
 Open each GLB in a glTF viewer or Blender. The adjacent JSON records the local Studio configuration, including the body preset and garment IDs. Rebuilding from those settings requires the local Studio recipes and assets. The editor on main uses an earlier model format and cannot replay these settings.
 
