@@ -307,6 +307,10 @@
       "source": "assets/hair/anya_low_twins.glb",
       "sha256": "b9e18d64cad9405f0d644073f3817af37b265af3c206792c9a1fe0e188ae9718"
     },
+    "/assets/studio-cast/Hinata.glb": {
+      "source": "review/studio-cast/Hinata.glb",
+      "sha256": "c58a7a85ebfc750ea215f11acef9ea5ca05d06860f862ed97b7f373f268f4f85"
+    },
     "/assets/studio-cast/Itachi.glb": {
       "source": "review/studio-cast/Itachi.glb",
       "sha256": "bb270de0df7d7ca293267c24c04c5deb8bb3aeffe053e194acc52ce237d128cb"

@@ -69,6 +69,28 @@
     ],
     "animationCount": 0
   },
+  "Hinata": {
+    "sha256": "c58a7a85ebfc750ea215f11acef9ea5ca05d06860f862ed97b7f373f268f4f85",
+    "meshCount": 11,
+    "skinnedMeshCount": 11,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness",
+      "waistDefinition",
+      "shoulderSlope",
+      "torsoDepth",
+      "chestContour",
+      "raiseLeft",
+      "raiseRight"
+    ],
+    "animationCount": 0
+  },
   "Neji": {
     "sha256": "5c4fbb49098e6087c6665e07ec8a560707f1d515b5ee14c24c1611b26cf0ba2e",
     "meshCount": 9,

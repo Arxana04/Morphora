@@ -13,7 +13,7 @@ import revisions from '../../../../review/studio-cast/validation.json'
 import { fitNarutoTrousers } from './trouserFit'
 import { clonePreviewClips } from '../runtime/alexMotion'
 
-export const characters = ['Naruto', 'Sakura', 'Kakashi', 'Itachi', 'Neji'] as const
+export const characters = ['Naruto', 'Sakura', 'Kakashi', 'Itachi', 'Hinata', 'Neji'] as const
 type Part = T.SkinnedMesh<T.BufferGeometry,T.MeshStandardMaterial>
 type Look = { shape: Record<string,number>; tint: Record<string,string>; hidden?:Record<string,boolean>; finish?:Record<string,number> }
 const label = (s:string) => s.replace(/^[^_]+_/, '').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./, c=>c.toUpperCase())
@@ -110,10 +110,10 @@ const categories = [
   {title:'Base body', icon:User},
   {title:'Hair', icon:HairIcon, match:/_hair$/},
   {title:'Skin', icon:SwatchBook, match:/Body$|_face$/},
-  {title:'Tops', icon:Shirt, match:/_(shirt|vest|outerwear|sleeve)$/},
+  {title:'Tops', icon:Shirt, match:/_(shirt|vest|outerwear|sleeve|hoodDown|innerMesh)$/},
   {title:'Bottoms', icon:Trousers, match:/_(trousers|shorts)$/},
   {title:'Footwear', icon:Footprints, match:/_shoes$/},
-  {title:'Accessories', icon:Glasses, match:/_(protector|patches|wraps|pouch|bracers|shinWraps|necklace|ring|beltPouch|gloves|leftGlove|rightGlove|mask|nails|scar|plate|belt)$/},
+  {title:'Accessories', icon:Glasses, match:/_(protector|patches|wraps|pouch|bracers|shinWraps|necklace|ring|beltPouch|gloves|leftGlove|rightGlove|mask|nails|scar|neckPlate|plate|belt)$/},
   {title:'Materials', icon:Palette, match:/.*/},
 ]
 
