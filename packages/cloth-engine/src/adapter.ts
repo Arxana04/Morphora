@@ -1,5 +1,5 @@
 import { Matrix4, Mesh, SkinnedMesh, Vector3, type Object3D, type BufferGeometry } from 'three';
-import { HUMANOID_V1_PARENTS } from '@character-studio/rigging';
+import { bindPoseCorrectives, HUMANOID_V1_PARENTS } from '@character-studio/rigging';
 import { fingerprint, type BodyDescriptor, type BodyState, type Joints } from './state.js';
 
 export interface ThreeInput {
@@ -22,6 +22,7 @@ function checkMatrix(m: Matrix4, name: string) {
 }
 export function readThree(input: ThreeInput): BodyState {
   const { descriptor, root, sources, bones, locals, pose = 'rest' } = input;
+  if (pose === 'live') bindPoseCorrectives(root)();
   if (!sources.size) throw Error('No declared skin primitives');
   if (root.scale.toArray().some((v) => v <= 0)) throw Error('Negative root scale');
   const scale = new Matrix4().makeScale(...root.scale.toArray());

@@ -1,3 +1,4 @@
+export { bindPoseCorrectives } from '@character-studio/rigging';
 import {evaluateHead,isolateHair,releaseHead} from './head.js';
 export * from './head.js';
 import { HairAnimation } from './hair.js';

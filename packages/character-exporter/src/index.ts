@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { blinkWeight, restHairGeometry, type CharacterInstance } from '@character-studio/character-assembler';
+import { bindPoseCorrectives, blinkWeight, restHairGeometry, type CharacterInstance } from '@character-studio/character-assembler';
 import { setWireframeMode } from '@character-studio/material-system';
 import {
   CharacterConfig,
@@ -127,6 +127,7 @@ export async function exportCharacterGlb(
   let disposePortrait:()=>void=()=>{};
 
   try {
+    bindPoseCorrectives(instance.object3D)();
     const { root, animations } = exportPose(instance);
     disposePortrait=bakePortrait(root);
     root.updateMatrixWorld(true);
