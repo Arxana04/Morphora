@@ -19,6 +19,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { BODY_MORPH_DEFINITIONS, BODY_PRESETS, HUMANOID_BONE_COUNT_HINT } from './siteFacts';
+import { WORDMARK_WIDTH, WORDMARK_LETTERS, WORDMARK_ACCENTS } from '../brand/wordmarkPaths';
 import { MorphoraLineMark } from '../brand/MorphoraLogo';
 import { CommunityGallery } from './CommunityGallery';
 import { HeroReel } from './HeroReel';
@@ -407,9 +408,6 @@ const ImageTo3D: React.FC = () => (
                 loading="lazy"
                 className="h-full w-full rounded-xl object-cover"
               />
-              <figcaption className="absolute bottom-4 left-4 rounded-full bg-black/50 px-2.5 py-1 text-[10.5px] text-white/85 backdrop-blur">
-                concept.jpg
-              </figcaption>
             </figure>
           </div>
           <div className="flex flex-col items-center gap-2 text-[11px] text-[#3a3150]">
@@ -427,9 +425,6 @@ const ImageTo3D: React.FC = () => (
                   className="h-full w-full origin-[50%_8%] scale-[1.25] object-cover"
                 />
               </div>
-              <figcaption className="absolute bottom-4 left-4 rounded-full bg-black/50 px-2.5 py-1 text-[10.5px] text-white/85 backdrop-blur">
-                data-shard.glb<span className="hidden sm:inline"> · right hand</span>
-              </figcaption>
             </figure>
           </div>
         </div>
@@ -757,7 +752,22 @@ const Footer: React.FC<{ onBackToTop: () => void }> = ({ onBackToTop }) => (
     </div>
 
     <div data-scroll="in-view" aria-hidden="true" className="footer-wordmark pointer-events-none select-none px-4 sm:px-8">
-      <div aria-hidden="true" className="footer-wordmark-img font-serif-display text-center text-[19vw] tracking-[-.07em] leading-none opacity-20">Morphora</div>
+      <svg
+        viewBox={`-6 -10 ${WORDMARK_WIDTH + 12} 102.69`}
+        className="footer-wordmark-img mx-auto block h-auto w-full max-w-[1600px]"
+        role="presentation"
+        aria-hidden="true"
+        data-testid="morphora-wordmark-art"
+      >
+        <defs>
+          <linearGradient id="footer-wordmark-fade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0.62" />
+            <stop offset="1" stopColor="#ffffff" stopOpacity="0.16" />
+          </linearGradient>
+        </defs>
+        <path d={WORDMARK_LETTERS} fill="url(#footer-wordmark-fade)" fillRule="evenodd" />
+        <path d={WORDMARK_ACCENTS} fill="#5b3df0" fillOpacity="0.28" fillRule="evenodd" />
+      </svg>
     </div>
   </footer>
 );

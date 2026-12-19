@@ -194,16 +194,17 @@
 /* Footer: a light band that turns lavender at the bottom, under a tone-on-tone wordmark. */
 .site-footer {
   background: linear-gradient(180deg, #f7f5fb 0%, #f7f5fb 52%, #ece4ff 66%, #cdbbff 82%, #a585ff 100%);
-  padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
 }
 .footer-link { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 0.3s ease, color 0.2s ease; }
 .footer-link:hover { background-size: 100% 1px; }
 .footer-wordmark {
+  margin-bottom: 1px;
   position: relative;
   padding-top: clamp(3rem, 7vw, 6rem);
 }
 /* Only the word moves, so the measured wrapper stays put and progress reaches 1. */
 .footer-wordmark-img {
+  position: relative; top: 1px;
   transform: translate3d(0, calc((1 - var(--p, 1)) * 14%), 0);
   transform-origin: 50% 100%;
 }
