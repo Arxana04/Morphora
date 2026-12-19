@@ -77,6 +77,17 @@ test.describe('Landing page', () => {
     }
   });
 
+  test('studio preview switches between real editor and prop captures', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(CREATOR_URL);
+    const shot = page.locator('.product-shot img');
+    for (const [name, file] of [['Image → 3D', 'studio-prop.jpg'], ['Character editor', 'studio.jpg']] as const) {
+      await page.getByRole('group', { name: 'Studio preview' }).getByRole('button', { name }).click();
+      await expect(shot).toHaveAttribute('src', '/site/' + file);
+      await shot.evaluate((img: HTMLImageElement) => img.decode());
+    }
+  });
+
   test('section deep links scroll to their section', async ({ page }) => {
     await page.goto(`${CREATOR_URL}/#/ai`, { waitUntil: 'networkidle' });
     await expect(page.locator('section#ai')).toBeInViewport({ timeout: 10_000 });

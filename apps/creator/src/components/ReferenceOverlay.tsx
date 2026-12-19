@@ -29,7 +29,7 @@ export const ReferenceOverlay: React.FC = () => {
             type="button"
             aria-pressed={size === key}
             onClick={() => setSize(key)}
-            className="px-1 text-[10px] rounded text-[#A19CB5] hover:text-white aria-pressed:text-[#B4A2FF] aria-pressed:bg-[#7C5CFF]/15 cursor-pointer"
+            className="px-1 text-[10px] rounded text-[#A19CB5] hover:text-[var(--accent)] aria-pressed:text-[#B4A2FF] aria-pressed:bg-[#7C5CFF]/15 cursor-pointer"
           >
             {key}
           </button>
@@ -40,7 +40,7 @@ export const ReferenceOverlay: React.FC = () => {
         aria-label={reference.mode === 'card' ? 'Overlay on viewport' : 'Show as card'}
         data-testid="reference-mode-toggle"
         onClick={() => updateReference({ mode: reference.mode === 'card' ? 'overlay' : 'card' })}
-        className="p-0.5 rounded text-[#A19CB5] hover:text-white cursor-pointer"
+        className="p-0.5 rounded text-[#A19CB5] hover:text-[var(--accent)] cursor-pointer"
       >
         {reference.mode === 'card' ? <Layers className="w-3 h-3" /> : <PanelTopOpen className="w-3 h-3" />}
       </button>
@@ -49,7 +49,7 @@ export const ReferenceOverlay: React.FC = () => {
         title={reference.visible ? 'Hide reference' : 'Show reference'}
         aria-label={reference.visible ? 'Hide reference' : 'Show reference'}
         onClick={() => updateReference({ visible: !reference.visible })}
-        className="p-0.5 rounded text-[#A19CB5] hover:text-white cursor-pointer"
+        className="p-0.5 rounded text-[#A19CB5] hover:text-[var(--accent)] cursor-pointer"
       >
         {reference.visible ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
       </button>
@@ -78,7 +78,7 @@ export const ReferenceOverlay: React.FC = () => {
             className="pointer-events-none absolute inset-0 m-auto h-full w-full object-contain"
           />
         )}
-        <div className="absolute right-2.5 bottom-10 w-56 rounded-lg border border-[#2A2638] overflow-hidden shadow-xl">
+        <div className="absolute left-2.5 bottom-3 w-56 rounded-lg border border-[#2A2638] overflow-hidden shadow-xl">
           {controls}
           <label className="flex items-center gap-2 bg-[#110F18]/95 px-2 py-1.5 text-[10px] text-[#A19CB5]">
             Opacity
@@ -101,7 +101,7 @@ export const ReferenceOverlay: React.FC = () => {
   return (
     <div
       data-testid="reference-card"
-      className={`absolute right-2.5 bottom-10 ${SIZES[size]} rounded-lg border border-[#2A2638] overflow-hidden shadow-xl bg-[#0A0910]`}
+      className={`absolute left-2.5 bottom-3 ${SIZES[size]} rounded-lg border border-[#2A2638] overflow-hidden shadow-xl bg-[#0A0910]`}
     >
       {controls}
       {reference.visible && (

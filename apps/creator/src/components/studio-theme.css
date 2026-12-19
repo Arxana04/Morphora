@@ -93,6 +93,13 @@
   & .cast-editor :is(button:not(.cast-export),select,input[type=number]) { color: var(--ink); border-color: var(--line); }
   & .cast-editor :is(span,small,h3) { color: var(--muted); }
   & .studio-slider { background-color: #dfd9ec; }
+  & :is([class~="bg-[#17141F]/70"],[class~="bg-[#14131D]"],[class~="bg-[#302A48]"],[class~="bg-[#343646]"]) { background-color: var(--paper); color: var(--ink); }
+  & :is([class*="hover:bg-[#17141F]"], [class*="hover:bg-[#58478C]"], [class*="hover:bg-[#564178]"], [class*="hover:bg-[#1A1724]"], [class*="hover:bg-[#2A2638]"], [class*="hover:bg-white/"]):hover:not(:disabled) {
+    background-color: #eee8fc;
+    color: var(--ink);
+  }
+  & :is([class*="hover:text-[#F5F3FB]"], [class*="hover:text-[#BDB9CC]"], [class*="hover:text-[#A19CB5]"]):hover:not(:disabled) { color: var(--ink); }
+  & :is(.overflow-y-auto,.overflow-auto) { scrollbar-color: #bfb3da transparent; scrollbar-width: thin; }
 }
 
 .cast-editor header .theme-toggle { margin-left: auto; padding: 0; }

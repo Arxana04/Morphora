@@ -112,13 +112,18 @@ test('a slow hoodie request cannot replace a reselected tee or break hair change
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
+  await page.addInitScript(() => {
+    sessionStorage.setItem('morphora.intro.seen', '1');
+    localStorage.setItem('morphora.studio.theme', 'light');
+  });
   await page.goto(`${CREATOR_URL}/#/studio`);
   const id = (name: string) => page.getByTestId(name);
   const stats = id('render-stats-bar');
   await id('home-create-character').click();
   await id('choose-archetype-male').click();
   await expect(stats).toContainText('Tris 22,769', { timeout: 30_000 });
+  await id('category-hair').hover();
+  await expect(id('category-hair')).toHaveCSS('background-color', 'rgb(238, 232, 252)');
   await id('category-upperClothing').click();
   let release!: () => void;
   const held = new Promise<void>(resolve => { release = resolve; });

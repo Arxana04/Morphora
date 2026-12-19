@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "setup:push": "sh scripts/install-push-hook.sh",
     "ship": "bash scripts/ship.sh",
     "dev:creator": "pnpm --filter @character-studio/creator dev",
     "dev:playground": "pnpm --filter @character-studio/playground dev",

@@ -23,7 +23,7 @@ It controls the studio the user has open in the browser; see its README for setu
 
 ## Start with the right branch
 
-- Keep only main and backup-main permanently. Use `pnpm ship` to push a temporary branch and open its PR using GitHub CLI. GitHub Actions may lack permission to create PRs. The main history workflow merges passing, ready same-repository PRs, removes their unchanged source branches, and advances backup-main to the previous main tip. Never develop on backup-main.
+- Keep only main and backup-main permanently. Run `pnpm setup:push` once per clone to install the local GitHub CLI hook. A normal `git push -u origin HEAD` from a temporary branch then opens its PR. Use `pnpm ship` to retry. GitHub Actions may lack permission to create PRs. The main history workflow merges passing, ready same-repository PRs, removes their unchanged source branches, and advances backup-main to the previous main tip. Never develop on backup-main.
 
 - Use short-lived feat/, fix/, asset/, docs/ or chore/ branches from origin/main, and open every pull request into main. Never target develop or any other branch: the Target main workflow retargets such pull requests to main and opens one for any pushed branch that has none. `main` is what the website deploys.
 - Check git status and the current branch first. Preserve unrelated work. Stage specific paths and keep source changes, generated assets and review evidence easy to inspect.

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Cpu, Box, ExternalLink, Image as ImageIcon, Loader2, Trash2, ScanLine } from 'lucide-react';
+import { BotMessageSquare, Box, ExternalLink, Image as ImageIcon, Loader2, Trash2, ScanLine } from 'lucide-react';
 import { MAX_PROP_SIZE, MIN_PROP_SIZE, PROP_PLACEMENTS, propManager } from '../../runtime/props';
 import { useCreatorStore, type PropPlacement } from '../../store/useCreatorStore';
 import { Card, CopyBlock, DropZone, PanelHeader, StatusDot } from './ui';
@@ -128,7 +128,7 @@ export const ImageTo3DPanel: React.FC = () => {
 
           <div className="rounded-md border border-[#7C5CFF]/35 bg-[#7C5CFF]/[0.06] p-2.5 space-y-2">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--ink)]">
-              <Cpu className="w-3.5 h-3.5 text-[#B4A2FF]" /> With your AI assistant
+              <BotMessageSquare className="w-3.5 h-3.5 text-[#B4A2FF]" /> With your AI assistant
               <span className="ml-auto flex items-center gap-1 text-[10px] font-normal text-[#A19CB5]">
                 {assistantReady && <><StatusDot tone="ok" /> MCP connected</>}
               </span>

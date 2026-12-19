@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, Cpu, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
+import { AlertCircle, BotMessageSquare, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { useCreatorStore } from '../../store/useCreatorStore';
 import { Card, CopyBlock, PanelHeader, StatusDot, useCopy } from './ui';
 
@@ -107,7 +107,7 @@ export const AssistantPanel: React.FC = () => {
   return (
     <div data-testid="assistant-panel" className="pb-4">
       <PanelHeader
-        icon={<Cpu className="w-3.5 h-3.5" />}
+        icon={<BotMessageSquare className="w-3.5 h-3.5" />}
         title="AI Assistant"
         subtitle="Let Claude, Codex or Antigravity edit your character, check its work with screenshots and import 3D models, through the Model Context Protocol (MCP)."
       />

@@ -46,7 +46,7 @@ async function saveJpeg(page, dataUrl, file) {
 }
 
 // Start-screen cards: the default base bodies, framed full length.
-for (const gender of ['male', 'female']) {
+if (!process.argv.includes('--studio-only')) for (const gender of ['male', 'female']) {
   const card = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   // Skip the once-per-session brand intro, then leave the studio home menu.
   await card.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
@@ -62,15 +62,19 @@ for (const gender of ['male', 'female']) {
 
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
 // Skip the once-per-session brand intro, then leave the studio home menu.
-await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
+await page.addInitScript(() => {
+  sessionStorage.setItem('morphora.intro.seen', '1');
+  localStorage.setItem('morphora.studio.theme', 'light');
+});
 await page.goto(`${url}/#/studio`, { waitUntil: 'networkidle' });
 await page.getByTestId('home-create-character').click();
 await page.getByTestId('choose-archetype-female').click();
-await page.getByTestId('render-stats-bar').waitFor();
+await page.waitForSelector('[data-testid="bottom-export-glb-btn"]:enabled');
 await page.waitForTimeout(1500);
 
 const edit = await agent.command('update_character', NETRUNNER);
 console.log(JSON.stringify({ applied: edit.applied, warnings: edit.warnings, loadError: edit.loadError }, null, 2));
+fs.mkdirSync(path.join(root, 'test-results'), { recursive: true });
 const shot = await agent.command('screenshot', { view: 'threeQuarterRight' });
 // Only write what is really a PNG from the studio.
 const png = Buffer.from(String(shot.dataUrl).replace(/^data:image\/png;base64,/, ''), 'base64');
@@ -80,6 +84,8 @@ await agent.command('screenshot', { view: 'fullBody' });
 
 // Base body panel: shows the sliders and never the user's local paths.
  await page.getByTestId('category-body').click();
+await page.getByRole('button', { name: 'Idle', exact: true }).click();
+await page.getByRole('button', { name: 'Pause', exact: true }).waitFor();
 await page.waitForTimeout(800);
 await page.mouse.move(0, 0);
 await page.screenshot({ path: path.join(out, 'studio.jpg'), type: 'jpeg', quality: 86 });

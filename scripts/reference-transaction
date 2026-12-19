@@ -1,0 +1,29 @@
+#!/bin/sh
+# Installed as a local copy, so switching branches cannot replace the active hook.
+# Git records successful pushes on the remote tracking ref with this reflog action.
+[ "$1" = committed ] || exit 0
+while read -r previous sha ref; do
+  case "$ref" in
+    refs/remotes/origin/main|refs/remotes/origin/backup-main|refs/remotes/origin/HEAD) continue ;;
+    refs/remotes/origin/*) branch=${ref#refs/remotes/origin/} ;;
+    *) continue ;;
+  esac
+  [ "$sha" != 0000000000000000000000000000000000000000 ] || continue
+  [ "$(git reflog show -1 --format=%gs "$ref")" = 'update by push' ] || continue
+  case "$(git remote get-url --push origin)" in
+    https://github.com/Arxana04/Morphora.git|git@github.com:Arxana04/Morphora.git|https://github.com/Arxana04/Morphora) ;;
+    *) continue ;;
+  esac
+  (
+    set -eu
+    repo=Arxana04/Morphora
+    pr=$(gh pr list -R "$repo" --head "$branch" --base main --state open --json url -q '.[0].url')
+    if [ -n "$pr" ]; then
+      echo "$pr"
+    else
+      gh pr create -R "$repo" --head "$branch" --base main --title "$(git log -1 --format=%s "$sha" | cut -c1-200)" \
+        --body "Opened automatically after push of $sha. Merge when the repository checks pass."
+    fi
+  ) </dev/null || echo 'Push succeeded but PR creation needs a retry. Run pnpm ship.' >&2
+done
+exit 0
