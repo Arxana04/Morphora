@@ -1,3 +1,4 @@
+import {replaceHead} from './head.js';
 import { bindPoseCorrectives } from './upperFit.js';
 export { upperFitDrivers, bindPoseCorrectives } from './upperFit.js';
 import { HairAnimation } from './hair.js';
@@ -274,6 +275,10 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         throw supersededError();
       }
 
+      const headFit = config.slots.head
+        ? replaceHead(acquiredBody.scene, bodyMeta.id, config.slots.head, ownedGeometry(acquiredBody))
+        : undefined;
+
       // Safe swap: dispose previous character instance now that new assets are validated & ready
       this.releaseCurrentResources();
 
@@ -282,6 +287,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       acquiredBody.scene.userData.morphoraSlot='body';
       rootGroup.add(acquiredBody.scene);
 
+      this.headFit = headFit;
       this.config = config;
       this.rootGroup = rootGroup;
       this.bodyInstance = acquiredBody;
@@ -372,6 +378,12 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   ): void {
     if (!this.rootGroup) return;
 
+    if (slotKey === 'hair' && this.headFit) {
+      const owned = ownedGeometry(acquired);
+      acquired.scene.traverse(node => {
+        if (node instanceof THREE.Mesh) this.headFit!.fit(node, owned);
+      });
+    }
     if (meta.attachmentType === 'skinned') {
       // Remap helper bones by name too. Remove the source rig only after every
       // joint has a master counterpart, so export and animation see one rig.
@@ -413,6 +425,11 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         const container = new THREE.Group();
         container.name = `Attachment_${slotKey}`;
         container.position.copy(resolved.offset);
+        if (this.headFit && resolved.bone.name === 'Head' && slotKey !== 'hair') {
+          const anchor = resolved.offset.clone();
+          anchor.y += this.headFit.pivot;
+          container.position.add(this.headFit.shift(anchor));
+        }
         if (transform) {
           container.position.add(new THREE.Vector3(...transform.position));
           container.rotation.set(...transform.rotation);
@@ -866,7 +883,10 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     };
   }
 
+  private headFit?: ReturnType<typeof replaceHead>;
+
   private releaseCurrentResources(): void {
+    this.headFit = undefined;
     this.visibility.clear();
     this.customShape = false;
     if (this.bodyInstance) {
@@ -901,4 +921,14 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.allBones = [];
     this.restPoseMap.clear();
   }
+}
+
+function ownedGeometry(asset: AcquiredAssetInstance) {
+  const owned: THREE.BufferGeometry[] = [];
+  const release = asset.release;
+  asset.release = () => {
+    for (const geometry of owned.splice(0)) geometry.dispose();
+    release();
+  };
+  return owned;
 }

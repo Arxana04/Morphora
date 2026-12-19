@@ -158,6 +158,9 @@ interface CreatorState {
   setPants: (item: { id: string; version: string } | null) => void;
   setTwinTails: (enabled: boolean) => void;
   setSweptHair: (enabled: boolean) => void;
+  setHead: (head: CharacterConfig['slots']['head'], key: string) => void;
+  headView: string;
+  setHeadView: (view:string) => void;
   setShirt: (assetId: string, assetVersion: string) => void;
   setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string, resetShirt?: boolean) => void;
   setHeight: (height: number) => void;
@@ -397,6 +400,11 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       })),
     ),
 
+  headView: 'Color',
+  setHeadView: headView => set({ headView }),
+  setHead: (head, key) => set(state => applyWithHistory(state, 'head:' + key, prev => ({
+    ...prev, slots: { ...prev.slots, head },
+  }))),
   setShirt: (assetId, assetVersion) =>
     set((state) =>
       applyWithHistory(state, 'shirt:' + assetId, (prev) => ({
