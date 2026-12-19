@@ -1,3 +1,4 @@
+import { correctiveSampler } from './articulation.ts'
 import {
   Bone,
   BufferAttribute,
@@ -13,7 +14,7 @@ import { VRMSpringBoneLoaderPlugin, type VRMSpringBoneManager } from '@pixiv/thr
 import { presetOffset } from '../shared-types/preset.ts'
 import { rig, type Ref, type Surface } from '../shared-types/index.ts'
 import { surfaces, vertices } from '../anatomy-validator/spatial.ts'
-import { animator } from './clips.ts'
+import { jointAnimator } from './jointPoses.ts'
 
 // The input passed container, resource and integrity checks. Strip visual data
 // before parsing in Node or a worker. Keep primitive order, binds and morphs.
@@ -71,7 +72,7 @@ export async function scene(bytes: Uint8Array, ref: Ref, springs = false) {
     )
       throw Error('Incomplete spring import')
   }
-  return { group, manager, animate: animator(group), parser: gltf.parser }
+  return { group, manager, animate: jointAnimator(group), parser: gltf.parser }
 }
 export function mount(base: Object3D, asset: Object3D, socketName: string) {
   const socket = rig.sockets.find((s) => s.name === socketName)!
@@ -115,6 +116,7 @@ export function deform(group: Object3D, include: (name: string) => boolean) {
       })
       return
     }
+    const sample = correctiveSampler(mesh)
     const skeleton = mesh.skeleton
     const palette = skeleton.bones.map(() => new Matrix4())
     const idx = new Uint16Array(count * 4),
@@ -129,9 +131,16 @@ export function deform(group: Object3D, include: (name: string) => boolean) {
       }
     }
     update.push(() => {
+      sample?.()
       for (let j = 0; j < palette.length; j++)
         palette[j].multiplyMatrices(skeleton.bones[j].matrixWorld, skeleton.boneInverses[j])
       for (const i of ids) {
+        if (sample) {
+          Mesh.prototype.getVertexPosition
+            .call(mesh, i, p)
+            .applyMatrix4(mesh.bindMatrix)
+            .toArray(local, i * 3)
+        }
         const x = local[i * 3],
           y = local[i * 3 + 1],
           z = local[i * 3 + 2]

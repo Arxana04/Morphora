@@ -17,7 +17,8 @@ import {
   limits as anatomy,
   type Point,
 } from '../anatomy-validator/spatial.ts'
-import { limits, duration, suite } from './clips.ts'
+import { limits, duration } from './clips.ts'
+import { jointSuite, articulationPoses } from './jointPoses.ts'
 import { deform, mount, scene } from './scene.ts'
 import { metrics } from './metrics.ts'
 
@@ -58,6 +59,10 @@ export const flags = (f: Sample) => [
   ...(f.deepHair?.deep ? ['embedded hair'] : []),
   ...(f.stretched ? ['stretch'] : []),
   ...(f.collapsed ? ['collapse'] : []),
+  ...(f.shoulderVolumeEstimate?.some((v) => v.ratio < 0.85) ? ['shoulder volume estimate'] : []),
+  ...(Object.values(f.strain).some((r) => r.minimum < limits.collapseRatio)
+    ? ['edge compression']
+    : []),
   ...(f.driftMm > limits.anchorDriftMm ? ['anchor'] : []),
   ...((f.hairDisplacementMm ?? 0) > limits.hairDisplacementMm ? ['displacement'] : []),
   ...((f.springDegrees ?? 0) > limits.maxSpringAngleDeg ? ['spring'] : []),
@@ -80,7 +85,10 @@ export async function runPreset(c: ValidationContext, id: string, data: Uint8Arr
     : undefined
   const updateProxy = proxy && poseBody(proxy, base.group)
   const regionAtRest = zone({ bones })
-  const shorts = deform(base.group, (n) => c.category === 'upper-clothing' && n === 'mat_outfit_shorts')
+  const shorts = deform(
+    base.group,
+    (n) => c.category === 'upper-clothing' && n === 'mat_outfit_shorts',
+  )
   const socket = rigid ? mount(base.group, asset.group, meta.sockets[0]) : undefined
   base.group.updateMatrixWorld(true)
   const manager = asset.manager
@@ -91,7 +99,8 @@ export async function runPreset(c: ValidationContext, id: string, data: Uint8Arr
   )
     throw Error('Spring runtime could not initialize a bounded joint chain')
   const springNodes = joints.map((j) => asset.parser.associations.get(j.bone)?.nodes)
-  if (springNodes.some((i) => i === undefined)) throw Error('Spring joint is outside the active scene')
+  if (springNodes.some((i) => i === undefined))
+    throw Error('Spring joint is outside the active scene')
   manager?.setInitState()
   const cloth = deform(asset.group, () => true)
   const probes = metrics(cloth.items, base.group, c.category, socket)
@@ -173,7 +182,10 @@ export async function runPreset(c: ValidationContext, id: string, data: Uint8Arr
     return p.y < hips - 0.05 ? side + ' leg' : 'torso'
   }
   const results: ValidationIssue[] = []
-  for (const { clip, source, sha256, samples } of suite(id)) {
+  for (const { clip, source, sha256, samples } of jointSuite(
+    id,
+    ['body', 'upper-clothing', 'lower-clothing'].includes(c.category),
+  )) {
     c.progress?.(id + ' · ' + clip.name)
     const run: Run = {
       preset: id,
@@ -235,7 +247,8 @@ export async function runPreset(c: ValidationContext, id: string, data: Uint8Arr
         springDegrees: manager ? Math.round(peak * 10) / 10 : undefined,
       }
       if (probesHair.length) f.deepHair = checkDepth()
-      if (manager) f.springPose = joints.map((j, i) => [springNodes[i]!, ...j.bone.quaternion.toArray()])
+      if (manager)
+        f.springPose = joints.map((j, i) => [springNodes[i]!, ...j.bone.quaternion.toArray()])
       function add(kind: 'skin' | 'layer' | 'self' | 'modeled', e: ContactEvidence) {
         f[kind] = e.pairs
         f.complete &&= e.complete
@@ -274,7 +287,7 @@ export async function runPreset(c: ValidationContext, id: string, data: Uint8Arr
     const problems = [...new Set(run.frames.flatMap(flags))]
     results.push(
       issue(
-        'physics.clip',
+        articulationPoses.includes(clip) ? 'physics.articulation' : 'physics.clip',
         problems.includes('incomplete')
           ? 'review_required'
           : affected

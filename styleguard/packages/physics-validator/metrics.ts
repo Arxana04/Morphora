@@ -1,3 +1,4 @@
+import { shoulderVolumes } from './jointVolume.ts'
 import { Vector3, type Object3D } from 'three'
 import { coords, mm, vertices, type Indexed, type Point } from '../anatomy-validator/spatial.ts'
 import type { Category } from '../shared-types/index.ts'
@@ -5,6 +6,7 @@ import { limits } from './clips.ts'
 
 // Keep the same vertex IDs for the full run, including attachment probes.
 export function metrics(items: Indexed, body: Object3D, category: Category, socket?: Object3D) {
+  const volumes = category === 'body' ? shoulderVolumes(items, body) : undefined
   const names =
     category === 'upper-clothing'
       ? ['Chest', 'LeftUpperArm', 'RightUpperArm']
@@ -42,6 +44,14 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
     vertices: number[]
     positionMm: Point
   }
+  const landmarks = ['Left', 'Right'].map((side) =>
+    ['Head', 'Neck', 'UpperArm', 'LowerArm', 'Hand', 'UpperLeg', 'LowerLeg', 'Foot'].map(
+      (name, k) => {
+        const joint = body.getObjectByName(k < 2 ? name : side + name)
+        return joint?.getWorldPosition(new Vector3())
+      },
+    ),
+  )
   const rest = items.map(({ geometry: g }, draw) => {
     const positions = g.attributes.position
     const idx = g.index?.array
@@ -61,7 +71,7 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
       for (let k = 0; k < 3; k++) edge[i + k] = v[k].distanceToSquared(v[(k + 1) % 3])
     }
     const regions: string[] = []
-    if (shoulder && category === 'upper-clothing') {
+    if (shoulder && (category === 'upper-clothing' || category === 'body')) {
       for (let i = 0; i < indices.length; i += 3) {
         at(i)
         const center = ab
@@ -72,6 +82,22 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
         const x = Math.abs(center.x),
           d = shoulder.y - center.y
         const side = center.x > 0 ? 'left ' : 'right '
+        if (category === 'body') {
+          const joints = landmarks[center.x > 0 ? 0 : 1]
+          const labels = ['head', 'neck', 'shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle']
+          let nearest = 0.105,
+            region = 'torso'
+          for (const [k, joint] of joints.entries()) {
+            if (!joint) continue
+            const distance = joint.distanceTo(center)
+            if (distance < nearest) {
+              nearest = distance
+              region = (k < 2 ? '' : side) + labels[k]
+            }
+          }
+          regions.push(region)
+          continue
+        }
         regions.push(
           x < shoulder.x * 0.58
             ? 'torso'
@@ -96,6 +122,8 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
         string,
         { peak: number; minimum: number; triangle: number; draw: number; collapsed: number }
       >
+      minArea: number
+      maxArea: number
       ratio: number
       collapsed: number
       stretched: number
@@ -129,7 +157,10 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
           stats.worst = stats.worstTriangle.positionMm
         }
         if (high > limits.stretchRatio ** 2) stats.stretched++
-        const collapse = area[i / 3] > 1e-14 && size() < area[i / 3] * limits.collapseRatio ** 2
+        const ratio = area[i / 3] > 1e-14 ? Math.sqrt(size() / area[i / 3]) : 1
+        stats.minArea = Math.min(stats.minArea, ratio)
+        stats.maxArea = Math.max(stats.maxArea, ratio)
+        const collapse = ratio < limits.collapseRatio
         if (regions.length && Number.isFinite(low)) {
           const entry = (stats.strain[regions[i / 3]] ??= {
             peak: 0,
@@ -166,6 +197,8 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
         string,
         { peak: number; minimum: number; triangle: number; draw: number; collapsed: number }
       >,
+      minArea: 1,
+      maxArea: 1,
       ratio: 0,
       collapsed: 0,
       stretched: 0,
@@ -193,6 +226,8 @@ export function metrics(items: Indexed, body: Object3D, category: Category, sock
           },
         ]),
       ),
+      areaRatio: [stats.minArea, stats.maxArea],
+      shoulderVolumeEstimate: volumes?.(),
       maxStretch: Math.round(Math.sqrt(stats.ratio) * 1000) / 1000,
       collapsed: stats.collapsed,
       stretched: stats.stretched,
