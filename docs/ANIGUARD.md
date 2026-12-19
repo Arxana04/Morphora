@@ -4,7 +4,7 @@
 
 Open Studio, choose Alex V2 or Anya V2 and select **Animation → Choose video**.
 Use a fixed camera and a single person facing the camera with hands and feet visible.
-Choose a browser-decodable video between 0.5 and 10 seconds. Start and finish on the ground.
+Choose a browser-decodable MP4, WebM or MOV video between 0.5 and 10 seconds. Start and finish on the ground.
 Use the timeline to inspect the result, change outfits, or select **Clear** to discard the preview.
 
 The first import loads the MediaPipe detector and a checksum-pinned Pose Landmarker Lite model from Google Storage.

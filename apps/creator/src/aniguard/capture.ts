@@ -11,7 +11,11 @@ export async function capture(file: File, signal: AbortSignal, report: (s: strin
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
-  const url = URL.createObjectURL(file);
+  const type = ['video/mp4', 'video/webm', 'video/quicktime'].find(t => t === file.type);
+  if (!type || file.size === 0) throw Error('Choose a non-empty MP4, WebM or MOV video.');
+  // Use a browser-created media blob with an allowlisted MIME type. No filename
+  // or user-supplied URL is interpreted as a resource address.
+  const url = URL.createObjectURL(file.slice(0, file.size, type));
   let tracker: PoseLandmarker | undefined;
   function wait(event: string) {
     return new Promise<void>((resolve, reject) => {
@@ -37,8 +41,11 @@ export async function capture(file: File, signal: AbortSignal, report: (s: strin
     });
   }
   try {
+    const source = new URL(url);
+    if (source.protocol !== 'blob:' || source.origin !== location.origin)
+      throw Error('Invalid local media source.');
     const ready = wait('loadeddata');
-    video.src = url;
+    video.src = source.href;
     await ready;
     if (!(video.duration >= 0.5 && video.duration <= 10))
       throw Error('Choose a clip between 0.5 and 10 seconds.');

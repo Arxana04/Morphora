@@ -58,7 +58,7 @@ export function VideoMotion() {
           <input
             type="file"
             aria-label="Video motion"
-            accept="video/*"
+            accept="video/mp4,video/webm,video/quicktime"
             className="absolute inset-0 w-full cursor-pointer opacity-0"
             onChange={(e) => {
               const f = e.target.files?.[0];
