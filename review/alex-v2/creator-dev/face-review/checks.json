@@ -282,20 +282,20 @@
   ],
   "performance": [
     {
-      "compileMs": 47.89999997615814,
+      "compileMs": 466.80000001192093,
       "materials": 4,
       "hullMaterials": 4,
       "bufferTextureBytes": 7409697,
       "draws": 7,
       "triangles": 44386,
       "programs": 6,
-      "frameMedian": 16.700000000000045,
-      "frameP95": 16.799999999999955,
-      "submissionMean": 0.8333333412806193,
-      "submissionP95": 1.399999976158142
+      "frameMedian": 16.699999999999818,
+      "frameP95": 16.700000000000273,
+      "submissionMean": 0.13999999463558196,
+      "submissionP95": 0.2999999523162842
     },
     {
-      "compileMs": 27.600000023841858,
+      "compileMs": 397.69999998807907,
       "materials": 4,
       "hullMaterials": 4,
       "bufferTextureBytes": 7439733,
@@ -304,8 +304,8 @@
       "programs": 7,
       "frameMedian": 16.699999999999818,
       "frameP95": 16.799999999999727,
-      "submissionMean": 0.5633333265781403,
-      "submissionP95": 0.9000000953674316
+      "submissionMean": 0.1883333295583725,
+      "submissionP95": 0.3999999761581421
     }
   ],
   "clips": [
@@ -331,18 +331,18 @@
   ],
   "outcome": "review_required",
   "hashes": {
-    "review/alex-v2/creator-dev/face-review/pending/comparison.png": "0c90c9a863fc034240055b7e6a683227934b7b631369e26ab084d3c68e86bc00",
-    "review/alex-v2/creator-dev/face-review/pending/orbit.png": "a0d0fed363108b9271ffc4af86534fd6bc1c04d9c8d92916afb7ed198dfc098c",
-    "review/alex-v2/creator-dev/face-review/pending/model.png": "02e2f8eff8a923e7eb268dd3f4b5ec7fdbf6aea5307f9ebfc658c665e7460332",
-    "review/alex-v2/creator-dev/face-review/pending/diagnostics.png": "e7fbec22bf88863e428d9b9c1f6c80b4595bd66dda8b009000a96afd863ed569",
-    "review/alex-v2/creator-dev/face-review/pending/lights.png": "adc07c3cdde244987bf766549a472c18b2354244b8d15d28eb3e7334b19c833a",
-    "review/alex-v2/creator-dev/face-review/pending/shader.png": "368255eaa6d7b0835f710f8a906e67095e121bef8a0579f43ffe3eb29d8d9d67",
-    "review/alex-v2/creator-dev/face-review/pending/poses.png": "93aa3e24196fc4903a2a34afc95ff783c02ef7618163ea9f7ff989ea6ed42040",
-    "review/alex-v2/creator-dev/face-review/pending/isolation.png": "0a98924bc5b172e7e6a5c1a8474667f18e6881f2f100a722a3e7f900b09d9b03",
-    "review/alex-v2/creator-dev/face-review/pending/zoom.png": "bd9bc97ab21d812db64e5bea9e298ec8f17a5bafa43b63972638a068b8acc527",
-    "review/alex-v2/creator-dev/face-review/pending/body.png": "f18b3916eec60a05e6930018e6b4ed4ebcb6c1ed926bd3d0f1983c1721eb0188",
-    "review/alex-v2/creator-dev/face-review/pending/turntable.mp4": "aa6070eca14bc13d40a5034f2ca2bc120f9896bcdd99d378d86050f6292da4d1",
-    "apps/creator/src/runtime/anime.ts": "45ec356b95ece975251532b538cf3b3fbba6e44c09ff88f6a0c9360c10a2f87c",
+    "review/alex-v2/creator-dev/face-review/pending/comparison.png": "1b2e639e71f722a5b15f2a828397c5689490f896e2983b377ecdecf535350c2a",
+    "review/alex-v2/creator-dev/face-review/pending/orbit.png": "d0133defd49eeb686b8b549e3ec51903a840b5e6224e1b2a9f752ed31228c0cf",
+    "review/alex-v2/creator-dev/face-review/pending/model.png": "24b2f505889ae01fb2e2d18619243e6424ff5cf74992d1165d9146420890a011",
+    "review/alex-v2/creator-dev/face-review/pending/diagnostics.png": "446de97d99ffadca884b3c9a0e397cb09f6a14817cb0d2fdad6204b9461994e0",
+    "review/alex-v2/creator-dev/face-review/pending/lights.png": "5d1779f11b213795bb6942a87eb726ac5d967c04822d2439853d173aed9395b7",
+    "review/alex-v2/creator-dev/face-review/pending/shader.png": "4ae7fc2aef1a505c522da73afe7780a292e133d1d63548ab876b28c6b37b43ed",
+    "review/alex-v2/creator-dev/face-review/pending/poses.png": "41c3c32ee1ce8b219f6fe2a4e4f928f51f87ae4f1114c828982357a27c091016",
+    "review/alex-v2/creator-dev/face-review/pending/isolation.png": "4b5c95dc3fe726fe800d9d7f1bfaab4abb95f8430cd0001eae560179b372c4ed",
+    "review/alex-v2/creator-dev/face-review/pending/zoom.png": "3d97b637a489eaec40fd3b2368504b18d15fe8a7c07a71ddcca9635cba0429f8",
+    "review/alex-v2/creator-dev/face-review/pending/body.png": "d9931a7210baebbedd9a2e620df44d063ebe9d3ea3b7a63af3bc417682636ef2",
+    "review/alex-v2/creator-dev/face-review/pending/turntable.mp4": "122638f34e22d6e5c63fef9db5899d613f19d94edcb301b4fd98df5124918e60",
+    "apps/creator/src/runtime/anime.ts": "0f3203eaa05d04f9747423bfac6e19df7f1e6634e41728109940afa62b0468d3",
     "scripts/alex/face-check.mjs": "6a47320ed147e0b862f971a0b0d70df8f3dd6d4f7574f88f67ea404ce7f8b060",
     "packages/character-assembler/src/hair.ts": "d99fc9273ae1e1d91fac2e48db03d61faed17eb345037f9e4381d261f9fb96a1",
     "scripts/alex/portrait.py": "2e42fe4def142ab4e387b2c346b1ac20da24187e5ba197650a61b5c09a452e35",

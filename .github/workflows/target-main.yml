@@ -2,13 +2,13 @@ name: Target main
 # Every change lands through a pull request into main:
 # - an open pull request into any other branch is retargeted to main;
 # - a pushed branch without a pull request gets one into main.
-# Nothing is merged automatically: review and CI still decide.
+# The main history workflow handles tested same-repository PRs.
 #
 # Pushes to branches cut from main run this at once. Branches cut from elsewhere (for example
 # develop) do not contain this file, so the schedule, which always runs from main, sweeps them.
 on:
   push:
-    branches-ignore: [main, gh-pages, 'dependabot/**']
+    branches-ignore: [main, backup-main, gh-pages, 'dependabot/**']
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
@@ -59,7 +59,7 @@ jobs:
             # Branches with a commit in the last hour (the sweep runs every 10 minutes).
             since=$(date -u -d '-1 hour' +%s)
             branches=$(gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[].name' |
-              grep -vE '^(main|gh-pages|dependabot/.*)$' |
+              grep -vE '^(main|backup-main|gh-pages|dependabot/.*)$' |
               while read -r b; do
                 when=$(gh api "repos/$REPO/commits/$(jq -rn --arg b "$b" '$b|@uri')" --jq .commit.committer.date)
                 [ "$(date -u -d "$when" +%s)" -ge "$since" ] && echo "$b" || true

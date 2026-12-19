@@ -1094,7 +1094,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
             </div>
 
             {import.meta.env.DEV && onToggleDevAnatomy && (
-              <div className="flex items-center gap-1">
+              <div className="view-secondary-actions flex items-center gap-1">
                 <button
                   type="button"
                   data-testid="btn-dev-view"

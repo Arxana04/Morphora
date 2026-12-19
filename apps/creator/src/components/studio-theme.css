@@ -127,7 +127,7 @@
   .studio-view-tools > div:first-child > * { flex-shrink:0 }
   .studio-view-tools > div:nth-child(2) { flex-direction:row; overflow-x:auto; scrollbar-width:thin }
   .studio-view-tools > div:nth-child(2) > div { flex-shrink:0; white-space:nowrap; max-width:none !important; overflow:visible !important }
-  .studio-view-tools > div:nth-child(2) > div:has([data-testid="btn-dev-view"]) { order:-1 }
+  .studio-view-tools > div:nth-child(2) > .view-secondary-actions { order:-1 }
   .studio-view-tools > div:first-child, .studio-view-tools > div:nth-child(2) > div > div { box-shadow:none }
 }
 @media(max-width:760px) {
