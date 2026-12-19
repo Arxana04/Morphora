@@ -122,6 +122,7 @@ test('a slow hoodie request cannot replace a reselected tee or break hair change
   await id('home-create-character').click();
   await id('choose-archetype-male').click();
   await expect(stats).toContainText('Tris 22,769', { timeout: 30_000 });
+  await expect(page.locator('.studio-view-tools .shadow-lg').first()).toHaveCSS('box-shadow', 'none');
   await id('category-hair').hover();
   await expect(id('category-hair')).toHaveCSS('background-color', 'rgb(238, 232, 252)');
   await id('category-upperClothing').click();
