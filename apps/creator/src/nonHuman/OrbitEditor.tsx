@@ -1,3 +1,4 @@
+import { enterBeastStudio } from './beast';
 import { StudioLights } from '../components/StudioLights'
 import { StudioEffects } from '../components/StudioEffects'
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -121,11 +122,32 @@ export function OrbitEditor({model,close}: {model:NonHumanModel; close:()=>void}
       onChange={e=>{if(id==='paw') play('Rest'); set({...look,[id]:+e.target.value})}}/>
       <output>{look[id]}{unit}</output></label>;
   }
-  return <main className="cast-editor orbit-editor" data-testid="non-human-library">
+  const controller = useRef(new AbortController());
+  useEffect(()=>{
+    controller.current = new AbortController();
+    return ()=>controller.current.abort();
+  },[]);
+  const [opening,setOpening] = useState(false);
+  const [openError,setOpenError] = useState('');
+  async function openBeast() {
+    setOpening(true);
+    try {
+      await enterBeastStudio(controller.current.signal);
+    } catch (error) {
+      setOpenError(String(error));
+      setOpening(false);
+    }
+  }
+  return <main className="cast-editor orbit-editor"  data-testid="non-human-library">
     <header>
       <button data-testid="non-human-back" onClick={close}><ArrowLeft size={16}/>Back</button>
       <div className="hidden sm:block"><MorphoraWordmark/></div>
       <strong>Non-human</strong>
+      <button type="button" disabled={opening} data-testid="choose-beast-hybrid" onClick={openBeast}
+        style={{background:'#7356d9',color:'white',padding:'8px 14px',borderRadius:10,fontWeight:600}}>
+        {opening ? 'Opening…' : 'Beast Hybrid V1'} →
+      </button>
+      {openError && <span role="alert">{openError}</span>}
       <button className="cast-export" disabled={busy || !ready} onClick={download}><Download size={16}/>{busy?'Exporting…':'Export GLB'}</button>
       <ThemeToggle/>
     </header>

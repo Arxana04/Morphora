@@ -1387,6 +1387,89 @@
       "compatibleBodies": [
         "body_female_anya_v2@2.0.0"
       ]
+    },
+    {
+      "id": "beast_hybrid_v1",
+      "version": "1.0.0",
+      "name": "Beast Hybrid V1",
+      "category": "body",
+      "gender": [
+        "male",
+        "female"
+      ],
+      "modelUrl": "/assets/bodies/beast/beast_hybrid_v1.glb",
+      "sha256": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [],
+      "supportedMorphs": [
+        "chestWidth",
+        "chestDepth",
+        "pectoralVolume",
+        "shoulderWidth",
+        "deltoidVolume",
+        "trapeziusVolume",
+        "upperBackWidth",
+        "armVolume",
+        "forearmVolume",
+        "ribcageWidth",
+        "abdominalVolume",
+        "obliqueDefinition",
+        "waistWidth",
+        "lumbarDepth",
+        "pelvicWidth",
+        "hipVolume",
+        "thighVolume",
+        "kneeWidth",
+        "calfVolume",
+        "hockProportion",
+        "footSize",
+        "toeSpread",
+        "height",
+        "muscularity",
+        "bodyMass",
+        "proportion",
+        "stance"
+      ],
+      "defaultMorphs": {
+        "chestWidth": 0,
+        "chestDepth": 0,
+        "pectoralVolume": 0,
+        "shoulderWidth": 0,
+        "deltoidVolume": 0,
+        "trapeziusVolume": 0,
+        "upperBackWidth": 0,
+        "armVolume": 0,
+        "forearmVolume": 0,
+        "ribcageWidth": 0,
+        "abdominalVolume": 0,
+        "obliqueDefinition": 0,
+        "waistWidth": 0,
+        "lumbarDepth": 0,
+        "pelvicWidth": 0,
+        "hipVolume": 0,
+        "thighVolume": 0,
+        "kneeWidth": 0,
+        "calfVolume": 0,
+        "hockProportion": 0,
+        "footSize": 0,
+        "toeSpread": 0,
+        "height": 0,
+        "muscularity": 0,
+        "bodyMass": 0,
+        "proportion": 0,
+        "stance": 0
+      },
+      "supportedProportions": [],
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "non_human_humanoid / digitigrade_v1. Neutral head, claw-compatible hands, elevated hocks. Experimental. Human garments require refitting."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "Morphora original procedural anatomy"
+      },
+      "status": "available"
     }
   ]
 }

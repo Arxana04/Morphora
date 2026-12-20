@@ -290,6 +290,30 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
     );
   }
 
+  if (config.body.assetId === 'beast_hybrid_v1') {
+    const controls = capabilities?.assetId === config.body.assetId ? capabilities.supportedMorphs : [];
+    return (
+      <aside style={{width}} data-testid="beast-inspector" className="h-full shrink-0 overflow-y-auto rounded-2xl bg-[#0F0D16] p-4 text-[#F5F3FB]">
+        <p className="text-xs uppercase tracking-wide text-[#AB99F2]">Non-human · Body</p>
+        <h2 className="mt-1 mb-4 text-lg font-semibold">Beast Hybrid V1</h2>
+        <label className="flex items-center justify-between text-sm">Skin tone
+          <input type="color" value={config.appearance.skinTone} onChange={e=>setSkinTone(e.target.value)} />
+        </label>
+        {!controls.length && <p role="status">Loading anatomy…</p>}
+        {controls.map((key,index) => (
+          <React.Fragment key={key}>
+            {[0,9,14,22].includes(index) && <h3 className="mt-5 mb-2 border-t border-white/10 pt-3 text-xs uppercase tracking-wide text-[#ABA5C4]">
+              {index===0?'Chest & arms':index===9?'Core':index===14?'Hips & legs':'Overall shape'}
+            </h3>}
+            <SliderRow testId={'beast-'+key} label={key.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase())}
+              value={config.body.morphs[key] ?? 0} min={0} max={1} step={0.01}
+              onChange={v=>setMorph(key,v)} onReset={()=>setMorph(key,0)} />
+          </React.Fragment>
+        ))}
+      </aside>
+    );
+  }
+
   if (
     (selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing') &&
     (config.gender === 'male' || config.body.assetId === 'body_female_anya_v2')

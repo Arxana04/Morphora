@@ -57,3 +57,16 @@ it('schedules a single follow-up and carries elapsed time across transitions', (
   face.update(0.29);
   expect(face.state).toBe('waiting');
 });
+
+it('keeps atlas declarations unique through a renderer wrapper', () => {
+  const material = new T.MeshStandardMaterial({ map: new T.Texture() });
+  material.name = 'mat_body_skin';
+  const face = new FacialAnimation(new T.Mesh(new T.BufferGeometry(), material), 'body_male_alex_v2');
+  const previous = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => previous.call(material, shader, renderer);
+  face.attachMaterials();
+  const shader = { fragmentShader: '#include <map_fragment>', uniforms: {} } as T.WebGLProgramParametersWithUniforms;
+  material.onBeforeCompile(shader, {} as T.WebGLRenderer);
+  expect(shader.fragmentShader.match(/uniform vec2 blinkLR;/g)).toHaveLength(1);
+  face.dispose();
+});

@@ -1,7 +1,7 @@
 {
   "channel": "preview",
   "note": "In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.",
-  "records": "630a4d78487c81287de38bb3ca5811764accb7d2c36a86d25ec8e482c393253c",
+  "records": "d14b0f559c0c1b93526c6b9b73b8a016ff258bcc3ec3468931002cdb0a5d1ada",
   "files": {
     "/assets/alex-preview/academy_shirt.glb": {
       "source": "review/alex-v2/creator-dev/academy_shirt.glb",
@@ -82,6 +82,10 @@
     "/assets/anime/one-piece/v2/Rob_Lucci.glb": {
       "source": "review/anime/one-piece/v2/Rob_Lucci.glb",
       "sha256": "c76e4ce2f65d2f59165f7a56d64dabcc78a6b70ecd8567d1962ebebcee26adf3"
+    },
+    "/assets/bodies/beast/beast_hybrid_v1.glb": {
+      "source": "assets/bodies/beast/beast_hybrid_v1.glb",
+      "sha256": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da"
     },
     "/assets/bodies/female/female_base_v2.glb": {
       "source": "assets/bodies/female/female_base_v2.glb",
@@ -382,6 +386,10 @@
     "/assets/studio-cast/Nero.glb": {
       "source": "submissions/cp9/Nero.glb",
       "sha256": "88abefec969c0439f9180078a1582c2c359d99df6d3ce2025069d7d88404b4ba"
+    },
+    "/assets/studio-cast/rob_lucci_hybrid_v2.glb": {
+      "source": "review/lucci-hybrid/rob_lucci_hybrid_v2.glb",
+      "sha256": "21727a3315d09263c8c874b579963334478fe3920db170f2c0e624b124303183"
     },
     "/assets/studio-cast/Rob_Lucci_Leopard_Full.glb": {
       "source": "review/cp9-animals/CP9-Animals-Review.zip",

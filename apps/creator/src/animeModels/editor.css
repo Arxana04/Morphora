@@ -90,3 +90,14 @@
   .cast-editor .cast-preview { grid-template-columns:144px minmax(0,1fr) 300px }
   .cast-tools button { padding:10px 6px }
 }
+
+.cast-editor header .cast-open { margin-left:auto; white-space:nowrap }
+.cast-editor header .cast-open + .theme-toggle { margin-left:0 }
+.cast-editor nav[hidden] { display:none }
+.cast-studio .cast-viewport-tools { top:auto; bottom:12px }
+.cast-studio .studio-view-tools :is(button,select) { padding:3px 6px; font-size:11px; line-height:16px }
+.cast-studio .studio-view-tools button { display:inline-flex; align-items:center; justify-content:center }
+@media(max-width:540px) {
+  .cast-editor header:has(.cast-open) > :not(button) { display:none }
+  .cast-editor header .cast-open { padding:8px; font-size:12px }
+}

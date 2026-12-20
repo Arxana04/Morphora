@@ -1,0 +1,50 @@
+import fs from 'node:fs';
+import { createHash } from 'node:crypto';
+import { it, expect } from 'vitest';
+import { AssetRegistry } from '@character-studio/asset-registry';
+import { AssetLoader } from '@character-studio/asset-loader';
+import { validateHumanoidRig } from '@character-studio/rigging';
+import { beastBinding, revision } from '../../packages/cloth-engine/src/index';
+import { SkinnedMesh } from 'three';
+it('loads the independent hybrid rig and refits a chest clearance probe', async () => {
+  const registry = new AssetRegistry(
+    JSON.parse(fs.readFileSync('assets/registry.json', 'utf8')),
+  );
+  const meta = registry.getById('beast_hybrid_v1', '1.0.0')!;
+  const bytes = fs.readFileSync(meta.modelUrl.slice(1));
+  expect(createHash('sha256').update(bytes).digest('hex')).toBe(meta.sha256);
+  const instance = await new AssetLoader({
+    fetchImpl: async () => new Response(bytes),
+  }).acquire(meta);
+  try {
+    const rig = validateHumanoidRig(instance.scene);
+    expect(rig.errors).toEqual([]);
+    expect(instance.discoveredMorphs.sort()).toEqual(
+      [...meta.supportedMorphs].sort(),
+    );
+    const binding = beastBinding(instance.scene, meta.sha256!);
+    const body = binding.read();
+    expect(body.diagnostics).toEqual([]);
+    expect(body.joints.LeftHock![1]).toBeGreaterThan(body.joints.LeftFoot![1]!);
+    const garment = binding.bind({
+      id: 'chest-probe',
+      assetRevision: '1',
+      positions: new Float32Array([0.085, 1.72, 0.285]),
+      regions: ['chest'],
+      maxDistanceM: 0.05,
+    });
+    expect(garment.bound).toBe(1);
+    const mesh = instance.scene.getObjectByName(
+      'BeastHybridSkin',
+    ) as SkinnedMesh;
+    mesh.morphTargetInfluences![mesh.morphTargetDictionary!.chestDepth!] = 0.5;
+    const changed = binding.read();
+    expect(revision(changed).shape).not.toBe(revision(body).shape);
+    expect(() => garment.preview(changed, revision(body).shape)).toThrow();
+    expect(() =>
+      garment.preview(changed, revision(changed).shape),
+    ).not.toThrow();
+  } finally {
+    instance.release();
+  }
+}, 30000);
