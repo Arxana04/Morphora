@@ -12,6 +12,9 @@ These GLBs were exported from the local Studio workspace. Each contains the dres
 | [Kakashi](Kakashi.glb) | kakashi@3 | Alex v2 | 16 |
 | [Hinata](Hinata.glb) | hinata@2 | Anya v2 | 11 |
 | [Neji](Neji.glb) | neji@2 | Alex v2 | 9 |
+| [Monkey D. Luffy](Luffy.glb) | luffy@2 | Alex v2 | 7 |
+
+Luffy uses the [original project](Luffy.project.json) with Alex V2 geometry rebound to the Alex 1.0.0 technical reference skeleton. The adjacent Luffy.json contains the review metadata. The preview exceeds the suggested triangle budget and has topology and PBR hair warnings.
 
 Open each GLB in a glTF viewer or Blender. The adjacent JSON records the local Studio configuration, including the body preset and garment IDs. Rebuilding from those settings requires the local Studio recipes and assets. The editor on main uses an earlier model format and cannot replay these settings.
 

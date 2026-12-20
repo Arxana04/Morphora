@@ -106,5 +106,21 @@
       "neckThickness"
     ],
     "animationCount": 0
+  },
+  "Luffy": {
+    "sha256": "e8f0052ecadfce452541b13946f83e2d783335ec6e610421f1dd49d3a5cb3a49",
+    "meshCount": 7,
+    "skinnedMeshCount": 7,
+    "boneCount": 62,
+    "morphTargetNames": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness"
+    ],
+    "animationCount": 0
   }
 }

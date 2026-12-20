@@ -359,6 +359,10 @@
       "source": "submissions/cp9/Kumadori.glb",
       "sha256": "01c2fdf0011c6702590f16728bc5d1c6c3601748abbea356446056f3c9d3df2c"
     },
+    "/assets/studio-cast/Luffy.glb": {
+      "source": "review/studio-cast/Luffy.glb",
+      "sha256": "e8f0052ecadfce452541b13946f83e2d783335ec6e610421f1dd49d3a5cb3a49"
+    },
     "/assets/studio-cast/Naruto.glb": {
       "source": "review/studio-cast/Naruto.glb",
       "sha256": "b12895640ddd9cf834393c59a344ee01b70392a4cce2f9e97e72c2cd51043343"
