@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "alex_eclipse_hair_v2",
+  "name": "Eclipse V2 \u00b7 Black and White",
+  "category": "hair",
+  "version": "2.0.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "hair",
+  "physicsProfile": "none",
+  "requiredMorphs": [],
+  "contributor": "Morphora",
+  "source": "User turnaround, original Eclipse locks on Morphora Alex V2",
+  "license": "Internal preview"
+}

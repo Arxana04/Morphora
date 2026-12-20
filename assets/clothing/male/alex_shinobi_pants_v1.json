@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "alex_shinobi_pants_v1",
+  "name": "Alex Signature Shinobi Pants",
+  "category": "lower-clothing",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "fabric",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth"
+  ],
+  "contributor": "Morphora",
+  "source": "Morphora Alex v2 trousers from Arxana04/character-library, user-supplied Shinobi design, scripts/alex/shinobi.py",
+  "license": "Internal preview",
+  "fit": {
+    "cut": "relaxed",
+    "fabric": "cotton",
+    "layer": "primary",
+    "folds": []
+  }
+}

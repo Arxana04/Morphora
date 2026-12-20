@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "hair_gaara_v1",
+  "name": "Gaara Hair",
+  "category": "hair",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "hair",
+  "physicsProfile": "none",
+  "requiredMorphs": [],
+  "contributor": "Morphora",
+  "source": "User turnaround, crimson layered locks on Morphora Alex V2",
+  "license": "Internal preview"
+}

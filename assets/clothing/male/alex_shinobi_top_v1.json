@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "alex_shinobi_top_v1",
+  "name": "Shinobi Top",
+  "category": "upper-clothing",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "fabric",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "neckThickness"
+  ],
+  "contributor": "Morphora",
+  "source": "Morphora Alex V2 crew tee and Shinobi pants, user-supplied wrap top reference",
+  "license": "Internal preview",
+  "fit": {
+    "cut": "relaxed",
+    "fabric": "cotton",
+    "layer": "primary",
+    "folds": []
+  }
+}
