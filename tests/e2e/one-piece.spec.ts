@@ -40,5 +40,20 @@ test('Versioned anime collections switch independently', async ({ page }) => {
     await press('Play')
   }
   await press('Rest')
+  const lucci = page.waitForResponse(r => r.url().endsWith('/anime/one-piece/v2/Rob_Lucci.glb'))
+  await press('Rob Lucci')
+  expect((await lucci).status()).toBe(200)
+  await expect(page.locator('.cast-preview h2')).toHaveText('Rob Lucci')
+  await page.getByRole('slider', { name: 'Blink Left' }).fill('0.5')
+  await press('Accessories')
+  await page.getByLabel('Part', { exact: true }).selectOption('Hattori')
+  await press('Hide part')
+  await press('Show part')
+  for (const motion of ['Idle', 'Walk', 'Run', 'Sprint', 'Jump']) {
+    await press(motion)
+    await press('Pause')
+    await press('Play')
+  }
+  await press('Rest')
   expect(errors).toEqual([])
 })

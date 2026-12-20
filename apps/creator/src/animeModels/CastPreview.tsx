@@ -145,7 +145,7 @@ export function CastPreview(props:Props & {collection:Collection}) {
 const categories = [
   {title:'Base body', icon:User},
   {title:'Hair', icon:HairIcon, match:/_hair$|^Hair(_1)?$/},
-  {title:'Skin', icon:SwatchBook, match:/Body$|_face$/},
+  {title:'Skin', icon:SwatchBook, match:/Body$|_face$|^(Hands|Portrait|Nose)$/},
   {title:'Tops', icon:Shirt, match:/^Suit$|_(shirt|vest|outerwear|sleeve|hoodDown|innerMesh)$/},
   {title:'Bottoms', icon:Trousers, match:/_(trousers|shorts)$/},
   {title:'Footwear', icon:Footprints, match:/_shoes$|^Shoes$/},
@@ -181,9 +181,11 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
     const parts:Part[] = []
     root.traverse(o=>{if(o instanceof T.SkinnedMesh) parts.push(o as Part)})
     const body = parts.find(p=>p.name === 'Portrait') ?? parts[0]!
-    const defaults = Object.entries(body.morphTargetDictionary ?? {}).map(([key,index])=>({
-      key,value:body.morphTargetInfluences![index]!
-    }))
+    // Lucci's eyelids and jaw are on separate meshes.
+    const sources = body.name === 'Portrait' ? [body, ...parts.filter(p=>/^Eye_[LR]$/.test(p.name))] : [body]
+    const defaults = sources.flatMap(source => Object.entries(source.morphTargetDictionary ?? {}).map(([key,index])=>({
+      key,value:source.morphTargetInfluences![index]!
+    })))
     const colors = parts.map(p=>p.material.color.clone())
     return {parts,defaults,colors,finish:parts.map(p=>p.material.roughness)}
   },[root])
@@ -221,7 +223,7 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
   const animation = clips.find(c=>c.name===clip)
   return <section className="cast-preview">
     <div className="cast-tools" role="group" aria-label="Customize">
-      {categories.map(item=><button key={item.title} title={item.title} aria-label={item.title}
+      {categories.filter(item=>!item.match || parts.some(p=>item.match!.test(p.name))).map(item=><button key={item.title} title={item.title} aria-label={item.title}
         aria-pressed={category===item} onClick={()=>{choose(item);pick('')}}>
         <item.icon size={17}/><span>{item.title}</span>
       </button>)}
@@ -263,7 +265,7 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
         {part.material.isMeshStandardMaterial && <label>Roughness<input type="range" min="0" max="1" step=".01"
           value={look.finish?.[part.name]??finish[parts.indexOf(part)]}
           onChange={e=>edit({...look,finish:{...look.finish,[part.name]:+e.target.value}})}/></label>}
-        {/_((beltP|p)ouch|patches|necklace|ring|protector|bracers|scar|vest|outerwear)$/.test(part.name) &&
+        {/^(Hat|Hattori)$|_((beltP|p)ouch|patches|necklace|ring|protector|bracers|scar|vest|outerwear)$/.test(part.name) &&
           <button className="cast-visibility" onClick={()=>edit({...look,hidden:{...look.hidden,[part.name]:!look.hidden?.[part.name]}})}>
             {look.hidden?.[part.name]? <><Eye size={16}/> Show part</> : <><EyeOff size={16}/> Hide part</>}
           </button>}
