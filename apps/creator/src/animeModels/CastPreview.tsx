@@ -1,3 +1,5 @@
+import { StudioLights } from '../components/StudioLights'
+import { StudioEffects } from '../components/StudioEffects'
 import { HairIcon } from '../components/HairIcon';
 import { Trousers } from "../components/Trousers"
 import React, { useEffect, useMemo, useState } from 'react'
@@ -106,7 +108,24 @@ export function CastPreview(props:Props & {collection:Collection}) {
       else {
         fitNarutoTrousers(loaded)
         if (props.name === 'Neji') fitNejiLayers(loaded)
-        loaded.traverse(o=>{if(o instanceof T.Mesh) o.castShadow=true})
+        // Some GLBs bake their hair as unlit. The Studio shader requires
+        // view-space normals and light uniforms from a lit material.
+        const unlit = new Set<T.MeshBasicMaterial>()
+        loaded.traverse(o=>{
+          if (!(o instanceof T.Mesh)) return
+          o.castShadow = true
+          const m = o.material
+          if (m instanceof T.MeshBasicMaterial) {
+            unlit.add(m)
+            o.material = new T.MeshStandardMaterial({
+              name:m.name, color:m.color, map:m.map, vertexColors:m.vertexColors,
+              side:m.side, transparent:m.transparent, opacity:m.opacity,
+              alphaMap:m.alphaMap, alphaTest:m.alphaTest, depthWrite:m.depthWrite,
+              roughness:.8,
+            })
+          }
+        })
+        unlit.forEach(m=>m.dispose())
         maskCoveredSkin(loaded)
         setRoot(loaded)
       }
@@ -213,10 +232,9 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
         <button title="Reset view" aria-label="Reset view" onClick={()=>orbit.current?.reset()}><Scan size={16}/></button>
       </div>
       <Canvas shadows camera={{position:[0,1.38,4],fov:34,near:0.01}} dpr={[1,1.5]}>
-        <hemisphereLight intensity={2.1} groundColor="#dfd2ff"/>
-        <directionalLight castShadow shadow-bias={-.0003} shadow-mapSize={[1024,1024]} position={[3,5,4]} intensity={1.65}/>
-        <directionalLight position={[-2,3,-2]} color="#bda1ff" intensity={2}/>
+        <StudioLights />
         <Actor root={root} clip={animation} speed={playing?speed:0}/>
+        <StudioEffects root={root} enabled={!wire}/>
         <StudioGround grid={grid}/>
         <OrbitControls ref={orbit} makeDefault target={[0,.91,0]} minDistance={.4} maxDistance={8}/>
       </Canvas>

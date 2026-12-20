@@ -1,3 +1,5 @@
+import { StudioLights } from '../components/StudioLights'
+import { StudioEffects } from '../components/StudioEffects'
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
@@ -74,7 +76,7 @@ function Robot({model, look, motion, wire, root, setReady}: {
     const angle = motion==='Wave' ? 2.13+.23*Math.sin(time*6) : T.MathUtils.degToRad(look.paw);
     robot.arm.rotation.z = Math.min(angle, 2.36 - Math.max(0,look.head-100)*.009);
   });
-  return <primitive object={robot.copy}/>;
+  return <><primitive object={robot.copy}/><StudioEffects root={robot.copy} enabled={!wire}/></>;
 }
 
 export function OrbitEditor({model,close}: {model:NonHumanModel; close:()=>void}) {
@@ -142,9 +144,7 @@ export function OrbitEditor({model,close}: {model:NonHumanModel; close:()=>void}
           <button aria-label="Reset view" title="Reset view" onClick={()=>controls.current?.reset()}><Scan size={16}/></button>
         </div>
         <Canvas shadows camera={{position:[.68,1.64,5.15],fov:34}} dpr={[1,1.5]} data-testid="non-human-viewer">
-          <hemisphereLight intensity={2.1} groundColor="#d3c6ff"/>
-          <directionalLight castShadow position={[3,5,4]} intensity={2.1} shadow-mapSize={[1024,1024]}/>
-          <directionalLight position={[-3,2,-2]} intensity={2.8} color="#c49aff"/>
+          <StudioLights />
           <React.Suspense fallback={null}><Robot {...{look,model,wire,motion,root,setReady}}/></React.Suspense>
           <StudioGround grid={grid}/>
           <OrbitControls ref={controls} makeDefault target={[0,1.05,0]} minDistance={.8} maxDistance={9}/>

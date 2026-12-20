@@ -1,3 +1,5 @@
+import { StudioLights } from '../components/StudioLights'
+import { StudioEffects } from '../components/StudioEffects'
 import { ThemeToggle } from '../components/StudioTheme'
 import React, { useEffect, useMemo, useState } from 'react'
 import { StudioGround } from '../components/StudioGround'
@@ -327,17 +329,11 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
           }}
           dpr={[1, 1.6]}
         >
-          <hemisphereLight intensity={1.65} groundColor="#aaa0c2" />
-          <directionalLight
-            castShadow
-            shadow-bias={-0.0003}
-            shadow-mapSize={[1024, 1024]}
-            position={[3, 5, 4]}
-            intensity={1.8}
-          />
+          <StudioLights />
           <StudioGround />
           <group position-y={framing.offset}>
             <primitive object={actor} onClick={click} />
+            <StudioEffects root={actor} enabled={view === 'Color'} />
           </group>
           {sea && <Playback actor={actor} clip={sea.clip} speed={paused ? 0 : speed} />}
           <OrbitControls
