@@ -1,7 +1,7 @@
 {
   "channel": "preview",
   "note": "In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.",
-  "records": "630a4d78487c81287de38bb3ca5811764accb7d2c36a86d25ec8e482c393253c",
+  "records": "d14b0f559c0c1b93526c6b9b73b8a016ff258bcc3ec3468931002cdb0a5d1ada",
   "files": {
     "/assets/alex-preview/academy_shirt.glb": {
       "source": "review/alex-v2/creator-dev/academy_shirt.glb",
@@ -78,6 +78,10 @@
     "/assets/anime/one-piece/v2/Luffy.glb": {
       "source": "review/anime/one-piece/v2/Luffy.glb",
       "sha256": "65cbf10f92f1846d1d3391bc5c47d24b283e4d9e2d3c5e8d5f01bd8c0f27f219"
+    },
+    "/assets/bodies/beast/beast_hybrid_v1.glb": {
+      "source": "assets/bodies/beast/beast_hybrid_v1.glb",
+      "sha256": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da"
     },
     "/assets/bodies/female/female_base_v2.glb": {
       "source": "assets/bodies/female/female_base_v2.glb",
