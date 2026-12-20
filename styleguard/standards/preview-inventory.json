@@ -1,7 +1,7 @@
 {
   "channel": "preview",
   "note": "In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.",
-  "records": "d7afc9272fdc8b9359dc36e27efdd103a0f4496a1968ec923b309f159c1f5875",
+  "records": "630a4d78487c81287de38bb3ca5811764accb7d2c36a86d25ec8e482c393253c",
   "files": {
     "/assets/alex-preview/academy_shirt.glb": {
       "source": "review/alex-v2/creator-dev/academy_shirt.glb",
@@ -111,22 +111,6 @@
       "source": "assets/clothing/female/shorts.glb",
       "sha256": "1eb9b7fdb415c3ff3ff21c31d50c85afd71ff4b6306507dcf3fad99bcbf3a09b"
     },
-    "/assets/clothing/male/alex_shinobi_pants_v1.glb": {
-      "source": "assets/clothing/male/alex_shinobi_pants_v1.glb",
-      "sha256": "facfdbe5d15c68338e0a638565a60470d3282e3bb0b65f06ea6bedc876935ea7"
-    },
-    "/assets/clothing/male/alex_shinobi_pants_v1.png": {
-      "source": "assets/clothing/male/alex_shinobi_pants_v1.png",
-      "sha256": "12a6aa3ef1bc2f02e7110cd02a741258591435d471fa9e8208491ca0b4205066"
-    },
-    "/assets/clothing/male/alex_shinobi_top_v1.glb": {
-      "source": "assets/clothing/male/alex_shinobi_top_v1.glb",
-      "sha256": "e166345ccb95264782150dbe5d4dc726f1d8b5d172395dea84288ca381cf7487"
-    },
-    "/assets/clothing/male/alex_shinobi_top_v1.png": {
-      "source": "assets/clothing/male/alex_shinobi_top_v1.png",
-      "sha256": "e07ed025065befc40c49b92ecb246bcba20517483fb3da2ab9780578eb535cbb"
-    },
     "/assets/clothing/male/baseShorts.png": {
       "source": "assets/clothing/male/baseShorts.png",
       "sha256": "02ed295d32bb55e3aa36e4e410693fd5c5e55596a8a2afde4eb9ecf64a6dfff4"
@@ -154,22 +138,6 @@
     "/assets/clothing/male/hoodie.png": {
       "source": "assets/clothing/male/hoodie.png",
       "sha256": "2abe96160710ab38c26363f3ac3cb4ce918f5790c41ff29076f79adb09b53c6b"
-    },
-    "/assets/clothing/male/ridgeline.glb": {
-      "source": "assets/clothing/male/ridgeline.glb",
-      "sha256": "f46405ec1a68436cb309862f70a6406bd4d3cc0c1e1c92f8c33fbe20d6917a13"
-    },
-    "/assets/clothing/male/ridgeline.png": {
-      "source": "assets/clothing/male/ridgeline.png",
-      "sha256": "f7ffdff8be977d184a9e515f37e49b55f33808148b9de43ec8ad701e1807fdc3"
-    },
-    "/assets/clothing/male/spiral.glb": {
-      "source": "assets/clothing/male/spiral.glb",
-      "sha256": "e6f1582055a0a417fc65136a0bc95308249dd89de350a6ffc62a68ebbc9e26a0"
-    },
-    "/assets/clothing/male/spiral.png": {
-      "source": "assets/clothing/male/spiral.png",
-      "sha256": "4bdac5f9d415c03c37dd6a2aeaa8639b92becf6acb686ccb9c8f4e0b0ad61863"
     },
     "/assets/clothing/male/trousers.glb": {
       "source": "assets/clothing/male/trousers.glb",
@@ -339,22 +307,6 @@
       "source": "assets/clothing/studio/anya_wave.png",
       "sha256": "b644e694b03dfd2f17c6c8fd8f32285730e685384dc79286d2e8dc4674ac1054"
     },
-    "/assets/hair/alex_eclipse_hair_v2.glb": {
-      "source": "assets/hair/alex_eclipse_hair_v2.glb",
-      "sha256": "c122c6e706820a72af0341a3aa35c918a9d7dee01e295e7824652f82eddba5ab"
-    },
-    "/assets/hair/alex_eclipse_hair_v2.png": {
-      "source": "assets/hair/alex_eclipse_hair_v2.png",
-      "sha256": "def64f9201f12b1dadae2c4ed38e52d054bf952bac820accd59c785541bad76b"
-    },
-    "/assets/hair/alex_eclipse_hair.glb": {
-      "source": "assets/hair/alex_eclipse_hair.glb",
-      "sha256": "fb4ed5d886eaa4cd817f236d5d0c4206576a32fa435732ac1387ce612d15a008"
-    },
-    "/assets/hair/alex_eclipse_hair.png": {
-      "source": "assets/hair/alex_eclipse_hair.png",
-      "sha256": "966d871de6a8867916d98ffd4b7ca7db965cf1c15fa2d323c0718ee22b7d418e"
-    },
     "/assets/hair/alex_swept.glb": {
       "source": "assets/hair/alex_swept.glb",
       "sha256": "6804e5fd37af30ebb7b70afcd681f7e6585aa68c2f668a1bb7274e47986271b2"
@@ -362,14 +314,6 @@
     "/assets/hair/anya_low_twins.glb": {
       "source": "assets/hair/anya_low_twins.glb",
       "sha256": "b9e18d64cad9405f0d644073f3817af37b265af3c206792c9a1fe0e188ae9718"
-    },
-    "/assets/hair/hair_gaara_v1.glb": {
-      "source": "assets/hair/hair_gaara_v1.glb",
-      "sha256": "74ff760d4c887da8244aa93b12258802545e25ccd725d1b05da928bcd2c4085f"
-    },
-    "/assets/hair/hair_gaara_v1.png": {
-      "source": "assets/hair/hair_gaara_v1.png",
-      "sha256": "c68017cbc53cd693ca90b17037e64151ad99f72b1b425e18af0cfac0770c7bec"
     },
     "/assets/studio-cast/Blueno.glb": {
       "source": "submissions/cp9/Blueno.glb",

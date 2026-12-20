@@ -62,5 +62,5 @@ export async function listClothing(
     .filter((item) => registry.isCompatibleWithPreset(item, config.body.preset))
     // Retain the original vest for exact-version saves, but offer the refit on new selections.
     .filter((item) => item.id !== 'alex_academy_shirt_v2' || item.version !== '2.0.0')
-    .filter((item) => config.gender !== 'male' || (item.compatibleBodies?.includes(config.body.assetId + '@' + config.body.assetVersion) ?? (alexPreview === item.id.endsWith('_v2'))));
+    .filter((item) => config.gender !== 'male' || alexPreview === item.id.endsWith('_v2'));
 }

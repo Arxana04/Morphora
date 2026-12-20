@@ -268,7 +268,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   const config = useCreatorStore((s) => s.config);
   const capabilities = useCreatorStore((s) => s.capabilities);
 
-  const setAlexHair = useCreatorStore((s) => s.setAlexHair);
+  const setSweptHair = useCreatorStore((s) => s.setSweptHair);
   const setTwinTails = useCreatorStore((s) => s.setTwinTails);
   const setHeight = useCreatorStore((s) => s.setHeight);
   const setMorph = useCreatorStore((s) => s.setMorph);
@@ -304,24 +304,21 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   if (selectedCategory === 'face') return <HeadPanel width={width} />;
   if (selectedCategory === 'hair' && ['body_female_anya_v2','body_male_alex_v2'].includes(config.body.assetId)) {
     const male = config.body.assetId === 'body_male_alex_v2';
-    const choices: [string, string, string, string?][] = male ? [
-      ['alex_layered','Layered fringe','layered'], ['alex_swept','Windswept blue','swept','1.0.0'],
-      ["alex_eclipse_hair", "Eclipse V1 \u00b7 Black and White", "/assets/hair/alex_eclipse_hair.png", "1.0.0"],
-      ["hair_gaara_v1", "Gaara Hair", "/assets/hair/hair_gaara_v1.png", "1.0.0"],
-      ["alex_eclipse_hair_v2", "Eclipse V2 \u00b7 Black and White", "/assets/hair/alex_eclipse_hair_v2.png", "2.0.0"],
+    const choices = male ? [
+      ['alex_layered','Layered fringe','layered'], ['alex_swept','Windswept blue','swept'],
     ] : [
       ['anya_bob','Layered bob','bob'], ['anya_low_twins','Violet twin tails','twins'],
     ];
     return (
       <aside style={{width}} className="shrink-0 h-full p-3 rounded-2xl border border-[#2A2638] bg-[#0F0D16]">
-        <h2 className="text-xs font-semibold uppercase text-[#A19CB5] mb-3">Hair · {choices.length} styles</h2>
+        <h2 className="text-xs font-semibold uppercase text-[#A19CB5] mb-3">Hair · 2 styles</h2>
         <div className="grid grid-cols-2 gap-2">
-          {choices.map(([id,name,image,version],i)=>{
+          {choices.map(([id,name,image],i)=>{
             const active = i ? config.slots.hair?.assetId === id : !config.slots.hair;
             return <button key={id} type="button" aria-pressed={active} data-testid={id}
-              onClick={()=>!active && (male ? setAlexHair(version ? {assetId:id,assetVersion:version} : null) : setTwinTails(Boolean(i)))}
+              onClick={()=>!active && (male ? setSweptHair : setTwinTails)(Boolean(i))}
               className="relative flex flex-col gap-2 items-center p-2 rounded-xl border border-[#2A2638] bg-[#1A1724] text-xs text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer">
-              <img alt="" className="aspect-square object-contain" src={image.startsWith('/') ? resolveAssetUrl(image) : import.meta.env.BASE_URL+'site/studio/'+image+'.webp'}/>
+              <img alt="" className="aspect-square object-contain" src={import.meta.env.BASE_URL+'site/studio/'+image+'.webp'}/>
               {name}
               {active && <CheckCircle2 className="absolute top-1 right-1 size-4 rounded-full bg-[#302A48] text-[#C5B5FF]"/>}
             </button>
