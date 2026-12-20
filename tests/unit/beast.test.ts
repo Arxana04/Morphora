@@ -11,6 +11,10 @@ it('loads the independent hybrid rig and refits a chest clearance probe', async 
     JSON.parse(fs.readFileSync('assets/registry.json', 'utf8')),
   );
   const meta = registry.getById('beast_hybrid_v1', '1.0.0')!;
+  expect(registry.listAvailableByCategory('body')).toContain(meta);
+  for (const gender of ['male', 'female'] as const) {
+    expect(registry.listAvailableByCategory('body', gender)).not.toContain(meta);
+  }
   const bytes = fs.readFileSync(meta.modelUrl.slice(1));
   expect(createHash('sha256').update(bytes).digest('hex')).toBe(meta.sha256);
   const instance = await new AssetLoader({

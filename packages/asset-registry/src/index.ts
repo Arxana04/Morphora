@@ -113,7 +113,11 @@ export class AssetRegistry {
   }
 
   listAvailableByCategory(category: AssetCategory, gender?: Gender): AssetMetadata[] {
-    return this.listByCategory(category, gender).filter((a) => a.status === 'available');
+    return this.listByCategory(category, gender).filter((asset) => {
+      if (asset.status !== 'available') return false;
+      // Standalone rigs without human presets are selected directly by ID.
+      return category !== 'body' || !gender || asset.compatibleBodyPresets.length > 0;
+    });
   }
 
   getBodyAssetForPreset(gender: Gender, presetId: BodyPresetId): AssetMetadata | undefined {
