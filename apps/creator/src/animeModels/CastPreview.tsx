@@ -17,6 +17,7 @@ import { fitNarutoTrousers } from './trouserFit'
 import { clonePreviewClips } from '../runtime/alexMotion'
 
 export function characterLabel(name: string, classic = false) {
+  if (name === 'Rob_Lucci') return 'Rob Lucci'
   return name === 'Naruto' ? (classic ? 'Naruto V1' : 'Naruto V2') : name
 }
 
@@ -103,7 +104,9 @@ export function CastPreview(props:Props & {collection:Collection}) {
       const bytes = await response.arrayBuffer()
       if(await sha256(bytes)!==revision) throw Error('Unexpected model revision')
       if(signal.aborted) return
-      loaded = (await new GLTFLoader().parseAsync(bytes,'')).scene
+      const gltf = await new GLTFLoader().parseAsync(bytes,'')
+      loaded = gltf.scene
+      if (props.name === 'Rob_Lucci') loaded.animations = gltf.animations
       if(signal.aborted) dispose(loaded)
       else {
         fitNarutoTrousers(loaded)
@@ -141,12 +144,12 @@ export function CastPreview(props:Props & {collection:Collection}) {
 
 const categories = [
   {title:'Base body', icon:User},
-  {title:'Hair', icon:HairIcon, match:/_hair$/},
-  {title:'Skin', icon:SwatchBook, match:/Body$|_face$/},
-  {title:'Tops', icon:Shirt, match:/_(shirt|vest|outerwear|sleeve|hoodDown|innerMesh)$/},
+  {title:'Hair', icon:HairIcon, match:/_hair$|^Hair(_1)?$/},
+  {title:'Skin', icon:SwatchBook, match:/Body$|_face$|^(Hands|Portrait|Nose)$/},
+  {title:'Tops', icon:Shirt, match:/^Suit$|_(shirt|vest|outerwear|sleeve|hoodDown|innerMesh)$/},
   {title:'Bottoms', icon:Trousers, match:/_(trousers|shorts)$/},
-  {title:'Footwear', icon:Footprints, match:/_shoes$/},
-  {title:'Accessories', icon:Glasses, match:/_(protector|patches|wraps|pouch|bracers|shinWraps|necklace|ring|beltPouch|gloves|leftGlove|rightGlove|mask|nails|scar|neckPlate|plate|belt)$/},
+  {title:'Footwear', icon:Footprints, match:/_shoes$|^Shoes$/},
+  {title:'Accessories', icon:Glasses, match:/^(Hat|Hattori|Goatee|Moustache)$|_(protector|patches|wraps|pouch|bracers|shinWraps|necklace|ring|beltPouch|gloves|leftGlove|rightGlove|mask|nails|scar|neckPlate|plate|belt)$/},
   {title:'Materials', icon:Palette, match:/.*/},
 ]
 
@@ -177,10 +180,12 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
   const {parts,defaults,colors,finish} = useMemo(()=>{
     const parts:Part[] = []
     root.traverse(o=>{if(o instanceof T.SkinnedMesh) parts.push(o as Part)})
-    const body = parts[0]!
-    const defaults = Object.entries(body.morphTargetDictionary!).map(([key,index])=>({
-      key,value:body.morphTargetInfluences![index]!
-    }))
+    const body = parts.find(p=>p.name === 'Portrait') ?? parts[0]!
+    // Lucci's eyelids and jaw are on separate meshes.
+    const sources = body.name === 'Portrait' ? [body, ...parts.filter(p=>/^Eye_[LR]$/.test(p.name))] : [body]
+    const defaults = sources.flatMap(source => Object.entries(source.morphTargetDictionary ?? {}).map(([key,index])=>({
+      key,value:source.morphTargetInfluences![index]!
+    })))
     const colors = parts.map(p=>p.material.color.clone())
     return {parts,defaults,colors,finish:parts.map(p=>p.material.roughness)}
   },[root])
@@ -195,6 +200,10 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
   },[parts,wire])
   useEffect(()=>{
     let active = true
+    if (root.animations.length) {
+      setClips(root.animations)
+      return
+    }
     clonePreviewClips().then(data=>{ if(active) setClips(fitMotion(root,data)) })
       .catch(e=>{if(active){console.error(e);setFailed(true)}})
     return ()=>{active=false}
@@ -214,7 +223,7 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
   const animation = clips.find(c=>c.name===clip)
   return <section className="cast-preview">
     <div className="cast-tools" role="group" aria-label="Customize">
-      {categories.map(item=><button key={item.title} title={item.title} aria-label={item.title}
+      {categories.filter(item=>!item.match || parts.some(p=>item.match!.test(p.name))).map(item=><button key={item.title} title={item.title} aria-label={item.title}
         aria-pressed={category===item} onClick={()=>{choose(item);pick('')}}>
         <item.icon size={17}/><span>{item.title}</span>
       </button>)}
@@ -256,7 +265,7 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
         {part.material.isMeshStandardMaterial && <label>Roughness<input type="range" min="0" max="1" step=".01"
           value={look.finish?.[part.name]??finish[parts.indexOf(part)]}
           onChange={e=>edit({...look,finish:{...look.finish,[part.name]:+e.target.value}})}/></label>}
-        {/_((beltP|p)ouch|patches|necklace|ring|protector|bracers|scar|vest|outerwear)$/.test(part.name) &&
+        {/^(Hat|Hattori)$|_((beltP|p)ouch|patches|necklace|ring|protector|bracers|scar|vest|outerwear)$/.test(part.name) &&
           <button className="cast-visibility" onClick={()=>edit({...look,hidden:{...look.hidden,[part.name]:!look.hidden?.[part.name]}})}>
             {look.hidden?.[part.name]? <><Eye size={16}/> Show part</> : <><EyeOff size={16}/> Hide part</>}
           </button>}
