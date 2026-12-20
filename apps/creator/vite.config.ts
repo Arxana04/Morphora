@@ -1,4 +1,4 @@
-import { stageRuntimeAssets } from '../../scripts/runtime-assets.ts';
+import { previewReader, stageRuntimeAssets } from '../../scripts/runtime-assets.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,14 +70,16 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
   return {
     name: 'serve-shared-assets',
     configureServer(server) {
-      // Only the local editor serves these review builds. Keep the published
-      // asset directory, registry and production bundling unchanged.
+      const readPreview = previewReader(MONOREPO_ROOT)
       server.middlewares.use((req, res, next) => {
-        const cast = /^\/assets\/studio-cast\/(Naruto|Kakashi|Sakura|Itachi|Hinata|Neji|Luffy)\.glb$/.exec((req.url ?? '').split('?')[0] ?? '');
-        if (cast) {
-          res.setHeader('Content-Type', 'model/gltf-binary');
-          res.end(fs.readFileSync(path.join(MONOREPO_ROOT, 'review/studio-cast', cast[1] + '.glb')));
-          return;
+        const url = (req.url ?? '').split('?')[0] ?? ''
+        const local = url.startsWith(base) ? '/' + url.slice(base.length) : url
+        if (local.startsWith('/assets/studio-cast/')) {
+          const bytes = readPreview(local)
+          if (!bytes) return next()
+          res.setHeader('Content-Type', 'model/gltf-binary')
+          res.end(bytes)
+          return
         }
         const revision = /^\/assets\/alex-preview\/upper-r1\/(crew_tee|charcoal|gakuran|hoodie|trousers)(\.glb|-icon\.png)$/.exec(
           (req.url ?? '').split('?')[0] ?? '',

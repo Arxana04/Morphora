@@ -13,3 +13,11 @@ Run `pnpm exec vitest run tests/unit/anime-models.test.ts` from the repository r
 Studio cast opens the hash-pinned GLBs from review/studio-cast. The Classic selector retains the eight original builders and their separate edit histories. The new previews store per-revision morph weights, material tints, roughness and optional layer visibility on this device. They do not replay the newer Studio JSON recipes or change the published body registry.
 
 Preview playback uses independent copies of the Alex clips. Local bone rotations are relative to the dressed rest pose, with hip translation adjusted for each model. The dressed Alex previews mask covered skin at the waist and thighs. This is a render mask, not collision detection. Extreme poses and morph combinations can still clip, particularly on loose garments. Rights and StyleGuard review remain outstanding.
+
+## One Piece V1
+
+In Anime models choose **One Piece V1**. CP9 opens with Rob Lucci. Select Lucci, Kaku or Jabra to switch between human, hybrid and full animal rigs. Choose NPCs for five Water Seven and ten Enies Lobby roles. Rest enables the Classic surface tools, pose controls and GLB export. Edits stay local to each form. The dressed models have fixed outfits. Each uses its own motion clips. NPCs also have Talk and Work.
+
+The CP9 previews come from the [human and hybrid submission](../../../../submissions/cp9/README.md) and the [animal review archive](../../../../review/cp9-animals/README.md). The build verifies the selected GLBs against the preview inventory and serves each file separately. Keep the quadrupeds outside the humanoid registry. The NPC geometry and poses adapt [Anime World 697e766](https://github.com/JayDev-27/anime-world/tree/697e7668186da4761b6f9735f073cb05525fc197/src/sea) under the [source notice](source/LICENSE).
+
+Run `pnpm exec vitest run tests/unit/one-piece.test.ts` after building the packages to check the selected models, clips and rigs. The review channel carries no approval for publication in the signed library.

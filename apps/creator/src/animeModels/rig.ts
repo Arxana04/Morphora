@@ -49,9 +49,17 @@ export function bindModel(actor: T.Group) {
 
 export async function downloadModel(actor: T.Group) {
   const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js')
-  const model = bindModel(actor)
+  const animated = actor.animations.length > 0
+  // Keep skinned meshes at scene level and preserve the original animation bindings.
+  const model = animated ? new T.Scene() : bindModel(actor)
+  if (animated) {
+    const {clone} = await import('three/addons/utils/SkeletonUtils.js')
+    model.userData = {...actor.userData}
+    model.add(...clone(actor).children.slice())
+    model.updateMatrixWorld(true)
+  }
   try {
-    const bytes = await new GLTFExporter().parseAsync(model, {binary:true})
+    const bytes = await new GLTFExporter().parseAsync(model, {binary:true, animations:actor.animations})
     if (!(bytes instanceof ArrayBuffer)) throw new Error('Expected GLB')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([bytes], {type:'model/gltf-binary'}))
@@ -61,8 +69,10 @@ export async function downloadModel(actor: T.Group) {
   } finally {
     model.traverse(o => {
       if (o instanceof T.SkinnedMesh) {
-        o.geometry.dispose()
-        o.material.dispose()
+        if (!animated) {
+          o.geometry.dispose()
+          o.material.dispose()
+        }
         o.skeleton.dispose()
       }
     })

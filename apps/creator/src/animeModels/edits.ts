@@ -15,8 +15,7 @@ export function meshes(actor:T.Group) {
   return result
 }
 
-export function editedModel(name:string, edits:Edit[]) {
-  const actor = build(name)
+export function editedModel(name:string, edits:Edit[], actor = build(name)) {
   const parts = meshes(actor)
   const layers = {hair:true, upper:true, lower:true, shoes:true}
   parts.forEach((part,i)=>{part.userData.editIndex=i})
