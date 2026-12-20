@@ -3,7 +3,7 @@
   "id": "hair_gaara_v1",
   "name": "Gaara Hair",
   "category": "hair",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "bodyTypes": [
     "male_lean"
   ],
@@ -14,5 +14,6 @@
   "requiredMorphs": [],
   "contributor": "Morphora",
   "source": "User turnaround, crimson layered locks on Morphora Alex V2",
-  "license": "Internal preview"
+  "license": "Internal preview",
+  "bodyRevision": "2.0.0"
 }

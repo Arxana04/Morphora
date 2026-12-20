@@ -3,13 +3,13 @@
   "id": "alex_shinobi_pants_v1",
   "name": "Alex Signature Shinobi Pants",
   "category": "lower-clothing",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "bodyTypes": [
     "male_lean"
   ],
   "skeleton": "humanoid_v1",
   "sockets": [],
-  "materialProfile": "fabric",
+  "materialProfile": "mixed",
   "physicsProfile": "none",
   "requiredMorphs": [
     "bodyMass",
@@ -27,5 +27,10 @@
     "fabric": "cotton",
     "layer": "primary",
     "folds": []
+  },
+  "bodyRevision": "2.0.0",
+  "materialProfiles": {
+    "CharcoalTwill": "fabric",
+    "BrushedSilver": "metal"
   }
 }

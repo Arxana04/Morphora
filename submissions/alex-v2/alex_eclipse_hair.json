@@ -3,7 +3,7 @@
   "id": "alex_eclipse_hair",
   "name": "Eclipse \u00b7 Black and White",
   "category": "hair",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "bodyTypes": [
     "male_lean"
   ],
@@ -14,5 +14,6 @@
   "requiredMorphs": [],
   "contributor": "Morphora",
   "source": "User turnaround, original Eclipse locks on Morphora Alex V2",
-  "license": "Internal preview"
+  "license": "Internal preview",
+  "bodyRevision": "2.0.0"
 }

@@ -3,7 +3,7 @@
   "id": "alex_shinobi_top_v1",
   "name": "Shinobi Top",
   "category": "upper-clothing",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "bodyTypes": [
     "male_lean"
   ],
@@ -28,5 +28,6 @@
     "fabric": "cotton",
     "layer": "primary",
     "folds": []
-  }
+  },
+  "bodyRevision": "2.0.0"
 }

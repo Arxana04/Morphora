@@ -3,7 +3,7 @@
   "id": "spiral_jacket",
   "name": "Spiral \u00b7 Track jacket",
   "category": "upper-clothing",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "bodyTypes": [
     "male_lean"
   ],
@@ -28,5 +28,6 @@
     "fabric": "cotton",
     "layer": "outer",
     "folds": []
-  }
+  },
+  "bodyRevision": "2.0.0"
 }
