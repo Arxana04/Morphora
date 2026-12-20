@@ -32,7 +32,7 @@
   "calibration": "missing_reviewed_examples",
   "frameMs": {
     "median": 16.69999999999891,
-    "p95": 16.700000000000728
+    "p95": 16.799999999999272
   },
   "calls": 8,
   "triangles": 56520,
@@ -74,7 +74,7 @@
     "assets/clothing/female/crew_tee.glb": "411eff662c7567425de5c0192e587cb36ced5ae1d97d51779a6e8e7ed5732d1c",
     "assets/clothing/female/shorts.glb": "1eb9b7fdb415c3ff3ff21c31d50c85afd71ff4b6306507dcf3fad99bcbf3a09b",
     "assets/clothing/female/hoodie.glb": "9b32e94a64c516a1d3502eacf9bdc4639c019b1aad8df5dccf126cf2556ede42",
-    "apps/creator/src/runtime/anime.ts": "0f3203eaa05d04f9747423bfac6e19df7f1e6634e41728109940afa62b0468d3",
+    "apps/creator/src/runtime/anime.ts": "1a8fd66ad758e90ddf1dbdaece6a3ee0245dd25fda26d763ad19da37ea58e307",
     "apps/creator/src/runtime/twinTailMotion.ts": "e9854a6f64c853252c854d5f71d535b578c55b2b36fd2458116abe182524e927",
     "packages/character-assembler/src/hair.ts": "d99fc9273ae1e1d91fac2e48db03d61faed17eb345037f9e4381d261f9fb96a1",
     "packages/character-assembler/src/wind.ts": "8b29ab4fd4452016297df822df395a10ebd2ba362ba139d1b8b7691af4c6de63",
@@ -94,6 +94,6 @@
     "review/anya-anime-v2/skeleton.png": "f565b2bc38b3416a40d466e4bd6a636787cb9fa2dbfbcd004beb427fe3b2b8f3",
     "review/anya-anime-v2/presets.png": "f5468950609a97ae3d450efdd0648db95c27f7658a3bf14d3e5c001e3cd8ee20",
     "review/anya-anime-v2/motion.png": "4f9ff8429834d99560b67df1c056664a67b170363c5876c403fd6931a4ae8537",
-    "review/anya-anime-v2/motion.mp4": "633e91b1819842e13ad56664fb30c3198874836e11dc4ba24be81a7ee8fd539b"
+    "review/anya-anime-v2/motion.mp4": "601a82d49507bb94a54679f914e1bf253170e8030eff1ec6268062f4f4cedcf4"
   }
 }
