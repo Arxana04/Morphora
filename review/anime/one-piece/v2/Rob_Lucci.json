@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "Rob_Lucci",
+  "name": "Rob Lucci",
+  "category": "body",
+  "version": "2.0.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "mixed",
+  "materialProfiles": {
+    "wardrobe_skin_0": "skin",
+    "portrait_skin_0": "skin",
+    "wardrobe_cotton_0": "fabric",
+    "wardrobe_leather_0": "leather",
+    "portrait_eyes_-150": "eyes",
+    "portrait_hair_0": "hair",
+    "portrait_eyes_0": "eyes",
+    "portrait_cotton_0": "fabric",
+    "Brows": "hair",
+    "Goatee": "hair",
+    "Moustache": "hair",
+    "Hattori": "fabric"
+  },
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "blinkLeft",
+    "blinkRight"
+  ],
+  "contributor": "Anime World",
+  "source": "Anime World 697e766, tools/cp9. Alex catalog 1.0.0 and Alex v2 motion at Morphora 0c34256. CP9 reference study. Review pending. Lucci V2 local review. Hattori from CP9 V1.",
+  "license": "Character study for review only. Alex base MIT. No franchise or redistribution rights asserted."
+}

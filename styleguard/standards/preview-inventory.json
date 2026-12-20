@@ -79,6 +79,10 @@
       "source": "review/anime/one-piece/v2/Luffy.glb",
       "sha256": "65cbf10f92f1846d1d3391bc5c47d24b283e4d9e2d3c5e8d5f01bd8c0f27f219"
     },
+    "/assets/anime/one-piece/v2/Rob_Lucci.glb": {
+      "source": "review/anime/one-piece/v2/Rob_Lucci.glb",
+      "sha256": "c76e4ce2f65d2f59165f7a56d64dabcc78a6b70ecd8567d1962ebebcee26adf3"
+    },
     "/assets/bodies/female/female_base_v2.glb": {
       "source": "assets/bodies/female/female_base_v2.glb",
       "sha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9"
