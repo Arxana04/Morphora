@@ -190,6 +190,9 @@ export class FacialAnimation {
         previous.call(mat, shader, renderer);
         shader.uniforms.blinkLR = this.uniform;
         shader.uniforms.eyeLook = { value: this.gaze };
+        // A renderer may retain our earlier hook when wrapping the same material.
+        // Refresh the uniforms above, but install the atlas code only once.
+        if (shader.fragmentShader.includes('uniform vec2 blinkLR;')) return;
         shader.fragmentShader =
           'uniform vec2 eyeLook; uniform vec2 blinkLR;\n' +
           shader.fragmentShader.replace(
