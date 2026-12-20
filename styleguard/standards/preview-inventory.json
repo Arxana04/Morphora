@@ -319,6 +319,10 @@
       "source": "review/studio-cast/Kakashi.glb",
       "sha256": "9ecdeaa8af508f261c922b640a1d94658de85321fdd3879b5ef228ad2027341e"
     },
+    "/assets/studio-cast/Luffy.glb": {
+      "source": "review/studio-cast/Luffy.glb",
+      "sha256": "a8936082a399aafd94762dfd6414199c139cbaa8919c378055ac1ec6c3426be2"
+    },
     "/assets/studio-cast/Naruto.glb": {
       "source": "review/studio-cast/Naruto.glb",
       "sha256": "b12895640ddd9cf834393c59a344ee01b70392a4cce2f9e97e72c2cd51043343"

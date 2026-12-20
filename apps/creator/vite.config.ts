@@ -73,7 +73,7 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
       // Only the local editor serves these review builds. Keep the published
       // asset directory, registry and production bundling unchanged.
       server.middlewares.use((req, res, next) => {
-        const cast = /^\/assets\/studio-cast\/(Naruto|Kakashi|Sakura|Itachi|Hinata|Neji)\.glb$/.exec((req.url ?? '').split('?')[0] ?? '');
+        const cast = /^\/assets\/studio-cast\/(Naruto|Kakashi|Sakura|Itachi|Hinata|Neji|Luffy)\.glb$/.exec((req.url ?? '').split('?')[0] ?? '');
         if (cast) {
           res.setHeader('Content-Type', 'model/gltf-binary');
           res.end(fs.readFileSync(path.join(MONOREPO_ROOT, 'review/studio-cast', cast[1] + '.glb')));

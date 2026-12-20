@@ -14,7 +14,7 @@ import { fitNejiLayers } from './nejiFit'
 import { fitNarutoTrousers } from './trouserFit'
 import { clonePreviewClips } from '../runtime/alexMotion'
 
-export const characters = ['Naruto', 'Sakura', 'Kakashi', 'Itachi', 'Hinata', 'Neji'] as const
+export const characters = ['Naruto', 'Sakura', 'Kakashi', 'Itachi', 'Hinata', 'Neji', 'Luffy'] as const
 type Part = T.SkinnedMesh<T.BufferGeometry,T.MeshStandardMaterial>
 type Look = { shape: Record<string,number>; tint: Record<string,string>; hidden?:Record<string,boolean>; finish?:Record<string,number> }
 const label = (s:string) => s.replace(/^[^_]+_/, '').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./, c=>c.toUpperCase())

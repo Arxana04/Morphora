@@ -73,7 +73,7 @@ test('studio cast retains separate edits while switching animated rigs', async (
   await page.goto(`${CREATOR_URL}/#/studio`);
   await page.getByTestId('home-animations').click();
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  for (const name of ['Naruto', 'Sakura', 'Kakashi', 'Itachi', 'Hinata', 'Neji']) {
+  for (const name of ['Naruto', 'Sakura', 'Kakashi', 'Itachi', 'Hinata', 'Neji', 'Luffy']) {
     await button(name).click();
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible({ timeout: 20000 });
     await expect(button('Pause')).toBeVisible({ timeout: 20000 });
