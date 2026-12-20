@@ -1,3 +1,6 @@
+import { InCastStudio } from './CastStudio'
+import { Viewport3D } from '../components/Viewport3D'
+import { useCreatorStore } from '../store/useCreatorStore'
 import { StudioLights } from '../components/StudioLights'
 import { StudioEffects } from '../components/StudioEffects'
 import { HairIcon } from '../components/HairIcon';
@@ -165,6 +168,8 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
   })
   const [past,setPast] = useState<Look[]>([])
   const [future,setFuture] = useState<Look[]>([])
+  const studio = React.useContext(InCastStudio)
+  const studioWire = useCreatorStore(s => studio && s.wireframe)
   const [grid,showGrid] = useState(true)
   const [wire,showWire] = useState(false)
   const orbit = React.useRef<React.ElementRef<typeof OrbitControls>>(null)
@@ -191,8 +196,8 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
     if(part) edit({...look,tint:{...look.tint,[part.name]:color}})
   }
   useEffect(()=>{
-    parts.forEach(p=>{p.material.wireframe=wire})
-  },[parts,wire])
+    parts.forEach(p=>{p.material.wireframe=studio ? studioWire : wire})
+  },[parts,wire,studio,studioWire])
   useEffect(()=>{
     let active = true
     clonePreviewClips().then(data=>{ if(active) setClips(fitMotion(root,data)) })
@@ -227,10 +232,15 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
         <button title="Redo" aria-label="Redo" disabled={!future.length} onClick={()=>{
           setPast([...past,look]);apply(future.at(-1)!);setFuture(future.slice(0,-1))
         }}><Redo2 size={16}/></button>
+        {!studio && <>
         <button title="Grid" aria-label="Grid" aria-pressed={grid} onClick={()=>showGrid(!grid)}><Grid3X3 size={16}/></button>
         <button title="Wireframe" aria-label="Wireframe" aria-pressed={wire} onClick={()=>showWire(!wire)}><Box size={16}/></button>
-        <button title="Reset view" aria-label="Reset view" onClick={()=>orbit.current?.reset()}><Scan size={16}/></button>
+        <button title="Reset view" aria-label="Reset view" onClick={()=>orbit.current?.reset()}><Scan size={16}/></button></>}
       </div>
+      {studio ? <Viewport3D cast={{root, height:1.82, content:<>
+        <Actor root={root} clip={animation} speed={playing?speed:0}/>
+        <StudioEffects root={root} enabled={!studioWire}/>
+      </>}}/> : <>
       <Canvas shadows camera={{position:[0,1.38,4],fov:34,near:0.01}} dpr={[1,1.5]}>
         <StudioLights />
         <Actor root={root} clip={animation} speed={playing?speed:0}/>
@@ -238,7 +248,7 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
         <StudioGround grid={grid}/>
         <OrbitControls ref={orbit} makeDefault target={[0,.91,0]} minDistance={.4} maxDistance={8}/>
       </Canvas>
-      <footer>Drag to rotate · Scroll or pinch to zoom</footer>
+      <footer>Drag to rotate · Scroll or pinch to zoom</footer></>}
     </div>
     <aside key={category.title}>
       <h2>{characterLabel(name)}</h2>
