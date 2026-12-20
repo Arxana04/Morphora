@@ -5,8 +5,8 @@
   "name": "Protagonist",
   "gender": "male",
   "body": {
-    "assetId": "body_male_alex",
-    "assetVersion": "1.0.0",
+    "assetId": "body_male_alex_v2",
+    "assetVersion": "2.0.0",
     "preset": "male_lean",
     "height": 1.7,
     "morphs": {
@@ -15,7 +15,8 @@
       "shoulderWidth": 0,
       "chestWidth": 0,
       "waistWidth": 0,
-      "hipWidth": 0
+      "hipWidth": 0,
+      "neckThickness": 0
     },
     "proportions": {
       "torsoProportion": 1,
@@ -36,8 +37,14 @@
     "face": null,
     "hair": null,
     "eyes": null,
-    "upperClothing": { "assetId": "alex_crew_tee", "assetVersion": "1.0.0" },
-    "lowerClothing": null,
+    "upperClothing": {
+      "assetId": "alex_crew_tee_v2",
+      "assetVersion": "2.0.0"
+    },
+    "lowerClothing": {
+      "assetId": "alex_shorts_v2",
+      "assetVersion": "2.0.0"
+    },
     "footwear": null,
     "accessories": [],
     "weapon": null

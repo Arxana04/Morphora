@@ -8,8 +8,6 @@ import {
   BODY_PROPORTION_DEFINITIONS,
   getPresetById,
   getPresetsForGender,
-  migrateMaleBodyV1ToV2,
-  alexShirtForVersion,
   SECURITY_LIMITS,
   SKIN_TONE_SWATCHES,
 } from '@character-studio/shared-types';
@@ -281,24 +279,6 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
 
   const categoryMeta = CUSTOMIZATION_CATEGORIES.find((c) => c.id === selectedCategory);
 
-  const loadNewConfig = useCreatorStore((s) => s.loadNewConfig);
-  const switchAlex = (preview: boolean) => {
-    if (preview) {
-      loadNewConfig(migrateMaleBodyV1ToV2(config).config);
-    } else {
-      const original = structuredClone(config);
-      delete original.slots.head;
-      original.body.assetId = 'body_male_alex';
-      original.body.assetVersion = '1.0.0';
-      delete original.body.morphs.neckThickness;
-      if (original.slots.hair?.assetId === 'alex_swept') original.slots.hair = null;
-      original.slots.upperClothing = alexShirtForVersion(config.slots.upperClothing?.assetId, false, config.body.preset);
-      original.slots.lowerClothing = config.slots.lowerClothing?.assetId === 'alex_trousers_v2'
-        ? { assetId: 'alex_trousers', assetVersion: '1.0.0' } : null;
-      loadNewConfig(original);
-    }
-  };
-
   const handleGenderChange = (gender: 'male' | 'female') => changeGender(gender);
   const handlePresetChange = (presetId: (typeof config.body.preset)) => changeBodyPreset(presetId);
 
@@ -441,19 +421,8 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
           </div>
         </section>
 
-        {['body_male_alex', 'body_male_alex_v2'].includes(config.body.assetId) && (
-          <label className="block space-y-1.5 text-xs text-[#A19CB5]">
-            <span>Alex body version</span>
-            <select
-              className="block w-full rounded border border-[#2A2638] bg-[#1A1724] p-2 text-[#F5F3FB]"
-              value={config.body.assetId}
-              onChange={(event) => switchAlex(event.target.value === 'body_male_alex_v2')}
-            >
-              <option value="body_male_alex_v2">Alex v2 · Preview (in review)</option>
-              <option value="body_male_alex">Alex v1 · Original wardrobe</option>
-            </select>
-            <span className="block text-[11px]">Alex v2 clothing is in preview. The plaid overshirt requires Lean.</span>
-          </label>
+        {config.body.assetId === 'body_male_alex_v2' && (
+          <p className="text-xs text-[#A19CB5]">Alex V2 · Preview. The plaid overshirt requires Lean.</p>
         )}
 
         {/* Body Type Presets (single-column vertical pills matching studio reference) */}

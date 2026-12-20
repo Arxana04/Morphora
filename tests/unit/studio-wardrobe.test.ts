@@ -46,3 +46,10 @@ it.each(['male','female'] as const)('preserves fitted %s V2 garment bindings and
   }
   expect(fabrics.size).toBe(10);
 });
+
+it('excludes archived Alex body and outfits from Studio', () => {
+  const registry = withAlexPreview(new AssetRegistry(manifest));
+  expect(registry.listAvailableByCategory('body', 'male').map(a => a.id)).toEqual(['body_male_alex_v2']);
+  for (const id of ['body_male_alex', 'alex_crew_tee', 'alex_hoodie', 'alex_trousers'])
+    expect(registry.getById(id)).toBeFalsy();
+});

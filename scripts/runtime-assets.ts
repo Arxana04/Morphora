@@ -1,3 +1,4 @@
+import { studioCatalog } from './studio-catalog'
 import { archive, animalFiles } from './cp9-preview.mjs'
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -94,8 +95,19 @@ export function runtimeAssets(root: string) {
   return files;
 }
 
+export function studioDistribution(root: string) {
+  const files = runtimeAssets(root)
+  const registry = JSON.parse(files.get('assets/registry.json')!.toString())
+  const active = studioCatalog(registry.assets)
+  const urls = new Set(active.map(asset => asset.modelUrl))
+  for (const asset of registry.assets)
+    if (!urls.has(asset.modelUrl)) files.delete(asset.modelUrl.slice(1))
+  files.set('assets/registry.json', Buffer.from(JSON.stringify({ ...registry, assets: active })))
+  return files
+}
+
 export function stageRuntimeAssets(root: string, outDir: string) {
-  for (const [file, data] of runtimeAssets(root)) {
+  for (const [file, data] of studioDistribution(root)) {
     const dest = path.join(outDir, file);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, data, { flag: "wx" });

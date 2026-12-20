@@ -52,12 +52,10 @@ test.describe('Phase 1 Acceptance Verification', () => {
     const statsBar = page.getByTestId('render-stats-bar');
     await expect(statsBar).toBeVisible();
     await expect(statsBar).toContainText('Bones 62', { timeout: 15_000 });
-    // Alex v2 is the default male body (an in-review preview); the approved v1 stays one click away.
+    // Alex v2 is the only male body in Studio.
     await expect(page.getByTestId('technical-asset-info')).toContainText('body_male_alex_v2', { timeout: 15_000 });
     await expect(statsBar).toContainText('Tris 22,769');
-    const alexVersion = page.getByLabel('Alex body version');
-    await alexVersion.selectOption('body_male_alex');
-    await expect(statsBar).toContainText('Tris 148,968', { timeout: 15_000 });
+    await expect(page.getByLabel('Alex body version')).toHaveCount(0);
 
     // Verify genuine WebGL canvas is rendered
     const canvas = page.locator('canvas');
@@ -84,13 +82,7 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await page.getByTestId('toggle-wireframe').click();
     await page.getByTestId('toggle-skeleton').click();
 
-    // Unsupported morph control must be clearly disabled
-    const unsupportedSlider = page.getByTestId('morph-neckThickness-slider');
-    await expect(unsupportedSlider).toBeDisabled();
-    await expect(page.getByTestId('morph-neckThickness-disabled-badge')).toBeVisible();
-
-    await alexVersion.selectOption('body_male_alex_v2');
-    await expect(statsBar).toContainText('Tris 22,769', { timeout: 15_000 });
+    await expect(page.getByTestId('morph-neckThickness-slider')).toBeEnabled();
 
     // Supported morph slider alters value and enables Undo
     const muscularSlider = page.getByTestId('morph-muscularity-number');
@@ -109,7 +101,7 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await expectAssembled('body_female_anya');
 
     await page.getByTestId('btn-undo').click();
-    await expectAssembled('body_male_alex');
+    await expectAssembled('body_male_alex_v2');
     await page.getByTestId('btn-redo').click();
     await expectAssembled('body_female_anya');
 
@@ -219,7 +211,10 @@ test('production previews serve the signed legacy inventory plus pinned, labelle
     expect(source.preview.channel).toBe('preview');
     const registry = await (await request.get(server+'/assets/registry.json')).json();
     const signed = registry.assets.filter((a: {assetQuality: string}) => a.assetQuality !== 'temporary_dev');
-    expect(signed).toHaveLength(4);
+    expect(signed.map((a: {id:string}) => a.id)).toEqual(['body_female_anya']);
+    expect(registry.assets.some((a: {id:string}) => a.id === 'body_male_alex')).toBe(false);
+    expect(registry.assets.some((a: {id:string}) => a.id === 'body_male_alex_v2')).toBe(true);
+    expect((await request.get(server+'/assets/bodies/male/alex_body.glb', { headers: { Accept: 'model/gltf-binary' } })).status()).toBe(404);
     for (const asset of signed) expect(source.files[asset.modelUrl]).toMatch(/^[a-f0-9]{64}$/);
     // Everything else is an in-review preview whose bytes are pinned.
     for (const asset of registry.assets.filter((a: {assetQuality: string}) => a.assetQuality === 'temporary_dev'))

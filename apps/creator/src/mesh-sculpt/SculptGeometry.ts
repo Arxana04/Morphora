@@ -52,18 +52,6 @@ export function detectBodyProvenance(assetId: string, assetVersion: string): Bod
       editableApproved: false,
     };
   }
-  if (assetId === 'body_male_alex') {
-    return {
-      assetId,
-      assetVersion,
-      classification: 'incomplete_under_clothing',
-      hasMissingAnatomy: true,
-      missingRegionsNote:
-        'Alex v1 base body omits upper torso geometry underneath the shirt. Removing clothing does not reveal a complete torso.',
-      provenanceLabel: 'Alex v1 Original Asset (Incomplete Upper Torso)',
-      editableApproved: true,
-    };
-  }
   if (assetId === 'body_female_anya') {
     return {
       assetId,
