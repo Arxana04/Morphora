@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "Luffy",
+  "name": "Monkey D. Luffy",
+  "category": "body",
+  "version": "2.0.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "mixed",
+  "materialProfiles": {
+    "mat_body_skin": "skin",
+    "Luffy_hair": "hair",
+    "Luffy_upper": "fabric",
+    "Luffy_lower": "fabric",
+    "Luffy_shoes": "leather",
+    "Luffy_protector": "fabric",
+    "Luffy_belt": "fabric"
+  },
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "neckThickness"
+  ],
+  "contributor": "Arxana04",
+  "source": "Morphora PR #40 commit 26711d6, Studio luffy@2 dressed Alex V2, male_lean. Pre-time-skip One Piece character study. Review pending. Alex V2 geometry rebound to Alex 1.0.0 technical reference rig for compatibility.",
+  "license": "Character study for review only. Alex base MIT. No franchise or redistribution rights asserted.",
+  "bodyRevision": "1.0.0"
+}
