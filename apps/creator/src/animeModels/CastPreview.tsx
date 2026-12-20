@@ -9,7 +9,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { disposeObjectMaterialsAndGeometries } from '@character-studio/asset-loader'
 import { resolveAssetUrl, sha256 } from '@character-studio/shared-types'
-import revisions from '../../../../review/studio-cast/validation.json'
+import { rigRecord, type Collection } from './collections'
 import { fitNejiLayers } from './nejiFit'
 import { fitNarutoTrousers } from './trouserFit'
 import { clonePreviewClips } from '../runtime/alexMotion'
@@ -18,7 +18,6 @@ export function characterLabel(name: string, classic = false) {
   return name === 'Naruto' ? (classic ? 'Naruto V1' : 'Naruto V2') : name
 }
 
-export const characters = ['Naruto', 'Sakura', 'Kakashi', 'Itachi', 'Hinata', 'Neji', 'Luffy'] as const
 type Part = T.SkinnedMesh<T.BufferGeometry,T.MeshStandardMaterial>
 type Look = { shape: Record<string,number>; tint: Record<string,string>; hidden?:Record<string,boolean>; finish?:Record<string,number> }
 const label = (s:string) => s.replace(/^[^_]+_/, '').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./, c=>c.toUpperCase())
@@ -26,10 +25,14 @@ const empty = ():Look => ({shape:{}, tint:{}})
 
 // Preview-only visibility mask in the Alex bind space. The dressed
 // Alex variants cover the thighs and waist. Keep hands and exposed limbs.
-function maskCoveredSkin(root:T.Group) {
+export function maskCoveredSkin(root:T.Group) {
   const body = root.getObjectByName('AlexBody')
   if (!(body instanceof T.SkinnedMesh)) return
+  // Luffy's cuff ends above the shin and his open vest exposes the torso.
+  // Bound the mask inside the garment so flexing the knee cannot reveal a cut.
+  const shorts = !!root.getObjectByName('Luffy_trousers')
   const material = (body as Part).material
+  material.customProgramCacheKey = () => shorts ? 'shorts-v2' : 'full-trousers'
   const shirt = root.getObjectByName('Neji_shirt')
   material.onBeforeCompile = shader => {
     // Only mask the covered upper arm while the shirt is equipped.
@@ -40,7 +43,7 @@ function maskCoveredSkin(root:T.Group) {
       '#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         if (coverUpperArms && restPosition.y > 0.94 && restPosition.y < 1.29
             && abs(restPosition.x) > 0.105) discard;
-        if (restPosition.y > 0.36 && restPosition.y < 1.02 && abs(restPosition.x) < 0.19) discard;`)
+        if (restPosition.y > ${shorts ? '0.535' : '0.36'} && restPosition.y < ${shorts ? '0.85' : '1.02'} && abs(restPosition.x) < ${shorts ? '0.18' : '0.19'}) discard;`)
   }
 }
 
@@ -83,17 +86,17 @@ function Actor({root,clip,speed}:{root:T.Group;clip?:T.AnimationClip;speed:numbe
 }
 
 interface Props { name:string; clip:string; setClip:(value:string)=>void }
-export function CastPreview(props:Props) {
+export function CastPreview(props:Props & {collection:Collection}) {
   const [root,setRoot] = useState<T.Group>()
   const [error,fail] = useState(false)
   const [attempt,retry] = useState(0)
-  const revision = revisions[props.name as keyof typeof revisions].sha256
+  const {url, revision} = rigRecord(props.collection, props.name)
   useEffect(()=>{
     const controller = new AbortController()
     const {signal} = controller
     let loaded:T.Group|undefined
     async function load(){
-      const response = await fetch(resolveAssetUrl('/assets/studio-cast/'+props.name+'.glb'),{signal})
+      const response = await fetch(resolveAssetUrl(url),{signal})
       if(!response.ok) throw Error('Missing preview')
       const bytes = await response.arrayBuffer()
       if(await sha256(bytes)!==revision) throw Error('Unexpected model revision')
@@ -110,7 +113,7 @@ export function CastPreview(props:Props) {
     }
     load().catch(e=>{ if(!signal.aborted){console.error(e);fail(true)} })
     return ()=>{controller.abort();if(loaded) dispose(loaded)}
-  },[props.name,revision,attempt])
+  },[props.name,url,revision,attempt])
   if(!root) return <div className="cast-loading" role="status">{error ?
     <button onClick={()=>{fail(false);retry(attempt+1)}}>Couldn’t load {characterLabel(props.name)}. Retry</button> :
     'Loading '+characterLabel(props.name)+'…'}</div>
@@ -184,7 +187,7 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
         if(index!==undefined) p.morphTargetInfluences![index] = look.shape[key] ?? value
       }
       p.visible = !look.hidden?.[p.name]
-      p.material.roughness = look.finish?.[p.name] ?? finish[i]!
+      if (p.material.isMeshStandardMaterial) p.material.roughness = look.finish?.[p.name] ?? finish[i]!
       p.material.color.copy(colors[i]!).multiply(new T.Color(look.tint[p.name] ?? '#ffffff'))
     })
     try {localStorage.setItem(storageKey,JSON.stringify(look)); save(true)} catch {save(false)}
@@ -232,9 +235,9 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
           {['#ffffff','#ffc6ae','#ff8799','#9eeacc','#86beff','#bd96ff','#664987'].map(color=>
             <button key={color} aria-label={'Tint '+color} style={{background:color}} onClick={()=>tint(color)}/>)}
         </div>
-        <label>Roughness<input type="range" min="0" max="1" step=".01"
+        {part.material.isMeshStandardMaterial && <label>Roughness<input type="range" min="0" max="1" step=".01"
           value={look.finish?.[part.name]??finish[parts.indexOf(part)]}
-          onChange={e=>edit({...look,finish:{...look.finish,[part.name]:+e.target.value}})}/></label>
+          onChange={e=>edit({...look,finish:{...look.finish,[part.name]:+e.target.value}})}/></label>}
         {/_((beltP|p)ouch|patches|necklace|ring|protector|bracers|scar|vest|outerwear)$/.test(part.name) &&
           <button className="cast-visibility" onClick={()=>edit({...look,hidden:{...look.hidden,[part.name]:!look.hidden?.[part.name]}})}>
             {look.hidden?.[part.name]? <><Eye size={16}/> Show part</> : <><EyeOff size={16}/> Hide part</>}

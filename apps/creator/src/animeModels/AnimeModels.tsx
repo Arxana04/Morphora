@@ -4,13 +4,13 @@ import { StudioGround } from '../components/StudioGround'
 import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as T from 'three'
-import { names } from './source/models.js'
+import { collections, collectionIds, type Collection } from './collections'
 import { editedModel, meshes, type Edit } from './edits'
 import { downloadModel } from './rig'
 import './editor.css'
-import { agents, forms, residents, copyActor, releaseActor, loadOnePiece, modelRecord } from './onePiece'
+import { forms, residents, copyActor, releaseActor, loadOnePiece, modelRecord } from './onePiece'
 
-import { CastPreview, characterLabel, characters } from './CastPreview'
+import { CastPreview, characterLabel } from './CastPreview'
 import { MorphoraWordmark } from '../brand/MorphoraLogo'
 import { getCreatorRuntime } from '../runtime/runtimeBridge'
 import { useMotion } from '../runtime/alexMotion'
@@ -37,9 +37,10 @@ const joints = [
 ]
 
 export default function AnimeModels({ close, motion }: { close: () => void; motion?: boolean }) {
-  const [collection, setCollection] = useState('studio')
-  const classic = collection === 'classic'
-  const sea = collection === 'one-piece'
+  const [collection, setCollection] = useState<Collection>('naruto/v2')
+  const { roster, editor } = collections[collection]
+  const classic = editor === 'builder'
+  const sea = editor === 'crew'
   const [form, setForm] = useState(0)
   const [npc, setNpc] = useState(false)
   const [motionName, play] = useState(motion ? 'Walk_Forward' : '')
@@ -48,7 +49,7 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
     setForm(0)
     if (!residents[value] && ['Talk', 'Work'].includes(motionName)) play('')
   }
-  const [name, select] = useState<string>(characters[0])
+  const [name, select] = useState<string>(roster[0]!)
   const [clip, setClip] = useState(motion ? 'Walk_Forward' : '')
   const enterStudioWithGender = useCreatorStore((s) => s.enterStudioWithGender)
   const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory)
@@ -79,15 +80,13 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
           aria-label="Collection"
           value={collection}
           onChange={(e) => {
-            const next = e.target.value
+            const next = e.target.value as Collection
             setCollection(next)
             setNpc(false)
-            choose(next === 'one-piece' ? agents[0]! : next === 'classic' ? names[0]! : characters[0])
+            choose(collections[next].roster[0]!)
           }}
         >
-          <option value="studio">Studio cast</option>
-          <option value="classic">Classic</option>
-          <option value="one-piece">One Piece V1</option>
+          {collectionIds.map(id => <option key={id} value={id}>{collections[id].label}</option>)}
         </select>
         {sea && (
           <select
@@ -96,7 +95,7 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
             onChange={(e) => {
               const people = e.target.value === 'npc'
               setNpc(people)
-              choose(people ? 'Shipwright' : agents[0]!)
+              choose(people ? 'Shipwright' : roster[0]!)
             }}
           >
             <option value="cp9">CP9</option>
@@ -116,7 +115,7 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
             ))}
           </select>
         ) : (
-          (sea ? agents : classic ? names : characters).map((n) => (
+          roster.map((n) => (
             <button key={n} aria-pressed={name === n} onClick={() => choose(n)}>
               {characterLabel(n, classic)}
             </button>
@@ -136,7 +135,7 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
       ) : classic ? (
         <Editor key={name} name={name} />
       ) : (
-        <CastPreview key={name} name={name} clip={clip} setClip={setClip} />
+        <CastPreview collection={collection} key={collection + name} name={name} clip={clip} setClip={setClip} />
       )}
     </main>
   )
@@ -354,7 +353,7 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
         <h2>{characterLabel(name, !sea)}</h2>
         {sea && source && (
           <>
-            <small>One Piece V1 · Classic · In review</small>
+            <small>One Piece V1 · In review</small>
             {forms(name).length > 1 && (
               <>
                 <h3>Form</h3>

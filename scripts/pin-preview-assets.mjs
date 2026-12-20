@@ -39,6 +39,16 @@ for (const [name, { sha256 }] of Object.entries(cast)) {
   files['/assets/studio-cast/' + name + '.glb'] = source;
 }
 
+// Only explicitly registered releases enter the runtime. Keep historical URLs intact.
+for (const collection of ['one-piece/v2', 'naruto/v2']) {
+  const dir = 'review/anime/' + collection
+  for (const id of JSON.parse(read(dir + '/roster.json'))) {
+    if (collection === 'naruto/v2' && ['Naruto','Sakura','Kakashi','Itachi','Hinata','Neji'].includes(id)) continue
+    if (!/^[A-Za-z0-9_-]+$/.test(id)) throw Error('Invalid preview ID')
+    files['/assets/anime/' + collection + '/' + id + '.glb'] = dir + '/' + id + '.glb'
+  }
+}
+
 const cp9 = JSON.parse(read('submissions/cp9/validation.json'))
 for (const [file, {sha256}] of Object.entries(cp9)) {
   const source = 'submissions/cp9/' + file

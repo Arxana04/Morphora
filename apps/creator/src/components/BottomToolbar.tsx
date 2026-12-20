@@ -97,7 +97,7 @@ export const BottomToolbar: React.FC = () => {
             <MotionPlayback />
           ) : (
             <span className="flex items-center gap-1.5 text-[10.5px] text-[#6C6782]" data-testid="animation-unavailable">
-              <Play className="w-3 h-3" aria-hidden /> Motion previews are available for Alex v2, Anya v2 and Studio cast.
+              <Play className="w-3 h-3" aria-hidden /> Motion previews are available for Alex V2, Anya V2 and rigged anime models.
             </span>
           )}
         </div>

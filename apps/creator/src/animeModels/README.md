@@ -8,9 +8,13 @@ These figures use joint-local geometry including clothing. They do not implement
 
 Run `pnpm exec vitest run tests/unit/anime-models.test.ts` from the repository root to verify all eight GLB round trips.
 
-## Studio cast
+## Versioned collections
 
-Studio cast opens the hash-pinned GLBs from review/studio-cast. The Classic selector retains the eight original builders and their separate edit histories. The new previews store per-revision morph weights, material tints, roughness and optional layer visibility on this device. They do not replay the newer Studio JSON recipes or change the published body registry.
+Naruto V1 and Attack on Titan V1 use the original builders. Naruto V2 uses the existing pinned shinobi rigs. One Piece V2 opens Luffy revision 2.0.1 with a shorter skin mask below the shorts, revised leg weights and cel-shaded hair. The previous file and its local edits remain separate.
+
+Every collection has an explicit roster under `review/anime/<series-slug>/v<generation>/`. Follow the [submission rules](../../../../AGENTS.md#anime-model-routing) before adding models. The editor rejects missing or mismatched rig pins.
+
+The new previews store per-revision morph weights, material tints, roughness and optional layer visibility on this device. They do not replay the newer Studio JSON recipes or change the published body registry.
 
 Preview playback uses independent copies of the Alex clips. Local bone rotations are relative to the dressed rest pose, with hip translation adjusted for each model. The dressed Alex previews mask covered skin at the waist and thighs. This is a render mask, not collision detection. Extreme poses and morph combinations can still clip, particularly on loose garments. Rights and StyleGuard review remain outstanding.
 

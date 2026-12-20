@@ -65,7 +65,7 @@ test.describe('Studio home menu', () => {
   });
 });
 
-test('studio cast retains separate edits while switching animated rigs', async ({ page }) => {
+test('versioned collections retain separate edits while switching animated rigs', async ({ page }) => {
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -74,6 +74,10 @@ test('studio cast retains separate edits while switching animated rigs', async (
   await page.getByTestId('home-animations').click();
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   for (const name of ['Naruto V2', 'Sakura', 'Kakashi', 'Itachi', 'Hinata', 'Neji', 'Luffy']) {
+    if (name === 'Luffy') {
+      await expect(button('Luffy')).toHaveCount(0);
+      await page.getByLabel('Collection').selectOption('one-piece/v2');
+    }
     await button(name).click();
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible({ timeout: 20000 });
     await expect(button('Pause')).toBeVisible({ timeout: 20000 });
@@ -84,6 +88,7 @@ test('studio cast retains separate edits while switching animated rigs', async (
     else await expect(mass).not.toHaveValue('0.45');
     await button('Play').click();
   }
+  await page.getByLabel('Collection').selectOption('naruto/v2');
   await button('Naruto V2').click();
   await expect(page.getByRole('slider', { name: /body mass/i })).toHaveValue('0.45', { timeout: 20000 });
   await button('Reset appearance').click();
@@ -103,7 +108,7 @@ test('studio cast retains separate edits while switching animated rigs', async (
   await expect(tint).toHaveValue('#bd96ff');
   await button('Wireframe').click();
   await expect(button('Wireframe')).toHaveAttribute('aria-pressed', 'true');
-  await page.getByLabel('Collection').selectOption('classic');
+  await page.getByLabel('Collection').selectOption('naruto/v1');
   await expect(button('Naruto V1')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('heading', {name: 'Naruto V1', exact: true})).toBeVisible();
   await expect(button('Export GLB')).toBeVisible();
