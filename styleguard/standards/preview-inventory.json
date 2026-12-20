@@ -307,6 +307,14 @@
       "source": "assets/hair/anya_low_twins.glb",
       "sha256": "b9e18d64cad9405f0d644073f3817af37b265af3c206792c9a1fe0e188ae9718"
     },
+    "/assets/studio-cast/Blueno.glb": {
+      "source": "submissions/cp9/Blueno.glb",
+      "sha256": "3bd00f3ae278f7ecb4f337b4bbcb6312cd949e6e863a2210a5bd4b76fb4a365a"
+    },
+    "/assets/studio-cast/Fukurou.glb": {
+      "source": "submissions/cp9/Fukurou.glb",
+      "sha256": "7862de67078d1a3567984aff31c42bf1ac1cc1ad6a4543adf5df5c77d5372588"
+    },
     "/assets/studio-cast/Hinata.glb": {
       "source": "review/studio-cast/Hinata.glb",
       "sha256": "c58a7a85ebfc750ea215f11acef9ea5ca05d06860f862ed97b7f373f268f4f85"
@@ -315,9 +323,41 @@
       "source": "review/studio-cast/Itachi.glb",
       "sha256": "bb270de0df7d7ca293267c24c04c5deb8bb3aeffe053e194acc52ce237d128cb"
     },
+    "/assets/studio-cast/Jabra_Wolf_Full.glb": {
+      "source": "review/cp9-animals/CP9-Animals-Review.zip",
+      "sha256": "9be7892b8fcb3061b8037ab7fb774b14d035f4dc76511e0ebe6414731c96c0e6"
+    },
+    "/assets/studio-cast/Jabra_Wolf.glb": {
+      "source": "submissions/cp9/Jabra_Wolf.glb",
+      "sha256": "e1863a1401b335d019148e0ee18aec33e0ca7e90580b102a80341fea7e949577"
+    },
+    "/assets/studio-cast/Jabra.glb": {
+      "source": "submissions/cp9/Jabra.glb",
+      "sha256": "500d69def5dae8b8d3a2655a1a701c8eae8671b808b7e5ea31680b12b3b409d0"
+    },
     "/assets/studio-cast/Kakashi.glb": {
       "source": "review/studio-cast/Kakashi.glb",
       "sha256": "9ecdeaa8af508f261c922b640a1d94658de85321fdd3879b5ef228ad2027341e"
+    },
+    "/assets/studio-cast/Kaku_Giraffe_Full.glb": {
+      "source": "review/cp9-animals/CP9-Animals-Review.zip",
+      "sha256": "9f93ada006cdd72cabd5084af92d8ff4ae498cf6adbd3335eace49397b17e272"
+    },
+    "/assets/studio-cast/Kaku_Giraffe.glb": {
+      "source": "submissions/cp9/Kaku_Giraffe.glb",
+      "sha256": "279615a4183ec94b074e819ec69295e96ba1b51937b350e287c0bae4051a0bb4"
+    },
+    "/assets/studio-cast/Kaku.glb": {
+      "source": "submissions/cp9/Kaku.glb",
+      "sha256": "540a3bb66104cd529154343d9cbba5653d53512f3603ac2d10b67f3ea9d64571"
+    },
+    "/assets/studio-cast/Kalifa.glb": {
+      "source": "submissions/cp9/Kalifa.glb",
+      "sha256": "cff042d868ff06fd9d84282cf57c2ccf8739559e31a68fe6870adede4e2afb29"
+    },
+    "/assets/studio-cast/Kumadori.glb": {
+      "source": "submissions/cp9/Kumadori.glb",
+      "sha256": "01c2fdf0011c6702590f16728bc5d1c6c3601748abbea356446056f3c9d3df2c"
     },
     "/assets/studio-cast/Naruto.glb": {
       "source": "review/studio-cast/Naruto.glb",
@@ -327,9 +367,29 @@
       "source": "review/studio-cast/Neji.glb",
       "sha256": "5c4fbb49098e6087c6665e07ec8a560707f1d515b5ee14c24c1611b26cf0ba2e"
     },
+    "/assets/studio-cast/Nero.glb": {
+      "source": "submissions/cp9/Nero.glb",
+      "sha256": "88abefec969c0439f9180078a1582c2c359d99df6d3ce2025069d7d88404b4ba"
+    },
+    "/assets/studio-cast/Rob_Lucci_Leopard_Full.glb": {
+      "source": "review/cp9-animals/CP9-Animals-Review.zip",
+      "sha256": "f67f29d015c4db05d24e1ba40f28df861d3b7129097711a569ce1d7e1e70af9f"
+    },
+    "/assets/studio-cast/Rob_Lucci_Leopard.glb": {
+      "source": "submissions/cp9/Rob_Lucci_Leopard.glb",
+      "sha256": "e57bebbae765d79a1a810932197d6da016cbedb136fde0a45c10bd51463f7e16"
+    },
+    "/assets/studio-cast/Rob_Lucci.glb": {
+      "source": "submissions/cp9/Rob_Lucci.glb",
+      "sha256": "d7fb03794fba7b9322601f736fb90d0cf395aafcc8edad4d66dfea5088fe1c0b"
+    },
     "/assets/studio-cast/Sakura.glb": {
       "source": "review/studio-cast/Sakura.glb",
       "sha256": "c0b61b833bd6844c32e57e719a9e609fa938d6e609a5a42056ad27b57d7e9f13"
+    },
+    "/assets/studio-cast/Spandam.glb": {
+      "source": "submissions/cp9/Spandam.glb",
+      "sha256": "5b7a44a354d322fac16e6d719a537ea4a088617597aa74ce3167fbe5bd4c4bdd"
     }
   }
 }

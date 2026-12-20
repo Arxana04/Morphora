@@ -3,6 +3,7 @@
 // preview files the studio loads. The web build ships exactly these bytes, labelled as in review,
 // beside the signed legacy channel. Run after changing any preview asset, then commit the result:
 //   node scripts/pin-preview-assets.mjs
+import { archive, animalFiles } from './cp9-preview.mjs';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,6 +39,18 @@ for (const [name, { sha256 }] of Object.entries(cast)) {
   files['/assets/studio-cast/' + name + '.glb'] = source;
 }
 
+const cp9 = JSON.parse(read('submissions/cp9/validation.json'))
+for (const [file, {sha256}] of Object.entries(cp9)) {
+  const source = 'submissions/cp9/' + file
+  if (digest(read(source)) !== sha256) throw Error('CP9 revision mismatch: ' + file)
+  files['/assets/studio-cast/' + file] = source
+}
+const animals = animalFiles(read(archive))
+const reports = JSON.parse(Buffer.from(animals['validation.json']).toString())
+for (const [file, {sha256}] of Object.entries(reports)) {
+  if (!animals[file] || digest(animals[file]) !== sha256) throw Error('Animal revision mismatch: ' + file)
+  files['/assets/studio-cast/' + file] = archive
+}
 const inventory = {
   channel: 'preview',
   note: 'In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.',
@@ -45,7 +58,7 @@ const inventory = {
   files: Object.fromEntries(
     Object.entries(files)
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([url, source]) => [url, { source, sha256: digest(read(source)) }]),
+      .map(([url, source]) => [url, { source, sha256: digest(source === archive ? animals[path.basename(url)] : read(source)) }]),
   ),
 };
 fs.writeFileSync(path.join(root, 'styleguard/standards/preview-inventory.json'), JSON.stringify(inventory, null, 2) + '\n');

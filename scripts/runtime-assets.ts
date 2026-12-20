@@ -1,3 +1,4 @@
+import { archive, animalFiles } from './cp9-preview.mjs'
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -51,6 +52,20 @@ export function legacyAssets(root: string) {
 // file must match styleguard/standards/preview-inventory.json (regenerate it with
 // scripts/pin-preview-assets.mjs). This is not a StyleGuard approval: approved assets stay in the
 // signed legacy channel above.
+export function previewReader(root: string) {
+  const read = reader(root)
+  let animals: Record<string, Uint8Array> | undefined
+  return (url: string) => {
+    const record = preview.files[url as keyof typeof preview.files]
+    if (!record) return
+    const {source, sha256} = record
+    if (source === archive) animals ??= animalFiles(read('/' + archive))
+    const bytes = source === archive ? Buffer.from(animals![path.basename(url)]!) : read('/' + source)
+    if (digest(bytes) !== sha256) throw Error('Preview asset mismatch: ' + source)
+    return bytes
+  }
+}
+
 export function previewAssets(root: string) {
   const read = reader(root);
   const manifest = JSON.parse(read("/assets/registry.json").toString("utf8"));
@@ -60,11 +75,8 @@ export function previewAssets(root: string) {
   if (digest(JSON.stringify(records)) !== preview.records)
     throw Error("Unpinned preview record change. Run scripts/pin-preview-assets.mjs.");
   const files = new Map<string, Buffer>();
-  for (const [url, { source, sha256 }] of Object.entries(preview.files)) {
-    const bytes = read("/" + source);
-    if (digest(bytes) !== sha256) throw Error("Preview asset mismatch: " + source);
-    files.set(url.slice(1), bytes);
-  }
+  const load = previewReader(root)
+  for (const url of Object.keys(preview.files)) files.set(url.slice(1), load(url)!)
   return { records, files };
 }
 
