@@ -74,7 +74,7 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
       server.middlewares.use((req, res, next) => {
         const url = (req.url ?? '').split('?')[0] ?? ''
         const local = url.startsWith(base) ? '/' + url.slice(base.length) : url
-        if (local.startsWith('/assets/studio-cast/')) {
+        if (local.startsWith('/assets/studio-cast/') || local.startsWith('/assets/anime/')) {
           const bytes = readPreview(local)
           if (!bytes) return next()
           res.setHeader('Content-Type', 'model/gltf-binary')

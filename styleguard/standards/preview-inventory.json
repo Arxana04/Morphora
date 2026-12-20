@@ -75,6 +75,10 @@
       "source": "review/alex-v2/upper-r1/models/trousers.glb",
       "sha256": "89bda27d8eee24abd21978e68d4c41f2b03ae552367f331738460bbafbe6dab6"
     },
+    "/assets/anime/one-piece/v2/Luffy.glb": {
+      "source": "review/anime/one-piece/v2/Luffy.glb",
+      "sha256": "65cbf10f92f1846d1d3391bc5c47d24b283e4d9e2d3c5e8d5f01bd8c0f27f219"
+    },
     "/assets/bodies/female/female_base_v2.glb": {
       "source": "assets/bodies/female/female_base_v2.glb",
       "sha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9"

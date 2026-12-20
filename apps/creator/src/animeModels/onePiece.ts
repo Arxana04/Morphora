@@ -4,17 +4,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { resolveAssetUrl, sha256 } from '@character-studio/shared-types'
 import inventory from '../../../../styleguard/standards/preview-inventory.json'
 
-export const agents = [
-  'Rob Lucci',
-  'Kaku',
-  'Kalifa',
-  'Blueno',
-  'Jabra',
-  'Kumadori',
-  'Fukurou',
-  'Spandam',
-  'Nero',
-]
+export { default as agents } from '../../../../review/anime/one-piece/v1/roster.json'
 const species: Record<string, string> = { 'Rob Lucci': 'Leopard', Kaku: 'Giraffe', Jabra: 'Wolf' }
 export function forms(name: string) {
   const animal = species[name]

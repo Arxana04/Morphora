@@ -56,3 +56,10 @@ Keep the independent StyleGuard reference checks intact.
 ## Interface iconography
 
 Do not use sparkle symbols, sparkle icons or magic wands in any website, studio, developer tool or visual asset. Choose a task-specific icon instead.
+
+## Anime model routing
+
+- Confirm the series and generation before submitting. Ask if either is unclear. Never default to Studio cast, Classic or Naruto.
+- Use review/anime/<series-slug>/v<generation>/<Id>.glb and a matching <Id>.json with the same ID and version major. Keep older generations intact. Existing studio-cast and CP9 paths are legacy dependencies only.
+- Follow the StyleGuard maintainer workflow in an asset-only PR first. After merge, register the ID in that folder's roster.json and its explicit collection in apps/creator/src/animeModels/collections.ts. Use the series name followed by V and the generation number. Keep unrelated series separate.
+- Update the preview allowlist, run node scripts/pin-preview-assets.mjs and verify the source and digest. Run the collection and fit tests and exercise every motion and collection switch before merging registration.
