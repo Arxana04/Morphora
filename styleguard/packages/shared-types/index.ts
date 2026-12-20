@@ -1,3 +1,4 @@
+import inheritance from '../../standards/canonical-inheritance.standard.json' with { type: 'json' }
 import { z } from 'zod'
 import type { Document } from '@gltf-transform/core'
 import type { BufferGeometry } from 'three'
@@ -127,6 +128,10 @@ export function referenceBody(gender: Gender, version?: string): ReferenceBody |
   const entry = catalog[gender]
   if (!version || version === entry.version)
     return { gender, version: entry.version, body: entry.body, sha256: entry.sha256, file: gender }
+  // V2 has an independently pinned preview foundation outside the published asset library.
+  const alex = inheritance.foundations.find(f => f.id === 'body_male_alex_v2')
+  if (alex && gender === 'male' && version === alex.version)
+    return { gender, version, body: alex.path, sha256: alex.sha256, file: gender + '-' + version }
   const revision = (entry.revisions as Record<string, { body?: string; sha256?: string }>)[version]
   if (!revision?.body || !revision.sha256) return undefined
   return { gender, version, body: revision.body, sha256: revision.sha256, file: gender + '-' + version }
