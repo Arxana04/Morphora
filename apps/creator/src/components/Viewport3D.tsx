@@ -267,8 +267,8 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
             motion.current = previewMotion(inst.object3D, setErrorMessage);
             headPreview.current = createHeadView(inst.object3D, characterMountRef.current);
           }
+          // illustrate chains the existing blink and gaze hook on skin materials.
           anime.current = illustrate(inst.object3D, characterMountRef.current);
-          if (isIllustratedBody(config.body.assetId)) inst.face.attachMaterials();
         }
 
         // Character casts shadows onto the ground plane, without self-shadow artifacts on the anime face
