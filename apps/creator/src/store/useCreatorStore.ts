@@ -163,7 +163,7 @@ interface CreatorState {
   setGender: (gender: Gender, bodyAssetId?: string, bodyAssetVersion?: string) => void;
   setPants: (item: { id: string; version: string } | null) => void;
   setTwinTails: (enabled: boolean) => void;
-  setSweptHair: (enabled: boolean) => void;
+  setAlexHair: (hair: CharacterConfig['slots']['hair']) => void;
   setHead: (head: CharacterConfig['slots']['head'], key: string) => void;
   headView: string;
   setHeadView: (view:string) => void;
@@ -390,11 +390,11 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       })),
     ),
 
-  setSweptHair: (enabled) =>
+  setAlexHair: (hair) =>
     set((state) => state.config.body.assetId !== 'body_male_alex_v2' ? {} :
-      applyWithHistory(state, 'hair:' + enabled, (prev) => ({
+      applyWithHistory(state, 'hair:' + (hair?.assetId ?? 'default'), (prev) => ({
         ...prev,
-        slots: { ...prev.slots, hair: enabled ? {assetId:'alex_swept',assetVersion:'1.0.0'} : null },
+        slots: { ...prev.slots, hair },
       })),
     ),
 

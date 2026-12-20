@@ -136,6 +136,7 @@ function paint(
   outfit: { value: T.Vector3 },
 ) {
   const [, , low, mid, soft, spec, threshold] = ramps[kind];
+  const crimsonLocks = mat.name === 'mat_hair_gaara';
   const twins = mat.name === 'mat_hair_violet_twins';
   const previous = mat.onBeforeCompile,
     key = mat.customProgramCacheKey;
@@ -230,8 +231,8 @@ function paint(
       float glint=(1.-smoothstep(.005,.009,stripe))*smoothstep(.15,.54,tone);
       pigment*=1.23;
       ${twins ? '' : 'pigment+=vec3(.092,.045,.16)*glint;'}
-      inkMark+=.54*(1.-smoothstep(.04,.14,edge));
-      inkMark+=.20*(1.-smoothstep(.01,.09,abs(streak)))*smoothstep(.28,.6,atlas.y);
+      inkMark+=${crimsonLocks ? '0.17' : '0.54'}*(1.-smoothstep(.04,.14,edge));
+      inkMark+=${crimsonLocks ? '0.0' : '0.20'}*(1.-smoothstep(.01,.09,abs(streak)))*smoothstep(.28,.6,atlas.y);
     `
         : ''
     }
@@ -321,7 +322,7 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
           outfit,
           ink: { value: new T.Color(ink) },
           viewportPx: { value: size },
-          widthPx: { value: width },
+          widthPx: { value: mat.name === 'mat_hair_gaara' ? .79 : width },
         },
         vertexShader: anya && kind === 'skin' ? anyaPortrait + hullVertex : hullVertex,
         fragmentShader: hullFragment,
