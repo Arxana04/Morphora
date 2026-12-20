@@ -32,3 +32,9 @@ pnpm exec vitest run tests/unit/beast.test.ts tests/unit/styleguard-contract.tes
 ```
 
 Review images are orthographic diagnostic renders from decoded GLB buffers. The weight panel displays the dominant influence magnitude. Motion checks evaluate 25 samples per clip. Self-intersections, animation-ready edge flow, full StyleGuard publication review and artistic acceptance remain **unverified**.
+
+## Verification
+
+Build and typecheck passed. All 195 workspace tests and 24 Playwright tests passed with one Metal worker. The browser run exposed duplicate blink code when the shared renderer wrapped an earlier hook. Commit e8ce3b9 makes registration idempotent.
+
+The Beast preflight passed 21 checks. The separate StyleGuard suite passed 66 tests and failed four human reference checks in alex-face, anime-v2 and preset-review. The reviewed anime.ts hash starts with 0f3203ea, while origin/main at 5490e53 and this branch both contain 1a8fd66a. The protected records were left intact. These checks require a fresh human asset review.
