@@ -37,6 +37,21 @@ export function isLoopback(url) {
   }
 }
 
+// Reconstruct the destination from fixed local hosts. Never use the file's
+// URL, credentials, path or query as a request target.
+function bridgeEndpoint(url, route) {
+  if (!isLoopback(url)) throw new BridgeUnavailableError('A local studio address is required.');
+  const source = new URL(url);
+  const target = new URL('http://localhost');
+  if (source.hostname === '[::1]') target.hostname = '[::1]';
+  else if (source.hostname === '127.0.0.1') target.hostname = '127.0.0.1';
+  else if (source.hostname !== 'localhost') throw new BridgeUnavailableError('Unsupported local studio host.');
+  if (source.protocol === 'https:') target.protocol = 'https:';
+  target.port = source.port;
+  target.pathname = BRIDGE_PREFIX + route;
+  return target;
+}
+
 export function discoverBridges(env = process.env) {
   if (env.MORPHORA_URL && env.MORPHORA_TOKEN) {
     return [{ url: env.MORPHORA_URL.replace(/\/$/, ''), token: env.MORPHORA_TOKEN }];
@@ -86,7 +101,7 @@ export function createBridgeClient({ env = process.env, fetchImpl = globalThis.f
     }
     for (const server of servers) {
       try {
-        const res = await fetchImpl(`${server.url}${BRIDGE_PREFIX}/health`, { redirect: 'error', headers: { [TOKEN_HEADER]: server.token } });
+        const res = await fetchImpl(bridgeEndpoint(server.url, '/health'), { redirect: 'error', headers: { [TOKEN_HEADER]: server.token } });
         if (res.ok && (await res.json())?.browserConnected) return server;
       } catch {
         // Not reachable: try the next one.
@@ -99,7 +114,7 @@ export function createBridgeClient({ env = process.env, fetchImpl = globalThis.f
     const { url, token } = await pickServer();
     let response;
     try {
-      response = await fetchImpl(`${url}${BRIDGE_PREFIX}${route}`, {
+      response = await fetchImpl(bridgeEndpoint(url, route), {
         ...init,
         redirect: 'error',
         headers: { ...(init.headers ?? {}), [TOKEN_HEADER]: token },
@@ -132,15 +147,7 @@ export function createBridgeClient({ env = process.env, fetchImpl = globalThis.f
       while (!signal.aborted) {
         try {
           const { url, token } = await pickServer();
-          // Session files can supply the port, never a remote destination.
-          if (!isLoopback(url)) return;
-          const source = new URL(url);
-          const session = new URL('http://localhost');
-          if (source.hostname === '[::1]') session.hostname = '[::1]';
-          if (source.hostname === '127.0.0.1') session.hostname = '127.0.0.1';
-          if (source.protocol === 'https:') session.protocol = 'https:';
-          session.port = source.port;
-          session.pathname = BRIDGE_PREFIX + '/session';
+          const session = bridgeEndpoint(url, '/session');
           const response = await fetchImpl(session, {
             signal, headers: { [TOKEN_HEADER]: token }, redirect: 'error',
           });

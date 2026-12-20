@@ -1,3 +1,4 @@
+import { referenceBody } from '../packages/shared-types/index.ts'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
@@ -53,3 +54,12 @@ for (const entry of inventory.foundations) {
     )
   })
 }
+
+it('selects the pinned Alex preview only on an explicit V2 request', () => {
+  const alex = inventory.foundations.find(f => f.id === 'body_male_alex_v2')!
+  expect(referenceBody('male')?.sha256).toBe(catalog.male.sha256)
+  expect(referenceBody('male', '2.0.0')).toMatchObject({
+    file: 'male-2.0.0', sha256: alex.sha256, body: alex.path,
+  })
+  expect(referenceBody('male', '3.0.0')).toBeUndefined()
+})
