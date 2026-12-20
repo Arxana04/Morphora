@@ -61,6 +61,11 @@ for (const [file, {sha256}] of Object.entries(reports)) {
   if (!animals[file] || digest(animals[file]) !== sha256) throw Error('Animal revision mismatch: ' + file)
   files['/assets/studio-cast/' + file] = archive
 }
+const hybrid = JSON.parse(read('review/lucci-hybrid/recipe.json'))
+const model = 'review/lucci-hybrid/rob_lucci_hybrid_v2.glb'
+if (digest(read(model)) !== hybrid.sha256 || digest(read('assets/bodies/beast/beast_hybrid_v1.glb')) !== hybrid.foundation.sha256)
+  throw Error('Rebuild the Lucci recipe against the current Beast body')
+files['/assets/studio-cast/rob_lucci_hybrid_v2.glb'] = model
 const inventory = {
   channel: 'preview',
   note: 'In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.',

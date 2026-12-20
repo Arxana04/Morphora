@@ -85,3 +85,9 @@ export function releaseActor(root: T.Group) {
   })
   rigs.forEach((rig) => rig.dispose())
 }
+
+export const lucciId = 'rob_lucci_hybrid_v2'
+export function studioForms(name: string) {
+  const originals = forms(name)
+  return name === 'Rob Lucci' ? [...originals, ['Hybrid V2', lucciId] as const] : originals
+}

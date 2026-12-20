@@ -383,6 +383,10 @@
       "source": "submissions/cp9/Nero.glb",
       "sha256": "88abefec969c0439f9180078a1582c2c359d99df6d3ce2025069d7d88404b4ba"
     },
+    "/assets/studio-cast/rob_lucci_hybrid_v2.glb": {
+      "source": "review/lucci-hybrid/rob_lucci_hybrid_v2.glb",
+      "sha256": "82818b38b2000adbe970e412b548a45d0d22394f59b666fdddc46296d60deca4"
+    },
     "/assets/studio-cast/Rob_Lucci_Leopard_Full.glb": {
       "source": "review/cp9-animals/CP9-Animals-Review.zip",
       "sha256": "f67f29d015c4db05d24e1ba40f28df861d3b7129097711a569ce1d7e1e70af9f"

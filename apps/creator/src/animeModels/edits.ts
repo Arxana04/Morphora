@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { build } from './source/models.js'
 
-export type Layer = 'hair'|'upper'|'lower'|'shoes'
+export type Layer = 'hair'|'upper'|'lower'|'shoes'|'suit'|'mane'|'hat'|'ruff'|'tail'|'claws'
 export type Edit =
   | { kind:'layer', layer:Layer, visible:boolean }
   | { kind:'pose', joint:string, axis:'x'|'y'|'z', value:number }
@@ -17,7 +17,7 @@ export function meshes(actor:T.Group) {
 
 export function editedModel(name:string, edits:Edit[], actor = build(name)) {
   const parts = meshes(actor)
-  const layers = {hair:true, upper:true, lower:true, shoes:true}
+  const layers = {hair:true, upper:true, lower:true, shoes:true,suit:true,mane:true,hat:true,ruff:true,tail:true,claws:true}
   parts.forEach((part,i)=>{part.userData.editIndex=i})
   const changed = new Set<T.BufferGeometry>()
   const v = new T.Vector3()
@@ -60,6 +60,17 @@ export function editedModel(name:string, edits:Edit[], actor = build(name)) {
   changed.forEach(g => g.computeVertexNormals())
   actor.userData.layers = layers
   for (const part of parts) {
+    if (actor.name === 'rob_lucci_hybrid_v2') {
+      const group = part.userData.component
+      if (group === 'inner_skin') part.visible = !layers.suit
+      if (group === 'tailSeam') part.visible = layers.tail && layers.suit
+      if (['jacket','lapels','trousers','tie','shirt','buttons','cuffs','pocket'].includes(group)) part.visible = layers.suit
+      if (['topHat','brim','ribbon'].includes(group)) part.visible = layers.hat
+      if (['beast_tail_v1','tailTip'].includes(group)) part.visible = layers.tail
+      if (['toeClaws','handClaws'].includes(group)) part.visible = layers.claws
+      if (group === 'beast_mane_lucci_v1') part.visible = layers.mane
+      if (group === 'ruff') part.visible = layers.ruff
+    }
     const layer = part.userData.layer
     if (layer === 'hair') part.visible = layers.hair
     if (layer !== 'costume' && layer !== 'anatomy') continue

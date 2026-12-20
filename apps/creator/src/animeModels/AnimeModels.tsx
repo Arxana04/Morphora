@@ -10,7 +10,7 @@ import { collections, collectionIds, type Collection } from './collections'
 import { editedModel, meshes, type Edit } from './edits'
 import { downloadModel } from './rig'
 import './editor.css'
-import { forms, residents, copyActor, releaseActor, loadOnePiece, modelRecord } from './onePiece'
+import { studioForms as forms, lucciId, residents, copyActor, releaseActor, loadOnePiece, modelRecord } from './onePiece'
 
 import { CastPreview, characterLabel } from './CastPreview'
 import { MorphoraWordmark } from '../brand/MorphoraLogo'
@@ -39,11 +39,12 @@ const joints = [
 ]
 
 export default function AnimeModels({ close, motion }: { close: () => void; motion?: boolean }) {
-  const [collection, setCollection] = useState<Collection>('naruto/v2')
+  const direct = new URLSearchParams(location.search).get('character') === lucciId
+  const [collection, setCollection] = useState<Collection>(direct ? 'one-piece/v1' : 'naruto/v2')
   const { roster, editor } = collections[collection]
   const classic = editor === 'builder'
   const sea = editor === 'crew'
-  const [form, setForm] = useState(0)
+  const [form, setForm] = useState(direct ? forms('Rob Lucci').findIndex(([,id]) => id === lucciId) : 0)
   const [npc, setNpc] = useState(false)
   const [motionName, play] = useState(motion ? 'Walk_Forward' : '')
   function choose(value: string) {
@@ -355,7 +356,7 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
                 <h3>Form</h3>
                 <div>
                   {forms(name).map(([label, id], i) => (
-                    <button key={id} aria-pressed={sea.form === i} onClick={() => sea.setForm(i)}>
+                    <button key={id} aria-pressed={sea.form === i} onClick={() => { if (id === lucciId || source?.name === lucciId) sea.play(''); sea.setForm(i) }}>
                       {label}
                     </button>
                   ))}
@@ -409,6 +410,19 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
             </button>
           ))}
         </div>
+        {source?.name === lucciId && (
+          <>
+            <h3>Hybrid components</h3>
+            <div>
+              {(['suit','mane','hat','ruff','tail','claws'] as const).map(layer => (
+                <button key={layer} aria-pressed={actor.userData.layers[layer]}
+                  onClick={() => add({kind:'layer',layer,visible:!actor.userData.layers[layer]})}>
+                  {layer}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         {!source && (
           <>
             <h3>Layers</h3>
