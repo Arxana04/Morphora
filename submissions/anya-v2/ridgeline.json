@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "ridgeline_hoodie_anya",
+  "name": "Morphora Black Hoodie \u00b7 Ridgeline (Anya V2)",
+  "category": "upper-clothing",
+  "version": "2.0.2",
+  "bodyTypes": [
+    "female_petite",
+    "female_slim",
+    "female_athletic",
+    "female_strong",
+    "female_full_bodied"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "fabric",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "neckThickness",
+    "shoulderSlope",
+    "torsoDepth",
+    "chestContour",
+    "waistDefinition"
+  ],
+  "contributor": "Morphora",
+  "source": "Anya V2 pullover block with Ridgeline detailing and motion fit corrections",
+  "license": "Internal preview",
+  "fit": {
+    "cut": "relaxed",
+    "fabric": "cotton",
+    "layer": "outer",
+    "folds": [],
+    "sleeves": "straight"
+  },
+  "bodyRevision": "2.0.0"
+}
