@@ -23,7 +23,7 @@ const choices = [
   {id:'male', title:'Male', description:'Shape Alex and style his outfit.', testId:'choose-archetype-male'},
   {id:'female', title:'Female', description:'Customize Anya’s look and hair.', testId:'choose-archetype-female'},
   {id:'anime', title:'Anime models', description:'Edit the cast and try out moves.', testId:'choose-anime-models'},
-  {id:'nonhuman', title:'Non-human', description:'Explore Orbit, a robotic companion.', testId:'choose-archetype-nonhuman'},
+  {id:'nonhuman', title:'Non-human', description:'Edit Beast Hybrid V1 or Orbit.', testId:'choose-archetype-nonhuman'},
 ] as const;
 
 export const StartScreen: React.FC<StartScreenProps> = ({ onOpenLibrary, onOpenImport, motion, initialLibrary = null, onBackToHome }) => {

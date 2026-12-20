@@ -209,9 +209,10 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
     });
   };
 
-  const isAvailable = (cat: CategoryMeta) => cat.implemented || (supportsV2 && (cat.id === 'hair' || cat.id === 'animations'));
+  const hybrid = useCreatorStore(s => s.config.body.assetId === 'beast_hybrid_v1');
+  const isAvailable = (cat: CategoryMeta) => hybrid ? cat.id === 'body' : cat.implemented || (supportsV2 && (cat.id === 'hair' || cat.id === 'animations'));
   const available = CUSTOMIZATION_CATEGORIES.filter(isAvailable);
-  const upcoming = CUSTOMIZATION_CATEGORIES.filter((cat) => !isAvailable(cat));
+  const upcoming = hybrid ? [] : CUSTOMIZATION_CATEGORIES.filter((cat) => !isAvailable(cat));
   const selectedIsUpcoming = upcoming.some((cat) => cat.id === selectedCategory);
   const showUpcoming = comingSoonOpen || selectedIsUpcoming;
 

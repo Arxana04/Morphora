@@ -252,6 +252,10 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
 
         loadedBodyKeyRef.current = bodyKey;
         instanceRef.current = inst;
+        if (config.body.assetId === 'beast_hybrid_v1') {
+          const { position, target } = computeCameraTargetAndPosition('fit', inst);
+          transitionRef.current = { active: true, desiredPos: position, desiredTarget: target };
+        }
         if (import.meta.env.DEV && onDevInstanceChange) onDevInstanceChange(inst);
         inst.hair.wind = inst.hair.preview;
 
@@ -1010,7 +1014,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         </div>
 
         <ReferenceOverlay />
-        {!isLoadingCharacter && instanceRef.current && (
+        {bodyId !== 'beast_hybrid_v1' && !isLoadingCharacter && instanceRef.current && (
           <div key={instanceRef.current.object3D.uuid} className="absolute bottom-3 right-3 flex max-h-[75%] flex-col items-end gap-2 overflow-y-auto">
             <HairPanel hair={instanceRef.current.hair} />
             <BlinkPanel face={instanceRef.current.face} />

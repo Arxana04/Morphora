@@ -31,7 +31,15 @@ const Studio: React.FC = () => {
   const [rightWidth, setRightWidth] = useState(320);
   const [modal, setModal] = useState<'library' | 'import' | 'export' | null>(null);
   const [entryView, setEntryView] = useState<'home' | 'create' | 'anime' | 'motion'>('home');
-  const [showIntro, setShowIntro] = useState(() => !introSeen());
+  const [directBeast] = useState(() => new URLSearchParams(location.search).get('body') === 'beast_hybrid_v1' && !useCreatorStore.getState().hasEnteredStudio);
+  const [showIntro, setShowIntro] = useState(() => !directBeast && !introSeen());
+  useEffect(() => {
+    if (!directBeast) return;
+    const controller = new AbortController();
+    void import('./nonHuman/beast').then(({enterBeastStudio})=>enterBeastStudio(controller.signal))
+      .catch(error => useCreatorStore.getState().setErrorMessage(String(error)));
+    return () => controller.abort();
+  }, [directBeast]);
 
   const draggingRef = useRef<'left' | 'right' | null>(null);
 
