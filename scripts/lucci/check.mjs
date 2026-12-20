@@ -1,3 +1,4 @@
+import { applySculpt } from './sculpt.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { AnimationMixer, Vector3 } from 'three'
@@ -27,6 +28,7 @@ const { scene: base } = await loader.parseAsync(
   '',
 )
 const body = base.getObjectByName('BeastHybridSkin')
+applySculpt(body)
 const binding = beastBinding(base, recipe.foundation.sha256)
 for (const [name, value] of Object.entries(recipe.morphs)) {
   const index = body.morphTargetDictionary[name]
@@ -50,12 +52,12 @@ let vertices = 0,
   meshes = 0
 scene.traverse((m) => {
   if (!m.isMesh) return
-  assert(m.isSkinnedMesh && m.skeleton.bones.length === 80)
+  assert(m.isSkinnedMesh && m.skeleton.bones.length === 90)
   meshes++
   const { position, skinWeight, skinIndex } = m.geometry.attributes
   assert(
     position.array.every(Number.isFinite) &&
-      skinIndex.array.every((i) => i < 80),
+      skinIndex.array.every((i) => i < 90),
   )
   vertices += position.count
   for (let i = 0; i < position.count; i++)
@@ -90,6 +92,60 @@ function minimum(name) {
   }
   return +low.toFixed(5)
 }
+const previous = read('previous/recipe.json')
+const prior = (
+  await loader.parseAsync(
+    checked(dir + 'previous/' + recipe.id + '.glb', previous.sha256),
+    '',
+  )
+).scene
+assert.equal(previous.foundation.sha256, recipe.foundation.sha256)
+function measure(root) {
+  const p = root.getObjectByName('inner_skin').geometry.attributes.position
+  function slice(y) {
+    const z = [],
+      x = []
+    for (let i = 0; i < p.count; i++)
+      if (Math.abs(p.getY(i) - y) < 0.025 && Math.abs(p.getX(i)) < 0.35) {
+        z.push(p.getZ(i))
+        x.push(p.getX(i))
+      }
+    assert(z.length)
+    return {
+      frontM: Math.max(...z),
+      depthM: Math.max(...z) - Math.min(...z),
+      widthM: Math.max(...x) - Math.min(...x),
+    }
+  }
+  return { chest: slice(1.69), waist: slice(1.27) }
+}
+const comparison = { before: measure(prior), after: measure(scene) }
+assert(comparison.after.chest.frontM > comparison.before.chest.frontM)
+assert(comparison.after.chest.depthM > comparison.before.chest.depthM)
+assert.deepEqual(comparison.before.waist, comparison.after.waist)
+const grip = animations.find((a) => a.name === 'Grip')
+assert(grip)
+const clawMesh = scene.getObjectByName('handClaws')
+function tips() {
+  scene.updateMatrixWorld(true)
+  return Array.from(
+    { length: clawMesh.geometry.attributes.position.count },
+    (_, i) => clawMesh.getVertexPosition(i, new Vector3()),
+  )
+}
+const open = tips()
+mixer.clipAction(grip).play()
+mixer.setTime(grip.duration / 2)
+const closed = tips()
+mixer.stopAllAction()
+const gripTravel = {}
+const skin = clawMesh.geometry.attributes.skinIndex
+for (const [i, point] of closed.entries()) {
+  const name = clawMesh.skeleton.bones[skin.getX(i)].name
+  gripTravel[name] = Math.max(gripTravel[name] || 0, point.distanceTo(open[i]))
+}
+assert.equal(Object.keys(gripTravel).length, 10)
+assert(Object.values(gripTravel).every((distance) => distance > 0.01))
 const ground = []
 for (const clip of animations) {
   mixer.clipAction(clip).play()
@@ -112,6 +168,9 @@ for (const [joint, part] of [
   ['Jaw', 'jaw'],
   ['LeftUpperArm', 'jacket'],
   ['LIndex2', 'handClaws'],
+  ...['L', 'R'].flatMap((side) =>
+    profile.digits.map((digit) => [side + digit + 'Claw', 'handClaws']),
+  ),
   ['Tail00', 'tailTip'],
 ]) {
   const bone = scene.getObjectByName(joint)
@@ -176,6 +235,8 @@ for (const sample of ground)
 for (const fit of Object.values(clothing)) assert.equal(fit.unresolved, 0)
 const report = {
   profile: profile.id,
+  comparison,
+  gripTravel,
   pendingReview: profile.requiresReview,
   sha256: recipe.sha256,
   meshes,

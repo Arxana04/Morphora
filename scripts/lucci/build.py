@@ -24,11 +24,32 @@ p = g["meshes"][0]["primitives"][0]
 V, N, J, W = [
     read(p["attributes"][k]) for k in ("POSITION", "NORMAL", "JOINTS_0", "WEIGHTS_0")
 ]
+
+
+def sculpt(points):
+    return np.array(
+        json.loads(
+            subprocess.check_output(
+                ["node", "scripts/lucci/sculpt.mjs", "--points"],
+                input=json.dumps(points.tolist()).encode(),
+            )
+        )
+    )
+
+
+# Keep the original waist band bit-for-bit, including small falloff from chest targets.
+previous = json.loads((out / "previous/project.json").read_text())
+waist = (V[:, 1] >= 1.20) & (V[:, 1] <= 1.32) & (abs(V[:, 0]) < 0.4)
+original = V[waist].copy()
+V = sculpt(V * 100) / 100
 for key, d in zip(g["meshes"][0]["extras"]["targetNames"], p["targets"]):
     V += read(d["POSITION"]) * config["morphs"].get(key, 0)
+    original += read(d["POSITION"])[waist] * previous["morphs"].get(key, 0)
 V *= 100
+V[waist] = original * 100
 F = read(p["indices"]).reshape(-1, 3)
 tree = cKDTree(V)
+N = tm.Trimesh(V, F, process=False).vertex_normals
 chunks = defaultdict(list)
 
 
@@ -41,6 +62,17 @@ def add(key, mesh, color, bone="Head"):
         key = "bareTorso"
     if key in ["ears", "innerEar"]:
         mesh.apply_translation([np.sign(mesh.centroid[0]) * 1.3, -3.9, 4.8])
+    if key in ("muzzle", "bridge", "nose", "jaw", "mouth", "beard", "whiskerLines"):
+        projection = {
+            "muzzle": 3.1,
+            "bridge": 1.9,
+            "nose": 3.55,
+            "jaw": 2.7,
+            "mouth": 3.35,
+            "beard": 2.8,
+            "whiskerLines": 3.1,
+        }
+        mesh.apply_translation([0, 0, projection[key]])
     chunks[key].append((mesh, color, bone))
 
 
@@ -118,7 +150,10 @@ def rgb(c):
 def spots(v):
     x, y, z = v.T
     # Object-space rosettes baked on the rest surface, independent of camera and pose.
-    coords = np.c_[x, y, z] / [4.6, 5.6, 4.3]
+    # Warp the sampling field continuously across joints. Scale spots on the
+    # neck and forearms up relative to the distal paws.
+    coords = np.c_[x / 6.8, y / 7.8 + 1.7 * np.tanh((y - 30) / 21), z / 6.6]
+    coords += 0.105 * np.sin(coords[:, [2, 0, 1]] * 1.77 + coords * 0.63)
     cell = np.floor(coords).astype(int)
     distances = np.full(len(x), 99.0)
     for delta in np.ndindex(3, 3, 3):
@@ -132,10 +167,19 @@ def spots(v):
             * 10875
         )
         center = q + 0.18 + 0.64 * (noise % 1)
-        distances = np.minimum(distances, np.linalg.norm(coords - center, axis=1))
-    d = distances + 0.033 * np.sin(x * 2 + y + z)
-    amount = np.clip((0.32 - d) * 18, 0, 1)
-    amount *= np.where((d < 0.135) & (np.sin(x * 0.15 + z * 0.13) > 0), 0.21, 1)
+        v0 = coords - center
+        angle = np.arctan2(v0[:, 0] + 0.4 * v0[:, 2], v0[:, 1] - 0.65 * v0[:, 2])
+        phase = noise[:, 0] % 6.28
+        radius = 0.32 + 0.13 * (noise[:, 1] % 1)
+        radius *= (
+            1 + 0.14 * np.sin(3 * angle + phase) + 0.08 * np.cos(5 * angle - phase)
+        )
+        d = np.linalg.norm(v0, axis=1) / radius
+        broken = (noise[:, 2] % 1 > 0.3) & (y > 21)
+        notch = 0.28 * np.maximum(0, np.cos(2 * angle + phase)) ** 4
+        edge = np.where(broken, np.maximum(d - 1, 0.43 + notch - d), d - 0.84)
+        distances = np.minimum(distances, edge)
+    amount = np.clip(0.58 - distances * 5, 0, 1)
     gold = rgb("fur") * (1 - 0.28 * np.clip((-z - 2) / 17, 0, 1)[:, None])
     return gold * (1 - amount[:, None]) + rgb("spot") * amount[:, None]
 
@@ -253,8 +297,8 @@ for s in [-1, 1]:
     def path(coords):
         return [(s * x, y, z) for x, y, z in coords]
 
-    ball("cheeks", (s * 8, 210, 11), (5.2, 6.4, 5.2), "fur", tilt=-s * 22)
-    ball("muzzle", (s * 3.9, 207.8, 16.4), (5.6, 4.5, 5), "cream", detail=3)
+    ball("cheeks", (s * 8, 210, 11), (6.1, 6.8, 6.1), spots, tilt=-s * 30, detail=4)
+    ball("muzzle", (s * 3.9, 207.8, 16.4), (5.95, 4.4, 5.35), "cream", detail=3)
     tube(
         "ears",
         path([(10, 217, 1), (14, 220, 2), (17, 225, 1)]),
@@ -286,7 +330,7 @@ for s in [-1, 1]:
     tube(
         "brows",
         path([(1.7, 214.9, 17.1), (5, 216.4, 18), (9, 218.4, 14), (12, 219, 10)]),
-        [0.28, 0.87, 1.07, 0.1],
+        [0.38, 1.18, 1.45, 0.14],
         "171217",
     )
     tube(
@@ -332,14 +376,25 @@ for s in [-1, 1]:
         "16131a",
         "Jaw",
     )
-ball("jaw", (0, 203, 13), (8.1, 5.4, 6), "cream", "Jaw", detail=3)
+rings(
+    "jaw",
+    [
+        (197.6, 3.8, 3.1, 13),
+        (199, 6.2, 4.7, 13),
+        (202, 7.9, 5.7, 13.5),
+        (205, 8.8, 6.3, 13),
+        (207, 7.5, 5, 12),
+    ],
+    "cream",
+    "Jaw",
+)
 ball("bridge", (0, 213, 15.7), (3.55, 6, 4.5), "fur")
 rings(
     "nose",
     [
         (208.8, 0.5, 0.6, 21),
-        (211, 3.9, 2, 20.4),
-        (212.2, 4, 1.7, 20),
+        (210.8, 4.35, 2.4, 20.7),
+        (212.2, 4.45, 1.9, 20.5),
         (212.7, 2, 1, 20),
     ],
     "151219",
@@ -384,51 +439,62 @@ if config["mane"]:
                 sides=8,
             )
 for s in [-1, 1]:
-    # Neck mantle and overlapping ruff tufts
+    # Broad overlapping locks. Flatten the cross section towards the chest
+    # and sweep the tips out over the lapels.
     tube(
         "ruff",
-        [
-            (s * 22, 188, -8),
-            (s * 22, 189, 5),
-            (s * 17, 188, 15),
-            (s * 8, 184, 22),
-            (0, 180, 25),
-        ],
-        [5.5, 5, 4.3, 4.2, 4.2],
-        "f7e2c5",
+        [(s * 20, 190, 13), (s * 16, 189, 21), (s * 9, 185, 26), (0, 182, 27)],
+        [3.8, 5.7, 5.6, 5.2],
+        "f3dabc",
         "UpperChest",
         16,
     )
     for row in range(2):
-        for i in range(10):
-            u = i / 9
-            x0 = 26 * (1 - u)
-            y0 = 195 - 10 * u - row * 5
-            z0 = 16 + 9 * u + row * 2
-            tube(
+        for i in range(6):
+            u = (i + 0.48 * row) / 5.5
+            x0 = 25 * (1 - u)
+            y0 = 195 - 8 * u - 4 * row + rng.uniform(-1.1, 1.1)
+            z0 = 19 + 10 * u + row * 3
+            dx = 6 - 11 * u + rng.uniform(-2, 2)
+            length = 9 + 4 * u + rng.uniform(-3, 3)
+            tip = np.array([s * (x0 + dx), y0 - length, z0 + 9])
+            root = np.array([s * x0 * 0.83, y0 - 1, z0 - 11])
+            mid = np.array([s * x0, y0, z0 + 4])
+            sections = []
+            for t, width in [
+                (0, 3.7),
+                (0.27, 5.4),
+                (0.52, 4.8),
+                (0.76, 3.1),
+                (0.94, 1),
+                (1, 0.035),
+            ]:
+                c = root * (1 - t) ** 2 + 2 * t * (1 - t) * mid + t * t * tip
+                c[2] += 5.2 * np.sin(t * np.pi)
+                angles = np.arange(12) * np.pi / 6
+                sections.append(
+                    c
+                    + width * np.outer(np.cos(angles), [s, 0.22, 0.03])
+                    + width * np.outer(np.sin(angles), [0, 0.49, 0.66])
+                )
+            loft(
                 "ruff",
-                [
-                    (s * x0, y0 - 2, z0 - 3),
-                    (s * (x0 + 1.5), y0, z0 + 2),
-                    (s * (x0 + 2), y0 - 4, z0 + 5),
-                    (s * (x0 + rng.uniform(-5, 1)), y0 - 7 - rng.uniform(0, 5), z0 + 9),
-                ],
-                [2.4, 3.8, 3, 0.09],
-                rng.choice(["fff0d6", "e4cdae", "ffebcf"]),
+                sections,
+                rng.choice(["fff1da", "ecd1b0", "ffe7c5"]),
                 "UpperChest",
-                9,
             )
-    for i in range(6):
+    for i in range(3):
         tube(
             "ruff",
             [
-                (s * 18, 187, 11 - i * 2),
-                (s * 23, 192, 12 - i * 2),
-                (s * (30 + i * 0.7), 197 - i, 13 - i * 2),
+                (s * 14, 187, 9 - i * 5),
+                (s * 21, 190, 12 - i * 5),
+                (s * (31 + i), 194 - i * 2, 14 - i * 5),
             ],
-            [4, 4, 0.1],
-            "fff0da",
+            [4.6, 4.8, 0.08],
+            "ffebcd",
             "UpperChest",
+            12,
         )
     side = "Left" if s == 1 else "Right"
     for i in range(4):
@@ -444,10 +510,16 @@ for s in [-1, 1]:
         pos = -ib[names.index(side[0] + d + "2")][3, :3] * 100
         tube(
             "handClaws",
-            [pos, pos + [-s * 2, -3, 0], pos + [-s * 4, -4, 0], pos + [-s * 5, -3, 0]],
-            [1.65, 1.4, 0.8, 0.07],
+            [
+                pos,
+                pos + [-s * 1.8, -2.6, 0],
+                pos + [-s * 4.5, -3.7, 0],
+                pos + [-s * 6.6, -3, 0],
+                pos + [-s * 7.6, -1.5, 0],
+            ],
+            [1.72, 1.53, 1.02, 0.47, 0.035],
             "201921",
-            side[0] + d + "2",
+            side[0] + d + "Claw",
         )
 if config["hat"]:
     rings(
@@ -515,6 +587,16 @@ if config["tail"]:
     )
 # All skinned parts use the same master skeleton. Transfer only within the authored body revision.
 buf = bytearray()
+claws = []
+for prefix in ["L", "R"]:
+    for digit in ["Index", "Middle", "Ring", "Little", "Thumb"]:
+        stem = prefix + digit
+        parent = names.index(stem + "2")
+        nodes[parent].setdefault("children", []).append(len(nodes))
+        names.append(stem + "Claw")
+        nodes.append(dict(name=names[-1], translation=[0, 0, 0]))
+        ib.append(ib[parent].copy())
+        claws.append(stem)
 doc = dict(
     asset=dict(version="2.0", generator="Morphora"),
     scenes=[dict(nodes=[0])],
@@ -630,6 +712,23 @@ aliases = {
 
 if config["suit"]:
     garments = [m for k in ("jacket", "trousers") for m, _, _ in chunks[k]]
+    # Transfer the torso correction to the existing trim and waist loft.
+    trim = [
+        m
+        for k in ("lapels", "tie", "shirt", "buttons", "pocket", "ruff")
+        for m, _, _ in chunks[k]
+    ]
+    trim.append(chunks["jacket"][-1][0])
+    shaped = sculpt(np.vstack([m.vertices for m in trim]))
+    for m in trim:
+        n = len(m.vertices)
+        m.vertices, shaped = shaped[:n], shaped[n:]
+    # Keep the pocket square and lapel folds clear of the projected pectorals.
+    for key, offset in [("pocket", 4.6), ("lapels", 2.3), ("tie", 1.6), ("shirt", 1.2)]:
+        for part, _, _ in chunks[key]:
+            part.vertices[:, 2] += offset * np.clip(
+                (part.vertices[:, 1] - 148) / 15, 0, 1
+            )
     fitted = (
         np.array(
             json.loads(
@@ -683,7 +782,18 @@ for key, items in chunks.items():
     components.append(
         dict(
             id=key,
-            version="1.0.0",
+            version="1.1.0"
+            if key
+            not in (
+                "beast_mane_lucci_v1",
+                "topHat",
+                "brim",
+                "ribbon",
+                "tailTip",
+                "tailSeam",
+                "beast_tail_v1",
+            )
+            else "1.0.0",
             compatibleWith=digest,
             source="scripts/lucci/build.py",
             vertices=len(mesh.vertices),
@@ -761,6 +871,23 @@ for joint, scale in [("UpperChest", 1.15), ("Head", -1.4)] + (
     )
     idle["samplers"].append(dict(input=put(t, "SCALAR"), output=put(q, "VEC4")))
 doc["animations"].insert(0, idle)
+grip = deepcopy(idle)
+grip["name"] = "Grip"
+t = np.linspace(0, 3, 61)
+for stem in claws:
+    for suffix, angle in [("0", 14), ("1", 24), ("2", 18), ("Claw", 24)]:
+        curl = np.sin(t * np.pi / 3) ** 2 * angle * (-1 if stem[0] == "L" else 1)
+        if "Thumb" in stem:
+            curl *= -0.6
+        q = Rotation.from_euler("z", curl[:, None], degrees=True).as_quat()
+        grip["channels"].append(
+            dict(
+                sampler=len(grip["samplers"]),
+                target=dict(node=names.index(stem + suffix), path="rotation"),
+            )
+        )
+        grip["samplers"].append(dict(input=put(t, "SCALAR"), output=put(q, "VEC4")))
+doc["animations"].append(grip)
 doc["buffers"] = [dict(byteLength=len(buf))]
 
 

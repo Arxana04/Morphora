@@ -1,5 +1,43 @@
 {
   "profile": "beast_hybrid_v1",
+  "comparison": {
+    "before": {
+      "chest": {
+        "frontM": 0.2924201786518097,
+        "depthM": 0.530696451663971,
+        "widthM": 0.6940402984619141
+      },
+      "waist": {
+        "frontM": 0.1642146110534668,
+        "depthM": 0.32379236817359924,
+        "widthM": 0.4278082847595215
+      }
+    },
+    "after": {
+      "chest": {
+        "frontM": 0.37723827362060547,
+        "depthM": 0.6320749819278717,
+        "widthM": 0.6948022246360779
+      },
+      "waist": {
+        "frontM": 0.1642146110534668,
+        "depthM": 0.32379236817359924,
+        "widthM": 0.4278082847595215
+      }
+    }
+  },
+  "gripTravel": {
+    "RIndexClaw": 0.12827248216644527,
+    "RMiddleClaw": 0.13071883022694647,
+    "RRingClaw": 0.12943750665268774,
+    "RLittleClaw": 0.1262085363999358,
+    "RThumbClaw": 0.0909241263477045,
+    "LIndexClaw": 0.12835225999430663,
+    "LMiddleClaw": 0.13082761629076192,
+    "LRingClaw": 0.12946880664402502,
+    "LLittleClaw": 0.12620819422524202,
+    "LThumbClaw": 0.09036868639561477
+  },
   "pendingReview": [
     "shoulder transitions",
     "pectoral continuity",
@@ -13,9 +51,9 @@
     "motion stability",
     "claw clearance"
   ],
-  "sha256": "82818b38b2000adbe970e412b548a45d0d22394f59b666fdddc46296d60deca4",
+  "sha256": "3f8138c67af3ade8cd4650af41fce609d9579f1ac5ab52263d896921a1a56b45",
   "meshes": 38,
-  "vertices": 121670,
+  "vertices": 123006,
   "clips": [
     "Idle",
     "Walk_Forward",
@@ -23,18 +61,19 @@
     "Crouch",
     "Jump",
     "Land",
-    "Sprint"
+    "Sprint",
+    "Grip"
   ],
   "clothing": {
     "jacket": {
-      "vertices": 3993,
-      "bound": 3993,
+      "vertices": 3918,
+      "bound": 3918,
       "unresolved": 0,
       "reliableSign": true
     },
     "trousers": {
-      "vertices": 2829,
-      "bound": 2829,
+      "vertices": 2856,
+      "bound": 2856,
       "unresolved": 0,
       "reliableSign": true
     }
@@ -2391,24 +2430,400 @@
       "claws": 0.00083,
       "feet": 0.00118,
       "tail": 0.18443
+    },
+    {
+      "clip": "Grip",
+      "phase": 0,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16119
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.020833333333333332,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.15792
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.041666666666666664,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.15377
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.0625,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.14977
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.08333333333333333,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.1461
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.10416666666666667,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.14235
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.125,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13854
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.14583333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13532
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.16666666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13271
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.1875,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13085
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.20833333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.12962
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.22916666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.12899
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.25,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.12892
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.2708333333333333,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.12973
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.2916666666666667,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13105
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.3125,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13287
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.3333333333333333,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13521
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.3541666666666667,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.1381
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.375,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.14143
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.3958333333333333,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.14516
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.4166666666666667,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.14863
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.4375,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.15184
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.4583333333333333,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.15524
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.4791666666666667,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.15866
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.5,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16119
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.5208333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16383
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.5416666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16653
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.5625,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.1688
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.5833333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17058
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.6041666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17237
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.625,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17413
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.6458333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17582
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.6666666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17739
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.6875,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17875
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.7083333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17976
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.7291666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.18049
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.75,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.18098
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.7708333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.18119
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.7916666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.18111
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.8125,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.18071
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.8333333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17983
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.8541666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17853
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.875,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17692
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.8958333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17506
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.9166666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17299
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.9375,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17075
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.9583333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16797
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.9791666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16457
     }
   ],
   "articulation": {
     "Head": {
       "part": "muzzle",
-      "maxDisplacementM": 0.04225182666450028
+      "maxDisplacementM": 0.04315932739971271
     },
     "Jaw": {
       "part": "jaw",
-      "maxDisplacementM": 0.049269975469522956
+      "maxDisplacementM": 0.05153160503444348
     },
     "LeftUpperArm": {
       "part": "jacket",
-      "maxDisplacementM": 0.2245732025581573
+      "maxDisplacementM": 0.22462954302756852
     },
     "LIndex2": {
       "part": "handClaws",
-      "maxDisplacementM": 0.025547962380621896
+      "maxDisplacementM": 0.03113848458521458
+    },
+    "LThumbClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.031138501445439205
+    },
+    "LIndexClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.03113848458521458
+    },
+    "LMiddleClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.03113849062512065
+    },
+    "LRingClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.0311384906251207
+    },
+    "LLittleClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.031138484585214333
+    },
+    "RThumbClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.03113850144543922
+    },
+    "RIndexClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.031138484585214374
+    },
+    "RMiddleClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.03113849062512064
+    },
+    "RRingClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.03113849062512064
+    },
+    "RLittleClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.031138484585214368
     },
     "Tail00": {
       "part": "tailTip",

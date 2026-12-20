@@ -189,12 +189,22 @@ try {
       'Walk_Forward',
       'Run_Forward',
       'Sprint',
+      'Grip',
       'Crouch',
       'Jump',
       'Land',
     ])
       for (let i = 0; i < 24; i++)
-        motion.push(await render(-40, 'full', clip, i / 24, 600, 800))
+        motion.push(
+          await render(
+            -40,
+            'full',
+            clip,
+            ((clip === 'Grip' ? 3 : 1) * i) / 24,
+            600,
+            800,
+          ),
+        )
     save(['-pix_fmt', 'yuv420p', dir + 'motion.mp4'], motion)
   }
 } finally {

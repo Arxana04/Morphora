@@ -19,6 +19,10 @@ test('Lucci V2 keeps its own edits and exports after playback', async ({
   await button('Hybrid V2').click()
   await expect(button('tail')).toHaveAttribute('aria-pressed', 'false')
   await button('tail').click()
+  for (const action of ['Grip', 'Run', 'Crouch']) {
+    await button(action).click()
+    await expect(button(action)).toHaveAttribute('aria-pressed', 'true')
+  }
   await button('Walk').click()
   await button('Pause').click()
   await button('Rest').click()

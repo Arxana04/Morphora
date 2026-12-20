@@ -1,3 +1,4 @@
+import { applySculpt } from './sculpt.mjs'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
@@ -18,6 +19,7 @@ const { scene } = await new GLTFLoader().parseAsync(
 )
 const binding = beastBinding(scene, config.foundation.sha256)
 const body = scene.getObjectByName('BeastHybridSkin')
+applySculpt(body)
 for (const [key, value] of Object.entries(config.morphs))
   body.morphTargetInfluences[body.morphTargetDictionary[key]] = value
 const surface = new Surface(binding.read(), true)
