@@ -1,3 +1,5 @@
+import { StudioLights } from '../components/StudioLights'
+import { StudioEffects } from '../components/StudioEffects'
 import { OrbitEditor } from './OrbitEditor';
 import React from 'react';
 import { ThemeToggle } from '../components/StudioTheme';
@@ -16,7 +18,7 @@ const kindLabel = (kind: NonHumanModel['kind']) => NON_HUMAN_KINDS.find((k) => k
 
 const Model: React.FC<{ url: string }> = ({ url }) => {
   const { scene } = useGLTF(url);
-  return <primitive object={scene} />;
+  return <><primitive object={scene} /><StudioEffects root={scene}/></>;
 };
 
 class ViewerBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
@@ -39,9 +41,7 @@ class ViewerBoundary extends React.Component<{ children: React.ReactNode }, { fa
 const Viewer: React.FC<{ model: NonHumanModel }> = ({ model }) => (
   <ViewerBoundary key={model.id}>
     <Canvas camera={{ position: [0, 1.2, 3.6], fov: 35 }} dpr={[1, 1.6]} data-testid="non-human-viewer">
-      <hemisphereLight args={['#d9ccff', '#120a24', 1.1]} />
-      <directionalLight position={[3, 4, 5]} intensity={2} />
-      <directionalLight position={[-4, 2, -3]} intensity={1.2} color="#e040fb" />
+      <StudioLights />
       <React.Suspense fallback={null}>
         <Bounds fit clip observe margin={1.4}>
           <Model url={assetUrl(model.model)} />

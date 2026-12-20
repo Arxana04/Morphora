@@ -68,6 +68,9 @@ test.describe('Studio home menu', () => {
 test('versioned collections retain separate edits while switching animated rigs', async ({ page }) => {
   test.setTimeout(120_000);
   const errors: string[] = [];
+  page.on('console', message => {
+    if (/Shader Error|VALIDATE_STATUS false/.test(message.text())) errors.push(message.text());
+  });
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
   await page.goto(`${CREATOR_URL}/#/studio`);

@@ -139,9 +139,12 @@ function paint(
   const twins = mat.name === 'mat_hair_violet_twins';
   const previous = mat.onBeforeCompile,
     key = mat.customProgramCacheKey;
+  const baseKey = key.call(mat);
   mat.customProgramCacheKey = () =>
-    'morphora-anime-v2.1-' + (anya ? 'anya-' : '') + kind + mat.name;
-  mat.onBeforeCompile = (shader) => {
+    'morphora-anime-v2.1-' + (anya ? 'anya-' : '') + kind + mat.name + baseKey;
+  mat.onBeforeCompile = (shader, renderer) => {
+    // Keep fitted skin masks. Classic Lambert actors have a competing toon pass.
+    if (mat.isMeshStandardMaterial) previous.call(mat, shader, renderer);
     shader.uniforms.inspection = inspection;
     shader.uniforms.outfit = outfit;
     const skin = kind === 'skin';
@@ -260,6 +263,7 @@ function paint(
     }
     pigment+=base*${spec}*smoothstep(${threshold}-.022,${threshold}+.022,gloss)*(1.-face);
     outgoingLight=mix(pigment*lightTint,base*.17,clamp(inkMark,0.,.88));
+    outgoingLight+=totalEmissiveRadiance;
     if(inspection==1)outgoingLight=base;
     if(inspection==2)outgoingLight=.5+.5*(transpose(mat3(viewMatrix))*N);
     if(inspection==3)outgoingLight=base*(.24+.76*max(0.,diffuse));
@@ -292,9 +296,16 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
   const lines = new T.Group(),
     size = new T.Vector2(1, 1);
   const restore = new Map<T.MeshStandardMaterial, () => void>();
+  const hairCopies = new Map<T.Mesh, T.Material>();
   const pairs: [T.Mesh, T.Mesh][] = [];
   root.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return;
+    // Classic actors share one unnamed material across hair and clothes.
+    if (obj.userData.layer === 'hair' && !Array.isArray(obj.material) && !/hair/i.test(obj.material.name)) {
+      hairCopies.set(obj, obj.material);
+      obj.material = obj.material.clone();
+      obj.material.name = 'studio_hair';
+    }
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
     const hulls = mats.map((mat: T.MeshStandardMaterial) => {
       const kind = profile(mat.name);
@@ -319,6 +330,7 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
     const hull = obj.clone(false) as T.Mesh;
     hull.material = Array.isArray(obj.material) ? hulls : hulls[0]!;
     hull.morphTargetInfluences = obj.morphTargetInfluences;
+    hull.raycast = () => {};
     hull.castShadow = false;
     hull.receiveShadow = false;
     hull.renderOrder = 4;
@@ -347,7 +359,10 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
       inverse.copy(parent.matrixWorld).invert();
       for (const [mesh, hull] of pairs) {
         hull.geometry = mesh.geometry;
+        // Outlines are siblings of the model and do not inherit hidden layers.
         hull.visible = mesh.visible;
+        for (let node = mesh.parent; node && node !== parent && hull.visible; node = node.parent)
+          hull.visible = node.visible;
         hull.matrix.multiplyMatrices(inverse, mesh.matrixWorld);
         hull.matrixWorldNeedsUpdate = true;
       }
@@ -357,6 +372,10 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
       for (const [, hull] of pairs)
         for (const m of [hull.material].flat()) m.dispose();
       for (const reset of restore.values()) reset();
+      for (const [mesh, original] of hairCopies) {
+        (mesh.material as T.Material).dispose();
+        mesh.material = original;
+      }
     },
   };
 }
