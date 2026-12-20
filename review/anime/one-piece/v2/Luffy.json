@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "Luffy",
+  "name": "Monkey D. Luffy",
+  "category": "body",
+  "version": "2.0.1",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "mixed",
+  "materialProfiles": {
+    "mat_body_skin": "skin",
+    "Luffy_hair": "hair",
+    "Luffy_upper": "fabric",
+    "Luffy_lower": "fabric",
+    "Luffy_shoes": "leather",
+    "Luffy_protector": "fabric",
+    "Luffy_belt": "fabric"
+  },
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "neckThickness"
+  ],
+  "contributor": "Arxana04",
+  "source": "Morphora PR 40, d3c17cf. One Piece V2, luffy@2 Studio, Alex V2 geometry rebound to Alex 1.0.0 male_lean. Optimized geometry with cel-shaded hair and revised shorts weights.",
+  "license": "Character study for review only. Alex base MIT. No franchise or redistribution rights asserted.",
+  "bodyRevision": "1.0.0"
+}
