@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "ridgeline_hoodie",
+  "name": "Morphora Black Hoodie \u00b7 Ridgeline",
+  "category": "upper-clothing",
+  "version": "2.0.1",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "fabric",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "neckThickness"
+  ],
+  "contributor": "Morphora",
+  "source": "User-supplied black pullover hoodie reference",
+  "license": "Internal preview",
+  "fit": {
+    "cut": "relaxed",
+    "fabric": "cotton",
+    "layer": "outer",
+    "folds": []
+  },
+  "bodyRevision": "2.0.0"
+}
