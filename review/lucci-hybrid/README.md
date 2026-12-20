@@ -1,4 +1,4 @@
-# Rob Lucci Hybrid V2 visual revision 2.1
+# Rob Lucci Hybrid V2 visual revision 2.2
 
 [Open Studio](http://localhost:5174/?character=rob_lucci_hybrid_v2#/studio) or select Anime models → One Piece V1 → CP9 → Rob Lucci → Hybrid V2. The form is in review. Edits use the model digest as a separate local save key. Changing the project and rebuilding creates a new revision.
 
@@ -22,7 +22,9 @@ Edit project.json to change the build. The generator applies the named morphs, b
 
 ## Comparison
 
-The original human has 9 meshes and 9,755 vertices. Leopard has 7 meshes and 10,809 vertices. Their original GLBs remain recoverable in submissions/cp9. This revision edits the original procedural assembly. The same 38 mesh nodes use the original 80 joints plus ten child pivots for the claws. The body asset, head module boundary, hat, mane and tail chain are preserved.
+The original human has 9 meshes and 9,755 vertices. Leopard has 7 meshes and 10,809 vertices. Their original GLBs remain recoverable in submissions/cp9. This revision edits the original procedural assembly. The 39 mesh nodes use the original 80 joints plus ten child pivots for the claws. The body asset, head module boundary, hat, mane and tail chain are preserved.
+
+Revision 2.2 adds a fixed snarl with swept orbital rims, vertical pupils, nose folds, whisker pores and exposed upper fangs. Teeth follow the skull and the lower lip follows the jaw. The rest of the model retains the vertex attributes from d5184e9.
 
 The front view shows a narrower, irregular ruff with overlapping pointed masses. The profile shows the longer muzzle, deeper chest and raised heel silhouette. The leg sculpt changes the shape around the existing hock and metatarsal pivots. The original Lucci assembly used vertex pigment without a texture atlas. Broken rings and spots are baked in rest space so pigment follows the same vertices as the skin. No UVs on the shared Beast asset were edited. Skin deformation can still change local spot shape.
 
@@ -34,9 +36,9 @@ The technical render uses fixed studio lights. Both strips follow the Beast prof
 
 [Measured candidate](styleguard.json) records digest, measurements, motion samples and joint displacement. Compare the two body sections using the same height bands and the same inner skin. The suit fit check measures vertex correspondence on jacket and trouser shells. Continuous collision clearance, grip around an object, visible pigment stretch during extreme poses, Blender round-trip and independent artistic approval remain unverified.
 
-### StyleGuard failures
+### StyleGuard failures recorded in 2.1
 
-The repository suite passed 66 tests and failed four. Alex face evidence and Anya Anime V2 evidence both failed shader binding. The protected inventory checks also failed separately for Alex face and Anya Anime V2. The expected shader digest begins 0f3203ea and the unchanged apps/creator/src/runtime/anime.ts digest begins 1a8fd66a. No signed evidence was changed.
+The repository suite passed 66 tests and failed four. Alex face evidence and Anya Anime V2 evidence both failed shader binding. The protected inventory checks also failed separately for Alex face and Anya Anime V2. The expected shader digest begins 0f3203ea and the reviewed apps/creator/src/runtime/anime.ts digest began 1a8fd66a. No signed evidence was changed.
 
 ### Candidate results
 

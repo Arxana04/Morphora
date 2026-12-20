@@ -1,5 +1,5 @@
 {
- "id":"rob_lucci_hybrid_v2","version":"2.1.0","name":"Rob Lucci","form":"Hybrid V2",
+ "id":"rob_lucci_hybrid_v2","version":"2.2.0","name":"Rob Lucci","form":"Hybrid V2",
  "foundation":{"id":"beast_hybrid_v1","version":"1.0.0","sha256":"5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da","rig":"digitigrade_v1"},
  "morphs":{"chestWidth":0.75,"chestDepth":1,"pectoralVolume":1,"shoulderWidth":0.8,"deltoidVolume":0.86,"trapeziusVolume":1,"upperBackWidth":0.6,"armVolume":0.72,"forearmVolume":0.58,"thighVolume":0.45,"footSize":0.44,"toeSpread":0.36},
  "seed":918,"tail":true,"suit":true,"hat":true,"mane":true,

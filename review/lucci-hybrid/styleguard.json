@@ -51,9 +51,9 @@
     "motion stability",
     "claw clearance"
   ],
-  "sha256": "3f8138c67af3ade8cd4650af41fce609d9579f1ac5ab52263d896921a1a56b45",
-  "meshes": 38,
-  "vertices": 123006,
+  "sha256": "21727a3315d09263c8c874b579963334478fe3920db170f2c0e624b124303183",
+  "meshes": 39,
+  "vertices": 130104,
   "clips": [
     "Idle",
     "Walk_Forward",
@@ -2771,7 +2771,7 @@
   "articulation": {
     "Head": {
       "part": "muzzle",
-      "maxDisplacementM": 0.04315932739971271
+      "maxDisplacementM": 0.045363861093180864
     },
     "Jaw": {
       "part": "jaw",

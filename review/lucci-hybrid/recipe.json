@@ -1,6 +1,6 @@
 {
   "id": "rob_lucci_hybrid_v2",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "name": "Rob Lucci",
   "form": "Hybrid V2",
   "foundation": {
@@ -46,6 +46,7 @@
       "cheeks",
       "jaw",
       "muzzle",
+      "canines",
       "nose",
       "ears",
       "innerEar",
@@ -186,7 +187,7 @@
     },
     {
       "id": "beast_head_feline_v1",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
       "vertices": 280,
@@ -194,15 +195,15 @@
     },
     {
       "id": "cheeks",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
-      "vertices": 5124,
-      "triangles": 10240
+      "vertices": 6588,
+      "triangles": 13152
     },
     {
       "id": "muzzle",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
       "vertices": 1284,
@@ -210,7 +211,7 @@
     },
     {
       "id": "ears",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
       "vertices": 324,
@@ -218,7 +219,7 @@
     },
     {
       "id": "innerEar",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
       "vertices": 8,
@@ -226,31 +227,31 @@
     },
     {
       "id": "eyeLiner",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
-      "vertices": 240,
-      "triangles": 472
+      "vertices": 384,
+      "triangles": 760
     },
     {
       "id": "eyes",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
-      "vertices": 180,
-      "triangles": 352
+      "vertices": 384,
+      "triangles": 760
     },
     {
       "id": "iris",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
-      "vertices": 324,
-      "triangles": 640
+      "vertices": 1284,
+      "triangles": 2560
     },
     {
       "id": "pupil",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
       "vertices": 324,
@@ -258,7 +259,7 @@
     },
     {
       "id": "catchlight",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
       "vertices": 324,
@@ -266,31 +267,55 @@
     },
     {
       "id": "brows",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
-      "vertices": 240,
-      "triangles": 472
+      "vertices": 336,
+      "triangles": 664
     },
     {
       "id": "markings",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
-      "vertices": 2952,
-      "triangles": 5824
+      "vertices": 3132,
+      "triangles": 6176
+    },
+    {
+      "id": "bridge",
+      "version": "1.2.0",
+      "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
+      "source": "scripts/lucci/build.py",
+      "vertices": 522,
+      "triangles": 1024
     },
     {
       "id": "whiskerLines",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
-      "vertices": 540,
-      "triangles": 1056
+      "vertices": 2160,
+      "triangles": 4256
+    },
+    {
+      "id": "mouth",
+      "version": "1.2.0",
+      "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
+      "source": "scripts/lucci/build.py",
+      "vertices": 990,
+      "triangles": 1968
+    },
+    {
+      "id": "canines",
+      "version": "1.2.0",
+      "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
+      "source": "scripts/lucci/build.py",
+      "vertices": 1140,
+      "triangles": 2240
     },
     {
       "id": "beard",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
       "vertices": 390,
@@ -298,35 +323,19 @@
     },
     {
       "id": "jaw",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
       "vertices": 200,
       "triangles": 396
     },
     {
-      "id": "bridge",
-      "version": "1.1.0",
+      "id": "nose",
+      "version": "1.2.0",
       "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
       "source": "scripts/lucci/build.py",
       "vertices": 162,
-      "triangles": 320
-    },
-    {
-      "id": "nose",
-      "version": "1.1.0",
-      "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
-      "source": "scripts/lucci/build.py",
-      "vertices": 72,
-      "triangles": 140
-    },
-    {
-      "id": "mouth",
-      "version": "1.1.0",
-      "compatibleWith": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
-      "source": "scripts/lucci/build.py",
-      "vertices": 150,
-      "triangles": 296
+      "triangles": 316
     },
     {
       "id": "beast_mane_lucci_v1",
@@ -409,5 +418,5 @@
       "triangles": 320
     }
   ],
-  "sha256": "3f8138c67af3ade8cd4650af41fce609d9579f1ac5ab52263d896921a1a56b45"
+  "sha256": "21727a3315d09263c8c874b579963334478fe3920db170f2c0e624b124303183"
 }
