@@ -97,11 +97,11 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await muscularSlider.fill('0.91');
     await expect(page.getByTestId('btn-undo')).toBeEnabled();
 
-    // The inspector reflects the config immediately. Wait for the matching
-    // assembled scene before issuing the next history action on SwiftShader.
+    // On reload the inspector shows a placeholder until assembly completes.
+    // Wait for export readiness first, then verify the exact assembled body.
     const expectAssembled = async (id: string) => {
-      await expect(page.getByTestId('technical-asset-info')).toContainText(id, { timeout: 10_000 });
       await expect(page.getByTestId('bottom-export-glb-btn')).toBeEnabled({ timeout: 30_000 });
+      await expect(page.getByTestId('technical-asset-info')).toContainText(id, { timeout: 10_000 });
       await expect(statsBar).toContainText('Bones 62');
     };
     await page.getByTestId('gender-female').click();

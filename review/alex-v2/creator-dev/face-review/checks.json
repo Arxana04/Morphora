@@ -282,20 +282,20 @@
   ],
   "performance": [
     {
-      "compileMs": 466.80000001192093,
+      "compileMs": 29.69999998807907,
       "materials": 4,
       "hullMaterials": 4,
       "bufferTextureBytes": 7409697,
       "draws": 7,
       "triangles": 44386,
       "programs": 6,
-      "frameMedian": 16.699999999999818,
-      "frameP95": 16.700000000000273,
-      "submissionMean": 0.13999999463558196,
-      "submissionP95": 0.2999999523162842
+      "frameMedian": 16.69999999999999,
+      "frameP95": 16.799999999999955,
+      "submissionMean": 0.2566666652758916,
+      "submissionP95": 0.3999999761581421
     },
     {
-      "compileMs": 397.69999998807907,
+      "compileMs": 26.80000001192093,
       "materials": 4,
       "hullMaterials": 4,
       "bufferTextureBytes": 7439733,
@@ -303,9 +303,9 @@
       "triangles": 44386,
       "programs": 7,
       "frameMedian": 16.699999999999818,
-      "frameP95": 16.799999999999727,
-      "submissionMean": 0.1883333295583725,
-      "submissionP95": 0.3999999761581421
+      "frameP95": 16.799999999999955,
+      "submissionMean": 0.1916666696468989,
+      "submissionP95": 0.30000001192092896
     }
   ],
   "clips": [
@@ -341,8 +341,8 @@
     "review/alex-v2/creator-dev/face-review/pending/isolation.png": "4b5c95dc3fe726fe800d9d7f1bfaab4abb95f8430cd0001eae560179b372c4ed",
     "review/alex-v2/creator-dev/face-review/pending/zoom.png": "3d97b637a489eaec40fd3b2368504b18d15fe8a7c07a71ddcca9635cba0429f8",
     "review/alex-v2/creator-dev/face-review/pending/body.png": "d9931a7210baebbedd9a2e620df44d063ebe9d3ea3b7a63af3bc417682636ef2",
-    "review/alex-v2/creator-dev/face-review/pending/turntable.mp4": "122638f34e22d6e5c63fef9db5899d613f19d94edcb301b4fd98df5124918e60",
-    "apps/creator/src/runtime/anime.ts": "0f3203eaa05d04f9747423bfac6e19df7f1e6634e41728109940afa62b0468d3",
+    "review/alex-v2/creator-dev/face-review/pending/turntable.mp4": "9d05cbd9636af2dc676fcf08efe51051b6e66b927a05b54cf0e2d85a2fe011f0",
+    "apps/creator/src/runtime/anime.ts": "1a8fd66ad758e90ddf1dbdaece6a3ee0245dd25fda26d763ad19da37ea58e307",
     "scripts/alex/face-check.mjs": "6a47320ed147e0b862f971a0b0d70df8f3dd6d4f7574f88f67ea404ce7f8b060",
     "packages/character-assembler/src/hair.ts": "d99fc9273ae1e1d91fac2e48db03d61faed17eb345037f9e4381d261f9fb96a1",
     "scripts/alex/portrait.py": "2e42fe4def142ab4e387b2c346b1ac20da24187e5ba197650a61b5c09a452e35",
