@@ -10,7 +10,7 @@ import { downloadModel } from './rig'
 import './editor.css'
 import { agents, forms, residents, copyActor, releaseActor, loadOnePiece, modelRecord } from './onePiece'
 
-import { CastPreview, characters } from './CastPreview'
+import { CastPreview, characterLabel, characters } from './CastPreview'
 import { MorphoraWordmark } from '../brand/MorphoraLogo'
 import { getCreatorRuntime } from '../runtime/runtimeBridge'
 import { useMotion } from '../runtime/alexMotion'
@@ -118,7 +118,7 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
         ) : (
           (sea ? agents : classic ? names : characters).map((n) => (
             <button key={n} aria-pressed={name === n} onClick={() => choose(n)}>
-              {n}
+              {characterLabel(n, classic)}
             </button>
           ))
         )}
@@ -351,7 +351,7 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
         <footer>Drag to rotate · Scroll to zoom · Right-drag to pan</footer>
       </div>
       <aside>
-        <h2>{name}</h2>
+        <h2>{characterLabel(name, !sea)}</h2>
         {sea && source && (
           <>
             <small>One Piece V1 · Classic · In review</small>

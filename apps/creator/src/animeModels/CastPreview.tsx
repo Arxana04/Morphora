@@ -14,6 +14,10 @@ import { fitNejiLayers } from './nejiFit'
 import { fitNarutoTrousers } from './trouserFit'
 import { clonePreviewClips } from '../runtime/alexMotion'
 
+export function characterLabel(name: string, classic = false) {
+  return name === 'Naruto' ? (classic ? 'Naruto V1' : 'Naruto V2') : name
+}
+
 export const characters = ['Naruto', 'Sakura', 'Kakashi', 'Itachi', 'Hinata', 'Neji', 'Luffy'] as const
 type Part = T.SkinnedMesh<T.BufferGeometry,T.MeshStandardMaterial>
 type Look = { shape: Record<string,number>; tint: Record<string,string>; hidden?:Record<string,boolean>; finish?:Record<string,number> }
@@ -108,8 +112,8 @@ export function CastPreview(props:Props) {
     return ()=>{controller.abort();if(loaded) dispose(loaded)}
   },[props.name,revision,attempt])
   if(!root) return <div className="cast-loading" role="status">{error ?
-    <button onClick={()=>{fail(false);retry(attempt+1)}}>Couldn’t load {props.name}. Retry</button> :
-    'Loading '+props.name+'…'}</div>
+    <button onClick={()=>{fail(false);retry(attempt+1)}}>Couldn’t load {characterLabel(props.name)}. Retry</button> :
+    'Loading '+characterLabel(props.name)+'…'}</div>
   return <Controls {...props} root={root} storageKey={'morphora:cast:'+revision}/>
 }
 
@@ -216,7 +220,7 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
       <footer>Drag to rotate · Scroll or pinch to zoom</footer>
     </div>
     <aside key={category.title}>
-      <h2>{name}</h2>
+      <h2>{characterLabel(name)}</h2>
       <small role="status">In review · {saved?'Saved on this device':'Local save unavailable'}</small>
       <h3>{category.title}</h3>
       {part ? <>

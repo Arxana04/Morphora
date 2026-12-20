@@ -73,18 +73,18 @@ test('studio cast retains separate edits while switching animated rigs', async (
   await page.goto(`${CREATOR_URL}/#/studio`);
   await page.getByTestId('home-animations').click();
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  for (const name of ['Naruto', 'Sakura', 'Kakashi', 'Itachi', 'Hinata', 'Neji', 'Luffy']) {
+  for (const name of ['Naruto V2', 'Sakura', 'Kakashi', 'Itachi', 'Hinata', 'Neji', 'Luffy']) {
     await button(name).click();
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible({ timeout: 20000 });
     await expect(button('Pause')).toBeVisible({ timeout: 20000 });
     await button('Run').click();
     await button('Pause').click();
     const mass = page.getByRole('slider', { name: /body mass/i });
-    if (name === 'Naruto') await mass.fill('0.45');
+    if (name === 'Naruto V2') await mass.fill('0.45');
     else await expect(mass).not.toHaveValue('0.45');
     await button('Play').click();
   }
-  await button('Naruto').click();
+  await button('Naruto V2').click();
   await expect(page.getByRole('slider', { name: /body mass/i })).toHaveValue('0.45', { timeout: 20000 });
   await button('Reset appearance').click();
   await expect(page.getByRole('slider', { name: /body mass/i })).toHaveValue('0.025');
@@ -104,6 +104,8 @@ test('studio cast retains separate edits while switching animated rigs', async (
   await button('Wireframe').click();
   await expect(button('Wireframe')).toHaveAttribute('aria-pressed', 'true');
   await page.getByLabel('Collection').selectOption('classic');
+  await expect(button('Naruto V1')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', {name: 'Naruto V1', exact: true})).toBeVisible();
   await expect(button('Export GLB')).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -24,6 +24,6 @@ test('Classic, One Piece V1 and Studio cast switch independently', async ({ page
   await press('Work')
   await expect(page.getByRole('heading', { name: 'Gate guard' })).toBeVisible()
   await collection.selectOption('studio')
-  await expect(page.locator('.cast-preview h2')).toHaveText('Naruto')
+  await expect(page.locator('.cast-preview h2')).toHaveText('Naruto V2')
   expect(errors).toEqual([])
 })
