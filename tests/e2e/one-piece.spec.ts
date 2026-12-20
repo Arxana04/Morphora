@@ -46,7 +46,7 @@ test('Versioned anime collections switch independently', async ({ page }) => {
   await expect(page.locator('.cast-preview h2')).toHaveText('Rob Lucci')
   await page.getByRole('slider', { name: 'Blink Left' }).fill('0.5')
   await press('Accessories')
-  await page.getByLabel('Part', { exact: true }).selectOption('Hattori')
+  await page.getByRole('combobox', { name: 'Part', exact: true }).selectOption('Hattori')
   await press('Hide part')
   await press('Show part')
   for (const motion of ['Idle', 'Walk', 'Run', 'Sprint', 'Jump']) {
