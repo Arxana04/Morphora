@@ -1,4 +1,5 @@
-import { stageRuntimeAssets } from '../../scripts/runtime-assets.ts';
+import { studioCatalog } from '../../scripts/studio-catalog'
+import { previewReader, stageRuntimeAssets } from '../../scripts/runtime-assets.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +21,12 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
   };
 
   function createMiddleware() {
+    const manifest = JSON.parse(fs.readFileSync(path.join(MONOREPO_ROOT, 'assets/registry.json'), 'utf8'))
+    const active = studioCatalog(manifest.assets)
+    const retired = new Set(manifest.assets.map((a: {modelUrl:string}) => a.modelUrl))
+    for (const item of active) retired.delete(item.modelUrl)
+    const preview = previewReader(MONOREPO_ROOT)
+
     return (req: { url?: string }, res: { statusCode: number; setHeader: (k: string, v: string) => void; end: (b?: Buffer) => void }, next: () => void) => {
       const reqUrl = (req.url ?? '').split('?')[0] ?? '';
       for (const dir of dirs) {
@@ -32,6 +39,18 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
             res.statusCode = 403;
             res.end();
             return;
+          }
+          const url = prefix + path.normalize(rel)
+          if (retired.has(url)) { res.statusCode = 404; return res.end() }
+          if (url === '/assets/registry.json') {
+            res.setHeader('Content-Type', 'application/json')
+            return res.end(Buffer.from(JSON.stringify({...manifest, assets:active})))
+          }
+          if (url.startsWith('/assets/alex-preview/')) {
+            const bytes = preview(url)
+            if (!bytes) return next()
+            res.setHeader('Content-Type', mimeMap[path.extname(url)]!)
+            return res.end(bytes)
           }
           const absPath = path.join(MONOREPO_ROOT, dir, rel);
           // Open once (no symlink as the last component), then check and read that

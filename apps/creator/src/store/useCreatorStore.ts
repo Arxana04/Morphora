@@ -10,6 +10,7 @@ import {
   CharacterConfig,
   CharacterRenderStats,
   createDefaultCharacterConfig,
+  createCharacterId,
   defaultUpperClothing,
   migrateMaleBodyV1ToV2,
   Gender,
@@ -29,12 +30,17 @@ import {
 
 const violetTwins = () => ({ assetId: 'anya_low_twins', assetVersion: '1.0.0' });
 
-function newStudioConfig(gender: Gender, bodyAssetId?: string) {
+function newStudioConfig(gender: Gender) {
   const fresh = createDefaultCharacterConfig(gender);
-  // Alex v2 is the default male body in every build (served as an in-review preview on the web).
-  return gender === 'male' && (!bodyAssetId || bodyAssetId === 'body_male_alex_v2')
-    ? migrateMaleBodyV1ToV2(fresh).config
-    : fresh;
+  return gender === 'male' ? migrateMaleBodyV1ToV2(fresh).config : fresh;
+}
+
+function openAlexCopy(source: CharacterConfig) {
+  const { config, migrated, warnings } = migrateMaleBodyV1ToV2(source);
+  if (!migrated) throw Error('Unsupported legacy Alex revision.');
+  if (!window.confirm(['Open a separate Alex V2 copy? The original stays unchanged. Mesh sculpt edits cannot transfer.', ...warnings].join('\n'))) return;
+  config.characterId = createCharacterId();
+  return config;
 }
 
 export type CameraViewPreset =
@@ -340,9 +346,9 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
 
   setGender: (gender, bodyAssetId, bodyAssetVersion) =>
     set((state) => {
-      if (state.config.gender === gender) return {};
+      if (state.config.gender === gender || bodyAssetId === 'body_male_alex') return {};
       return applyWithHistory(state, `gender:${gender}`, (prev) => {
-        const fresh = newStudioConfig(gender, bodyAssetId);
+        const fresh = newStudioConfig(gender);
         const isFemaleV2 = bodyAssetId === 'body_female_anya_v2';
         return {
           ...fresh,
@@ -417,7 +423,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     set((state) =>
       applyWithHistory(state, `preset:${presetId}`, (prev) => {
         const preset = getPresetById(presetId);
-        if (!preset) return prev;
+        if (!preset || bodyAssetId === 'body_male_alex') return prev;
         const morphs: Record<string, number> = {};
         for (const [k, v] of Object.entries(preset.morphs)) {
           if (typeof v === 'number') morphs[k] = v;
@@ -530,7 +536,13 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       }));
     }),
 
-  loadNewConfig: (nextConfig, options) =>
+  loadNewConfig: (nextConfig, options) => {
+    if (nextConfig.body.assetId === 'body_male_alex') {
+      const copy = openAlexCopy(nextConfig);
+      if (!copy) return;
+      nextConfig = copy;
+      options = { ...options, markSaved: false };
+    }
     set((state) => ({
       hasEnteredStudio: true,
       config: structuredClone(nextConfig),
@@ -541,7 +553,8 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       hasUnsavedChanges: !options?.markSaved,
       lastActionKey: null,
       errorMessage: null,
-    })),
+    }));
+  },
 
   createNewCharacter: (gender = 'male') => {
     const fresh = newStudioConfig(gender);
@@ -556,7 +569,8 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   },
 
   enterStudioWithGender: (gender, bodyAssetId, bodyAssetVersion) => {
-    const fresh = newStudioConfig(gender, bodyAssetId);
+    const fresh = newStudioConfig(gender);
+    if (bodyAssetId === 'body_male_alex') return;
     if (bodyAssetId) fresh.body.assetId = bodyAssetId;
     if (bodyAssetVersion) fresh.body.assetVersion = bodyAssetVersion;
     if (bodyAssetId === 'body_female_anya_v2') {
@@ -648,6 +662,10 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   },
 
   openSavedCharacter: (record) => {
+    if (record.config.body.assetId === 'body_male_alex') {
+      get().loadNewConfig(record.config, { clearHistory: true });
+      return;
+    }
     if (import.meta.env.DEV) {
       const saved = record as SavedCharacterRecord & { appliedSculpt?: SculptAppliedSnapshot };
       // The sculpt module is already loaded in dev, so this lands before the character mounts.

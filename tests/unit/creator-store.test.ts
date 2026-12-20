@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { CharacterConfigSchema } from '@character-studio/shared-types';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CharacterConfigSchema, createDefaultCharacterConfig } from '@character-studio/shared-types';
 import { normalizeSliderValue, useCreatorStore } from '../../apps/creator/src/store/useCreatorStore';
 
 const initial = useCreatorStore.getState();
@@ -9,6 +9,27 @@ describe('creator store input handling', () => {
     localStorage.clear();
     useCreatorStore.setState(initial, true);
     useCreatorStore.getState().createNewCharacter('male');
+  });
+
+  it('requires consent and preserves the original when migrating an archived Alex save', () => {
+    const original = createDefaultCharacterConfig('male');
+    const before = structuredClone(original);
+    const current = useCreatorStore.getState().config;
+    const dialog = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    try {
+      useCreatorStore.getState().loadNewConfig(original);
+      expect(useCreatorStore.getState().config).toBe(current);
+      useCreatorStore.getState().loadNewConfig(original);
+      const copy = useCreatorStore.getState().config;
+      expect(copy.body.assetId).toBe('body_male_alex_v2');
+      expect(copy.characterId).not.toBe(original.characterId);
+      expect(original).toEqual(before);
+      expect(useCreatorStore.getState().hasUnsavedChanges).toBe(true);
+      useCreatorStore.getState().undo();
+      expect(useCreatorStore.getState().config).toEqual(current);
+    } finally {
+      dialog.mockRestore();
+    }
   });
 
   it('normalizes slider values and rejects non-finite input', () => {

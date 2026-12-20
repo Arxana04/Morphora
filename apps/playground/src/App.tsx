@@ -1,4 +1,4 @@
-import { resolveAssetUrl } from '@character-studio/shared-types';
+import { resolveAssetUrl, migrateMaleBodyV1ToV2 } from '@character-studio/shared-types';
 import React, { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, Grid, Lightformer, OrbitControls } from '@react-three/drei';
@@ -316,8 +316,8 @@ export const App: React.FC = () => {
         const res = await fetch(resolveAssetUrl('/presets/default_protagonist.json'));
         const text = await res.text();
         if (cancelled) return;
-        setConfigText(text);
         const cfg = importCharacterConfigJson(text);
+        setConfigText(JSON.stringify(cfg, null, 2));
         await spawnAndCompare(cfg);
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : String(err));
@@ -331,7 +331,13 @@ export const App: React.FC = () => {
 
   const handleLoadJson = async () => {
     try {
-      const cfg = importCharacterConfigJson(configText);
+      let cfg = importCharacterConfigJson(configText);
+      if (cfg.body.assetId === 'body_male_alex') {
+        const copy = migrateMaleBodyV1ToV2(cfg);
+        if (!copy.migrated || !window.confirm('Convert this legacy configuration to Alex V2? The fit may change.')) return;
+        cfg = copy.config;
+        setConfigText(JSON.stringify(cfg, null, 2));
+      }
       await spawnAndCompare(cfg);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
