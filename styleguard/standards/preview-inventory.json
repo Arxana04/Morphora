@@ -97,11 +97,11 @@
     },
     "/assets/clothing/female/anbu_vest.glb": {
       "source": "assets/clothing/female/anbu_vest.glb",
-      "sha256": "fa6b30a41a7b56bb5d392980826b736bc177d83f1eb0171c83edefd2df1a3c78"
+      "sha256": "a32a4b787bac90dc342d86962c8ab2f55a454d8bbd880c37bee8a16edefd9791"
     },
     "/assets/clothing/female/anbu_vest.png": {
       "source": "assets/clothing/female/anbu_vest.png",
-      "sha256": "853f8edff1809ab0c3e049b0b39691f59af7ab50058f12aaa696ba0e55911961"
+      "sha256": "8fed9860b236a5ff92e2a419a37cbaaa5e878aff9e96e0fe9447709aa17a6f19"
     },
     "/assets/clothing/female/crew_tee.glb": {
       "source": "assets/clothing/female/crew_tee.glb",
@@ -161,11 +161,11 @@
     },
     "/assets/clothing/male/alex_shinobi_shirt.glb": {
       "source": "assets/clothing/male/alex_shinobi_shirt.glb",
-      "sha256": "cf7a1562b99110a71f20bd90b948902d8f74180b27c0f10522fb5517b4d2bcf1"
+      "sha256": "0412182fc47e65d98599a11b395814b3aa4408a31fc0d03a839d04a23d77547c"
     },
     "/assets/clothing/male/alex_shinobi_shirt.png": {
       "source": "assets/clothing/male/alex_shinobi_shirt.png",
-      "sha256": "b463234993c09611e703efcdb584726f8bf3e5b69d182d247f8f3f1743982e54"
+      "sha256": "23cb49d9d8a1cb8359d9208d304bdd25a5d9d0e07e0df9af163635281627181c"
     },
     "/assets/clothing/male/alex_shinobi_top_v1.glb": {
       "source": "assets/clothing/male/alex_shinobi_top_v1.glb",
@@ -177,11 +177,11 @@
     },
     "/assets/clothing/male/anbu_vest.glb": {
       "source": "assets/clothing/male/anbu_vest.glb",
-      "sha256": "41aebe502b3e3f63de72b18e7c321fd09c3c3c90ca3c8105dcd61b8143042bea"
+      "sha256": "6faabdcfa7b4505775c710d91cd7aeaac804547006b6910dcdd787dc636ca4ec"
     },
     "/assets/clothing/male/anbu_vest.png": {
       "source": "assets/clothing/male/anbu_vest.png",
-      "sha256": "f793bb9e24daca090de70123ed95b3e4778fba4ae102f63f52cc83a4d97d7a72"
+      "sha256": "e14e3632cd643917fa6427e812f5b79958387664460c17f2cffbd4fba2b19e22"
     },
     "/assets/clothing/male/baseShorts.png": {
       "source": "assets/clothing/male/baseShorts.png",

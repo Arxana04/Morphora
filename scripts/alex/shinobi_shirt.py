@@ -16,21 +16,37 @@ from io import BytesIO
 # Open stand collar grown from the existing neckline. Keep every corrective.
 neck=rim[p[rim,1]>1.29]
 neck=neck[np.argsort(np.arctan2(p[neck,0],p[neck,2]+.006))]
+# Fan the existing neckline into a 48-point soft stand with a rolled edge.
 rows=[neck]
-for y,r in [(1.323,.063),(1.329,.062),(1.345,.062),(1.363,.064),(1.365,.063),(1.363,.061),(1.344,.059),(1.325,.059)]:
-    ring=np.arange(len(b.a[0]),len(b.a[0])+len(neck))
+a0=np.unwrap(np.arctan2(p[neck,0],p[neck,2]+.006))
+angle=np.interp(np.arange(48)/4,np.arange(13),np.r_[a0,a0[0]+2*np.pi])
+base=np.interp(np.arange(48)/4,np.arange(13),np.r_[p[neck,1],p[neck[0],1]])
+front=np.maximum(np.cos(angle),0)
+top=1.351-.006*np.cos(angle)-.009*front**5+.0015*np.sin(3*angle)
+for step,(t,r) in enumerate([(0.12,64),(0.23,65),(0.32,63),(0.42,60),(0.55,61),
+                              (0.7,59),(0.88,58),(0.97,59),(1,58),(.98,56),(.76,55),(.22,58)]):
+    ring=np.arange(len(b.a[0]),len(b.a[0])+48)
     for i,a in enumerate(b.a):
         if i not in (idx,b.ibm):
-            b.a[i]=np.vstack((a,a[neck]))
-    angle=np.arctan2(p[neck,0],p[neck,2]+.006)
-    b.a[0][ring]=np.c_[r*np.sin(angle),y-.005*np.cos(angle),r*np.cos(angle)-.006]
+            b.a[i]=np.vstack((a,a[np.repeat(neck,4)]))
+    y=base+(top-base)*t+.003*np.sin(2*angle+.6)*np.sin(t*np.pi)
+    radius=.001*r+.0015*np.sin(3*angle+t*5)*np.sin(t*np.pi)
+    b.a[0][ring]=np.c_[radius*np.sin(angle),y,radius*np.cos(angle)-.006]
     b.a[4][ring]=[4,3,0,0]
     w=np.clip((y-1.318)*12,.06,.55)
-    b.a[5][ring]=[w,1-w,0,0]
-    for a,c,d,e in zip(rows[-1],np.roll(rows[-1],-1),ring,np.roll(ring,-1)):
-        faces=np.vstack((faces,[a,c,d],[d,c,e]))
+    b.a[5][ring]=np.c_[w,1-w,np.zeros((48,2))]
+    old=rows[-1]
+    for k,d in enumerate(ring):
+        a=old[k//4] if not step else old[k]
+        c=old[((k+1)//4)%12] if not step else old[(k+1)%48]
+        e=ring[(k+1)%48]
+        if a!=c: faces=np.vstack((faces,[a,c,d]))
+        faces=np.vstack((faces,[d,c,e]))
     rows.append(ring)
 p=b.a[0]
+# Low diagonal folds ease into the side seams, away from the zipper.
+x,y,z=p[:rows[1][0]].T
+z+=np.sign(z)*.004*np.sin(91*(y-.98)-abs(x)*22)*np.exp(-((y-1.01)/.076)**2)*np.clip(abs(z)/.065,0,1)
 # Blend the abrupt hip/spine transition without changing the body or rig.
 for i,(x,y,z) in enumerate(p):
     if .871<y<1.051:
@@ -70,9 +86,9 @@ box(125,16,131,160,'#737282')
 for i in range(17,160,2):
     box(125,i,128,i+.85,'#dedce3')
     box(128,i+1,131,i+1.8,'#b8b8c4')
-box(123,21,133,31,'#a9a7b2')
-line([(126,26),(124,46),(132,46),(130,26)],'#e3dfdc',2)
-disc(128,26,2,'#585863')
+box(123,46,133,56,'#a9a7b2')
+line([(126,51),(124,71),(132,71),(130,51)],'#e3dfdc',2)
+disc(128,51,2,'#585863')
 # Outer sleeve, wrapped around the arm. Atlas sits below the zipper.
 panels=canvas.copy()
 box(153,180,359,420,'#201d29')
@@ -96,7 +112,7 @@ tri=[]
 for face in faces:
     x,y,z=p[face].mean(0)*1000
     side=abs(x)>186 and y<1262 and y>1100
-    mode='arm' if side else ('front' if z>0 else 'back')
+    mode='lining' if min(face)>=rows[10][0] else ('arm' if side else ('front' if z>0 else 'back'))
     for i in face:
         key=(int(i),mode)
         if key not in lookup:
@@ -109,7 +125,7 @@ for face in faces:
             else:
                 u=(128 if z>0 else 384)+np.clip(X,-125,125)
                 v=1380-Y
-                if min(face)>=rows[5][0]: u=640
+                if mode=='lining': u=640
             uv.append((u/768,v/512))
         tri.append(lookup[key])
 for i in range(len(b.a)):

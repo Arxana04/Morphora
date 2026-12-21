@@ -84,17 +84,29 @@ for s in [-1,1]:
         for x in (99,132):
             grid(steps(0,2*pi,12),[0,1],lambda a,t:panel(s*x+5*t*cos(a),1277+(x-115)*.19+5*t*sin(a),14-t*3,view),steel,s*view>0)
 
-# Tubular high collar with a split and a turned inside lip.
-for side in [-1,1]:
-    grid([76,82],steps(0,1,6),lambda r,t:[side*(r+4*t)*sin(.23),1283+84*t,(r+5*t)*cos(.23)-4],trim,side<0)
-for r,h,color,flip in [(82,0,cloth,False),(76,0,edge,True),(84,1,trim,False)]:
-    grid(steps(.23,2*pi-.23,56),steps(0,1,7),lambda a,t:[
-        (r+4*t)*sin(a),1290+(84 if not h else 7)*t+(77 if h else 0)-7*cos(a),
-        (r+5*t)*cos(a)-4],color,flip)
-grid(steps(.23,2*pi-.23,56),[76,89],lambda a,r:[r*sin(a),1374-7*cos(a),r*cos(a)-4],trim)
+# Tapered padded collar with a scooped front, diagonal folds and rounded lip.
+def collar(a,t,d=0):
+    front=max(0,cos(a))
+    h=1320-10*cos(a)
+    top=1360-8*cos(a)-22*front**4
+    fold=sin(pi*t)
+    y=h+(top-h)*t+2.5*sin(2*a+.4)*fold
+    r=80-10*t+d+fold*(2.7*sin(9*t+2*sin(a))-1.5)
+    return [r*sin(a),y,r*cos(a)-4]
+def split(u,t):
+    gap=.24+.16*t*t
+    return gap+u*(2*pi-2*gap)
+for d,color,flip in [(0,cloth,False),(-5,edge,True)]:
+    grid(steps(0,1,64),steps(0,1,16),lambda u,t:collar(split(u,t),t,d),color,flip)
+for side in [0,1]:
+    grid([-5,0],steps(0,1,16),lambda d,t:collar(split(side,t),t,d),trim,bool(side))
+def rolled(u,a):
+    x,y,z=collar(split(u,1),1,-2.5+2.5*cos(a))
+    return [x,y+2.5*sin(a),z]
+grid(steps(0,1,64),steps(0,pi,6),rolled,trim)
 for s in [-1,1]:
-    grid(steps(-pi/2,pi/2,32),steps(0,1,5),lambda a,t:[
-        sin(a)*(width(1298)*(1-t)+80*t),1298+25*t,
+    grid(steps(-pi/2,pi/2,32),steps(0,1,8),lambda a,t:[
+        sin(a)*(width(1298)*(1-t)+80*t),1298+(22-10*s*cos(a))*t,
         (panel(sin(a)*width(1298),1298)[2]+4)*(1-t)*s+80*cos(a)*t*s-4],cloth,s<0)
 
 band(932,980,4,cloth)
@@ -149,6 +161,9 @@ def build(female):
     src=read(0)
     xyz=np.array(points)*.001
     # Drop the yoke progressively towards the sleeve, keeping the collar fixed.
+    x,y,z=xyz.T
+    # Shallow compression around the waist, fading into the placket.
+    z+=np.sign(z)*.0035*np.sin(112*y-abs(x)*34)*np.exp(-((y-1.028)/.045)**2)*np.clip(abs(x)/.065,0,1)
     lateral=np.abs(xyz[:,0])
     drop=np.interp(lateral,[.058,.082,.11,.14,.167],[0,.020,.032,.039,.045])
     drop*=np.clip((xyz[:,1]-1.19)/.143,0,1)
