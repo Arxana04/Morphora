@@ -6,6 +6,10 @@ import {
   Clapperboard,
   BotMessageSquare,
   ChevronDown,
+  ChevronRight,
+  Layers,
+  Shield,
+  Check,
   SwatchBook,
   Eye,
   Footprints,
@@ -158,11 +162,12 @@ const NavItem: React.FC<{
   dimmed?: boolean;
   trailing?: React.ReactNode;
   title?: string;
-  onClick: () => void;
+  onClick: React.MouseEventHandler<HTMLButtonElement>;
 }> = ({ id, label, icon: Icon, selected, dimmed, trailing, title, onClick }) => (
   <button
     type="button"
     data-testid={`category-${id}`}
+    popoverTarget={id === 'upperClothing' ? 'tops-layers' : undefined}
     aria-current={selected ? 'page' : undefined}
     title={title}
     onClick={onClick}
@@ -188,6 +193,9 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
   const supportsV2 = useCreatorStore((s) => ['body_male_alex_v2','body_female_anya_v2'].includes(s.config.body.assetId));
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory);
+  const topLayer = useCreatorStore(s => s.topLayer);
+  const setTopLayer = useCreatorStore(s => s.setTopLayer);
+  const layers = React.useRef<HTMLDivElement>(null);
   const agentBridge = useCreatorStore((s) => s.agentBridge);
   const propCount = useCreatorStore((s) => s.props.length);
   const [comingSoonOpen, setComingSoonOpen] = useState(() => {
@@ -257,7 +265,16 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
               icon={cat.icon}
               title={cat.summary}
               selected={selectedCategory === cat.id}
-              onClick={() => setSelectedCategory(cat.id)}
+              trailing={cat.id === 'upperClothing' ? <ChevronRight className="size-3.5" /> : undefined}
+              onClick={event => {
+                if (cat.id === 'upperClothing' && layers.current) {
+                  const button = event.currentTarget;
+                  const sidebar = button.closest('aside')!.getBoundingClientRect();
+                  layers.current.style.left = Math.min(sidebar.right + 8, window.innerWidth - 192) + 'px';
+                  layers.current.style.top = Math.max(8, Math.min(button.getBoundingClientRect().top - 8, window.innerHeight - 180)) + 'px';
+                }
+                setSelectedCategory(cat.id);
+              }}
             />
           ))}
         </div>
@@ -296,6 +313,29 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
           </div>
         )}
       </nav>
+      <div id="tops-layers" ref={layers} popover="auto" role="group" aria-label="Tops layers"
+        className="fixed m-0 w-46 rounded-xl border border-[#383249] bg-[#13111C] p-1.5 text-[#DDD9ED] shadow-xl">
+        {([
+          [1, 'Shirts', Shirt],
+          [2, 'Jacket', Shield],
+          [3, 'Extra', Layers],
+        ] as const).map(([layer,label,Icon]) => (
+          <button key={layer} type="button" data-testid={`tops-layer-${layer}`}
+            aria-pressed={topLayer === layer}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-xs cursor-pointer hover:bg-[#252134] aria-pressed:bg-[#34294D] focus-visible:outline-[#AD91FF]"
+            onClick={() => {
+              setTopLayer(layer);
+              layers.current?.hidePopover();
+            }}>
+            <Icon className="size-4 text-[#BEAAFF]" />
+            <span className="flex-1">
+              <span className="block text-[10px] uppercase tracking-wider text-[#ADA3C4]">Layer {layer}</span>
+              {label}
+            </span>
+            {topLayer === layer && <Check className="size-4 text-[#C5B5FF]" />}
+          </button>
+        ))}
+      </div>
     </aside>
   );
 };

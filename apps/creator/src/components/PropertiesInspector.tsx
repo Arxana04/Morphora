@@ -118,22 +118,22 @@ interface PropertiesInspectorProps {
   width: number;
 }
 
-function OuterLayerPicker() {
+function OuterLayerPicker({layer}: {layer: 2 | 3}) {
   const {body, slots} = useCreatorStore(s => s.config);
   const setOuterLayer = useCreatorStore(s => s.setOuterLayer);
   const [items, setItems] = React.useState<AssetMetadata[]>([]);
   React.useEffect(() => {
     let current = true;
     void listClothing('accessories').then(list => {
-      if (current) setItems(list.filter(item => item.wardrobeLayer === 2));
+      if (current) setItems(list.filter(item => item.wardrobeLayer === layer));
     });
     return () => { current = false; };
-  }, [body.assetId, body.assetVersion, body.preset]);
-  if (!items.length) return null;
+  }, [body.assetId, body.assetVersion, body.preset, layer]);
   const worn = slots.accessories.find(ref => items.some(item => item.id === ref.assetId));
   return (
     <section className="p-3 pb-0 space-y-2">
-      <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">Layer 2 · Outerwear</h2>
+      <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">Layer {layer} · {layer === 2 ? 'Jacket' : 'Extra'}</h2>
+      {!items.length && <p className="text-xs text-[#BDB9CC]">No {layer === 2 ? 'jackets' : 'extras'} available for this body yet.</p>}
       {items.map(item => {
         const active = item.id === worn?.assetId;
         return (
@@ -142,7 +142,7 @@ function OuterLayerPicker() {
             onClick={() => setOuterLayer(worn?.assetId, active ? null : item)}
             className="flex w-full items-center gap-3 rounded-lg border border-[#2A2638] bg-[#1A1724] p-2 text-left text-xs text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer">
             {item.thumbnailUrl && <img alt="" src={resolveAssetUrl(item.thumbnailUrl)} className="size-20 object-contain" />}
-            <span>{item.name}<span className="block mt-1 text-[#C5B5FF]">{active ? 'Remove' : 'Equip over shirt'}</span></span>
+            <span>{item.name}<span className="block mt-1 text-[#C5B5FF]">{active ? 'Remove' : layer === 2 ? 'Equip over shirt' : 'Equip'}</span></span>
           </button>
         );
       })}
@@ -170,7 +170,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
   return (
     <section className="p-3 space-y-2">
       <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">
-        {pants ? 'Bottoms' : 'Tops'} · {items.length} styles
+        {pants ? 'Bottoms' : 'Layer 1 · Shirts'} · {items.length} styles
       </h2>
       <div className="grid grid-cols-2 gap-2">
         {pants && !alexPreview && gender === 'male' && (
@@ -296,6 +296,7 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
 };
 
 export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width }) => {
+  const topLayer = useCreatorStore(s => s.topLayer);
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const config = useCreatorStore((s) => s.config);
   const capabilities = useCreatorStore((s) => s.capabilities);
@@ -335,8 +336,9 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   ) {
     return (
       <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
-        {selectedCategory === 'upperClothing' && <OuterLayerPicker key={config.body.assetId} />}
-        <ClothingPicker key={selectedCategory} category={selectedCategory} />
+        {selectedCategory === 'upperClothing' && topLayer !== 1
+          ? <OuterLayerPicker key={config.body.assetId + topLayer} layer={topLayer} />
+          : <ClothingPicker key={selectedCategory} category={selectedCategory} />}
       </aside>
     );
   }

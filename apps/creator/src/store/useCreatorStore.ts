@@ -119,6 +119,8 @@ interface CreatorState {
 
   // UI navigation & inspection state
   selectedCategory: StudioSection;
+  topLayer: 1 | 2 | 3;
+  setTopLayer: (layer: 1 | 2 | 3) => void;
   cameraProjection: CameraProjection;
   cameraRequest: CameraRequest;
   lightingPreset: LightingPreset;
@@ -295,7 +297,12 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   savedCharacters: [],
   activeExportSignal: 0,
 
-  setSelectedCategory: (category) => set({ selectedCategory: category }),
+  topLayer: 1,
+  setTopLayer: topLayer => set({ topLayer }),
+  setSelectedCategory: category => set(state => ({
+    selectedCategory: category,
+    topLayer: state.selectedCategory === 'upperClothing' && category === 'upperClothing' ? state.topLayer : 1,
+  })),
 
   setReference: (blob, name) =>
     set((state) => {

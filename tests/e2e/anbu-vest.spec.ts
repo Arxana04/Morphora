@@ -13,12 +13,25 @@ for (const [gender, vest, shirt, name] of [
     await id('home-create-character').click();
     await id('choose-archetype-' + gender).click();
     await expect(id('render-stats-bar')).toContainText('Bones 62',{timeout:35000});
-    await id('category-upperClothing').click();
+    const layer = async (number: number) => {
+      await id('category-upperClothing').click();
+      const panel = page.getByRole('group', {name:'Tops layers'});
+      await expect(panel).toBeVisible();
+      const sidebar = await page.getByLabel('Studio sections').boundingBox();
+      expect((await panel.boundingBox())!.x).toBeGreaterThanOrEqual(sidebar!.x + sidebar!.width);
+      await id('tops-layer-' + number).click();
+      await expect(panel).toBeHidden();
+    };
+    await layer(3);
+    await expect(page.getByText('Layer 3 · Extra')).toBeVisible();
+    await layer(2);
     const ready = async () => expect(id('bottom-export-glb-btn')).toBeEnabled({timeout:25000});
     await id(vest).click();
     await ready();
+    await layer(1);
     await id(shirt).click();
     await ready();
+    await layer(2);
     await expect(id(vest)).toHaveAttribute('aria-pressed','true');
     const exportScene = async () => {
       const download = page.waitForEvent('download');
@@ -31,6 +44,7 @@ for (const [gender, vest, shirt, name] of [
     expect(layered.includes(name)).toBe(true);
     await id(vest).click();
     await ready();
+    await layer(1);
     await expect(id(shirt)).toHaveAttribute('aria-pressed','true');
     const base = await exportScene();
     expect(base.includes('ANBUJacket')).toBe(false);
