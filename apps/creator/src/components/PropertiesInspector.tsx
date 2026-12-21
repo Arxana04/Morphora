@@ -150,7 +150,9 @@ function OuterLayerPicker({layer}: {layer: 2 | 3}) {
   );
 }
 
-function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothing' }) {
+function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothing' | 'footwear' }) {
+  const shoes = category === 'footwear';
+  const setFootwear = useCreatorStore(s => s.setFootwear);
   const pants = category === 'lowerClothing';
   const setPants = useCreatorStore((s) => s.setPants);
   const { body, gender, slots } = useCreatorStore((s) => s.config);
@@ -170,7 +172,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
   return (
     <section className="p-3 space-y-2">
       <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">
-        {pants ? 'Bottoms' : 'Layer 1 · Shirts'} · {items.length} styles
+        {shoes ? 'Footwear' : pants ? 'Bottoms' : 'Layer 1 · Shirts'} · {items.length} styles
       </h2>
       <div className="grid grid-cols-2 gap-2">
         {pants && !alexPreview && gender === 'male' && (
@@ -198,7 +200,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
               aria-label={item.name}
               aria-pressed={active}
               data-testid={item.id}
-              onClick={() => !active && (pants ? setPants(item) : setShirt(item.id, item.version))}
+              onClick={() => shoes ? setFootwear(active ? null : item) : !active && (pants ? setPants(item) : setShirt(item.id, item.version))}
               className="relative flex flex-col min-w-0 items-center justify-center gap-1 rounded-lg border border-[#2A2638] bg-[#1A1724] p-1.5 text-xs text-[#F5F3FB] transition-colors hover:border-[#7C5CFF] focus-visible:outline-2 focus-visible:outline-[#B4A2FF] aria-pressed:bg-[#7C5CFF]/20 aria-pressed:border-[#7C5CFF] cursor-pointer"
             >
               {item.thumbnailUrl ? (
@@ -209,6 +211,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
                 </div>
               )}
               <span className="text-center leading-tight">{item.name}</span>
+              {shoes && active && <span>Remove</span>}
               {item.assetQuality === 'temporary_dev' && (
                 <span className="rounded-full bg-[#7C5CFF]/10 px-2 py-0.5 text-[10px] text-[var(--accent)]">
                   Preview
@@ -331,7 +334,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   }
 
   if (
-    (selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing') &&
+    (selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing' || (selectedCategory === 'footwear' && config.body.assetId === 'body_male_alex_v2')) &&
     (config.gender === 'male' || config.body.assetId === 'body_female_anya_v2')
   ) {
     return (

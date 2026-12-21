@@ -1,7 +1,7 @@
 {
   "channel": "preview",
   "note": "In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.",
-  "records": "9a56cff8f2847e7c8e6b37c1e625559a4c8c56b4bf7f7c3930ce10c47644dbda",
+  "records": "1ad9bf5e74d5c1dba7c8438bbbc1d6d8c9072b1179226d2c193f5d8387a54828",
   "files": {
     "/assets/alex-preview/academy_shirt.glb": {
       "source": "review/alex-v2/creator-dev/academy_shirt.glb",
@@ -402,6 +402,14 @@
     "/assets/clothing/studio/anya_wave.png": {
       "source": "assets/clothing/studio/anya_wave.png",
       "sha256": "b644e694b03dfd2f17c6c8fd8f32285730e685384dc79286d2e8dc4674ac1054"
+    },
+    "/assets/footwear/alex_ninja.glb": {
+      "source": "assets/footwear/alex_ninja.glb",
+      "sha256": "16a7fc978d96e4eed8af04c3b88e68271f59aabaee2c6f29cb8dfe648ed3b491"
+    },
+    "/assets/footwear/alex_ninja.png": {
+      "source": "assets/footwear/alex_ninja.png",
+      "sha256": "52c9cf9f8e33b2abc59b3b4cb46960595e12de63c1c0397116b0167f511830e4"
     },
     "/assets/hair/alex_eclipse_hair_v2.glb": {
       "source": "assets/hair/alex_eclipse_hair_v2.glb",

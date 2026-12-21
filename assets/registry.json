@@ -1058,6 +1058,48 @@
       ]
     },
     {
+      "id": "alex_ninja_sandals_v2",
+      "version": "1.0.0",
+      "name": "Classic Black Ninja Sandals",
+      "category": "footwear",
+      "gender": [
+        "male"
+      ],
+      "modelUrl": "/assets/footwear/alex_ninja.glb",
+      "thumbnailUrl": "/assets/footwear/alex_ninja.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Alex V2 preview. Extreme foot edits unverified."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ]
+    },
+    {
       "id": "alex_basic_shinobi_shirt_v2",
       "version": "2.0.0",
       "name": "Basic Shinobi Shirt",

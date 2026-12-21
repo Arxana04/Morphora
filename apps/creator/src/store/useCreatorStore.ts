@@ -164,6 +164,7 @@ interface CreatorState {
   setName: (name: string) => void;
   setGender: (gender: Gender, bodyAssetId?: string, bodyAssetVersion?: string) => void;
   setOuterLayer: (previousId: string | undefined, item: { id: string; version: string } | null) => void;
+  setFootwear: (item: {id:string; version:string} | null) => void;
   setHair: (item: { id: string; version: string } | null) => void;
   setPants: (item: { id: string; version: string } | null) => void;
   setTwinTails: (enabled: boolean) => void;
@@ -397,6 +398,10 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       if (item) accessories.push({assetId: item.id, assetVersion: item.version});
       return { ...prev, slots: {...prev.slots, accessories} };
     })),
+
+  setFootwear: item => set(state => applyWithHistory(state, 'footwear:' + (item?.id ?? 'none'), prev => ({
+    ...prev, slots: {...prev.slots, footwear: item ? {assetId:item.id,assetVersion:item.version} : null},
+  }))),
 
   setHair: (item) =>
     set((state) =>

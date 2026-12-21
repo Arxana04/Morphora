@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const pieces = JSON.parse(fs.readFileSync('assets/registry.json','utf8')).assets
-  .filter(a=>a.wardrobeLayer===2 || a.id==='alex_basic_shinobi_shirt_v2' || a.id.includes('_studio_') || a.modelUrl?.includes('/academy-r2/'));
+  .filter(a=>a.category==='footwear' || a.wardrobeLayer===2 || a.id==='alex_basic_shinobi_shirt_v2' || a.id.includes('_studio_') || a.modelUrl?.includes('/academy-r2/'));
 const browser = await chromium.launch({args:['--enable-unsafe-swiftshader']});
 try {
   const page = await browser.newPage();
@@ -47,8 +47,8 @@ try {
         m.material.roughness=.83;
         m.material.metalness=0;
       });
-      scene.rotation.y=-.19;
-      scene.rotation.x=.13;
+      scene.rotation.y=item.category==='footwear' ? -.58 : -.19;
+      scene.rotation.x=item.category==='footwear' ? .38 : .13;
       scene.updateMatrixWorld(true);
       const bounds=new T.Box3().setFromObject(scene,true);
       const size=bounds.getSize(new T.Vector3());

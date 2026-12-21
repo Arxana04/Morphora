@@ -190,6 +190,7 @@ const NavItem: React.FC<{
 );
 
 export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
+  const footwear = useCreatorStore(s => s.config.body.assetId === "body_male_alex_v2");
   const supportsV2 = useCreatorStore((s) => ['body_male_alex_v2','body_female_anya_v2'].includes(s.config.body.assetId));
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory);
@@ -217,7 +218,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
     });
   };
 
-  const isAvailable = (cat: CategoryMeta) => cat.implemented || (supportsV2 && (cat.id === 'hair' || cat.id === 'animations'));
+  const isAvailable = (cat: CategoryMeta) => cat.implemented || (footwear && cat.id === "footwear") || (supportsV2 && (cat.id === 'hair' || cat.id === 'animations'));
   const available = CUSTOMIZATION_CATEGORIES.filter(isAvailable);
   const upcoming = CUSTOMIZATION_CATEGORIES.filter((cat) => !isAvailable(cat));
   const selectedIsUpcoming = upcoming.some((cat) => cat.id === selectedCategory);
