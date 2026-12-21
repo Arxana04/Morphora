@@ -1,6 +1,6 @@
+import {refineAlexPortrait, replaceHead} from './head.js';
 import { fitAlexArms } from './alexArms.js';
 import { blendWaist } from './waist.js';
-import {refineAlexPortrait, replaceHead} from './head.js';
 import { bindPoseCorrectives } from './upperFit.js';
 export { elbowWeights, upperFitDrivers, bindPoseCorrectives, applyPoseCorrectives } from './upperFit.js';
 import { HairAnimation } from './hair.js';

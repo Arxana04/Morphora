@@ -86,10 +86,10 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
       server.middlewares.use((req, res, next) => {
         const url = (req.url ?? '').split('?')[0] ?? ''
         const local = url.startsWith(base) ? '/' + url.slice(base.length) : url
-        if (local.startsWith('/assets/studio-cast/') || local.startsWith('/assets/anime/')) {
+        if (local.startsWith('/assets/wardrobe-v2/') || local.startsWith('/assets/studio-cast/') || local.startsWith('/assets/anime/')) {
           const bytes = readPreview(local)
           if (!bytes) return next()
-          res.setHeader('Content-Type', 'model/gltf-binary')
+          res.setHeader('Content-Type', mimeMap[path.extname(local)] ?? 'model/gltf-binary')
           res.end(bytes)
           return
         }

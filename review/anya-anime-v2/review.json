@@ -32,7 +32,7 @@
   "calibration": "missing_reviewed_examples",
   "frameMs": {
     "median": 16.69999999999891,
-    "p95": 16.799999999999272
+    "p95": 16.700000000000728
   },
   "calls": 8,
   "triangles": 56520,
@@ -74,7 +74,7 @@
     "assets/clothing/female/crew_tee.glb": "411eff662c7567425de5c0192e587cb36ced5ae1d97d51779a6e8e7ed5732d1c",
     "assets/clothing/female/shorts.glb": "1eb9b7fdb415c3ff3ff21c31d50c85afd71ff4b6306507dcf3fad99bcbf3a09b",
     "assets/clothing/female/hoodie.glb": "9b32e94a64c516a1d3502eacf9bdc4639c019b1aad8df5dccf126cf2556ede42",
-    "apps/creator/src/runtime/anime.ts": "1a8fd66ad758e90ddf1dbdaece6a3ee0245dd25fda26d763ad19da37ea58e307",
+    "apps/creator/src/runtime/anime.ts": "0a440b0009012d460fd4837a058ebb8eb0a2be7f730ea84185ff0e7d9d4adf58",
     "apps/creator/src/runtime/twinTailMotion.ts": "e9854a6f64c853252c854d5f71d535b578c55b2b36fd2458116abe182524e927",
     "packages/character-assembler/src/hair.ts": "d99fc9273ae1e1d91fac2e48db03d61faed17eb345037f9e4381d261f9fb96a1",
     "packages/character-assembler/src/wind.ts": "8b29ab4fd4452016297df822df395a10ebd2ba362ba139d1b8b7691af4c6de63",
