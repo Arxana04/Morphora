@@ -174,3 +174,51 @@ export function replaceHead(
   });
   return { fit, shift, pivot: pack.pivot };
 }
+
+// Apply the same rest-space delta to the default portrait and its editable
+// Original cut. Keep expression targets relative and leave other cuts alone.
+export function refineAlexPortrait(scene: T.Object3D, owned: T.BufferGeometry[], alreadyOwned: boolean) {
+  const pack = packs.body_male_alex_v2;
+  const base = new Float32Array(bytes(pack.shapes.original));
+  const fade = new Float32Array(bytes(pack.fade));
+  scene.traverse(mesh => {
+    if (!(mesh instanceof T.SkinnedMesh) ||
+        mesh.geometry.attributes.position?.count !== pack.count ||
+        mesh.geometry.index?.count !== pack.indexCount) return;
+    const geometry = alreadyOwned ? mesh.geometry : own(mesh, owned);
+    const position = geometry.getAttribute('position');
+    const normal = geometry.getAttribute('normal');
+    const n = new T.Vector3();
+    pack.vertices.forEach((v, i) => {
+      // Millimetres relative to the eye line. Fade before the ears and neck.
+      const x = base[i * 3]! * 1000;
+      const y = (base[i * 3 + 1]! - pack.eye) * 1000;
+      const z = base[i * 3 + 2]! * 1000;
+      const mask = fade[i]! * T.MathUtils.smoothstep(z, 8, 48);
+      if (!mask || y > 0) return;
+      const a = Math.abs(x);
+      const side = Math.tanh(x / 13);
+      const zone = (u: number, h: number, w: number, r: number) =>
+        mask * gaussian((a - u) / w, (y - h) / r);
+      const jaw = zone(51, -63, 29, 16);
+      const chin = zone(18, -90, 18, 13);
+      const cheek = zone(54, -39, 25, 14);
+      const bone = zone(52, -22, 22, 10);
+      const bridge = zone(0, -22, 8, 12) * T.MathUtils.smoothstep(-y, 0, 12);
+      const tip = zone(0, -39, 5, 4);
+      const dx = side * (3.1 * jaw + 1.1 * chin - 1.6 * cheek + .75 * bone);
+      const dy = -.85 * jaw + .45 * bone + .32 * tip;
+      const dz = 1.65 * bridge + .95 * tip + .85 * bone - 1.45 * cheek;
+      position.setXYZ(v, position.getX(v) + dx / 1000, position.getY(v) + dy / 1000,
+        position.getZ(v) + dz / 1000);
+      // Preserve the authored anime normal field, gently turning the new planes.
+      n.fromBufferAttribute(normal, v);
+      n.x += side * (.04 * jaw + .035 * bone) + .045 * Math.tanh(x / 4) * bridge;
+      n.y += .025 * bone - .035 * jaw - .02 * tip;
+      n.normalize();
+      normal.setXYZ(v, n.x, n.y, n.z);
+    });
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+  });
+}

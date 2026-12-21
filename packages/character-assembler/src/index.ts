@@ -1,4 +1,4 @@
-import {replaceHead} from './head.js';
+import {refineAlexPortrait, replaceHead} from './head.js';
 import { bindPoseCorrectives } from './upperFit.js';
 export { upperFitDrivers, bindPoseCorrectives, applyPoseCorrectives } from './upperFit.js';
 import { HairAnimation } from './hair.js';
@@ -279,6 +279,10 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       const headFit = config.slots.head
         ? replaceHead(acquiredBody.scene, bodyMeta.id, config.slots.head, ownedGeometry(acquiredBody))
         : undefined;
+
+      if (bodyMeta.id === 'body_male_alex_v2' && (!config.slots.head || config.slots.head.assetId === 'original')) {
+        refineAlexPortrait(acquiredBody.scene, ownedGeometry(acquiredBody), !!headFit);
+      }
 
       // Safe swap: dispose previous character instance now that new assets are validated & ready
       this.releaseCurrentResources();
