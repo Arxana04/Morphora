@@ -1100,6 +1100,86 @@
       ]
     },
     {
+      "id": "alex_gloves",
+      "version": "1.0.0",
+      "name": "Shinobi Fingerless Gloves",
+      "category": "accessories",
+      "gender": [
+        "male"
+      ],
+      "modelUrl": "/assets/accessories/alex_gloves.glb",
+      "thumbnailUrl": "/assets/accessories/alex_gloves.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Preview fit. Finger bends and long cuffs may intersect."
+      ],
+      "license": {
+        "type": "Internal preview",
+        "source": "Morphora V2 hand rig and original ninja glove detailing"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ],
+      "accessoryGroup": "Hands"
+    },
+    {
+      "id": "anya_gloves",
+      "version": "1.0.0",
+      "name": "Shinobi Fingerless Gloves",
+      "category": "accessories",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/accessories/anya_gloves.glb",
+      "thumbnailUrl": "/assets/accessories/anya_gloves.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "waistDefinition",
+        "shoulderSlope",
+        "torsoDepth",
+        "chestContour",
+        "raiseLeft",
+        "raiseRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Preview fit. Finger bends and long cuffs may intersect."
+      ],
+      "license": {
+        "type": "Internal preview",
+        "source": "Morphora V2 hand rig and original ninja glove detailing"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_female_anya_v2@2.0.0"
+      ],
+      "accessoryGroup": "Hands"
+    },
+    {
       "id": "alex_basic_shinobi_shirt_v2",
       "version": "2.0.0",
       "name": "Basic Shinobi Shirt",

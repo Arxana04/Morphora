@@ -1,8 +1,24 @@
 {
   "channel": "preview",
   "note": "In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.",
-  "records": "1ad9bf5e74d5c1dba7c8438bbbc1d6d8c9072b1179226d2c193f5d8387a54828",
+  "records": "04b47947e9c7f9ce6f9530f4e4c5c09c8d40f88effb5b40e5b0ff4bc2edf6bfe",
   "files": {
+    "/assets/accessories/alex_gloves.glb": {
+      "source": "assets/accessories/alex_gloves.glb",
+      "sha256": "4f9cae4a6f9636741dbbd415a3ee0fce07312adb2ad15d37c58437295ca72b6a"
+    },
+    "/assets/accessories/alex_gloves.png": {
+      "source": "assets/accessories/alex_gloves.png",
+      "sha256": "f124858ad2ba750b679985cf2bced3aab98bfacb205d9d8d7ecdd90e866f43f0"
+    },
+    "/assets/accessories/anya_gloves.glb": {
+      "source": "assets/accessories/anya_gloves.glb",
+      "sha256": "95cece24231d15f684d85e214c0ea57735959a84822d10d580a883e6759fcf68"
+    },
+    "/assets/accessories/anya_gloves.png": {
+      "source": "assets/accessories/anya_gloves.png",
+      "sha256": "ba0c3bb350dca3ac757d34f5090445ad9b47bb4d7a0700506a9266c8469d63d3"
+    },
     "/assets/alex-preview/academy_shirt.glb": {
       "source": "review/alex-v2/creator-dev/academy_shirt.glb",
       "sha256": "353ffc7abd048b348e77661dd964f4cd3121e04174d82251485cc7f7a576462b"

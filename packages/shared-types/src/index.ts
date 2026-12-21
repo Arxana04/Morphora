@@ -644,6 +644,7 @@ export type CharacterConfig = z.infer<typeof CharacterConfigV1Schema>;
 export const CharacterConfigSchema = CharacterConfigV1Schema;
 
 export const AssetMetadataSchema = z.object({
+  accessoryGroup: z.enum(["Hands","Neck","Face","Belt","Head","Wrists","Back"]).optional(),
   wardrobeLayer: z.union([z.literal(2), z.literal(3)]).optional(),
   compatibleBodies: z.array(z.string().min(1).max(164)).optional(),
   sha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),

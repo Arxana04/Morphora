@@ -2,15 +2,17 @@
 import fs from 'node:fs';
 import { chromium } from '@playwright/test';
 
+// ninja_gloves.py also lays out the pair in hand-local coordinates for cards.
+const gloves = process.argv.includes('--gloves');
 const pieces = JSON.parse(fs.readFileSync('assets/registry.json','utf8')).assets
-  .filter(a=>a.category==='footwear' || a.wardrobeLayer===2 || a.id==='alex_basic_shinobi_shirt_v2' || a.id.includes('_studio_') || a.modelUrl?.includes('/academy-r2/'));
+  .filter(a=>gloves ? a.accessoryGroup==='Hands' : a.category==='footwear' || a.wardrobeLayer===2 || a.id==='alex_basic_shinobi_shirt_v2' || a.id.includes('_studio_') || a.modelUrl?.includes('/academy-r2/'));
 const browser = await chromium.launch({args:['--enable-unsafe-swiftshader']});
 try {
   const page = await browser.newPage();
   await page.route('**/*', route=>{
     const path=new URL(route.request().url()).pathname;
     if(path==='/') return route.fulfill({contentType:'text/html',body:'<script type="importmap">{"imports":{"three":"/build/three.module.js"}}</script>'});
-    if(pieces.some(a=>a.modelUrl===path)) return route.fulfill({path:path.slice(1)});
+    if(pieces.some(a=>a.modelUrl===path)) return route.fulfill({path:gloves ? '.' + path.split('/').pop() : path.slice(1)});
     if(/^\/(build|examples)\/[\w./-]+\.js$/.test(path)) return route.fulfill({path:'node_modules/three'+path,contentType:'text/javascript'});
     return route.abort();
   });

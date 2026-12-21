@@ -119,6 +119,8 @@ interface CreatorState {
 
   // UI navigation & inspection state
   selectedCategory: StudioSection;
+  accessoryGroup: AccessoryGroup;
+  setAccessoryGroup: (group: AccessoryGroup) => void;
   topLayer: 1 | 2 | 3;
   setTopLayer: (layer: 1 | 2 | 3) => void;
   cameraProjection: CameraProjection;
@@ -298,6 +300,8 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   savedCharacters: [],
   activeExportSignal: 0,
 
+  accessoryGroup: 'Hands',
+  setAccessoryGroup: accessoryGroup => set({ accessoryGroup }),
   topLayer: 1,
   setTopLayer: topLayer => set({ topLayer }),
   setSelectedCategory: category => set(state => ({
@@ -736,3 +740,5 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     await get().refreshSavedCharacters();
   },
 }));
+
+export type AccessoryGroup = 'Hands' | 'Neck' | 'Face' | 'Belt' | 'Head' | 'Wrists' | 'Back';

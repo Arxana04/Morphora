@@ -118,22 +118,22 @@ interface PropertiesInspectorProps {
   width: number;
 }
 
-function OuterLayerPicker({layer}: {layer: 2 | 3}) {
+function OuterLayerPicker({layer}: {layer: 2 | 3 | NonNullable<AssetMetadata['accessoryGroup']>}) {
   const {body, slots} = useCreatorStore(s => s.config);
   const setOuterLayer = useCreatorStore(s => s.setOuterLayer);
   const [items, setItems] = React.useState<AssetMetadata[]>([]);
   React.useEffect(() => {
     let current = true;
     void listClothing('accessories').then(list => {
-      if (current) setItems(list.filter(item => item.wardrobeLayer === layer));
+      if (current) setItems(list.filter(item => typeof layer === 'number' ? item.wardrobeLayer === layer : item.accessoryGroup === layer));
     });
     return () => { current = false; };
   }, [body.assetId, body.assetVersion, body.preset, layer]);
   const worn = slots.accessories.find(ref => items.some(item => item.id === ref.assetId));
   return (
     <section className="p-3 pb-0 space-y-2">
-      <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">Layer {layer} · {layer === 2 ? 'Jacket' : 'Extra'}</h2>
-      {!items.length && <p className="text-xs text-[#BDB9CC]">No {layer === 2 ? 'jackets' : 'extras'} available for this body yet.</p>}
+      <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">{typeof layer === 'string' ? layer : `Layer ${layer} · ${layer === 2 ? 'Jacket' : 'Extra'}`}</h2>
+      {!items.length && <p className="text-xs text-[#BDB9CC]">No {typeof layer === 'string' ? 'accessories' : layer === 2 ? 'jackets' : 'extras'} available for this body yet.</p>}
       {items.map(item => {
         const active = item.id === worn?.assetId;
         return (
@@ -299,6 +299,7 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
 };
 
 export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width }) => {
+  const group = useCreatorStore(s => s.accessoryGroup);
   const topLayer = useCreatorStore(s => s.topLayer);
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const config = useCreatorStore((s) => s.config);
@@ -334,12 +335,12 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   }
 
   if (
-    (selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing' || (selectedCategory === 'footwear' && config.body.assetId === 'body_male_alex_v2')) &&
+    (selectedCategory === 'accessories' || selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing' || (selectedCategory === 'footwear' && config.body.assetId === 'body_male_alex_v2')) &&
     (config.gender === 'male' || config.body.assetId === 'body_female_anya_v2')
   ) {
     return (
       <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
-        {selectedCategory === 'upperClothing' && topLayer !== 1
+        {selectedCategory === 'accessories' ? <OuterLayerPicker key={config.body.assetId + group} layer={group} /> : selectedCategory === 'upperClothing' && topLayer !== 1
           ? <OuterLayerPicker key={config.body.assetId + topLayer} layer={topLayer} />
           : <ClothingPicker key={selectedCategory} category={selectedCategory} />}
       </aside>

@@ -105,7 +105,7 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
     phase: 3,
     implemented: false,
     icon: Glasses,
-    summary: 'Rigid socket attachments: glasses, earrings, packs, belts.',
+    summary: 'Gloves, jewelry, belts and other accessories.',
   },
   {
     id: 'weapons',
@@ -167,7 +167,7 @@ const NavItem: React.FC<{
   <button
     type="button"
     data-testid={`category-${id}`}
-    popoverTarget={id === 'upperClothing' ? 'tops-layers' : undefined}
+    popoverTarget={id === 'upperClothing' || id === 'accessories' ? 'tops-layers' : undefined}
     aria-current={selected ? 'page' : undefined}
     title={title}
     onClick={onClick}
@@ -194,6 +194,8 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
   const supportsV2 = useCreatorStore((s) => ['body_male_alex_v2','body_female_anya_v2'].includes(s.config.body.assetId));
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory);
+  const group = useCreatorStore(s => s.accessoryGroup);
+  const setGroup = useCreatorStore(s => s.setAccessoryGroup);
   const topLayer = useCreatorStore(s => s.topLayer);
   const setTopLayer = useCreatorStore(s => s.setTopLayer);
   const layers = React.useRef<HTMLDivElement>(null);
@@ -218,7 +220,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
     });
   };
 
-  const isAvailable = (cat: CategoryMeta) => cat.implemented || (footwear && cat.id === "footwear") || (supportsV2 && (cat.id === 'hair' || cat.id === 'animations'));
+  const isAvailable = (cat: CategoryMeta) => cat.implemented || (footwear && cat.id === "footwear") || (supportsV2 && (cat.id === 'hair' || cat.id === 'animations' || cat.id === 'accessories'));
   const available = CUSTOMIZATION_CATEGORIES.filter(isAvailable);
   const upcoming = CUSTOMIZATION_CATEGORIES.filter((cat) => !isAvailable(cat));
   const selectedIsUpcoming = upcoming.some((cat) => cat.id === selectedCategory);
@@ -266,13 +268,13 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
               icon={cat.icon}
               title={cat.summary}
               selected={selectedCategory === cat.id}
-              trailing={cat.id === 'upperClothing' ? <ChevronRight className="size-3.5" /> : undefined}
+              trailing={cat.id === 'upperClothing' || cat.id === 'accessories' ? <ChevronRight className="size-3.5" /> : undefined}
               onClick={event => {
-                if (cat.id === 'upperClothing' && layers.current) {
+                if ((cat.id === 'upperClothing' || cat.id === 'accessories') && layers.current) {
                   const button = event.currentTarget;
                   const sidebar = button.closest('aside')!.getBoundingClientRect();
                   layers.current.style.left = Math.min(sidebar.right + 8, window.innerWidth - 192) + 'px';
-                  layers.current.style.top = Math.max(8, Math.min(button.getBoundingClientRect().top - 8, window.innerHeight - 180)) + 'px';
+                  layers.current.style.top = Math.max(8, Math.min(button.getBoundingClientRect().top - 8, window.innerHeight - (cat.id === 'accessories' ? 274 : 180))) + 'px';
                 }
                 setSelectedCategory(cat.id);
               }}
@@ -314,9 +316,19 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
           </div>
         )}
       </nav>
-      <div id="tops-layers" ref={layers} popover="auto" role="group" aria-label="Tops layers"
+      <div id="tops-layers" ref={layers} popover="auto" role="group" aria-label={selectedCategory === 'accessories' ? 'Accessory groups' : 'Tops layers'}
         className="fixed m-0 w-46 rounded-xl border border-[#383249] bg-[#13111C] p-1.5 text-[#DDD9ED] shadow-xl">
-        {([
+        {selectedCategory === 'accessories' ? (
+          ['Hands','Neck','Face','Belt','Head','Wrists','Back'] as const
+        ).map(name => (
+          <button key={name} type="button" data-testid={`accessory-${name}`}
+            aria-pressed={group === name}
+            className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-[#252134] aria-pressed:bg-[#34294D]"
+            onClick={() => { setGroup(name); layers.current?.hidePopover(); }}>
+            {name}
+            {group === name && <Check className="size-4 text-[#C5B5FF]" />}
+          </button>
+        )) : ([
           [1, 'Shirts', Shirt],
           [2, 'Jacket', Shield],
           [3, 'Extra', Layers],
