@@ -31,20 +31,7 @@ const ink = 0x161321,
   gold = 0xfcc261,
   pi = Math.PI
 const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, side: T.DoubleSide })
-mat.onBeforeCompile = (shader) => {
-  shader.fragmentShader = shader.fragmentShader.replace(
-    '#include <opaque_fragment>',
-    `
-  float edge=1.-abs(dot(normal,normalize(vViewPosition)));
-  float facing=dot(normal,mat3(viewMatrix)*normalize(vec3(-.65,.7,.5)));
-  float band=smoothstep(-.14,-.06,facing);
-  vec3 tint=mix(vec3(.76,.74,.95),vec3(1.08,1.03,.98),band);
-  outgoingLight=outgoingLight*tint+diffuseColor.rgb*(.12+.19*band);
-  outgoingLight+=smoothstep(.60,.93,edge)*(.015+.084*band)*vec3(1.,.83,.69);
-  outgoingLight*=1.-.54*smoothstep(.84,.98,edge);
-  #include <opaque_fragment>`,
-  )
-}
+// StudioEffects supplies the cel shading and ink for this vertex-color material.
 // One indexed buffer per moving region. Tapered sections also form the
 // cheekbones, sleeves and locks. Dye gradients run along the strand.
 function sculpt(parent) {
