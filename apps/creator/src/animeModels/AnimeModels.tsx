@@ -18,6 +18,8 @@ import { getCreatorRuntime } from '../runtime/runtimeBridge'
 import { useMotion } from '../runtime/alexMotion'
 import { useCreatorStore } from '../store/useCreatorStore'
 
+const SlayerPreview = React.lazy(() => import('./SlayerPreview'))
+
 const joints = [
   'hand-l',
   'hand-r',
@@ -125,7 +127,11 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
         )}
         {motion && <button onClick={openAnimations}>Alex editor ↗</button>}
       </nav>
-      {sea ? (
+      {editor === 'corps' ? (
+        <React.Suspense fallback={<div role="status">Loading Swordsmith Village…</div>}>
+          <SlayerPreview key={name} name={name} />
+        </React.Suspense>
+      ) : sea ? (
         <SeaEditor
           key={name + form}
           name={name}

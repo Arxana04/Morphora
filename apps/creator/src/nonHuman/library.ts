@@ -32,6 +32,11 @@ export const NON_HUMAN_MODELS: NonHumanModel[] = [{
   id: 'orbit', name: 'Orbit', kind: 'robot', model: 'non-human/orbit.glb',
   thumbnail: 'site/studio/orbit.webp', credit: 'Morphora', license: 'MIT',
   description: 'A little exploration robot with a segmented tail and a waving paw. Drag to rotate or zoom in to see the details.',
+}, {
+  id: 'annie-female-titan', name: 'Annie Leonhart · Female Titan', kind: 'creature',
+  model: 'non-human/annie-female-titan.glb',
+  credit: 'Anime World · Attack on Titan fan model', license: 'MIT (model code only)',
+  description: 'Annie’s Titan form from the Hidden Leaf rescue. Standalone posed mesh.',
 }];
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
