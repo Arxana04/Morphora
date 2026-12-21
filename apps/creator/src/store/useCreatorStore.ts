@@ -181,6 +181,7 @@ interface CreatorState {
   resetMorph: (key: BodyMorphKey) => void;
   setProportion: (key: BodyProportionKey, value: number) => void;
   resetProportion: (key: BodyProportionKey) => void;
+  setAlexEyes: (style: CharacterConfig['appearance']['alexEyes']) => void;
   setSkinTone: (hexColor: string) => void;
   loadNewConfig: (config: CharacterConfig, options?: { markSaved?: boolean; clearHistory?: boolean }) => void;
   createNewCharacter: (gender?: Gender) => void;
@@ -560,6 +561,9 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       }),
     ),
 
+  setAlexEyes: alexEyes => set(state => applyWithHistory(state, 'eyes:' + (alexEyes ?? 'original'), prev => ({
+    ...prev, appearance: { ...prev.appearance, alexEyes },
+  }))),
   setSkinTone: (hexColor) =>
     set((state) => {
       const parsed = HexColorSchema.safeParse(typeof hexColor === 'string' ? hexColor.trim() : hexColor);

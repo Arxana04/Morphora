@@ -194,7 +194,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     let cancelled = false;
 
     async function syncCharacter() {
-      const bodyKey = `${config.gender}:${config.body.assetId}@${config.body.assetVersion}:${JSON.stringify(config.slots)}`;
+      const bodyKey = `${config.gender}:${config.body.assetId}@${config.body.assetVersion}:${config.appearance.alexEyes ?? 'original'}:${JSON.stringify(config.slots)}`;
       try {
         const assembler = await getCreatorAssembler();
         if (cancelled) return;

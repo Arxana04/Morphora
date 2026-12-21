@@ -4,6 +4,7 @@ export { upperFitDrivers, bindPoseCorrectives, applyPoseCorrectives } from './up
 import { HairAnimation } from './hair.js';
 export { HairAnimation, hairProfiles, restHairGeometry } from './hair.js';
 export { PreviewWind, type WindProvider } from './wind.js';
+import { composedPortrait } from './alexEyes.js';
 import { FacialAnimation } from './blink.js';
 export { FacialAnimation, blinkWeight } from './blink.js';
 import { BodyVisibility, type BodyMask } from './visibility.js';
@@ -319,7 +320,18 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       }
 
       this.hair = new HairAnimation(rootGroup);
-      this.face = new FacialAnimation(rootGroup, bodyMeta.id);
+      const composed = bodyMeta.id === 'body_male_alex_v2' && config.appearance.alexEyes === 'composed';
+      if (composed) {
+        acquiredBody.scene.traverse(node => {
+          if (!(node instanceof THREE.Mesh)) return;
+          for (const mat of Array.isArray(node.material) ? node.material : [node.material]) {
+            if (mat.name !== 'mat_body_skin' || !mat.map) continue;
+            this.eyeMap ??= composedPortrait(mat.map);
+            mat.map = this.eyeMap;
+          }
+        });
+      }
+      this.face = new FacialAnimation(rootGroup, bodyMeta.id, Math.random, composed);
 
       // Compute authentic asset capabilities from the actual loaded GLB
       const discoveredMorphs = acquiredBody.discoveredMorphs;
@@ -916,9 +928,12 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     };
   }
 
+  private eyeMap?: THREE.Texture;
   private headFit?: ReturnType<typeof replaceHead>;
 
   private releaseCurrentResources(): void {
+    this.eyeMap?.dispose();
+    this.eyeMap = undefined;
     this.headFit = undefined;
     this.visibility.clear();
     this.customShape = false;

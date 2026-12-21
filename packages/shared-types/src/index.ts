@@ -619,6 +619,7 @@ export const CharacterConfigV1Schema = z.object({
     version: z.literal(RIG_VERSION),
   }),
   appearance: z.object({
+    alexEyes: z.literal('composed').optional(),
     skinTone: HexColorSchema,
   }),
   slots: z.object({
