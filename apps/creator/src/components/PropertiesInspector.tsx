@@ -356,7 +356,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
           <h2 className="font-semibold uppercase tracking-wide">Alex · Eyes</h2>
           <button className="text-[#BEAAFF]" onClick={() => focus('face')}>Focus face</button>
         </div>
-        {(['original','composed'] as const).map(style => (
+        {(['composed','original'] as const).map(style => (
           <button key={style} data-testid={`eyes-${style}`} type="button"
             aria-pressed={(config.appearance.alexEyes ?? 'original') === style}
             onClick={() => setEyes(style === 'original' ? undefined : style)}

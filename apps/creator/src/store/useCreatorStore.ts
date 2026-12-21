@@ -32,7 +32,10 @@ const violetTwins = () => ({ assetId: 'anya_low_twins', assetVersion: '1.0.0' })
 
 function newStudioConfig(gender: Gender) {
   const fresh = createDefaultCharacterConfig(gender);
-  return gender === 'male' ? migrateMaleBodyV1ToV2(fresh).config : fresh;
+  if (gender !== 'male') return fresh;
+  const alex = migrateMaleBodyV1ToV2(fresh).config;
+  alex.appearance.alexEyes = 'composed';
+  return alex;
 }
 
 function openAlexCopy(source: CharacterConfig) {
@@ -370,7 +373,8 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
           characterId: prev.characterId,
           name: prev.name,
           appearance: {
-            ...prev.appearance, // Preserve compatible global settings like skinTone
+            ...fresh.appearance,
+            skinTone: prev.appearance.skinTone,
           },
           body: {
             ...fresh.body,

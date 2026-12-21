@@ -9,9 +9,11 @@ test('Alex can switch eye portraits and export either look', async ({page}) => {
   await id('choose-archetype-male').click();
   await expect(id('render-stats-bar')).toContainText('Bones 62',{timeout:35000});
   await id('category-eyes').click();
-  await expect(id('eyes-original')).toHaveAttribute('aria-pressed','true');
-  for (const style of ['composed','original']) {
-    await id('eyes-' + style).click();
+  await expect(id('eyes-composed')).toHaveAttribute('aria-pressed','true');
+  for (const style of ['composed','original','composed']) {
+    if (await id('eyes-' + style).getAttribute('aria-pressed') !== 'true') {
+      await id('eyes-' + style).click();
+    }
     await expect(id('eyes-' + style)).toHaveAttribute('aria-pressed','true');
     await expect(id('bottom-export-glb-btn')).toBeEnabled({timeout:25000});
     const download = page.waitForEvent('download');
