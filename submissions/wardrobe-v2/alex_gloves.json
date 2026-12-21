@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "alex_gloves",
+  "name": "Shinobi Fingerless Gloves",
+  "category": "accessory",
+  "version": "1.0.0",
+  "bodyRevision": "2.0.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "leather",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "neckThickness"
+  ],
+  "contributor": "Morphora",
+  "source": "Morphora V2 hand rig and original ninja glove detailing",
+  "license": "Internal preview"
+}

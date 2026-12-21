@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "alex_ninja_sandals_v2",
+  "name": "Classic Black Ninja Sandals",
+  "category": "footwear",
+  "version": "1.0.0",
+  "bodyRevision": "2.0.0",
+  "bodyTypes": [
+    "male_slim",
+    "male_lean",
+    "male_athletic",
+    "male_muscular",
+    "male_heavy"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "fabric",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "neckThickness"
+  ],
+  "contributor": "Morphora",
+  "source": "https://github.com/Arxana04/character-library (Alex rig)",
+  "license": "MIT"
+}
