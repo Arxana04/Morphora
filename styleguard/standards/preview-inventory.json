@@ -1,7 +1,7 @@
 {
   "channel": "preview",
   "note": "In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.",
-  "records": "630a4d78487c81287de38bb3ca5811764accb7d2c36a86d25ec8e482c393253c",
+  "records": "5f280d2d9f8001c35409ceef77816e31035bbd470a7bd428c1c0d854eeca6ccc",
   "files": {
     "/assets/alex-preview/academy_shirt.glb": {
       "source": "review/alex-v2/creator-dev/academy_shirt.glb",
@@ -110,6 +110,14 @@
     "/assets/clothing/female/shorts.glb": {
       "source": "assets/clothing/female/shorts.glb",
       "sha256": "1eb9b7fdb415c3ff3ff21c31d50c85afd71ff4b6306507dcf3fad99bcbf3a09b"
+    },
+    "/assets/clothing/male/alex_shinobi_shirt.glb": {
+      "source": "assets/clothing/male/alex_shinobi_shirt.glb",
+      "sha256": "93c4155659f45e670aa6a8bfc2e3d222eb559e1fa6fa64a60e197904bb153401"
+    },
+    "/assets/clothing/male/alex_shinobi_shirt.png": {
+      "source": "assets/clothing/male/alex_shinobi_shirt.png",
+      "sha256": "53c5227323bf9110080c5d4ffc1293b391d185658ef7b4b2982fb3269ebe448a"
     },
     "/assets/clothing/male/baseShorts.png": {
       "source": "assets/clothing/male/baseShorts.png",

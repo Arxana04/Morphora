@@ -495,6 +495,52 @@
       ]
     },
     {
+      "id": "alex_basic_shinobi_shirt_v2",
+      "version": "2.0.0",
+      "name": "Basic Shinobi Shirt",
+      "category": "upperClothing",
+      "gender": [
+        "male"
+      ],
+      "modelUrl": "/assets/clothing/male/alex_shinobi_shirt.glb",
+      "thumbnailUrl": "/assets/clothing/male/alex_shinobi_shirt.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "armholeLeft",
+        "hipBreakLeft",
+        "armholeRight",
+        "hipBreakRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Studio preview derived from review/alex-v2/upper-r1/models/crew_tee.glb. Fit at extreme morphs and in motion is in review."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ]
+    },
+    {
       "id": "alex_studio_relay_v2",
       "version": "2.0.0",
       "name": "Relay jersey",
