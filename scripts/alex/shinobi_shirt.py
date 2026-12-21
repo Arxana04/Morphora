@@ -50,7 +50,7 @@ b.a[1]=n/np.maximum(1e-9,np.linalg.norm(n,axis=1,keepdims=True))
 
 # Three fabric panels in a single atlas, measured in millimetres.
 scale=3
-canvas=Image.new('RGB',(2304,1536),'#303149')
+canvas=Image.new('RGB',(2304,1536),'#201d29')
 draw=ImageDraw.Draw(canvas)
 def line(points,color,width=1):
     draw.line([(round(x*scale),round(y*scale)) for x,y in points],color,round(width*scale),joint='curve')
@@ -60,12 +60,12 @@ def disc(x,y,r,color):
     draw.ellipse(tuple(round(t*scale) for t in (x-r,y-r,x+r,y+r)),fill=color)
 for mid in [128,384]:
     for offset in [-1,1]:
-        line([(mid+offset*x,1380-y) for x,y in [(124,1170),(103,1100),(91,1030),(98,946),(112,868)]],'#232439',.7)
-    line([(mid-125,61),(mid,68),(mid+125,61)],'#1b1d30',1)
+        line([(mid+offset*x,1380-y) for x,y in [(124,1170),(103,1100),(91,1030),(98,946),(112,868)]],'#17151e',.7)
+    line([(mid-125,61),(mid,68),(mid+125,61)],'#14121b',1)
     for i in range(2):
-        line([(mid-125,478+i),(mid,482+i),(mid+125,478+i)],['#191b2b','#444560'][i],.7)
+        line([(mid-125,478+i),(mid,482+i),(mid+125,478+i)],['#14121b','#292532'][i],.7)
 # Quarter zip, metal teeth, slider and open pull tab.
-box(121,16,135,161,'#1a1a2c')
+box(121,16,135,161,'#14121b')
 box(125,16,131,160,'#737282')
 for i in range(17,160,2):
     box(125,i,128,i+.85,'#dedce3')
@@ -75,19 +75,19 @@ line([(126,26),(124,46),(132,46),(130,26)],'#e3dfdc',2)
 disc(128,26,2,'#585863')
 # Outer sleeve, wrapped around the arm. Atlas sits below the zipper.
 panels=canvas.copy()
-box(153,180,359,420,'#303149')
-disc(256,300,33,'#181729')
+box(153,180,359,420,'#201d29')
+disc(256,300,33,'#14121b')
 disc(256,300,32,'#be4057')
 disc(256,300,31,'#ce425e')
 t=np.linspace(0,3.5*np.pi,160)
 r=1+2.75*t
 line(list(zip(256+r*np.cos(t-1),300+r*np.sin(t-1))),'#431328',2)
-line([(157,345),(355,345)],'#1d1e32',1)
-line([(157,347),(355,347)],'#444561',.6)
+line([(157,345),(355,345)],'#14121b',1)
+line([(157,347),(355,347)],'#292532',.6)
 panels.paste(canvas.crop((450,540,1086,1260)),(1590,540))
 canvas=panels
 draw=ImageDraw.Draw(canvas)
-box(550,5,720,100,'#161729')
+box(550,5,720,100,'#14121b')
 # Map sleeve badges by angle, avoiding any detached decal geometry.
 lookup={}
 source=[]
@@ -123,7 +123,8 @@ b.images=[buf.getvalue()]
 g['images']=[dict(mimeType='image/png')]
 g['textures']=[dict(source=0)]
 g['materials'][0]['pbrMetallicRoughness']['baseColorTexture']=dict(index=0)
-g['materials'][0]['name']='ShinobiNavy'
+g['materials'][0]['name']='ShinobiCharcoal'
+g['materials'][0]['pbrMetallicRoughness']['roughnessFactor']=.94
 mesh['name']='BasicShinobiShirt'
 for node in g['nodes']:
     if node.get('mesh')==0: node['name']=mesh['name']
