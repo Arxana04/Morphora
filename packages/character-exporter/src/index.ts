@@ -4,6 +4,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import {
   blinkWeight,
+  elbowWeights,
   restHairGeometry,
   type CharacterInstance,
 } from '@character-studio/character-assembler';
@@ -189,6 +190,35 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
       controls.add(key);
       if (/^(blink|raise|bend|sleeveFold|armhole|hipBreak|turn|swing)(Left|Right)$/.test(key))
         weights[index] = 0;
+    }
+    // GLB players do not run the Studio pose driver. Sample its two
+    // channels per arm on the original rotation keys, including the seam.
+    if (dict.elbowLeft90 !== undefined && dict.elbowRight90 !== undefined) {
+      for (const key of ['elbowLeft90','elbowLeft120','elbowRight90','elbowRight120'])
+        weights[dict[key]!] = 0;
+      for (const clip of animations) {
+        const arms = ['Left','Right'].map(side => ({
+          side, track: clip.tracks.find(t => t.name === side + 'LowerArm.quaternion'),
+        }));
+        const keys = Array.from(new Set(arms.flatMap(({track}) => track ? Array.from(track.times) : []))).sort((a,b)=>a-b);
+        if (!keys.length || clip.tracks.some(t=>t.name === node.name+'.morphTargetInfluences')) continue;
+        const values = keys.flatMap(time => {
+          const row = weights.slice();
+          for (const {side,track} of arms) {
+            if (!track) continue;
+            let end = track.times.findIndex(t=>t>=time);
+            if (end<0) end=track.times.length-1;
+            const start=Math.max(0,end-1);
+            const q=new THREE.Quaternion().fromArray(track.values,4*start);
+            if (end!==start) q.slerp(new THREE.Quaternion().fromArray(track.values,4*end),
+              THREE.MathUtils.clamp((time-track.times[start]!)/(track.times[end]!-track.times[start]!),0,1));
+            const angle=2*Math.acos(Math.min(1,Math.abs(q.w)));
+            [row[dict['elbow'+side+'90']!],row[dict['elbow'+side+'120']!]]=elbowWeights(angle);
+          }
+          return row;
+        });
+        clip.tracks.push(new THREE.NumberKeyframeTrack(node.uuid+'.morphTargetInfluences',keys,values));
+      }
     }
     const lids = [dict.blinkLeft, dict.blinkRight].filter((x): x is number => x !== undefined);
     if (!lids.length) return;

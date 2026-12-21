@@ -1,6 +1,8 @@
+import { fitAlexArms } from './alexArms.js';
+import { blendWaist } from './waist.js';
 import {replaceHead} from './head.js';
 import { bindPoseCorrectives } from './upperFit.js';
-export { upperFitDrivers, bindPoseCorrectives, applyPoseCorrectives } from './upperFit.js';
+export { elbowWeights, upperFitDrivers, bindPoseCorrectives, applyPoseCorrectives } from './upperFit.js';
 import { HairAnimation } from './hair.js';
 export { HairAnimation, hairProfiles, restHairGeometry } from './hair.js';
 export { PreviewWind, type WindProvider } from './wind.js';
@@ -292,6 +294,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.rootGroup = rootGroup;
       this.bodyInstance = acquiredBody;
       this.reference = this.newReference();
+      if (bodyMeta.id === 'body_male_alex_v2') fitAlexArms(acquiredBody.scene, ownedGeometry(acquiredBody));
       acquiredBody.scene.updateMatrixWorld(true);
       acquiredBody.scene.traverse(node => {
         if (node instanceof THREE.Bone) this.reference.bindWorld.set(node, node.matrixWorld.clone());
@@ -411,6 +414,13 @@ export class ModularCharacterAssembler implements CharacterAssembler {
           new THREE.Skeleton(reboundBones, skinned.skeleton.boneInverses),
           skinned.bindMatrix,
         );
+        if (slotKey === 'upperClothing' || slotKey === 'lowerClothing') {
+          const fitted = blendWaist(skinned);
+          if (fitted) {
+            ownedGeometry(acquired).push(fitted);
+            skinned.geometry = fitted;
+          }
+        }
       });
       if (!retained.size) {
         for (const bone of replaced) {
