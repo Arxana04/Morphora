@@ -54,7 +54,9 @@ export function studioCatalog(records: readonly AssetMetadata[]): AssetMetadata[
     return asset
   })
   const catalog = new Map(current.map(item => [item.id + '@' + item.version, item]))
-  for (const { previewSource, ...item } of wardrobe) {
+  for (const record of wardrobe) {
+    const item = { ...record }
+    delete item.previewSource
     catalog.set(item.id + '@' + item.version, item as AssetMetadata)
   }
   return [...assets, ...catalog.values()]
