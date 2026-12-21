@@ -136,6 +136,13 @@ function paint(
   outfit: { value: T.Vector3 },
 ) {
   const [, , low, mid, soft, spec, threshold] = ramps[kind];
+  // The Shinobi set shares one charcoal fabric across the waist. Use the
+  // trousers' cool highlight on the shirt too, excluding the zip and badges.
+  const fabricLight = mat.name === 'ShinobiCharcoal'
+    ? '1.0 - smoothstep(0.04, 0.10, max(base.r, max(base.g, base.b)))'
+    : anya
+      ? (mat.name === 'mat_outfit_shorts' ? '1.0' : '0.0')
+      : '1.0 - step(0.9, y)';
   const twins = mat.name === 'mat_hair_violet_twins';
   const previous = mat.onBeforeCompile,
     key = mat.customProgramCacheKey;
@@ -257,7 +264,7 @@ function paint(
           : ''
       }
       inkMark+=.24*(1.-smoothstep(.03,.14,edge));
-      ${anya ? (mat.name === 'mat_outfit_shorts' ? 'pigment+=vec3(.008,.010,.019)*lit;' : '') : 'if(y<.9) pigment+=vec3(.008,.010,.019)*lit;'}
+      pigment+=vec3(.008,.010,.019)*lit*(${fabricLight});
     `
         : ''
     }

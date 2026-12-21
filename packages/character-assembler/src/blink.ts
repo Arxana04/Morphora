@@ -28,7 +28,8 @@ const profiles = new Map<string, Atlas>([
 
 // Work in the original 1024px portrait coordinates. Only the aperture changes.
 // The iris, catchlights and shadow stay at their original UVs inside it.
-function lids(profile: Atlas) {
+function lids(profile: Atlas, composed: boolean) {
+  const calm = composed && profile === 'alex';
   const wide = profile !== 'alex';
   return `
   #include <map_fragment>
@@ -45,11 +46,11 @@ function lids(profile: Atlas) {
     }
     float feather=clamp(.55*fwidth(y),.8,6.);
     if(closure>0. && x>154. && x<456. && y>238. && y<456.) {
-      float u=clamp((x-216.)/230.,0.,1.);
+      float u=clamp(${calm ? '(x-199.)/251.' : '(x-216.)/230.'},0.,1.);
       float arch=4.*u*(1.-u);
-      float corner=mix(${wide ? '315.' : '327.'},378.,u);
-      float top=corner-arch*${wide ? '69.' : '42.'};
-      float bottom=corner+arch*${wide ? '98.' : '76.'};
+      float corner=mix(${wide ? '315.' : calm ? '317.' : '327.'},378.,u);
+      float top=corner-arch*${wide ? '69.' : calm ? '19.' : '42.'};
+      float bottom=corner+arch*${wide ? '98.' : calm ? '78.' : '76.'};
       float seam=mix(top,bottom,.87);
       float upper=mix(top,seam,closure);
       float lower=mix(bottom,seam,closure);
@@ -131,6 +132,7 @@ export class FacialAnimation {
     root: THREE.Object3D,
     assetId = '',
     private random = Math.random,
+    private composed = false,
   ) {
     const atlas = profiles.get(assetId);
     root.traverse((obj) => {
@@ -182,7 +184,7 @@ export class FacialAnimation {
       const previous = mat.onBeforeCompile,
         key = mat.customProgramCacheKey;
       const cache = key.call(mat);
-      mat.customProgramCacheKey = () => cache + '-blink-' + profile;
+      mat.customProgramCacheKey = () => cache + '-blink-' + profile + (this.composed ? '-composed' : '');
       const compile = (
         shader: THREE.WebGLProgramParametersWithUniforms,
         renderer: THREE.WebGLRenderer,
@@ -194,7 +196,7 @@ export class FacialAnimation {
           'uniform vec2 eyeLook; uniform vec2 blinkLR;\n' +
           shader.fragmentShader.replace(
             '#include <map_fragment>',
-            lids(profile),
+            lids(profile, this.composed),
           );
       };
       mat.onBeforeCompile = compile;

@@ -402,6 +402,186 @@
     "/assets/studio-cast/Spandam.glb": {
       "source": "submissions/cp9/Spandam.glb",
       "sha256": "5b7a44a354d322fac16e6d719a537ea4a088617597aa74ce3167fbe5bd4c4bdd"
+    },
+    "/assets/wardrobe-v2/alex_anbu_vest.glb": {
+      "source": "submissions/wardrobe-v2/alex_anbu_vest.glb",
+      "sha256": "aa8b29556c5ff0c04ab16e671b688873478974d6f5b934d9d357862f2b49b68f"
+    },
+    "/assets/wardrobe-v2/alex_anbu_vest.png": {
+      "source": "review/wardrobe-v2/alex_anbu_vest.png",
+      "sha256": "e14e3632cd643917fa6427e812f5b79958387664460c17f2cffbd4fba2b19e22"
+    },
+    "/assets/wardrobe-v2/alex_basic_shinobi_shirt_v2.glb": {
+      "source": "submissions/wardrobe-v2/alex_basic_shinobi_shirt_v2.glb",
+      "sha256": "0412182fc47e65d98599a11b395814b3aa4408a31fc0d03a839d04a23d77547c"
+    },
+    "/assets/wardrobe-v2/alex_basic_shinobi_shirt_v2.png": {
+      "source": "review/wardrobe-v2/alex_basic_shinobi_shirt_v2.png",
+      "sha256": "23cb49d9d8a1cb8359d9208d304bdd25a5d9d0e07e0df9af163635281627181c"
+    },
+    "/assets/wardrobe-v2/alex_eclipse_hair_v2.glb": {
+      "source": "submissions/alex-v2/alex_eclipse_hair_v2.glb",
+      "sha256": "c122c6e706820a72af0341a3aa35c918a9d7dee01e295e7824652f82eddba5ab"
+    },
+    "/assets/wardrobe-v2/alex_eclipse_hair_v2.png": {
+      "source": "review/wardrobe-v2/alex_eclipse_hair_v2.png",
+      "sha256": "def64f9201f12b1dadae2c4ed38e52d054bf952bac820accd59c785541bad76b"
+    },
+    "/assets/wardrobe-v2/alex_eclipse_hair.glb": {
+      "source": "submissions/alex-v2/alex_eclipse_hair.glb",
+      "sha256": "fb4ed5d886eaa4cd817f236d5d0c4206576a32fa435732ac1387ce612d15a008"
+    },
+    "/assets/wardrobe-v2/alex_eclipse_hair.png": {
+      "source": "review/wardrobe-v2/alex_eclipse_hair.png",
+      "sha256": "966d871de6a8867916d98ffd4b7ca7db965cf1c15fa2d323c0718ee22b7d418e"
+    },
+    "/assets/wardrobe-v2/alex_gloves.glb": {
+      "source": "submissions/wardrobe-v2/alex_gloves.glb",
+      "sha256": "d864bf3ec2dcdd9e9c1ad3f69ee9d6bb668b67310a2b327dd7bffc8294403fa2"
+    },
+    "/assets/wardrobe-v2/alex_gloves.png": {
+      "source": "review/wardrobe-v2/alex_gloves.png",
+      "sha256": "f124858ad2ba750b679985cf2bced3aab98bfacb205d9d8d7ecdd90e866f43f0"
+    },
+    "/assets/wardrobe-v2/alex_home_slippers_v2.glb": {
+      "source": "submissions/wardrobe-v2/alex_home_slippers_v2.glb",
+      "sha256": "93f730b3bd17354613683d950dc2ca4b1df44822ec751a231321f80807f0fca7"
+    },
+    "/assets/wardrobe-v2/alex_home_slippers_v2.png": {
+      "source": "review/wardrobe-v2/alex_home_slippers_v2.png",
+      "sha256": "b84425d8b8dfe9549fd79144cc688e9b1c75ec88c5479f00da9574c07c9a9080"
+    },
+    "/assets/wardrobe-v2/alex_ninja_sandals_v2.glb": {
+      "source": "submissions/wardrobe-v2/alex_ninja_sandals_v2.glb",
+      "sha256": "16a7fc978d96e4eed8af04c3b88e68271f59aabaee2c6f29cb8dfe648ed3b491"
+    },
+    "/assets/wardrobe-v2/alex_ninja_sandals_v2.png": {
+      "source": "review/wardrobe-v2/alex_ninja_sandals_v2.png",
+      "sha256": "52c9cf9f8e33b2abc59b3b4cb46960595e12de63c1c0397116b0167f511830e4"
+    },
+    "/assets/wardrobe-v2/alex_shinobi_pants_v1.glb": {
+      "source": "submissions/alex-v2/alex_shinobi_pants_v1.glb",
+      "sha256": "facfdbe5d15c68338e0a638565a60470d3282e3bb0b65f06ea6bedc876935ea7"
+    },
+    "/assets/wardrobe-v2/alex_shinobi_pants_v1.png": {
+      "source": "review/wardrobe-v2/alex_shinobi_pants_v1.png",
+      "sha256": "12a6aa3ef1bc2f02e7110cd02a741258591435d471fa9e8208491ca0b4205066"
+    },
+    "/assets/wardrobe-v2/alex_shinobi_top_v1.glb": {
+      "source": "submissions/alex-v2/alex_shinobi_top_v1.glb",
+      "sha256": "e166345ccb95264782150dbe5d4dc726f1d8b5d172395dea84288ca381cf7487"
+    },
+    "/assets/wardrobe-v2/alex_shinobi_top_v1.png": {
+      "source": "review/wardrobe-v2/alex_shinobi_top_v1.png",
+      "sha256": "e07ed025065befc40c49b92ecb246bcba20517483fb3da2ab9780578eb535cbb"
+    },
+    "/assets/wardrobe-v2/alex_swept.png": {
+      "source": "review/wardrobe-v2/alex_swept.png",
+      "sha256": "b21237344fb50304b88bf95f6491727d9f766b374ac0ae68ab13016ed8c1bd5d"
+    },
+    "/assets/wardrobe-v2/anya_anbu_vest.glb": {
+      "source": "submissions/wardrobe-v2/anya_anbu_vest.glb",
+      "sha256": "1ff98c2adfb3ea0d9d5b493fd4fbffa6f8a347e7b34b5c529ec35dc32eb964a5"
+    },
+    "/assets/wardrobe-v2/anya_anbu_vest.png": {
+      "source": "review/wardrobe-v2/anya_anbu_vest.png",
+      "sha256": "8fed9860b236a5ff92e2a419a37cbaaa5e878aff9e96e0fe9447709aa17a6f19"
+    },
+    "/assets/wardrobe-v2/anya_crew_tee_v2.png": {
+      "source": "review/wardrobe-v2/anya_crew_tee_v2.png",
+      "sha256": "b9943789f44928933658ed9f120c138f0ae6745e7bcbbf1dce5a8996822a8599"
+    },
+    "/assets/wardrobe-v2/anya_gloves.glb": {
+      "source": "submissions/wardrobe-v2/anya_gloves.glb",
+      "sha256": "333b6b24873ad6ff7f0c1075a7c0d4d52ee7e367c24cc80fd87bdfabd554def8"
+    },
+    "/assets/wardrobe-v2/anya_gloves.png": {
+      "source": "review/wardrobe-v2/anya_gloves.png",
+      "sha256": "ba0c3bb350dca3ac757d34f5090445ad9b47bb4d7a0700506a9266c8469d63d3"
+    },
+    "/assets/wardrobe-v2/anya_home_slippers_v2.glb": {
+      "source": "submissions/wardrobe-v2/anya_home_slippers_v2.glb",
+      "sha256": "97c8f4ce20b45e25ae3225359214e8f7ea0f6cd0a2dc5756f38c8aa7d09543a7"
+    },
+    "/assets/wardrobe-v2/anya_home_slippers_v2.png": {
+      "source": "review/wardrobe-v2/anya_home_slippers_v2.png",
+      "sha256": "99cde0aafc8c4005deca80e809fd267ebc7af3a2fa666a3c75d7b676b290528e"
+    },
+    "/assets/wardrobe-v2/anya_low_twins.png": {
+      "source": "review/wardrobe-v2/anya_low_twins.png",
+      "sha256": "62cb561f98a13a896e29345737ea413ea8c9b812eeb89fdf519d505cbe1ac794"
+    },
+    "/assets/wardrobe-v2/anya_shorts_v2.png": {
+      "source": "review/wardrobe-v2/anya_shorts_v2.png",
+      "sha256": "111a72ecf4dea6c4784698e500cc17bea7ec5ddcf6ba6ca37efd276517e30cad"
+    },
+    "/assets/wardrobe-v2/catalog.json": {
+      "source": "review/wardrobe-v2/catalog.json",
+      "sha256": "5d0e26a1e43513d7eb840bbd54220eaad8c320805866be4a7c3206d1e41271f3"
+    },
+    "/assets/wardrobe-v2/hair_gaara_v1.glb": {
+      "source": "submissions/alex-v2/hair_gaara_v1.glb",
+      "sha256": "74ff760d4c887da8244aa93b12258802545e25ccd725d1b05da928bcd2c4085f"
+    },
+    "/assets/wardrobe-v2/hair_gaara_v1.png": {
+      "source": "review/wardrobe-v2/hair_gaara_v1.png",
+      "sha256": "c68017cbc53cd693ca90b17037e64151ad99f72b1b425e18af0cfac0770c7bec"
+    },
+    "/assets/wardrobe-v2/hair_iris_v1.glb": {
+      "source": "submissions/anya-v2/hair_iris_v1.glb",
+      "sha256": "3f90bb426ff35d570c5fa5496b5c8a9ad2a35fc9b2788a1d11a544dd49cde0e7"
+    },
+    "/assets/wardrobe-v2/hair_iris_v1.png": {
+      "source": "review/wardrobe-v2/hair_iris_v1.png",
+      "sha256": "96895df2d0c1c15c2145666e75114976ca98fc7ed4cca349d2fd86c92e6c1b2b"
+    },
+    "/assets/wardrobe-v2/ridgeline_hoodie_anya.glb": {
+      "source": "submissions/anya-v2/ridgeline.glb",
+      "sha256": "e46c54e53faed4d899ca7721197da6eceeec9163187617ce2c8bcccbb05a298a"
+    },
+    "/assets/wardrobe-v2/ridgeline_hoodie_anya.png": {
+      "source": "review/wardrobe-v2/ridgeline_hoodie_anya.png",
+      "sha256": "aafa8c1568a93f246d31a91d7b16954761708c4ec0d05879df4ae88316d06139"
+    },
+    "/assets/wardrobe-v2/ridgeline_hoodie.glb": {
+      "source": "submissions/alex-v2/ridgeline.glb",
+      "sha256": "de449585ac453fc587519303600e850dcf6b5462f011a96d8a146d1f1f555b28"
+    },
+    "/assets/wardrobe-v2/ridgeline_hoodie.png": {
+      "source": "review/wardrobe-v2/ridgeline_hoodie.png",
+      "sha256": "f6a0b60b31612e210fd7bd3fe265fa3f6ab078b3fb697646c40325eac18f37b8"
+    },
+    "/assets/wardrobe-v2/ridgeline_track_pants_anya.glb": {
+      "source": "submissions/anya-v2/ridgeline_track.glb",
+      "sha256": "1975166ca27e38b44182f6b0f4525f0622ba9ee492e183d0c89d287ab0e87f8a"
+    },
+    "/assets/wardrobe-v2/ridgeline_track_pants_anya.png": {
+      "source": "review/wardrobe-v2/ridgeline_track_pants_anya.png",
+      "sha256": "a38a6b658204e56cfdbe07c905f807217411253d34ccdfb65f5a6ed9c79812dd"
+    },
+    "/assets/wardrobe-v2/ridgeline_track_pants.glb": {
+      "source": "submissions/alex-v2/ridgeline_track.glb",
+      "sha256": "bccabac30ef461dc365899b37be4299ea6d8534739afe33eca6805248ede79cf"
+    },
+    "/assets/wardrobe-v2/ridgeline_track_pants.png": {
+      "source": "review/wardrobe-v2/ridgeline_track_pants.png",
+      "sha256": "36b01dff25f1d7f685b0573b8e14c0fcc0627551144017b1f58be927bc15655e"
+    },
+    "/assets/wardrobe-v2/spiral_jacket_anya.glb": {
+      "source": "submissions/wardrobe-v2/spiral_jacket_anya.glb",
+      "sha256": "56a8615ddc4897715d8139ae69b51c34ff0305868f13f027b67fcc34ebca3b4f"
+    },
+    "/assets/wardrobe-v2/spiral_jacket_anya.png": {
+      "source": "review/wardrobe-v2/spiral_jacket_anya.png",
+      "sha256": "0d1905aadefd4ac2112c97e2e281e984be3a6a895151af57e9478961567c2c4d"
+    },
+    "/assets/wardrobe-v2/spiral_jacket.glb": {
+      "source": "submissions/alex-v2/spiral.glb",
+      "sha256": "e6f1582055a0a417fc65136a0bc95308249dd89de350a6ffc62a68ebbc9e26a0"
+    },
+    "/assets/wardrobe-v2/spiral_jacket.png": {
+      "source": "review/wardrobe-v2/spiral_jacket.png",
+      "sha256": "4bdac5f9d415c03c37dd6a2aeaa8639b92becf6acb686ccb9c8f4e0b0ad61863"
     }
   }
 }

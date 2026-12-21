@@ -120,7 +120,41 @@ interface PropertiesInspectorProps {
   width: number;
 }
 
-function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothing' }) {
+function OuterLayerPicker({layer}: {layer: 2 | 3 | NonNullable<AssetMetadata['accessoryGroup']>}) {
+  const {body, slots} = useCreatorStore(s => s.config);
+  const setOuterLayer = useCreatorStore(s => s.setOuterLayer);
+  const [items, setItems] = React.useState<AssetMetadata[]>([]);
+  React.useEffect(() => {
+    let current = true;
+    void listClothing('accessories').then(list => {
+      if (current) setItems(list.filter(item => typeof layer === 'number' ? item.wardrobeLayer === layer : item.accessoryGroup === layer));
+    });
+    return () => { current = false; };
+  }, [body.assetId, body.assetVersion, body.preset, layer]);
+  const worn = slots.accessories.find(ref => items.some(item => item.id === ref.assetId));
+  return (
+    <section className="p-3 pb-0 space-y-2">
+      <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">{typeof layer === 'string' ? layer : `Layer ${layer} · ${layer === 2 ? 'Jacket' : 'Extra'}`}</h2>
+      {!items.length && <p className="text-xs text-[#BDB9CC]">No {typeof layer === 'string' ? 'accessories' : layer === 2 ? 'jackets' : 'extras'} available for this body yet.</p>}
+      {items.map(item => {
+        const active = item.id === worn?.assetId;
+        return (
+          <button key={item.id} type="button" data-testid={item.id} aria-pressed={active}
+            disabled={!worn && slots.accessories.length >= 16}
+            onClick={() => setOuterLayer(worn?.assetId, active ? null : item)}
+            className="flex w-full items-center gap-3 rounded-lg border border-[#2A2638] bg-[#1A1724] p-2 text-left text-xs text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer">
+            {item.thumbnailUrl && <img alt="" src={resolveAssetUrl(item.thumbnailUrl)} className="size-20 object-contain" />}
+            <span>{item.name}<span className="block mt-1 text-[#C5B5FF]">{active ? 'Remove' : layer === 2 ? 'Equip over shirt' : 'Equip'}</span></span>
+          </button>
+        );
+      })}
+    </section>
+  );
+}
+
+function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothing' | 'footwear' }) {
+  const shoes = category === 'footwear';
+  const setFootwear = useCreatorStore(s => s.setFootwear);
   const pants = category === 'lowerClothing';
   const setPants = useCreatorStore((s) => s.setPants);
   const { body, gender, slots } = useCreatorStore((s) => s.config);
@@ -140,7 +174,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
   return (
     <section className="p-3 space-y-2">
       <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">
-        {pants ? 'Bottoms' : 'Tops'} · {items.length} styles
+        {shoes ? 'Footwear' : pants ? 'Bottoms' : 'Layer 1 · Shirts'} · {items.length} styles
       </h2>
       <div className="grid grid-cols-2 gap-2">
         {pants && !alexPreview && gender === 'male' && (
@@ -168,7 +202,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
               aria-label={item.name}
               aria-pressed={active}
               data-testid={item.id}
-              onClick={() => !active && (pants ? setPants(item) : setShirt(item.id, item.version))}
+              onClick={() => shoes ? setFootwear(active ? null : item) : !active && (pants ? setPants(item) : setShirt(item.id, item.version))}
               className="relative flex flex-col min-w-0 items-center justify-center gap-1 rounded-lg border border-[#2A2638] bg-[#1A1724] p-1.5 text-xs text-[#F5F3FB] transition-colors hover:border-[#7C5CFF] focus-visible:outline-2 focus-visible:outline-[#B4A2FF] aria-pressed:bg-[#7C5CFF]/20 aria-pressed:border-[#7C5CFF] cursor-pointer"
             >
               {item.thumbnailUrl ? (
@@ -179,6 +213,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
                 </div>
               )}
               <span className="text-center leading-tight">{item.name}</span>
+              {shoes && active && <span>Remove</span>}
               {item.assetQuality === 'temporary_dev' && (
                 <span className="rounded-full bg-[#7C5CFF]/10 px-2 py-0.5 text-[10px] text-[var(--accent)]">
                   Preview
@@ -297,12 +332,23 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
 };
 
 export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width }) => {
+  const setEyes = useCreatorStore(s => s.setAlexEyes);
+  const focus = useCreatorStore(s => s.triggerCameraPreset);
+  const group = useCreatorStore(s => s.accessoryGroup);
+  const topLayer = useCreatorStore(s => s.topLayer);
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const config = useCreatorStore((s) => s.config);
   const capabilities = useCreatorStore((s) => s.capabilities);
 
-  const setSweptHair = useCreatorStore((s) => s.setSweptHair);
-  const setTwinTails = useCreatorStore((s) => s.setTwinTails);
+  const setHair = useCreatorStore((s) => s.setHair);
+  const [styles, setStyles] = React.useState<AssetMetadata[]>([]);
+  React.useEffect(() => {
+    if (selectedCategory !== 'hair') return;
+    let current = true;
+    setStyles([]);
+    void listClothing('hair').then(items => { if (current) setStyles(items); });
+    return () => { current = false; };
+  }, [selectedCategory, config.body.assetId, config.body.assetVersion, config.body.preset]);
   const setHeight = useCreatorStore((s) => s.setHeight);
   const setMorph = useCreatorStore((s) => s.setMorph);
   const resetMorph = useCreatorStore((s) => s.resetMorph);
@@ -324,34 +370,57 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   }
 
   if (
-    (selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing') &&
+    (selectedCategory === 'accessories' || selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing' || (selectedCategory === 'footwear' && ['body_male_alex_v2','body_female_anya_v2'].includes(config.body.assetId))) &&
     (config.gender === 'male' || config.body.assetId === 'body_female_anya_v2')
   ) {
     return (
       <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
-        <ClothingPicker key={selectedCategory} category={selectedCategory} />
+        {selectedCategory === 'accessories' ? <OuterLayerPicker key={config.body.assetId + group} layer={group} /> : selectedCategory === 'upperClothing' && topLayer !== 1
+          ? <OuterLayerPicker key={config.body.assetId + topLayer} layer={topLayer} />
+          : <ClothingPicker key={selectedCategory} category={selectedCategory} />}
       </aside>
     );
   }
 
+  if (selectedCategory === 'eyes' && config.body.assetId === 'body_male_alex_v2') {
+    return (
+      <aside style={{ width }} className="shrink-0 h-full rounded-2xl bg-[#0F0D16] p-3 text-xs text-[#E7E2F6] space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold uppercase tracking-wide">Alex · Eyes</h2>
+          <button className="text-[#BEAAFF]" onClick={() => focus('face')}>Focus face</button>
+        </div>
+        {(['composed','original'] as const).map(style => (
+          <button key={style} data-testid={`eyes-${style}`} type="button"
+            aria-pressed={(config.appearance.alexEyes ?? 'original') === style}
+            onClick={() => setEyes(style === 'original' ? undefined : style)}
+            className="block w-full rounded-xl border border-[#39334b] p-3 text-left hover:bg-[#252134] aria-pressed:border-violet-400 aria-pressed:bg-violet-500/20">
+            <img alt="" src={`/heads/alex-eyes-${style}.png`} className="mb-2 w-full rounded-lg" />
+            <strong>{style === 'original' ? 'Original' : 'Composed'}</strong>
+            <span className="block mt-1 text-[#BEAAFF]">{style === 'original' ? 'Open eyes · Arched brows' : 'Sharper lids · Relaxed brows'}</span>
+          </button>
+        ))}
+      </aside>
+    );
+  }
   if (selectedCategory === 'face') return <HeadPanel width={width} />;
   if (selectedCategory === 'hair' && ['body_female_anya_v2','body_male_alex_v2'].includes(config.body.assetId)) {
     const male = config.body.assetId === 'body_male_alex_v2';
-    const choices = male ? [
-      ['alex_layered','Layered fringe','layered'], ['alex_swept','Windswept blue','swept'],
-    ] : [
-      ['anya_bob','Layered bob','bob'], ['anya_low_twins','Violet twin tails','twins'],
+    const choices = [
+      { id: male ? 'alex_layered' : 'anya_bob', name: male ? 'Layered fringe' : 'Layered bob',
+        src: import.meta.env.BASE_URL+'site/studio/'+(male ? 'layered' : 'bob')+'.webp', item: null },
+      ...styles.map(item => ({ id: item.id, name: item.name, item,
+        src: item.thumbnailUrl ? resolveAssetUrl(item.thumbnailUrl) : undefined })),
     ];
     return (
-      <aside style={{width}} className="shrink-0 h-full p-3 rounded-2xl border border-[#2A2638] bg-[#0F0D16]">
-        <h2 className="text-xs font-semibold uppercase text-[#A19CB5] mb-3">Hair · 2 styles</h2>
+      <aside style={{width}} className="shrink-0 h-full overflow-y-auto p-3 rounded-2xl border border-[#2A2638] bg-[#0F0D16]">
+        <h2 className="text-xs font-semibold uppercase text-[#A19CB5] mb-3">Hair · {choices.length} styles</h2>
         <div className="grid grid-cols-2 gap-2">
-          {choices.map(([id,name,image],i)=>{
-            const active = i ? config.slots.hair?.assetId === id : !config.slots.hair;
+          {choices.map(({id,name,src,item})=>{
+            const active = item ? config.slots.hair?.assetId === id : !config.slots.hair;
             return <button key={id} type="button" aria-pressed={active} data-testid={id}
-              onClick={()=>!active && (male ? setSweptHair : setTwinTails)(Boolean(i))}
+              onClick={()=>!active && setHair(item)}
               className="relative flex flex-col gap-2 items-center p-2 rounded-xl border border-[#2A2638] bg-[#1A1724] text-xs text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer">
-              <img alt="" className="aspect-square object-contain" src={import.meta.env.BASE_URL+'site/studio/'+image+'.webp'}/>
+              <img alt="" className="aspect-square object-contain" src={src}/>
               {name}
               {active && <CheckCircle2 className="absolute top-1 right-1 size-4 rounded-full bg-[#302A48] text-[#C5B5FF]"/>}
             </button>
