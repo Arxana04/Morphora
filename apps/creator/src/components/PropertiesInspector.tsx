@@ -1,3 +1,4 @@
+import shinobi from '../store/shinobi.json';
 import { VideoMotion } from '../aniguard/VideoMotion';
 import { HeadPanel } from './HeadPanel';
 import { resolveAssetUrl } from '@character-studio/shared-types';
@@ -299,6 +300,7 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
 };
 
 export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width }) => {
+  const equipShinobi = useCreatorStore(s => s.equipShinobi);
   const setEyes = useCreatorStore(s => s.setAlexEyes);
   const focus = useCreatorStore(s => s.triggerCameraPreset);
   const group = useCreatorStore(s => s.accessoryGroup);
@@ -345,6 +347,32 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
         {selectedCategory === 'accessories' ? <OuterLayerPicker key={config.body.assetId + group} layer={group} /> : selectedCategory === 'upperClothing' && topLayer !== 1
           ? <OuterLayerPicker key={config.body.assetId + topLayer} layer={topLayer} />
           : <ClothingPicker key={selectedCategory} category={selectedCategory} />}
+      </aside>
+    );
+  }
+
+  if (selectedCategory === 'outfits') {
+    const alex = config.body.assetId === 'body_male_alex_v2';
+    const { slots } = config;
+    const active = (['upperClothing','lowerClothing','footwear'] as const).every(key =>
+      slots[key]?.assetId === shinobi[key].assetId && slots[key]?.assetVersion === shinobi[key].assetVersion
+    ) && shinobi.accessories.every(piece => slots.accessories.some(ref =>
+      ref.assetId === piece.assetId && ref.assetVersion === piece.assetVersion));
+    return (
+      <aside style={{width}} className="shrink-0 h-full overflow-y-auto rounded-2xl bg-[#0F0D16] p-3 text-xs text-[#E7E2F6]">
+        <h2 className="mb-3 font-semibold uppercase tracking-wide">Outfits</h2>
+        {alex ? (
+          <button type="button" data-testid="outfit-shinobi" onClick={equipShinobi}
+            disabled={active} aria-pressed={active}
+            className="w-full rounded-xl border border-[#39334b] p-2 text-left hover:bg-[#252134] aria-pressed:border-violet-400 aria-pressed:bg-violet-500/20 enabled:cursor-pointer">
+            <img src="/outfits/shinobi.png" alt="" className="w-full rounded-lg bg-gradient-to-b from-[#b8b4c9] to-[#77738b]" />
+            <span className="flex items-center justify-between py-2">
+              <strong>Shinobi</strong>
+              <span className="text-[#C5B5FF]">{active ? 'Equipped' : 'Equip all'}</span>
+            </span>
+            <span className="block leading-5 text-[#BDB9CC]">Shirt, ANBU vest, pants, fingerless gloves and ninja sandals</span>
+          </button>
+        ) : <p>No outfits available for this body yet.</p>}
       </aside>
     );
   }

@@ -26,7 +26,7 @@ import { StatusDot } from './tools/ui';
 import { useCreatorStore } from '../store/useCreatorStore';
 
 export interface CategoryMeta {
-  id: AssetCategory;
+  id: AssetCategory | 'outfits';
   label: string;
   phase: 1 | 2 | 3 | 4;
   implemented: boolean;
@@ -74,6 +74,14 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
     implemented: false,
     icon: SwatchBook,
     summary: 'Detailed skin texture maps, subsurface tuning, and markings.',
+  },
+  {
+    id: 'outfits',
+    label: 'Outfits',
+    phase: 3,
+    implemented: false,
+    icon: Layers,
+    summary: 'Equip a complete look in one click.',
   },
   {
     id: 'upperClothing',
@@ -220,7 +228,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
     });
   };
 
-  const isAvailable = (cat: CategoryMeta) => cat.implemented || (alex && cat.id === 'eyes') || (supportsV2 && cat.id === "footwear") || (supportsV2 && (cat.id === 'hair' || cat.id === 'animations' || cat.id === 'accessories'));
+  const isAvailable = (cat: CategoryMeta) => cat.implemented || (alex && (cat.id === 'eyes' || cat.id === 'outfits')) || (supportsV2 && cat.id === "footwear") || (supportsV2 && (cat.id === 'hair' || cat.id === 'animations' || cat.id === 'accessories'));
   const available = CUSTOMIZATION_CATEGORIES.filter(isAvailable);
   const upcoming = CUSTOMIZATION_CATEGORIES.filter((cat) => !isAvailable(cat));
   const selectedIsUpcoming = upcoming.some((cat) => cat.id === selectedCategory);
