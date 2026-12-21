@@ -4,9 +4,10 @@ import { chromium } from '@playwright/test';
 
 // ninja_gloves.py also lays out the pair in hand-local coordinates for cards.
 const gloves = process.argv.includes('--gloves');
-const outfit = process.argv.includes('--shinobi');
+const outfits = JSON.parse(fs.readFileSync('apps/creator/src/store/outfits.json','utf8'));
+const outfit = outfits.find(entry => process.argv.includes('--' + entry.thumbnail));
 const registry = JSON.parse(fs.readFileSync('assets/registry.json','utf8')).assets;
-const pieces = outfit ? Object.values(JSON.parse(fs.readFileSync('apps/creator/src/store/shinobi.json','utf8')))
+const pieces = outfit ? Object.values(outfit.slots)
   .flat().map(ref => registry.find(a => a.id === ref.assetId && a.version === ref.assetVersion))
   : registry
   .filter(a=>process.argv.includes('--slippers') ? a.id.endsWith('_home_slippers_v2') : gloves ? a.accessoryGroup==='Hands' : a.category==='footwear' || a.wardrobeLayer===2 || a.id==='alex_basic_shinobi_shirt_v2' || a.id.includes('_studio_') || a.modelUrl?.includes('/academy-r2/'));
@@ -76,6 +77,6 @@ try {
     renderer.dispose();
     return images;
   },{pieces,outfit});
-  if(outfit) fs.writeFileSync('apps/creator/public/outfits/shinobi.png',Buffer.from(images[0],'base64'));
+  if(outfit) fs.writeFileSync('apps/creator/public/outfits/' + outfit.thumbnail + '.png',Buffer.from(images[0],'base64'));
   else for(const [i,item] of pieces.entries()) fs.writeFileSync(item.thumbnailUrl.slice(1),Buffer.from(images[i],'base64'));
 }finally{await browser.close()}

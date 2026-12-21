@@ -1,9 +1,0 @@
-{
-  "upperClothing": { "assetId": "alex_basic_shinobi_shirt_v2", "assetVersion": "2.0.0" },
-  "lowerClothing": { "assetId": "alex_shinobi_pants_v1", "assetVersion": "1.0.1" },
-  "footwear": { "assetId": "alex_ninja_sandals_v2", "assetVersion": "1.0.0" },
-  "accessories": [
-    { "assetId": "alex_anbu_vest", "assetVersion": "1.0.0" },
-    { "assetId": "alex_gloves", "assetVersion": "1.0.0" }
-  ]
-}

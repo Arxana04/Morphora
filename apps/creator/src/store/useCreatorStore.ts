@@ -1,4 +1,4 @@
-import shinobi from './shinobi.json';
+import outfits from './outfits.json';
 import { create } from 'zustand';
 import type { SculptAppliedSnapshot } from '../mesh-sculpt/SculptSession';
 import {
@@ -169,7 +169,7 @@ interface CreatorState {
   logAgent: (entry: AgentLogEntry) => void;
   setName: (name: string) => void;
   setGender: (gender: Gender, bodyAssetId?: string, bodyAssetVersion?: string) => void;
-  equipShinobi: () => void;
+  equipOutfit: (id: string) => void;
   setOuterLayer: (previousId: string | undefined, item: { id: string; version: string } | null) => void;
   setFootwear: (item: {id:string; version:string} | null) => void;
   setHair: (item: { id: string; version: string } | null) => void;
@@ -403,12 +403,14 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       });
     }),
 
-  equipShinobi: () => set(state => {
-    if (state.config.body.assetId !== 'body_male_alex_v2') return {};
-    return applyWithHistory(state, 'outfit:shinobi', prev => {
-      const outfit = structuredClone(shinobi);
+  equipOutfit: id => set(state => {
+    const selected = outfits.find(item => item.id === id && item.body === state.config.body.assetId);
+    if (!selected) return {};
+    return applyWithHistory(state, 'outfit:' + id, prev => {
+      const outfit = structuredClone(selected.slots);
+      // Replace the jacket and gloves together, retaining unrelated accessories.
       const extras = prev.slots.accessories.filter(ref =>
-        !outfit.accessories.some(piece => ref.assetId === piece.assetId));
+        !['alex_anbu_vest','anya_anbu_vest','alex_gloves','anya_gloves'].includes(ref.assetId));
       return {
         ...prev,
         slots: { ...prev.slots, ...outfit, accessories: [...extras, ...outfit.accessories] },

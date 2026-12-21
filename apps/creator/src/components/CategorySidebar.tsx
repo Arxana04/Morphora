@@ -228,7 +228,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
     });
   };
 
-  const isAvailable = (cat: CategoryMeta) => cat.implemented || (alex && (cat.id === 'eyes' || cat.id === 'outfits')) || (supportsV2 && cat.id === "footwear") || (supportsV2 && (cat.id === 'hair' || cat.id === 'animations' || cat.id === 'accessories'));
+  const isAvailable = (cat: CategoryMeta) => cat.implemented || (alex && cat.id === 'eyes') || (supportsV2 && (cat.id === 'outfits' || cat.id === 'footwear')) || (supportsV2 && (cat.id === 'hair' || cat.id === 'animations' || cat.id === 'accessories'));
   const available = CUSTOMIZATION_CATEGORIES.filter(isAvailable);
   const upcoming = CUSTOMIZATION_CATEGORIES.filter((cat) => !isAvailable(cat));
   const selectedIsUpcoming = upcoming.some((cat) => cat.id === selectedCategory);

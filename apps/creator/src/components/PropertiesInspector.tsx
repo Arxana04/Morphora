@@ -1,4 +1,4 @@
-import shinobi from '../store/shinobi.json';
+import outfits from '../store/outfits.json';
 import { VideoMotion } from '../aniguard/VideoMotion';
 import { HeadPanel } from './HeadPanel';
 import { resolveAssetUrl } from '@character-studio/shared-types';
@@ -300,7 +300,7 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
 };
 
 export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width }) => {
-  const equipShinobi = useCreatorStore(s => s.equipShinobi);
+  const equipOutfit = useCreatorStore(s => s.equipOutfit);
   const setEyes = useCreatorStore(s => s.setAlexEyes);
   const focus = useCreatorStore(s => s.triggerCameraPreset);
   const group = useCreatorStore(s => s.accessoryGroup);
@@ -352,27 +352,28 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   }
 
   if (selectedCategory === 'outfits') {
-    const alex = config.body.assetId === 'body_male_alex_v2';
     const { slots } = config;
-    const active = (['upperClothing','lowerClothing','footwear'] as const).every(key =>
-      slots[key]?.assetId === shinobi[key].assetId && slots[key]?.assetVersion === shinobi[key].assetVersion
-    ) && shinobi.accessories.every(piece => slots.accessories.some(ref =>
-      ref.assetId === piece.assetId && ref.assetVersion === piece.assetVersion));
+    const available = outfits.filter(item => item.body === config.body.assetId);
     return (
       <aside style={{width}} className="shrink-0 h-full overflow-y-auto rounded-2xl bg-[#0F0D16] p-3 text-xs text-[#E7E2F6]">
         <h2 className="mb-3 font-semibold uppercase tracking-wide">Outfits</h2>
-        {alex ? (
-          <button type="button" data-testid="outfit-shinobi" onClick={equipShinobi}
-            disabled={active} aria-pressed={active}
-            className="w-full rounded-xl border border-[#39334b] p-2 text-left hover:bg-[#252134] aria-pressed:border-violet-400 aria-pressed:bg-violet-500/20 enabled:cursor-pointer">
-            <img src="/outfits/shinobi.png" alt="" className="w-full rounded-lg bg-gradient-to-b from-[#b8b4c9] to-[#77738b]" />
-            <span className="flex items-center justify-between py-2">
-              <strong>Shinobi</strong>
-              <span className="text-[#C5B5FF]">{active ? 'Equipped' : 'Equip all'}</span>
-            </span>
-            <span className="block leading-5 text-[#BDB9CC]">Shirt, ANBU vest, pants, fingerless gloves and ninja sandals</span>
-          </button>
-        ) : <p>No outfits available for this body yet.</p>}
+        <div className="grid grid-cols-2 gap-2">
+          {available.map(({id, name, description, thumbnail, slots: outfit}) => {
+            const active = (['upperClothing','lowerClothing','footwear'] as const).every(key =>
+              slots[key]?.assetId === outfit[key].assetId && slots[key]?.assetVersion === outfit[key].assetVersion
+            ) && outfit.accessories.every(piece => slots.accessories.some(ref =>
+              ref.assetId === piece.assetId && ref.assetVersion === piece.assetVersion));
+            return (
+              <button key={id} type="button" data-testid={'outfit-' + id} onClick={() => equipOutfit(id)}
+                title={description} disabled={active} aria-pressed={active}
+                className="min-w-0 rounded-xl border border-[#39334b] p-1.5 text-center hover:bg-[#252134] aria-pressed:border-violet-400 aria-pressed:bg-violet-500/20 enabled:cursor-pointer">
+                <img src={'/outfits/' + thumbnail + '.png'} alt="" className="aspect-[3/4] w-full object-cover rounded-lg bg-gradient-to-b from-[#b8b4c9] to-[#77738b]" />
+                <strong className="block pt-2">{name}</strong>
+                <span className="block py-1 text-[#C5B5FF]">{active ? 'Equipped' : 'Equip all'}</span>
+              </button>
+            );
+          })}
+        </div>
       </aside>
     );
   }
