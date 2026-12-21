@@ -970,6 +970,92 @@
       ]
     },
     {
+      "id": "alex_anbu_vest",
+      "version": "1.0.0",
+      "name": "ANBU Black Ops Vest",
+      "wardrobeLayer": 2,
+      "category": "accessories",
+      "gender": [
+        "male"
+      ],
+      "modelUrl": "/assets/clothing/male/anbu_vest.glb",
+      "thumbnailUrl": "/assets/clothing/male/anbu_vest.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "armholeLeft",
+        "hipBreakLeft",
+        "armholeRight",
+        "hipBreakRight",
+        "outerEase"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Layer 2 preview. Bulky underlayers and extreme poses may intersect."
+      ],
+      "license": {
+        "type": "Internal preview",
+        "source": "User-supplied ANBU vest reference, Morphora V2 rig"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "anya_anbu_vest",
+      "version": "1.0.0",
+      "name": "ANBU Black Ops Vest",
+      "wardrobeLayer": 2,
+      "category": "accessories",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/clothing/female/anbu_vest.glb",
+      "thumbnailUrl": "/assets/clothing/female/anbu_vest.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "waistDefinition",
+        "shoulderSlope",
+        "torsoDepth",
+        "chestContour",
+        "raiseLeft",
+        "raiseRight",
+        "outerEase"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Layer 2 preview. Bulky underlayers and extreme poses may intersect."
+      ],
+      "license": {
+        "type": "Internal preview",
+        "source": "User-supplied ANBU vest reference, Morphora V2 rig"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_female_anya_v2@2.0.0"
+      ]
+    },
+    {
       "id": "alex_basic_shinobi_shirt_v2",
       "version": "2.0.0",
       "name": "Basic Shinobi Shirt",

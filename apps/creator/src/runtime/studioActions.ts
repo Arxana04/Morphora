@@ -55,7 +55,7 @@ export async function changeBodyPreset(presetId: BodyPresetId): Promise<void> {
 
 /** Clothing the current body can wear, in picker order. */
 export async function listClothing(
-  category: 'upperClothing' | 'lowerClothing' | 'hair',
+  category: 'upperClothing' | 'lowerClothing' | 'hair' | 'accessories',
   config: CharacterConfig = useCreatorStore.getState().config,
 ): Promise<AssetMetadata[]> {
   const { registry } = await getCreatorRuntime();

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const pieces = JSON.parse(fs.readFileSync('assets/registry.json','utf8')).assets
-  .filter(a=>a.id==='alex_basic_shinobi_shirt_v2' || a.id.includes('_studio_') || a.modelUrl?.includes('/academy-r2/'));
+  .filter(a=>a.wardrobeLayer===2 || a.id==='alex_basic_shinobi_shirt_v2' || a.id.includes('_studio_') || a.modelUrl?.includes('/academy-r2/'));
 const browser = await chromium.launch({args:['--enable-unsafe-swiftshader']});
 try {
   const page = await browser.newPage();

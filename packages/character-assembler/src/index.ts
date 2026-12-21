@@ -451,7 +451,32 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       if(node instanceof THREE.Bone) this.reference.locals.set(node, node.matrix.clone());
     });
     this.slotInstances.set(slotKey, acquired);
+    if (slotKey === 'upperClothing' || meta.wardrobeLayer === 2) this.syncOuterEase();
     if (slotKey === 'hair' || slotKey === 'upperClothing') this.syncHairFit();
+  }
+
+  // Measure the underlayer in bind space. Ignore sleeves and the hanging hood.
+  private syncOuterEase(): void {
+    const outer = Array.from(this.slotInstances.values()).find(i => i.metadata.wardrobeLayer === 2);
+    if (!outer) return;
+    const female = this.bodyInstance?.metadata.gender.includes('female');
+    const scale = female ? .94 : 1;
+    let depth = 0;
+    this.slotInstances.get('upperClothing')?.scene.traverse(node => {
+      if (!(node instanceof THREE.SkinnedMesh)) return;
+      const p = node.geometry.getAttribute('position');
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i) / scale;
+        if (y >= .92 && y <= 1.25 && Math.abs(p.getX(i)) < .12)
+          depth = Math.max(depth, p.getZ(i));
+      }
+    });
+    const ease = THREE.MathUtils.smoothstep(depth, female ? .102 : .113, female ? .124 : .13);
+    outer.scene.traverse(node => {
+      if (!(node instanceof THREE.SkinnedMesh)) return;
+      const index = node.morphTargetDictionary?.outerEase;
+      if (index !== undefined && node.morphTargetInfluences) node.morphTargetInfluences[index] = ease;
+    });
   }
 
   private syncHairFit(): void {
@@ -654,6 +679,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     if (slot === 'hair' || slot === 'upperClothing') this.syncHairFit();
     if (slot === 'lowerClothing') this.showBaseShorts(true);
     this.config.slots[slot] = null;
+    if (slot === 'upperClothing') this.syncOuterEase();
     if (slot === 'hair' || slot === 'upperClothing') this.hair?.rebind();
   }
 

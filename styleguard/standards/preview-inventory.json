@@ -1,7 +1,7 @@
 {
   "channel": "preview",
   "note": "In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.",
-  "records": "2f884a95d0229f3c92036b926ffc5fefb00c39abfc434d3814e0a852d8067368",
+  "records": "7038e9814a65c5f98aa19f98e98e0847b9cc91c5fac0014c31418e42d1a633f2",
   "files": {
     "/assets/alex-preview/academy_shirt.glb": {
       "source": "review/alex-v2/creator-dev/academy_shirt.glb",
@@ -95,6 +95,14 @@
       "source": "assets/clothing/academy-r2/academy_shirt.png",
       "sha256": "559acca8aa3f7486ae088b98e830b362619512ceb8483f2f54b21a8594ad53fe"
     },
+    "/assets/clothing/female/anbu_vest.glb": {
+      "source": "assets/clothing/female/anbu_vest.glb",
+      "sha256": "8fc33702bd89a297a496c474c15a01c7dd2d944a1f77703af0c1b1b888875821"
+    },
+    "/assets/clothing/female/anbu_vest.png": {
+      "source": "assets/clothing/female/anbu_vest.png",
+      "sha256": "94c67c5040a768fd147db5114915de44e34239efc520c73128d692ed4ad78ff1"
+    },
     "/assets/clothing/female/crew_tee.glb": {
       "source": "assets/clothing/female/crew_tee.glb",
       "sha256": "411eff662c7567425de5c0192e587cb36ced5ae1d97d51779a6e8e7ed5732d1c"
@@ -166,6 +174,14 @@
     "/assets/clothing/male/alex_shinobi_top_v1.png": {
       "source": "assets/clothing/male/alex_shinobi_top_v1.png",
       "sha256": "e07ed025065befc40c49b92ecb246bcba20517483fb3da2ab9780578eb535cbb"
+    },
+    "/assets/clothing/male/anbu_vest.glb": {
+      "source": "assets/clothing/male/anbu_vest.glb",
+      "sha256": "0766ac5f66717e37a583ed4f1c5afaaa99412e0cb4086cc4b2b4ba283fc2c662"
+    },
+    "/assets/clothing/male/anbu_vest.png": {
+      "source": "assets/clothing/male/anbu_vest.png",
+      "sha256": "c9b3459e0e525443501f31673f303b4f934d655835c5776e54c4f086554022bd"
     },
     "/assets/clothing/male/baseShorts.png": {
       "source": "assets/clothing/male/baseShorts.png",

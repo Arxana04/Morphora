@@ -161,6 +161,7 @@ interface CreatorState {
   logAgent: (entry: AgentLogEntry) => void;
   setName: (name: string) => void;
   setGender: (gender: Gender, bodyAssetId?: string, bodyAssetVersion?: string) => void;
+  setOuterLayer: (previousId: string | undefined, item: { id: string; version: string } | null) => void;
   setHair: (item: { id: string; version: string } | null) => void;
   setPants: (item: { id: string; version: string } | null) => void;
   setTwinTails: (enabled: boolean) => void;
@@ -382,6 +383,13 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         };
       });
     }),
+
+  setOuterLayer: (previousId, item) =>
+    set(state => applyWithHistory(state, 'outer:' + (item?.id ?? 'none'), prev => {
+      const accessories = prev.slots.accessories.filter(a => a.assetId !== previousId);
+      if (item) accessories.push({assetId: item.id, assetVersion: item.version});
+      return { ...prev, slots: {...prev.slots, accessories} };
+    })),
 
   setHair: (item) =>
     set((state) =>

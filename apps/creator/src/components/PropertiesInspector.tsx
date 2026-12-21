@@ -118,6 +118,38 @@ interface PropertiesInspectorProps {
   width: number;
 }
 
+function OuterLayerPicker() {
+  const {body, slots} = useCreatorStore(s => s.config);
+  const setOuterLayer = useCreatorStore(s => s.setOuterLayer);
+  const [items, setItems] = React.useState<AssetMetadata[]>([]);
+  React.useEffect(() => {
+    let current = true;
+    void listClothing('accessories').then(list => {
+      if (current) setItems(list.filter(item => item.wardrobeLayer === 2));
+    });
+    return () => { current = false; };
+  }, [body.assetId, body.assetVersion, body.preset]);
+  if (!items.length) return null;
+  const worn = slots.accessories.find(ref => items.some(item => item.id === ref.assetId));
+  return (
+    <section className="p-3 pb-0 space-y-2">
+      <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">Layer 2 · Outerwear</h2>
+      {items.map(item => {
+        const active = item.id === worn?.assetId;
+        return (
+          <button key={item.id} type="button" data-testid={item.id} aria-pressed={active}
+            disabled={!worn && slots.accessories.length >= 16}
+            onClick={() => setOuterLayer(worn?.assetId, active ? null : item)}
+            className="flex w-full items-center gap-3 rounded-lg border border-[#2A2638] bg-[#1A1724] p-2 text-left text-xs text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer">
+            {item.thumbnailUrl && <img alt="" src={resolveAssetUrl(item.thumbnailUrl)} className="size-20 object-contain" />}
+            <span>{item.name}<span className="block mt-1 text-[#C5B5FF]">{active ? 'Remove' : 'Equip over shirt'}</span></span>
+          </button>
+        );
+      })}
+    </section>
+  );
+}
+
 function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothing' }) {
   const pants = category === 'lowerClothing';
   const setPants = useCreatorStore((s) => s.setPants);
@@ -303,6 +335,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   ) {
     return (
       <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
+        {selectedCategory === 'upperClothing' && <OuterLayerPicker key={config.body.assetId} />}
         <ClothingPicker key={selectedCategory} category={selectedCategory} />
       </aside>
     );
