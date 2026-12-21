@@ -197,6 +197,7 @@ test('Orbit saves edits locally and exports the chosen shell material', async ({
   const open=async()=>{
     await page.getByTestId('home-create-character').click();
     await page.getByTestId('choose-archetype-nonhuman').click();
+    await page.getByRole('button',{name:'Edit Orbit'}).click();
     await page.getByRole('button',{name:'Colors'}).click();
   };
   await open();

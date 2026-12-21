@@ -26,8 +26,10 @@ test('Versioned anime collections switch independently', async ({ page }) => {
   await collection.selectOption('naruto/v2')
   await expect(page.locator('.cast-preview h2')).toHaveText('Naruto V2')
   await expect(collection.locator('option')).toHaveText([
-    'Naruto V1', 'Naruto V2', 'One Piece V1', 'One Piece V2', 'Attack on Titan V1'
+    'Naruto V1', 'Naruto V2', 'One Piece V1', 'One Piece V2', 'Attack on Titan V1', 'Demon Slayer V1'
   ])
+  await collection.selectOption('demon-slayer/v1')
+  await expect(page.getByRole('heading',{name:'Tanjiro Kamado'})).toBeVisible()
   await collection.selectOption('attack-on-titan/v1')
   await expect(page.getByRole('heading', {name:'Annie'})).toBeVisible()
   await collection.selectOption('one-piece/v2')
