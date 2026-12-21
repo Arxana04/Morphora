@@ -1,3 +1,4 @@
+import { NINJA_SPRINT } from '../aniguard/ninja'
 import { StudioLights } from '../components/StudioLights'
 import { StudioEffects } from '../components/StudioEffects'
 import { ThemeToggle } from '../components/StudioTheme'
@@ -56,7 +57,7 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
   const enterStudioWithGender = useCreatorStore((s) => s.enterStudioWithGender)
   const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory)
 
-  const openAnimations = async () => {
+  const openAnimations = async (clip: string) => {
     try {
       const runtime = await getCreatorRuntime()
       const bodies = runtime.registry.listAvailableByCategory('body', 'male')
@@ -66,7 +67,8 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
       enterStudioWithGender('male')
     }
     setSelectedCategory('animations')
-    useMotion.setState({ clip: 'Idle', playing: true, fraction: 0, seek: 0 })
+    if (clip === NINJA_SPRINT) useCreatorStore.getState().triggerCameraPreset('threeQuarterLeft')
+    useMotion.setState({ clip, playing: true, fraction: 0, seek: 0 })
   }
 
   return (
@@ -123,7 +125,10 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
             </button>
           ))
         )}
-        {motion && <button onClick={openAnimations}>Alex editor ↗</button>}
+        {motion && <>
+          <button onClick={() => openAnimations('Idle')}>Alex editor ↗</button>
+          <button onClick={() => openAnimations(NINJA_SPRINT)}>Ninja Animations · Alex ↗</button>
+        </>}
       </nav>
       {sea ? (
         <SeaEditor

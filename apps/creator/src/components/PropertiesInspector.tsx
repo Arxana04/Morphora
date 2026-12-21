@@ -1,3 +1,5 @@
+import { ATTACK } from '../aniguard/attack';
+import { NINJA_SPRINT, NINJA_JUMP, NINJA_IDLE } from '../aniguard/ninja';
 import { VideoMotion } from '../aniguard/VideoMotion';
 import { HeadPanel } from './HeadPanel';
 import { resolveAssetUrl } from '@character-studio/shared-types';
@@ -17,7 +19,7 @@ import { CUSTOMIZATION_CATEGORIES } from './CategorySidebar';
 import { changeBodyPreset, changeGender, listClothing } from '../runtime/studioActions';
 import { AssistantPanel } from './tools/AssistantPanel';
 import { ImageTo3DPanel } from './tools/ImageTo3DPanel';
-import { useMotion, seekMotion } from '../runtime/alexMotion';
+import { useMotion, seekMotion, tapAttack } from '../runtime/alexMotion';
 import { useCreatorStore } from '../store/useCreatorStore';
 
 interface SliderRowProps {
@@ -195,6 +197,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
 
 const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
   const { clip, playing, fraction } = useMotion();
+  const alex = useCreatorStore(s => s.config.body.assetId === 'body_male_alex_v2');
   const clips = [
     ['', 'Rest', 'Bind / relaxed idle neutral stance'],
     ['Idle', 'Idle', 'Balanced breathing combat-ready idle'],
@@ -224,6 +227,36 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
       </div>
 
       <div className="space-y-1.5">
+        {alex && <section aria-label="Ninja Animations" className="mb-3 space-y-1.5">
+          <h3 className="text-xs font-semibold text-[#C4B5FD]">Ninja Animations</h3>
+          <button type="button" data-testid="anim-clip-ninja-attack-1" aria-pressed={clip === ATTACK}
+            className="block w-full rounded-lg border border-[#2A2638] bg-[#17141F] px-3 py-2 text-left hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
+            onClick={() => {
+              tapAttack();
+            }}>
+            <div className="text-xs font-medium text-[#F5F3FB]">Basic Ninja Attack 1</div>
+            <div className="text-[10px] text-[#A19CB5]">Tap to strike · 10s defensive guard</div>
+          </button>
+          <button type="button" data-testid="anim-clip-ninja-idle" aria-pressed={clip === NINJA_IDLE}
+            className="block w-full rounded-lg border border-[#2A2638] bg-[#17141F] px-3 py-2 text-left hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
+            onClick={() => useMotion.setState({clip:NINJA_IDLE,playing:true,fraction:0,seek:0})}>
+            <div className="text-xs font-medium text-[#F5F3FB]">Ninja Idle</div>
+            <div className="text-[10px] text-[#A19CB5]">Neutral stance · breathing only</div>
+          </button>
+
+          <button type="button" data-testid="anim-clip-ninja-sprint" aria-pressed={clip === NINJA_SPRINT}
+            className="block w-full rounded-lg border border-[#2A2638] bg-[#17141F] px-3 py-2 text-left hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
+            onClick={() => useMotion.setState({clip:NINJA_SPRINT,playing:true,fraction:0,seek:0})}>
+            <div className="text-xs font-medium text-[#F5F3FB]">Ninja Sprint</div>
+            <div className="text-[10px] text-[#A19CB5]">Low forward lean · arms swept back</div>
+          </button>
+          <button type="button" data-testid="anim-clip-ninja-jump" aria-pressed={clip === NINJA_JUMP}
+            className="block w-full rounded-lg border border-[#2A2638] bg-[#17141F] px-3 py-2 text-left hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
+            onClick={() => useMotion.setState({clip:NINJA_JUMP,playing:true,fraction:0,seek:0})}>
+            <div className="text-xs font-medium text-[#F5F3FB]">Ninja Jump &amp; Landing</div>
+            <div className="text-[10px] text-[#A19CB5]">Knee tuck · low landing · recovery</div>
+          </button>
+        </section>}
         <VideoMotion />
         {clips.map(([id, label, desc]) => (
           <button
@@ -242,7 +275,7 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
         ))}
       </div>
 
-      <div className="pt-2 border-t border-[#2A2638] space-y-1">
+      {clip === ATTACK ? <p className="text-xs text-[#C4B5FD]">Tap the viewport or Attack to strike. Drag to orbit. Alex puts the kunai away after 10 seconds without a tap.</p> : <div className="pt-2 border-t border-[#2A2638] space-y-1">
         <div className="flex justify-between text-[10px] text-[#A19CB5]">
           <span>Timeline</span>
           <span>{Math.round(fraction * 100)}%</span>
@@ -251,14 +284,14 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
           type="range"
           aria-label="Inspector animation timeline"
           className="w-full studio-slider"
-          disabled={!clip}
+          disabled={!clip || clip === ATTACK}
           min={0}
           max={1}
           step={0.001}
           value={fraction}
           onInput={e=>seekMotion(e.currentTarget.valueAsNumber)}
         />
-      </div>
+      </div>}
     </aside>
   );
 };
