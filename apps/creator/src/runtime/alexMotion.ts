@@ -1,3 +1,5 @@
+import { ATTACK, createAttack, type Phase } from '../aniguard/attack';
+import { isNinja, NINJA_IDLE, ninjaIdle, NINJA_JUMP, ninjaJump, ninjaSprint } from '../aniguard/ninja';
 import { bakeCloth } from '../aniguard/cloth';
 import { solveVideo, VIDEO, type Frame } from '../aniguard/motion';
 import { resolveAssetUrl, sha256, type Dependency } from '@character-studio/shared-types';
@@ -7,6 +9,9 @@ import { AnimationMixer, AnimationClip, Object3D, Quaternion, Vector3 } from 'th
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const useMotion = create<{
+  taps: number;
+  phase: Phase;
+  hits: number;
   frames: Frame[] | null;
   review: string;
   clip: string;
@@ -14,7 +19,11 @@ export const useMotion = create<{
   fraction: number;
   seek: number | null;
   speed: number;
-}>(() => ({ frames: null, review: '', clip: '', playing: false, fraction: 0, seek: null, speed: 1 }));
+}>(() => ({ taps: 0, phase: 'Ready', hits: 0, frames: null, review: '', clip: '', playing: false, fraction: 0, seek: null, speed: 1 }));
+
+export function tapAttack() {
+  useMotion.setState(s => ({clip: ATTACK, taps: s.taps + 1, playing:true, fraction:0, seek:null}));
+}
 
 // Update both controlled sliders immediately. Waiting for a render frame
 // can let a second range event restore the previous playback position.
@@ -90,9 +99,15 @@ export function anyaPreviewClips(source: AnimationClip[]) {
   });
 }
 
+const ninja = new WeakMap<Object3D, AnimationClip>();
 const baked = new WeakMap<Object3D, { clip: AnimationClip; frames: Frame[] }>();
 export function activeMotion(root: Object3D) {
   const state = useMotion.getState();
+  if (isNinja(state.clip)) {
+    const ready = ninja.get(root);
+    if (ready?.name !== state.clip) throw Error('Wait for ninja motion to finish loading.');
+    return ready;
+  }
   if (state.clip !== VIDEO) return;
   const ready = baked.get(root);
   if (!ready || ready.frames !== state.frames)
@@ -107,8 +122,17 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
   });
   const mixer = new AnimationMixer(root);
   const fit = upperFitDrivers(root);
+  let attack: ReturnType<typeof createAttack> | undefined;
+  let lastTick = 0;
+  function clearAttack() {
+    if (!attack) return;
+    attack.dispose();
+    attack = undefined;
+    useMotion.setState({phase:'Ready',hits:0,taps:0});
+  }
   let source: Frame[] | null = null;
   let custom: AnimationClip | undefined;
+  let customId = '';
   let release: (() => void) | undefined;
   let current = '',
     pending = false,
@@ -118,12 +142,13 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
   return {
     update(dt: number) {
       const { clip, playing, seek, speed, frames } = useMotion.getState();
-      if (source !== frames || (custom && clip !== VIDEO)) {
+      if (source !== frames || (custom && clip !== customId)) {
         if (custom) {
           mixer.stopAllAction();
           release?.();
           release = undefined;
           baked.delete(root);
+          ninja.delete(root);
           current = '';
         }
         if (custom) mixer.uncacheClip(custom);
@@ -131,6 +156,29 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
         custom = undefined;
         if (clip === VIDEO) current = '';
       }
+      if (clip === ATTACK) {
+        if (!root.getObjectByName('AlexBody')) {
+          useMotion.setState({clip:'',taps:0,playing:false});
+          return;
+        }
+        const now = performance.now();
+        if (!attack) {
+          mixer.stopAllAction();
+          current = '';
+          attack = createAttack(root);
+          lastTick = now;
+        }
+        const state = useMotion.getState();
+        for (let i=0; i<state.taps; i++) attack.cycle.tap();
+        attack.update(playing ? (now-lastTick)/1000 : 0);
+        lastTick = now;
+        const {phase,hits}=attack.cycle;
+        if (state.phase !== phase || state.hits !== hits || state.taps)
+          useMotion.setState({phase,hits,taps:0});
+        fit();
+        return;
+      }
+      clearAttack();
       if (!clip && !current) {
         fit();
         return;
@@ -154,11 +202,37 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
         }
         return;
       }
+      if (isNinja(clip) && available && !custom) {
+        mixer.stopAllAction();
+        current = '';
+        if (root.getObjectByName('AnyaBody')) {
+          useMotion.setState({ clip: '', playing: false });
+          return;
+        }
+        try {
+          const action = clip === NINJA_IDLE ? ninjaIdle(root) : (clip === NINJA_JUMP ? ninjaJump : ninjaSprint)(available, root);
+          if (clip !== NINJA_IDLE) release = bakeCloth(root, action);
+          customId = clip;
+          custom = action;
+          // Reuse the first cloth weights at the seam of this cyclic motion.
+          for (const track of action.tracks) {
+            if (!track.name.endsWith('.morphTargetInfluences')) continue;
+            const width = track.getValueSize();
+            track.values.copyWithin(track.values.length - width, 0, width);
+          }
+          ninja.set(root, action);
+        } catch (error) {
+          useMotion.setState({ clip: '', playing: false });
+          fail(String(error));
+          return;
+        }
+      }
       if (clip === VIDEO && frames && !custom) {
         mixer.stopAllAction();
         try {
           const solved = solveVideo(root, frames);
           release = bakeCloth(root, solved.clip);
+          customId = clip;
           custom = solved.clip;
           baked.set(root, { clip: custom, frames });
           useMotion.setState({
@@ -174,7 +248,7 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
           return;
         }
       }
-      const anim = clip === VIDEO ? custom : available?.find((c) => c.name === clip);
+      const anim = clip === VIDEO || isNinja(clip) ? custom : available?.find((c) => c.name === clip);
       if (current !== clip) {
         mixer.stopAllAction();
         current = clip;
@@ -204,10 +278,12 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
       fit();
     },
     dispose() {
+      clearAttack();
       disposed = true;
       mixer.stopAllAction();
       mixer.uncacheRoot(root);
       release?.();
+      ninja.delete(root);
       baked.delete(root);
     },
   };

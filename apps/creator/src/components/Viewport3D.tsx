@@ -1,7 +1,9 @@
+import { ATTACK } from '../aniguard/attack';
+import { NINJA_IDLE } from '../aniguard/ninja';
 import {createHeadView} from '../runtime/headView';
 import { Appearance } from './StudioTheme';
 import { HairPanel } from './HairPanel';
-import { previewMotion, useMotion } from '../runtime/alexMotion';
+import { previewMotion, useMotion, tapAttack } from '../runtime/alexMotion';
 import { illustrate, inspectionModes, type FaceMode } from '../runtime/anime';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -333,14 +335,45 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     };
   }, [cameraRequest, instanceRef]);
 
+  const sparring = useMotion(s => s.clip === ATTACK);
+  useEffect(() => {
+    if (!sparring) return;
+    const prior = camera.position.clone();
+    const target = controlsRef.current?.target.clone() ?? new THREE.Vector3(0,0.9,0);
+    transitionRef.current = {
+      active: true,
+      desiredPos: new THREE.Vector3(-2.25,1.03,2.96),
+      desiredTarget: new THREE.Vector3(0,0.84,0.44),
+    };
+    return () => {
+      transitionRef.current = {active:true,desiredPos:prior,desiredTarget:target};
+    };
+  }, [sparring, camera, controlsRef]);
+
   // FPS & draw call telemetry accumulator (throttled to ~2.5Hz)
+  const resting = useRef<CharacterInstance | null>(null);
   const perfRef = useRef({ frames: 0, elapsed: 0 });
 
   useFrame((_, delta) => {
     if (!devSculptEnabled) {
       motion.current?.update(delta);
-      instanceRef.current?.face.update(delta);
-      instanceRef.current?.hair.update(delta, _.camera.position.length());
+      const instance = instanceRef.current;
+      if (instance && useMotion.getState().clip === NINJA_IDLE) {
+        if (resting.current !== instance) {
+          // Finish a blink already in progress without clearing user expressions.
+          const face = instance.face;
+          const suppressed = face.suppressed;
+          face.suppressed = true;
+          face.update(Math.max(0.02, face.duration));
+          face.suppressed = suppressed;
+          instance.hair.reset();
+          resting.current = instance;
+        }
+      } else {
+        resting.current = null;
+        instance?.face.update(delta);
+        instance?.hair.update(delta, _.camera.position.length());
+      }
     } else if (useMotion.getState().clip) {
       motion.current?.update(delta);
     }
@@ -555,6 +588,10 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     return () => { cancelled = true; };
   }, [devSculptEnabled, devSculptMods]);
   const controlsRef = useRef<React.ComponentRef<typeof OrbitControls> | null>(null);
+  const attacking = useMotion(s => s.clip === ATTACK);
+  const phase = useMotion(s => s.phase);
+  const hits = useMotion(s => s.hits);
+  const press = useRef<{x:number;y:number;id:number} | null>(null);
   const bodyId = useCreatorStore((s) => s.config.body.assetId);
   const inspectionLabel = bodyId === 'body_female_anya_v2' ? 'Anya shading inspection' : 'Alex shading inspection';
   const [faceMode,setFaceMode]=useState<FaceMode>('Composite');
@@ -712,6 +749,15 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         style={{ backgroundColor: viewportBackground }}
       >
         <Canvas
+          onPointerDownCapture={e => {
+            if (attacking && e.isPrimary && e.button === 0) press.current = {x:e.clientX,y:e.clientY,id:e.pointerId};
+          }}
+          onPointerCancelCapture={() => { press.current=null; }}
+          onPointerUpCapture={e => {
+            const down = press.current;
+            press.current = null;
+            if (attacking && down?.id === e.pointerId && Math.hypot(e.clientX-down.x,e.clientY-down.y)<6) tapAttack();
+          }}
           shadows
           dpr={dpr}
           gl={{ antialias: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping }}
@@ -732,6 +778,12 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
             onDevInstanceChange={import.meta.env.DEV ? handleDevInst : undefined}
           />
         </Canvas>
+        {attacking && bodyId === 'body_male_alex_v2' && (
+          <div className="absolute bottom-3 left-3 z-10 flex items-center gap-3 rounded-xl border border-white/15 bg-[#14121fee] px-3 py-2 text-xs text-white">
+            <span data-testid="attack-status">{phase} · {hits} {hits === 1 ? 'hit' : 'hits'}</span>
+            <button className="cursor-pointer rounded-lg bg-[#704ada] px-5 py-2 font-semibold hover:bg-[#805aee]" data-testid="attack-tap" onClick={tapAttack}>Attack</button>
+          </div>
+        )}
         <div aria-hidden="true" className="viewport-atmosphere pointer-events-none absolute inset-0" />
 
         {import.meta.env.DEV && devAnatomyEnabled && !devSculptEnabled && devViewportMods && <devViewportMods.Labels />}

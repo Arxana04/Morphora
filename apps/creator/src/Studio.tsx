@@ -1,3 +1,6 @@
+import { ATTACK } from './aniguard/attack';
+import { NINJA_SPRINT, NINJA_JUMP, NINJA_IDLE } from './aniguard/ninja';
+import { getCreatorRuntime } from './runtime/runtimeBridge';
 import { StudioTheme } from './components/StudioTheme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { CharacterInstance } from '@character-studio/character-assembler';
@@ -31,7 +34,27 @@ const Studio: React.FC = () => {
   const [rightWidth, setRightWidth] = useState(320);
   const [modal, setModal] = useState<'library' | 'import' | 'export' | null>(null);
   const [entryView, setEntryView] = useState<'home' | 'create' | 'anime' | 'motion'>('home');
-  const [showIntro, setShowIntro] = useState(() => !introSeen());
+  const [directNinja] = useState(() => {
+    if (useCreatorStore.getState().hasEnteredStudio) return '';
+    const id = new URLSearchParams(location.search).get('motion');
+    return id === 'ninja-attack-1' ? ATTACK : id === 'ninja-idle' ? NINJA_IDLE : id === 'ninja-jump' ? NINJA_JUMP : id === 'ninja-sprint' ? NINJA_SPRINT : '';
+  });
+  useEffect(() => {
+    if (!directNinja) return;
+    let cancelled = false;
+    void getCreatorRuntime().then(({registry}) => {
+      if (cancelled) return;
+      const alex = registry.listAvailableByCategory('body', 'male').find(b => b.id === 'body_male_alex_v2');
+      if (!alex) throw Error('Alex V2 unavailable');
+      const studio = useCreatorStore.getState();
+      studio.enterStudioWithGender('male', alex.id, alex.version);
+      studio.setSelectedCategory('animations');
+      studio.triggerCameraPreset(directNinja === ATTACK ? 'threeQuarterRight' : 'threeQuarterLeft');
+      useMotion.setState({clip:directNinja,playing:true,fraction:0,seek:0});
+    }).catch(error => useCreatorStore.getState().setErrorMessage(String(error)));
+    return () => { cancelled = true; };
+  }, [directNinja]);
+  const [showIntro, setShowIntro] = useState(() => !directNinja && !introSeen());
 
   const draggingRef = useRef<'left' | 'right' | null>(null);
 
