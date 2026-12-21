@@ -460,7 +460,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     const original = body?.getObjectByName('AnyaBody_Hair') ?? body?.getObjectByName('AlexBody_Hair');
     if (original) original.visible = !hair;
     const topId = this.slotInstances.get('upperClothing')?.metadata.id;
-    const hasHood = topId === 'anya_hoodie_v2' || topId === 'anya_studio_circuit_v2' || topId === 'anya_studio_garden_v2';
+    const hasHood = topId === 'ridgeline_hoodie_anya' || topId === 'anya_hoodie_v2' || topId === 'anya_studio_circuit_v2' || topId === 'anya_studio_garden_v2';
     hair?.scene.traverse((node) => {
       const mesh = node as THREE.Mesh;
       const index = mesh.morphTargetDictionary?.hoodClearance;

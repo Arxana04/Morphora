@@ -41,10 +41,13 @@ export async function changeBodyPreset(presetId: BodyPresetId): Promise<void> {
         ? bodies.find((b) => b.id === 'body_female_anya_v2' && b.compatibleBodyPresets.includes(presetId))
         : bodies.find((b) => b.id === config.body.assetId && b.compatibleBodyPresets.includes(presetId))) ??
       runtime.registry.getBodyAssetForPreset(config.gender, presetId);
-    const ref = config.slots.upperClothing;
-    const shirt = ref && runtime.registry.getById(ref.assetId, ref.assetVersion);
-    const resetShirt = !!shirt && !runtime.registry.isCompatibleWithPreset(shirt, presetId);
-    setBodyPreset(presetId, body?.id, body?.version, resetShirt);
+    const incompatible = (slot: 'upperClothing' | 'lowerClothing' | 'hair') => {
+      const ref = config.slots[slot];
+      const item = ref && runtime.registry.getById(ref.assetId, ref.assetVersion);
+      return !!item && !runtime.registry.isCompatibleWithPreset(item, presetId);
+    };
+    setBodyPreset(presetId, body?.id, body?.version, incompatible('upperClothing'),
+      { hair: incompatible('hair'), pants: incompatible('lowerClothing') });
   } catch {
     setBodyPreset(presetId);
   }
@@ -52,7 +55,7 @@ export async function changeBodyPreset(presetId: BodyPresetId): Promise<void> {
 
 /** Clothing the current body can wear, in picker order. */
 export async function listClothing(
-  category: 'upperClothing' | 'lowerClothing',
+  category: 'upperClothing' | 'lowerClothing' | 'hair',
   config: CharacterConfig = useCreatorStore.getState().config,
 ): Promise<AssetMetadata[]> {
   const { registry } = await getCreatorRuntime();
@@ -62,5 +65,7 @@ export async function listClothing(
     .filter((item) => registry.isCompatibleWithPreset(item, config.body.preset))
     // Retain the original vest for exact-version saves, but offer the refit on new selections.
     .filter((item) => item.id !== 'alex_academy_shirt_v2' || item.version !== '2.0.0')
-    .filter((item) => config.gender !== 'male' || alexPreview === item.id.endsWith('_v2'));
+    .filter((item) => item.compatibleBodies
+      ? item.compatibleBodies.includes(config.body.assetId + '@' + config.body.assetVersion)
+      : category === 'hair' || config.gender !== 'male' || alexPreview === item.id.endsWith('_v2'));
 }

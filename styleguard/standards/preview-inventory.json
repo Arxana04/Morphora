@@ -1,7 +1,7 @@
 {
   "channel": "preview",
   "note": "In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.",
-  "records": "5f280d2d9f8001c35409ceef77816e31035bbd470a7bd428c1c0d854eeca6ccc",
+  "records": "2f884a95d0229f3c92036b926ffc5fefb00c39abfc434d3814e0a852d8067368",
   "files": {
     "/assets/alex-preview/academy_shirt.glb": {
       "source": "review/alex-v2/creator-dev/academy_shirt.glb",
@@ -99,6 +99,10 @@
       "source": "assets/clothing/female/crew_tee.glb",
       "sha256": "411eff662c7567425de5c0192e587cb36ced5ae1d97d51779a6e8e7ed5732d1c"
     },
+    "/assets/clothing/female/crew_tee.png": {
+      "source": "assets/clothing/female/crew_tee.png",
+      "sha256": "b9943789f44928933658ed9f120c138f0ae6745e7bcbbf1dce5a8996822a8599"
+    },
     "/assets/clothing/female/hoodie.glb": {
       "source": "assets/clothing/female/hoodie.glb",
       "sha256": "9b32e94a64c516a1d3502eacf9bdc4639c019b1aad8df5dccf126cf2556ede42"
@@ -107,9 +111,45 @@
       "source": "assets/clothing/female/hoodie.png",
       "sha256": "7703c31d500b8804b0aeb0c17abdf4e97e644297af288098f11eb2eec0e6033d"
     },
+    "/assets/clothing/female/ridgeline_track.glb": {
+      "source": "assets/clothing/female/ridgeline_track.glb",
+      "sha256": "1975166ca27e38b44182f6b0f4525f0622ba9ee492e183d0c89d287ab0e87f8a"
+    },
+    "/assets/clothing/female/ridgeline_track.png": {
+      "source": "assets/clothing/female/ridgeline_track.png",
+      "sha256": "a38a6b658204e56cfdbe07c905f807217411253d34ccdfb65f5a6ed9c79812dd"
+    },
+    "/assets/clothing/female/ridgeline.glb": {
+      "source": "assets/clothing/female/ridgeline.glb",
+      "sha256": "e46c54e53faed4d899ca7721197da6eceeec9163187617ce2c8bcccbb05a298a"
+    },
+    "/assets/clothing/female/ridgeline.png": {
+      "source": "assets/clothing/female/ridgeline.png",
+      "sha256": "aafa8c1568a93f246d31a91d7b16954761708c4ec0d05879df4ae88316d06139"
+    },
     "/assets/clothing/female/shorts.glb": {
       "source": "assets/clothing/female/shorts.glb",
       "sha256": "1eb9b7fdb415c3ff3ff21c31d50c85afd71ff4b6306507dcf3fad99bcbf3a09b"
+    },
+    "/assets/clothing/female/shorts.png": {
+      "source": "assets/clothing/female/shorts.png",
+      "sha256": "111a72ecf4dea6c4784698e500cc17bea7ec5ddcf6ba6ca37efd276517e30cad"
+    },
+    "/assets/clothing/female/spiral.glb": {
+      "source": "assets/clothing/female/spiral.glb",
+      "sha256": "56a8615ddc4897715d8139ae69b51c34ff0305868f13f027b67fcc34ebca3b4f"
+    },
+    "/assets/clothing/female/spiral.png": {
+      "source": "assets/clothing/female/spiral.png",
+      "sha256": "0d1905aadefd4ac2112c97e2e281e984be3a6a895151af57e9478961567c2c4d"
+    },
+    "/assets/clothing/male/alex_shinobi_pants_v1.glb": {
+      "source": "assets/clothing/male/alex_shinobi_pants_v1.glb",
+      "sha256": "facfdbe5d15c68338e0a638565a60470d3282e3bb0b65f06ea6bedc876935ea7"
+    },
+    "/assets/clothing/male/alex_shinobi_pants_v1.png": {
+      "source": "assets/clothing/male/alex_shinobi_pants_v1.png",
+      "sha256": "12a6aa3ef1bc2f02e7110cd02a741258591435d471fa9e8208491ca0b4205066"
     },
     "/assets/clothing/male/alex_shinobi_shirt.glb": {
       "source": "assets/clothing/male/alex_shinobi_shirt.glb",
@@ -118,6 +158,14 @@
     "/assets/clothing/male/alex_shinobi_shirt.png": {
       "source": "assets/clothing/male/alex_shinobi_shirt.png",
       "sha256": "53c5227323bf9110080c5d4ffc1293b391d185658ef7b4b2982fb3269ebe448a"
+    },
+    "/assets/clothing/male/alex_shinobi_top_v1.glb": {
+      "source": "assets/clothing/male/alex_shinobi_top_v1.glb",
+      "sha256": "e166345ccb95264782150dbe5d4dc726f1d8b5d172395dea84288ca381cf7487"
+    },
+    "/assets/clothing/male/alex_shinobi_top_v1.png": {
+      "source": "assets/clothing/male/alex_shinobi_top_v1.png",
+      "sha256": "e07ed025065befc40c49b92ecb246bcba20517483fb3da2ab9780578eb535cbb"
     },
     "/assets/clothing/male/baseShorts.png": {
       "source": "assets/clothing/male/baseShorts.png",
@@ -146,6 +194,30 @@
     "/assets/clothing/male/hoodie.png": {
       "source": "assets/clothing/male/hoodie.png",
       "sha256": "2abe96160710ab38c26363f3ac3cb4ce918f5790c41ff29076f79adb09b53c6b"
+    },
+    "/assets/clothing/male/ridgeline_track.glb": {
+      "source": "assets/clothing/male/ridgeline_track.glb",
+      "sha256": "bccabac30ef461dc365899b37be4299ea6d8534739afe33eca6805248ede79cf"
+    },
+    "/assets/clothing/male/ridgeline_track.png": {
+      "source": "assets/clothing/male/ridgeline_track.png",
+      "sha256": "36b01dff25f1d7f685b0573b8e14c0fcc0627551144017b1f58be927bc15655e"
+    },
+    "/assets/clothing/male/ridgeline.glb": {
+      "source": "assets/clothing/male/ridgeline.glb",
+      "sha256": "de449585ac453fc587519303600e850dcf6b5462f011a96d8a146d1f1f555b28"
+    },
+    "/assets/clothing/male/ridgeline.png": {
+      "source": "assets/clothing/male/ridgeline.png",
+      "sha256": "f6a0b60b31612e210fd7bd3fe265fa3f6ab078b3fb697646c40325eac18f37b8"
+    },
+    "/assets/clothing/male/spiral.glb": {
+      "source": "assets/clothing/male/spiral.glb",
+      "sha256": "e6f1582055a0a417fc65136a0bc95308249dd89de350a6ffc62a68ebbc9e26a0"
+    },
+    "/assets/clothing/male/spiral.png": {
+      "source": "assets/clothing/male/spiral.png",
+      "sha256": "4bdac5f9d415c03c37dd6a2aeaa8639b92becf6acb686ccb9c8f4e0b0ad61863"
     },
     "/assets/clothing/male/trousers.glb": {
       "source": "assets/clothing/male/trousers.glb",
@@ -315,13 +387,53 @@
       "source": "assets/clothing/studio/anya_wave.png",
       "sha256": "b644e694b03dfd2f17c6c8fd8f32285730e685384dc79286d2e8dc4674ac1054"
     },
+    "/assets/hair/alex_eclipse_hair_v2.glb": {
+      "source": "assets/hair/alex_eclipse_hair_v2.glb",
+      "sha256": "c122c6e706820a72af0341a3aa35c918a9d7dee01e295e7824652f82eddba5ab"
+    },
+    "/assets/hair/alex_eclipse_hair_v2.png": {
+      "source": "assets/hair/alex_eclipse_hair_v2.png",
+      "sha256": "def64f9201f12b1dadae2c4ed38e52d054bf952bac820accd59c785541bad76b"
+    },
+    "/assets/hair/alex_eclipse_hair.glb": {
+      "source": "assets/hair/alex_eclipse_hair.glb",
+      "sha256": "fb4ed5d886eaa4cd817f236d5d0c4206576a32fa435732ac1387ce612d15a008"
+    },
+    "/assets/hair/alex_eclipse_hair.png": {
+      "source": "assets/hair/alex_eclipse_hair.png",
+      "sha256": "966d871de6a8867916d98ffd4b7ca7db965cf1c15fa2d323c0718ee22b7d418e"
+    },
     "/assets/hair/alex_swept.glb": {
       "source": "assets/hair/alex_swept.glb",
       "sha256": "6804e5fd37af30ebb7b70afcd681f7e6585aa68c2f668a1bb7274e47986271b2"
     },
+    "/assets/hair/alex_swept.png": {
+      "source": "assets/hair/alex_swept.png",
+      "sha256": "b21237344fb50304b88bf95f6491727d9f766b374ac0ae68ab13016ed8c1bd5d"
+    },
     "/assets/hair/anya_low_twins.glb": {
       "source": "assets/hair/anya_low_twins.glb",
       "sha256": "b9e18d64cad9405f0d644073f3817af37b265af3c206792c9a1fe0e188ae9718"
+    },
+    "/assets/hair/anya_low_twins.png": {
+      "source": "assets/hair/anya_low_twins.png",
+      "sha256": "62cb561f98a13a896e29345737ea413ea8c9b812eeb89fdf519d505cbe1ac794"
+    },
+    "/assets/hair/hair_gaara_v1.glb": {
+      "source": "assets/hair/hair_gaara_v1.glb",
+      "sha256": "74ff760d4c887da8244aa93b12258802545e25ccd725d1b05da928bcd2c4085f"
+    },
+    "/assets/hair/hair_gaara_v1.png": {
+      "source": "assets/hair/hair_gaara_v1.png",
+      "sha256": "c68017cbc53cd693ca90b17037e64151ad99f72b1b425e18af0cfac0770c7bec"
+    },
+    "/assets/hair/hair_iris_v1.glb": {
+      "source": "assets/hair/hair_iris_v1.glb",
+      "sha256": "3f90bb426ff35d570c5fa5496b5c8a9ad2a35fc9b2788a1d11a544dd49cde0e7"
+    },
+    "/assets/hair/hair_iris_v1.png": {
+      "source": "assets/hair/hair_iris_v1.png",
+      "sha256": "96895df2d0c1c15c2145666e75114976ca98fc7ed4cca349d2fd86c92e6c1b2b"
     },
     "/assets/studio-cast/Blueno.glb": {
       "source": "submissions/cp9/Blueno.glb",

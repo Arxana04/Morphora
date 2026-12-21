@@ -161,6 +161,7 @@ interface CreatorState {
   logAgent: (entry: AgentLogEntry) => void;
   setName: (name: string) => void;
   setGender: (gender: Gender, bodyAssetId?: string, bodyAssetVersion?: string) => void;
+  setHair: (item: { id: string; version: string } | null) => void;
   setPants: (item: { id: string; version: string } | null) => void;
   setTwinTails: (enabled: boolean) => void;
   setSweptHair: (enabled: boolean) => void;
@@ -168,7 +169,7 @@ interface CreatorState {
   headView: string;
   setHeadView: (view:string) => void;
   setShirt: (assetId: string, assetVersion: string) => void;
-  setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string, resetShirt?: boolean) => void;
+  setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string, resetShirt?: boolean, reset?: { hair: boolean; pants: boolean }) => void;
   setHeight: (height: number) => void;
   setMorph: (key: BodyMorphKey, value: number) => void;
   resetMorph: (key: BodyMorphKey) => void;
@@ -382,6 +383,14 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       });
     }),
 
+  setHair: (item) =>
+    set((state) =>
+      applyWithHistory(state, 'hair:' + (item?.id ?? 'default'), (prev) => ({
+        ...prev,
+        slots: { ...prev.slots, hair: item ? { assetId: item.id, assetVersion: item.version } : null },
+      })),
+    ),
+
   setPants: (item) =>
     set((state) =>
       applyWithHistory(state, 'pants:' + (item?.id ?? 'default'), (prev) => ({
@@ -419,7 +428,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       })),
     ),
 
-  setBodyPreset: (presetId, bodyAssetId, bodyAssetVersion, resetShirt = false) =>
+  setBodyPreset: (presetId, bodyAssetId, bodyAssetVersion, resetShirt = false, reset) =>
     set((state) =>
       applyWithHistory(state, `preset:${presetId}`, (prev) => {
         const preset = getPresetById(presetId);
@@ -431,9 +440,12 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         return {
           ...prev,
           gender: preset.gender,
-          slots: resetShirt
-            ? { ...prev.slots, upperClothing: defaultUpperClothing(bodyAssetId ?? preset.defaultAssetId) }
-            : prev.slots,
+          slots: {
+            ...prev.slots,
+            ...(resetShirt && { upperClothing: defaultUpperClothing(bodyAssetId ?? preset.defaultAssetId) }),
+            ...(reset?.hair && { hair: null }),
+            ...(reset?.pants && { lowerClothing: newStudioConfig(preset.gender).slots.lowerClothing }),
+          },
           body: {
             assetId: bodyAssetId ?? prev.body.assetId,
             assetVersion: bodyAssetVersion ?? prev.body.assetVersion,
