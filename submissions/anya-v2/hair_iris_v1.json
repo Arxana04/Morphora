@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "hair_iris_v1",
+  "name": "Iris \u00b7 Violet wolf cut",
+  "category": "hair",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "female_slim"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "hair",
+  "physicsProfile": "none",
+  "requiredMorphs": [],
+  "contributor": "Morphora",
+  "source": "User turnaround, original Anya V2 spline hair",
+  "license": "Internal preview",
+  "bodyRevision": "2.0.0"
+}
