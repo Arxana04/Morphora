@@ -462,11 +462,15 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     const female = this.bodyInstance?.metadata.gender.includes('female');
     const scale = female ? .94 : 1;
     let depth = 0;
+    let shoulderHeight = 0;
     this.slotInstances.get('upperClothing')?.scene.traverse(node => {
       if (!(node instanceof THREE.SkinnedMesh)) return;
       const p = node.geometry.getAttribute('position');
       for (let i = 0; i < p.count; i++) {
         const y = p.getY(i) / scale;
+        const x = Math.abs(p.getX(i)) / (female ? .91 : 1);
+        if (x > .098 && x < .16 && Math.abs(p.getZ(i)) < .045)
+          shoulderHeight = Math.max(shoulderHeight, y);
         if (y >= .92 && y <= 1.25 && Math.abs(p.getX(i)) < .12)
           depth = Math.max(depth, p.getZ(i));
       }
@@ -474,6 +478,9 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     const ease = THREE.MathUtils.smoothstep(depth, female ? .102 : .113, female ? .124 : .13);
     outer.scene.traverse(node => {
       if (!(node instanceof THREE.SkinnedMesh)) return;
+      const shoulder = node.morphTargetDictionary?.shoulderEase;
+      if (shoulder !== undefined && node.morphTargetInfluences)
+        node.morphTargetInfluences[shoulder] = THREE.MathUtils.smoothstep(shoulderHeight, 1.31, 1.347);
       const index = node.morphTargetDictionary?.outerEase;
       if (index !== undefined && node.morphTargetInfluences) node.morphTargetInfluences[index] = ease;
     });

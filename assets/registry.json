@@ -995,7 +995,8 @@
         "hipBreakLeft",
         "armholeRight",
         "hipBreakRight",
-        "outerEase"
+        "outerEase",
+        "shoulderEase"
       ],
       "defaultMorphs": {},
       "assetQuality": "temporary_dev",
@@ -1039,7 +1040,8 @@
         "chestContour",
         "raiseLeft",
         "raiseRight",
-        "outerEase"
+        "outerEase",
+        "shoulderEase"
       ],
       "defaultMorphs": {},
       "assetQuality": "temporary_dev",

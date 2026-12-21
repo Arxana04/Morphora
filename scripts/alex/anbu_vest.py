@@ -69,6 +69,10 @@ for s in [-1,1]:
     for lo,hi,offset,color in [(58,167,1,cloth),(82,165,6,edge),(86,161,10,plate)]:
         grid(steps(lo,hi,14),steps(-pi/2,pi/2,24),
              lambda x,a:[s*shoulder(x,a,offset)[0],*shoulder(x,a,offset)[1:]],color,s<0)
+    # Turn the open edge down against the sleeve and close the plate edges.
+    for x,inner,outer in [(167,-7,1),(165,1,6),(161,6,10),(86,6,10),(82,1,6)]:
+        grid([inner,outer],steps(-pi/2,pi/2,24),
+             lambda d,a:[s*x,*shoulder(x,a,d)[1:]],edge,(s<0) != (x<100))
     for side in [-1,1]:
         for w,d,color in [(8,4,edge),(4,6,trim)]:
             grid(steps(0,w,2),steps(1130,1298,28),
@@ -144,6 +148,14 @@ def build(female):
     rig=read(g['skins'][0]['inverseBindMatrices'])
     src=read(0)
     xyz=np.array(points)*.001
+    # Drop the yoke progressively towards the sleeve, keeping the collar fixed.
+    lateral=np.abs(xyz[:,0])
+    drop=np.interp(lateral,[.058,.082,.11,.14,.167],[0,.020,.032,.039,.045])
+    drop*=np.clip((xyz[:,1]-1.19)/.143,0,1)
+    drop[lateral<.090]*=np.clip((1.372-xyz[lateral<.090,1])/.035,0,1)
+    xyz[:,1]-=drop
+    lift=np.zeros_like(xyz)
+    lift[:,1]=drop*(.94 if female else 1)
     if female:
         xyz*=np.array([.91,.94,.94])
         xyz[:,2]+=np.maximum(0,xyz[:,2])*np.exp(-((xyz[:,1]-1.09)/.098)**2)*.18
@@ -157,8 +169,8 @@ def build(female):
     ease=np.zeros_like(xyz)
     ease[:,0]=x*.046*taper
     ease[:,2]=np.clip(z/.078,-1,1)*np.where(z>0,.036,.019)*taper
-    morph.append(ease)
-    mesh['extras']['targetNames'].append('outerEase')
+    morph.extend([ease,lift])
+    mesh['extras']['targetNames'].extend(['outerEase','shoulderEase'])
     mesh['weights']=[0.]*len(morph)
     # Keep plates and pouches attached to the torso as the arms swing.
     hip,spine,chest,neck=np.linalg.inv(rig.reshape(-1,4,4).transpose(0,2,1))[1:5,1,3]
