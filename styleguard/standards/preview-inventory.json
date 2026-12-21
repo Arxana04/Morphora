@@ -1,7 +1,7 @@
 {
   "channel": "preview",
   "note": "In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.",
-  "records": "04b47947e9c7f9ce6f9530f4e4c5c09c8d40f88effb5b40e5b0ff4bc2edf6bfe",
+  "records": "65ed0444c5fe76d1d52e621b4ad681a7f0c9392958ba801f9b1079396abf281c",
   "files": {
     "/assets/accessories/alex_gloves.glb": {
       "source": "assets/accessories/alex_gloves.glb",
@@ -419,6 +419,14 @@
       "source": "assets/clothing/studio/anya_wave.png",
       "sha256": "b644e694b03dfd2f17c6c8fd8f32285730e685384dc79286d2e8dc4674ac1054"
     },
+    "/assets/footwear/alex_home_slippers.glb": {
+      "source": "assets/footwear/alex_home_slippers.glb",
+      "sha256": "93f730b3bd17354613683d950dc2ca4b1df44822ec751a231321f80807f0fca7"
+    },
+    "/assets/footwear/alex_home_slippers.png": {
+      "source": "assets/footwear/alex_home_slippers.png",
+      "sha256": "b84425d8b8dfe9549fd79144cc688e9b1c75ec88c5479f00da9574c07c9a9080"
+    },
     "/assets/footwear/alex_ninja.glb": {
       "source": "assets/footwear/alex_ninja.glb",
       "sha256": "16a7fc978d96e4eed8af04c3b88e68271f59aabaee2c6f29cb8dfe648ed3b491"
@@ -426,6 +434,14 @@
     "/assets/footwear/alex_ninja.png": {
       "source": "assets/footwear/alex_ninja.png",
       "sha256": "52c9cf9f8e33b2abc59b3b4cb46960595e12de63c1c0397116b0167f511830e4"
+    },
+    "/assets/footwear/anya_home_slippers.glb": {
+      "source": "assets/footwear/anya_home_slippers.glb",
+      "sha256": "97c8f4ce20b45e25ae3225359214e8f7ea0f6cd0a2dc5756f38c8aa7d09543a7"
+    },
+    "/assets/footwear/anya_home_slippers.png": {
+      "source": "assets/footwear/anya_home_slippers.png",
+      "sha256": "99cde0aafc8c4005deca80e809fd267ebc7af3a2fa666a3c75d7b676b290528e"
     },
     "/assets/hair/alex_eclipse_hair_v2.glb": {
       "source": "assets/hair/alex_eclipse_hair_v2.glb",

@@ -337,7 +337,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   }
 
   if (
-    (selectedCategory === 'accessories' || selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing' || (selectedCategory === 'footwear' && config.body.assetId === 'body_male_alex_v2')) &&
+    (selectedCategory === 'accessories' || selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing' || (selectedCategory === 'footwear' && ['body_male_alex_v2','body_female_anya_v2'].includes(config.body.assetId))) &&
     (config.gender === 'male' || config.body.assetId === 'body_female_anya_v2')
   ) {
     return (

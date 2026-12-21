@@ -1058,6 +1058,84 @@
       ]
     },
     {
+      "id": "alex_home_slippers_v2",
+      "version": "1.0.0",
+      "name": "Modern Home Slippers",
+      "category": "footwear",
+      "gender": [
+        "male"
+      ],
+      "modelUrl": "/assets/footwear/alex_home_slippers.glb",
+      "thumbnailUrl": "/assets/footwear/alex_home_slippers.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Preview fit. Extreme foot edits and poses unverified."
+      ],
+      "license": {
+        "type": "Internal preview",
+        "source": "Original quilted house slippers on the Morphora V2 rig"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_male_alex_v2@2.0.0"
+      ]
+    },
+    {
+      "id": "anya_home_slippers_v2",
+      "version": "1.0.0",
+      "name": "Modern Home Slippers",
+      "category": "footwear",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/footwear/anya_home_slippers.glb",
+      "thumbnailUrl": "/assets/footwear/anya_home_slippers.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness",
+        "waistDefinition",
+        "shoulderSlope",
+        "torsoDepth",
+        "chestContour",
+        "raiseLeft",
+        "raiseRight"
+      ],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Preview fit. Extreme foot edits and poses unverified."
+      ],
+      "license": {
+        "type": "Internal preview",
+        "source": "Original quilted house slippers on the Morphora V2 rig"
+      },
+      "status": "available",
+      "compatibleBodies": [
+        "body_female_anya_v2@2.0.0"
+      ]
+    },
+    {
       "id": "alex_ninja_sandals_v2",
       "version": "1.0.0",
       "name": "Classic Black Ninja Sandals",
