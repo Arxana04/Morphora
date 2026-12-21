@@ -1,11 +1,12 @@
 import { fitAlexArms } from './alexArms.js';
 import { blendWaist } from './waist.js';
-import {replaceHead} from './head.js';
+import {refineAlexPortrait, replaceHead} from './head.js';
 import { bindPoseCorrectives } from './upperFit.js';
 export { elbowWeights, upperFitDrivers, bindPoseCorrectives, applyPoseCorrectives } from './upperFit.js';
 import { HairAnimation } from './hair.js';
 export { HairAnimation, hairProfiles, restHairGeometry } from './hair.js';
 export { PreviewWind, type WindProvider } from './wind.js';
+import { composedPortrait } from './alexEyes.js';
 import { FacialAnimation } from './blink.js';
 export { FacialAnimation, blinkWeight } from './blink.js';
 import { BodyVisibility, type BodyMask } from './visibility.js';
@@ -281,6 +282,10 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         ? replaceHead(acquiredBody.scene, bodyMeta.id, config.slots.head, ownedGeometry(acquiredBody))
         : undefined;
 
+      if (bodyMeta.id === 'body_male_alex_v2' && (!config.slots.head || config.slots.head.assetId === 'original')) {
+        refineAlexPortrait(acquiredBody.scene, ownedGeometry(acquiredBody), !!headFit);
+      }
+
       // Safe swap: dispose previous character instance now that new assets are validated & ready
       this.releaseCurrentResources();
 
@@ -322,7 +327,18 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       }
 
       this.hair = new HairAnimation(rootGroup);
-      this.face = new FacialAnimation(rootGroup, bodyMeta.id);
+      const composed = bodyMeta.id === 'body_male_alex_v2' && config.appearance.alexEyes === 'composed';
+      if (composed) {
+        acquiredBody.scene.traverse(node => {
+          if (!(node instanceof THREE.Mesh)) return;
+          for (const mat of Array.isArray(node.material) ? node.material : [node.material]) {
+            if (mat.name !== 'mat_body_skin' || !mat.map) continue;
+            this.eyeMap ??= composedPortrait(mat.map);
+            mat.map = this.eyeMap;
+          }
+        });
+      }
+      this.face = new FacialAnimation(rootGroup, bodyMeta.id, Math.random, composed);
 
       // Compute authentic asset capabilities from the actual loaded GLB
       const discoveredMorphs = acquiredBody.discoveredMorphs;
@@ -461,7 +477,39 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       if(node instanceof THREE.Bone) this.reference.locals.set(node, node.matrix.clone());
     });
     this.slotInstances.set(slotKey, acquired);
+    if (slotKey === 'upperClothing' || meta.wardrobeLayer === 2) this.syncOuterEase();
     if (slotKey === 'hair' || slotKey === 'upperClothing') this.syncHairFit();
+  }
+
+  // Measure the underlayer in bind space. Ignore sleeves and the hanging hood.
+  private syncOuterEase(): void {
+    const outer = Array.from(this.slotInstances.values()).find(i => i.metadata.wardrobeLayer === 2);
+    if (!outer) return;
+    const female = this.bodyInstance?.metadata.gender.includes('female');
+    const scale = female ? .94 : 1;
+    let depth = 0;
+    let shoulderHeight = 0;
+    this.slotInstances.get('upperClothing')?.scene.traverse(node => {
+      if (!(node instanceof THREE.SkinnedMesh)) return;
+      const p = node.geometry.getAttribute('position');
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i) / scale;
+        const x = Math.abs(p.getX(i)) / (female ? .91 : 1);
+        if (x > .098 && x < .16 && Math.abs(p.getZ(i)) < .045)
+          shoulderHeight = Math.max(shoulderHeight, y);
+        if (y >= .92 && y <= 1.25 && Math.abs(p.getX(i)) < .12)
+          depth = Math.max(depth, p.getZ(i));
+      }
+    });
+    const ease = THREE.MathUtils.smoothstep(depth, female ? .102 : .113, female ? .124 : .13);
+    outer.scene.traverse(node => {
+      if (!(node instanceof THREE.SkinnedMesh)) return;
+      const shoulder = node.morphTargetDictionary?.shoulderEase;
+      if (shoulder !== undefined && node.morphTargetInfluences)
+        node.morphTargetInfluences[shoulder] = THREE.MathUtils.smoothstep(shoulderHeight, 1.31, 1.347);
+      const index = node.morphTargetDictionary?.outerEase;
+      if (index !== undefined && node.morphTargetInfluences) node.morphTargetInfluences[index] = ease;
+    });
   }
 
   private syncHairFit(): void {
@@ -470,7 +518,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     const original = body?.getObjectByName('AnyaBody_Hair') ?? body?.getObjectByName('AlexBody_Hair');
     if (original) original.visible = !hair;
     const topId = this.slotInstances.get('upperClothing')?.metadata.id;
-    const hasHood = topId === 'anya_hoodie_v2' || topId === 'anya_studio_circuit_v2' || topId === 'anya_studio_garden_v2';
+    const hasHood = topId === 'ridgeline_hoodie_anya' || topId === 'anya_hoodie_v2' || topId === 'anya_studio_circuit_v2' || topId === 'anya_studio_garden_v2';
     hair?.scene.traverse((node) => {
       const mesh = node as THREE.Mesh;
       const index = mesh.morphTargetDictionary?.hoodClearance;
@@ -664,6 +712,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     if (slot === 'hair' || slot === 'upperClothing') this.syncHairFit();
     if (slot === 'lowerClothing') this.showBaseShorts(true);
     this.config.slots[slot] = null;
+    if (slot === 'upperClothing') this.syncOuterEase();
     if (slot === 'hair' || slot === 'upperClothing') this.hair?.rebind();
   }
 
@@ -893,9 +942,12 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     };
   }
 
+  private eyeMap?: THREE.Texture;
   private headFit?: ReturnType<typeof replaceHead>;
 
   private releaseCurrentResources(): void {
+    this.eyeMap?.dispose();
+    this.eyeMap = undefined;
     this.headFit = undefined;
     this.visibility.clear();
     this.customShape = false;

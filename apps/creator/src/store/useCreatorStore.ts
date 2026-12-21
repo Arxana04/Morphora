@@ -1,3 +1,4 @@
+import outfits from './outfits.json';
 import { create } from 'zustand';
 import type { SculptAppliedSnapshot } from '../mesh-sculpt/SculptSession';
 import {
@@ -32,7 +33,10 @@ const violetTwins = () => ({ assetId: 'anya_low_twins', assetVersion: '1.0.0' })
 
 function newStudioConfig(gender: Gender) {
   const fresh = createDefaultCharacterConfig(gender);
-  return gender === 'male' ? migrateMaleBodyV1ToV2(fresh).config : fresh;
+  if (gender !== 'male') return fresh;
+  const alex = migrateMaleBodyV1ToV2(fresh).config;
+  alex.appearance.alexEyes = 'composed';
+  return alex;
 }
 
 function openAlexCopy(source: CharacterConfig) {
@@ -67,7 +71,7 @@ export type CameraProjection = 'perspective' | 'orthographic';
 
 /** Sidebar sections: asset categories plus studio tools that are not assets. */
 export type StudioTool = 'imageTo3d' | 'assistant';
-export type StudioSection = AssetCategory | StudioTool;
+export type StudioSection = AssetCategory | StudioTool | 'outfits';
 
 export type PropPlacement = 'ground' | 'hand_r' | 'hand_l' | 'back' | 'head_top' | 'hips_l' | 'hips_r';
 
@@ -119,6 +123,10 @@ interface CreatorState {
 
   // UI navigation & inspection state
   selectedCategory: StudioSection;
+  accessoryGroup: AccessoryGroup;
+  setAccessoryGroup: (group: AccessoryGroup) => void;
+  topLayer: 1 | 2 | 3;
+  setTopLayer: (layer: 1 | 2 | 3) => void;
   cameraProjection: CameraProjection;
   cameraRequest: CameraRequest;
   lightingPreset: LightingPreset;
@@ -161,6 +169,10 @@ interface CreatorState {
   logAgent: (entry: AgentLogEntry) => void;
   setName: (name: string) => void;
   setGender: (gender: Gender, bodyAssetId?: string, bodyAssetVersion?: string) => void;
+  equipOutfit: (id: string) => void;
+  setOuterLayer: (previousId: string | undefined, item: { id: string; version: string } | null) => void;
+  setFootwear: (item: {id:string; version:string} | null) => void;
+  setHair: (item: { id: string; version: string } | null) => void;
   setPants: (item: { id: string; version: string } | null) => void;
   setTwinTails: (enabled: boolean) => void;
   setSweptHair: (enabled: boolean) => void;
@@ -168,12 +180,13 @@ interface CreatorState {
   headView: string;
   setHeadView: (view:string) => void;
   setShirt: (assetId: string, assetVersion: string) => void;
-  setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string, resetShirt?: boolean) => void;
+  setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string, resetShirt?: boolean, reset?: { hair: boolean; pants: boolean }) => void;
   setHeight: (height: number) => void;
   setMorph: (key: BodyMorphKey, value: number) => void;
   resetMorph: (key: BodyMorphKey) => void;
   setProportion: (key: BodyProportionKey, value: number) => void;
   resetProportion: (key: BodyProportionKey) => void;
+  setAlexEyes: (style: CharacterConfig['appearance']['alexEyes']) => void;
   setSkinTone: (hexColor: string) => void;
   loadNewConfig: (config: CharacterConfig, options?: { markSaved?: boolean; clearHistory?: boolean }) => void;
   createNewCharacter: (gender?: Gender) => void;
@@ -293,7 +306,14 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   savedCharacters: [],
   activeExportSignal: 0,
 
-  setSelectedCategory: (category) => set({ selectedCategory: category }),
+  accessoryGroup: 'Hands',
+  setAccessoryGroup: accessoryGroup => set({ accessoryGroup }),
+  topLayer: 1,
+  setTopLayer: topLayer => set({ topLayer }),
+  setSelectedCategory: category => set(state => ({
+    selectedCategory: category,
+    topLayer: state.selectedCategory === 'upperClothing' && category === 'upperClothing' ? state.topLayer : 1,
+  })),
 
   setReference: (blob, name) =>
     set((state) => {
@@ -355,7 +375,8 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
           characterId: prev.characterId,
           name: prev.name,
           appearance: {
-            ...prev.appearance, // Preserve compatible global settings like skinTone
+            ...fresh.appearance,
+            skinTone: prev.appearance.skinTone,
           },
           body: {
             ...fresh.body,
@@ -381,6 +402,40 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         };
       });
     }),
+
+  equipOutfit: id => set(state => {
+    const selected = outfits.find(item => item.id === id && item.body === state.config.body.assetId);
+    if (!selected) return {};
+    return applyWithHistory(state, 'outfit:' + id, prev => {
+      const outfit = structuredClone(selected.slots);
+      // Replace the jacket and gloves together, retaining unrelated accessories.
+      const extras = prev.slots.accessories.filter(ref =>
+        !['alex_anbu_vest','anya_anbu_vest','alex_gloves','anya_gloves'].includes(ref.assetId));
+      return {
+        ...prev,
+        slots: { ...prev.slots, ...outfit, accessories: [...extras, ...outfit.accessories] },
+      };
+    });
+  }),
+
+  setOuterLayer: (previousId, item) =>
+    set(state => applyWithHistory(state, 'outer:' + (item?.id ?? 'none'), prev => {
+      const accessories = prev.slots.accessories.filter(a => a.assetId !== previousId);
+      if (item) accessories.push({assetId: item.id, assetVersion: item.version});
+      return { ...prev, slots: {...prev.slots, accessories} };
+    })),
+
+  setFootwear: item => set(state => applyWithHistory(state, 'footwear:' + (item?.id ?? 'none'), prev => ({
+    ...prev, slots: {...prev.slots, footwear: item ? {assetId:item.id,assetVersion:item.version} : null},
+  }))),
+
+  setHair: (item) =>
+    set((state) =>
+      applyWithHistory(state, 'hair:' + (item?.id ?? 'default'), (prev) => ({
+        ...prev,
+        slots: { ...prev.slots, hair: item ? { assetId: item.id, assetVersion: item.version } : null },
+      })),
+    ),
 
   setPants: (item) =>
     set((state) =>
@@ -419,7 +474,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       })),
     ),
 
-  setBodyPreset: (presetId, bodyAssetId, bodyAssetVersion, resetShirt = false) =>
+  setBodyPreset: (presetId, bodyAssetId, bodyAssetVersion, resetShirt = false, reset) =>
     set((state) =>
       applyWithHistory(state, `preset:${presetId}`, (prev) => {
         const preset = getPresetById(presetId);
@@ -431,9 +486,12 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         return {
           ...prev,
           gender: preset.gender,
-          slots: resetShirt
-            ? { ...prev.slots, upperClothing: defaultUpperClothing(bodyAssetId ?? preset.defaultAssetId) }
-            : prev.slots,
+          slots: {
+            ...prev.slots,
+            ...(resetShirt && { upperClothing: defaultUpperClothing(bodyAssetId ?? preset.defaultAssetId) }),
+            ...(reset?.hair && { hair: null }),
+            ...(reset?.pants && { lowerClothing: newStudioConfig(preset.gender).slots.lowerClothing }),
+          },
           body: {
             assetId: bodyAssetId ?? prev.body.assetId,
             assetVersion: bodyAssetVersion ?? prev.body.assetVersion,
@@ -524,6 +582,9 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       }),
     ),
 
+  setAlexEyes: alexEyes => set(state => applyWithHistory(state, 'eyes:' + (alexEyes ?? 'original'), prev => ({
+    ...prev, appearance: { ...prev.appearance, alexEyes },
+  }))),
   setSkinTone: (hexColor) =>
     set((state) => {
       const parsed = HexColorSchema.safeParse(typeof hexColor === 'string' ? hexColor.trim() : hexColor);
@@ -704,3 +765,5 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     await get().refreshSavedCharacters();
   },
 }));
+
+export type AccessoryGroup = 'Hands' | 'Neck' | 'Face' | 'Belt' | 'Head' | 'Wrists' | 'Back';
