@@ -138,3 +138,4 @@ export function estimateTextureMemoryBytes(root: THREE.Object3D): number {
 
 export * from './detail.js';
 export * from './portrait.js';
+export { DIFFUSION_CURVATURE, DIFFUSION_SIZE, diffusionProfile, diffusionTexture, EYE_SPAN } from './humanoit.js';

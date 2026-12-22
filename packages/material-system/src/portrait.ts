@@ -150,7 +150,7 @@ export function skinAlbedo(r: number, g: number, b: number): [number, number, nu
   b *= 0.79;
   const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   const lift = 1 + 0.55 * (1 - Math.min(1, luma)) ** 6;
-  return [r, g, b].map((c) => (luma + (c - luma) * 0.84) * lift) as [number, number, number];
+  return [r, g, b].map((c) => (luma + (c - luma) * 0.94) * lift) as [number, number, number];
 }
 /** The atlas colour of bare skin before the character's tone is applied. */
 export const PORTRAIT_SKIN = [1, 0.638, 0.468] as const;

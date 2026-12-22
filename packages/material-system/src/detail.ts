@@ -3,6 +3,7 @@
 // wraps without a seam. Heights are turned into tangent-space slopes here so the
 // viewport and the glTF export share one source.
 import * as THREE from 'three';
+import { eyeTile, lipTile, loopbackTile, reliefTile, RELIEF_MM, twillTile } from './humanoit.js';
 
 export type FabricWeave = 'jersey' | 'twill' | 'fleece' | 'plain' | 'leather';
 export type SurfaceKind = 'skin' | 'hair' | 'metal' | FabricWeave;
@@ -126,28 +127,28 @@ function pack(size: number, relief: number, height: (x: number, y: number) => nu
   return { data, width: size, height: size };
 }
 
-/** Pores and fine creases. B = cavity, A = slow pigment and oil variation. */
-function skinDetail() {
-  const pores = cells(46, 3, 1),
-    plates = cells(34, 23, 1),
-    shift = tileNoise(9, 9, 5),
-    grain = fractal(24, 3, 31),
-    tone = fractal(3, 4, 71);
-  return pack(
-    512,
-    1.7,
-    (x, y) => {
-      const p = pores(x, y);
-      const pore = -(0.25 + 0.75 * p.id) * (1 - smooth(0.06, 0.38, p.near));
-      const c = plates(x + 0.012 * shift(x * 9, y * 9), y);
-      return pore - 0.2 * (1 - smooth(0.02, 0.24, c.next - c.near)) + 0.5 * grain(x, y);
-    },
-    (x, y, h) => [smooth(-1.1, 0.1, h), 0.5 + 0.72 * tone(x, y)],
-  );
+/** Humanoit's furrow and pore relief. B = cavity, A = slow pigment and oil variation. */
+function skinDetail(): DetailImage {
+  const image = reliefTile();
+  const tone = fractal(3, 4, 71);
+  const { data, width } = image;
+  for (let i = 0; i < width * width; i++) {
+    const x = ((i % width) + 0.5) / width,
+      y = (Math.floor(i / width) + 0.5) / width;
+    data[i * 4 + 2] = 255 - data[i * 4 + 2]!;
+    data[i * 4 + 3] = byte(0.5 + 0.72 * tone(x, y));
+  }
+  return image;
+}
+/** Humanoit's twill with its yarn brightness moved to the cavity channel. */
+function twill(): DetailImage {
+  const image = twillTile();
+  for (let i = 0; i < image.data.length; i += 4) image.data[i + 2] = byte(0.3 + 1.05 * (image.data[i + 2]! / 255));
+  return image;
 }
 
 const THREADS = 32;
-function weave(kind: FabricWeave) {
+function weave(kind: Exclude<FabricWeave, 'twill' | 'fleece'>) {
   const lint = fractal(40, 3, 51),
     tone = fractal(4, 4, 91);
   let at: Noise;
@@ -158,12 +159,6 @@ function weave(kind: FabricWeave) {
       const c = grain(x, y);
       return 0.75 * smooth(0.02, 0.32, c.next - c.near) + 0.35 * wear(x, y);
     };
-  } else if (kind === 'fleece') {
-    // Brushed fibres lying in slowly turning directions.
-    const turn = tileNoise(6, 6, 81),
-      fibre = tileNoise(64, 24, 83),
-      nap = fractal(40, 3, 87);
-    at = (x, y) => 0.75 * fibre(x * 64 + 2.2 * turn(x * 6, y * 6), y * 24) + 0.55 * nap(x, y);
   } else {
     at = (x, y) => {
       const u = x * THREADS,
@@ -179,15 +174,13 @@ function weave(kind: FabricWeave) {
         const yarn = Math.sqrt(Math.max(0, 1 - 3.4 * row * row));
         return 0.75 * yarn * (0.45 + 0.55 * smooth(0, 0.16, Math.abs(fu))) * (1 - 0.6 * smooth(0.36, 0.5, Math.abs(fu))) + fuzz;
       }
-      const over = kind === 'twill' ? wrap(cu + cv, 4) < 2 : wrap(cu + cv, 2) === 0;
+      const over = wrap(cu + cv, 2) === 0;
       const across = over ? fu : fv,
         along = over ? fv : fu;
-      if (kind === 'plain') return 0.8 * Math.cos(across * Math.PI) * Math.sqrt(Math.max(0, 1 - 2.6 * along * along)) + fuzz;
-      const rib = Math.cos((wrap(u + v, 4) / 4 - 0.25) * 2 * Math.PI);
-      return 0.5 * Math.cos(across * Math.PI) * (1 - 0.5 * along * along) + 0.3 * rib + fuzz;
+      return 0.8 * Math.cos(across * Math.PI) * Math.sqrt(Math.max(0, 1 - 2.6 * along * along)) + fuzz;
     };
   }
-  return pack(256, kind === 'leather' ? 1.5 : 0.85, at, (x, y, h) => [smooth(kind === 'fleece' ? -1.3 : -0.5, 0.7, h), 0.5 + (kind === 'fleece' ? 0.3 : 0.6) * tone(x, y)]);
+  return pack(256, kind === 'leather' ? 1.5 : 0.85, at, (x, y, h) => [smooth(-0.5, 0.7, h), 0.5 + 0.6 * tone(x, y)]);
 }
 
 /** Soft drapery: rounded ridges, warped so the repeat is hard to see. B = cavity. */
@@ -241,12 +234,13 @@ function strands(): DetailImage {
 }
 
 const images = new Map<string, DetailImage>();
-export type DetailName = 'skin' | 'folds' | 'strands' | FabricWeave;
+export type DetailName = 'skin' | 'folds' | 'strands' | 'eye' | 'lips' | FabricWeave;
+const makers = { skin: skinDetail, folds, strands, twill, fleece: loopbackTile, eye: eyeTile, lips: lipTile };
 /** Pixels are cached for the session; textures are not. */
 export function detailImage(name: DetailName): DetailImage {
   let image = images.get(name);
   if (!image) {
-    image = name === 'skin' ? skinDetail() : name === 'folds' ? folds() : name === 'strands' ? strands() : weave(name);
+    image = name in makers ? makers[name as keyof typeof makers]() : weave(name as 'plain');
     images.set(name, image);
   }
   return image;
@@ -269,13 +263,13 @@ export const detailTexture = (name: DetailName) => dataTexture(detailImage(name)
 /** Metres covered by one tile, sheen, roughness and drape strength of each fabric. */
 export const FABRICS: Record<Exclude<SurfaceKind, 'skin' | 'hair'>, [number, number, number, number]> = {
   jersey: [0.034, 0.1, 0.86, 0.75],
-  twill: [0.03, 0.05, 0.8, 0.6],
+  twill: [0.045, 0.05, 0.8, 0.6],
   plain: [0.032, 0.04, 0.78, 0.6],
   fleece: [0.045, 0.2, 0.95, 0.55],
   leather: [0.04, 0, 0.5, 0.2],
   metal: [0.04, 0, 0.3, 0],
 };
-export const PORE_TILE = 0.062;
+export const PORE_TILE = RELIEF_MM / 1000;
 
 /** A detail tile as a glTF normal map: +X along U, +Y against V, opaque. */
 export function detailNormal(name: DetailName, strength: number): DetailImage {
