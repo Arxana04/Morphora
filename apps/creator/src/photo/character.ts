@@ -111,6 +111,27 @@ export function hairPigment(seen: string, light = canShade ? SHADED_LIGHT : HAIR
 
 const SPIKE = [[0.008, 0.04], [0.019, 0.3], [0.033, 0.45], [0.057, 0.62], [0.1, 0.85], [0.13, 1]] as const;
 
+// The tousled style measured at different settings, on studio renders of Alex.
+const TOUSLED = {
+  front: [[0.31, 10], [0.374, 8], [0.423, 7], [0.504, 6], [0.608, 5], [0.693, 4], [0.744, 3], [0.79, 2]],
+  reach: [[1, 2], [1.08, 4], [1.16, 5.5], [1.21, 6], [1.36, 8], [1.63, 12]],
+  drop: [[0.16, 6], [0.71, 8], [1.08, 12]],
+  crown: [[1.57, 0], [1.64, 0.25], [1.7, 0.5], [1.76, 0.75], [1.82, 1]],
+  spike: [[0.017, 0], [0.027, 0.25], [0.045, 0.5], [0.059, 0.75], [0.07, 1]],
+} as const;
+/** `scale` turns lengths in drawn faces, often longer than ours, into ours. */
+export function tousledFrom(shape: HairShape, scale = 1): Record<string, number> {
+  const seen = shape.fringe.filter((v): v is number => v !== null && v < 0.8), drop = Math.max(...shape.drop) * scale;
+  const side = Math.max(between(shape.reach * scale, TOUSLED.reach), drop > 0.16 ? between(drop, TOUSLED.drop) : 0);
+  return {
+    frontLength: seen.length ? between(mean(seen) * scale, TOUSLED.front) : 3,
+    sideLength: side, backLength: side,
+    // A tilted head hides its crown, so a low reading is no proof of flat hair.
+    volume: clamp(between(shape.crown * scale, TOUSLED.crown), 0.3, 1),
+    spike: between(shape.jagged * scale, TOUSLED.spike),
+  };
+}
+
 export function fringeFrom(shape: HairShape): { fringe: HairFringeId; part: number; length: number } {
   const edges = shape.fringe.map((v) => v ?? 1);
   const covered = edges.filter((v) => v < 0.8);
@@ -175,6 +196,11 @@ export function hairDesignFrom(analysis: PhotoAnalysis): HairDesign {
   if (style === 'wolf') settings.backLength = clamp(side * 1.3, 12, 40);
   if (style === 'bob') settings.spike = Math.min(settings.spike!, 0.15);
   if (style === 'twinTails') Object.assign(settings, { sideLength: 12, backLength: clamp(13.7 * drop + 6, 25, 80), tieHeight: shape.lowTails ? 0.08 : 0.6, volume: 0.45 });
+  if ((style as string) === 'tousled') {
+    const wide = analysis.ratios.value?.cheekWidth;
+    // Only a face seen from the front says how long it is for its width.
+    Object.assign(settings, tousledFrom(shape, wide && analysis.face.turned < 0.3 ? clamp(AUTHORED.male.cheekWidth / wide, 0.8, 1.25) : 1));
+  }
   const rounded = Object.fromEntries(Object.entries(settings).map(([k, v]) => [k, Math.round(v * 20) / 20]));
   return editHairDesign(hairPreset(style), { ...colors, ...rounded, fringe }).design;
 }

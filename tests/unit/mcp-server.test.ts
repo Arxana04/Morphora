@@ -115,8 +115,9 @@ describe('MCP tool handlers', () => {
     await handlers.morphora_character_from_image({ apply: false });
     expect(client.command).toHaveBeenLastCalledWith('character_from_image', { apply: false });
     expect(client.upload).toHaveBeenCalledTimes(1);
-    await handlers.morphora_character_from_image({ path: file, facePath: file });
-    expect(client.command).toHaveBeenLastCalledWith('character_from_image', expect.objectContaining({ name: 'hero.png', faceBlobId: '00000000-0000-0000-0000-000000000000' }));
+    await handlers.morphora_character_from_image({ path: file, facePath: file, headBackPath: file, bodyBackPath: file, scoreOnly: true });
+    const id = '00000000-0000-0000-0000-000000000000';
+    expect(client.command).toHaveBeenLastCalledWith('character_from_image', { name: 'hero.png', blobId: id, faceBlobId: id, headBackBlobId: id, bodyBackBlobId: id, scoreOnly: true });
   });
 
   it('uploads a GLB and imports it as a prop', async () => {
