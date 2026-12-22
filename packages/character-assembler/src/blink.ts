@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { FacePlan } from './facePaint.js';
+import { BROW_ARCH, type FacePlan } from './facePaint.js';
 
 type Side = 'left' | 'right' | 'both';
 const times = [0, 25, 50, 80, 100, 130, 160, 200];
@@ -43,6 +43,8 @@ function lids(profile: Atlas, composed: boolean) {
     if(faceShift>0.) {
       vec2 p=vec2(x,y);
       vec2 b=faceBrowAt.xy+vec2(dot(faceBrow.xy,p-faceBrowAt.zw),dot(faceBrow.zw,p-faceBrowAt.zw));
+      // A straightened or thicker brow reaches lower. Stay tight to it: it may sit right on the lid.
+      b.y-=faceBrowReach.x*max(0.,1.-pow((b.x-318.)/136.,2.))+(faceBrowReach.y${wide ? '-13.' : ''})*smoothstep(200.,280.,b.x);
       browClear=smoothstep(-2.,4.,b.y-240.-.375*max(0.,b.x-320.));
       p=faceEyeAt.xy+vec2(dot(faceEye.xy,p-faceEyeAt.zw),dot(faceEye.zw,p-faceEyeAt.zw));
       x=p.x; y=p.y;
@@ -140,15 +142,17 @@ export class FacialAnimation {
     faceEyeAt: { value: new THREE.Vector4() },
     faceBrow: { value: new THREE.Vector4() },
     faceBrowAt: { value: new THREE.Vector4() },
+    faceBrowReach: { value: new THREE.Vector2() },
   };
   /** Keeps painted lids and gaze on eyes a face design has moved. */
-  followFace(plan: Pick<FacePlan, 'eye' | 'brow'> | null) {
+  followFace(plan: FacePlan | null) {
     this.shift.faceShift.value = plan ? 1 : 0;
     if (!plan) return;
     this.shift.faceEye.value.fromArray(plan.eye.inverse);
     this.shift.faceEyeAt.value.set(...plan.eye.source, ...plan.eye.target);
     this.shift.faceBrow.value.fromArray(plan.brow.inverse);
     this.shift.faceBrowAt.value.set(...plan.brow.source, ...plan.brow.target);
+    this.shift.faceBrowReach.value.set(BROW_ARCH * plan.browFlat, 13 * Math.max(0, plan.browThick - 1) - 17 * plan.browFlat);
   }
   private bindings: ((left: number, right: number) => void)[] = [];
   private paints = new Map<THREE.Material, Atlas>();
@@ -220,7 +224,7 @@ export class FacialAnimation {
         shader.uniforms.eyeLook = { value: this.gaze };
         Object.assign(shader.uniforms, this.shift);
         shader.fragmentShader =
-          'uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt;\n' +
+          'uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt; uniform vec2 faceBrowReach;\n' +
           shader.fragmentShader.replace(
             '#include <map_fragment>',
             lids(profile, this.composed),

@@ -83,8 +83,20 @@ describe('face settings', () => {
     expect(() => editFaceDesign(design, { eyeTilt: 'up' })).toThrow('eyeTilt');
     expect(faceDesignSchema.safeParse(face({ noseWidth: 1.01 })).success).toBe(false);
   });
+  it('keeps designs without the newer fields valid and edits colors and marks', () => {
+    expect(faceDesignSchema.parse(neutralFace())).toEqual(neutralFace());
+    const marks = [{ kind: 'underEye', side: 'both', color: '#5A2E24' }];
+    const { design, warnings } = editFaceDesign(undefined, { browAngle: 2, mouthCurve: -0.5, browColor: '#ffffff', marks });
+    expect(design).toMatchObject({ browAngle: 1, mouthCurve: -0.5, browColor: '#ffffff', marks });
+    expect(warnings).toEqual(['browAngle adjusted to 1']);
+    const cleared = editFaceDesign(design, { browColor: null, marks: [] }).design;
+    expect(cleared.browColor).toBeUndefined();
+    expect(cleared.marks).toBeUndefined();
+    expect(() => editFaceDesign(design, { marks: [{ kind: 'tattoo', side: 'left', color: '#000000' }] })).toThrow('marks');
+    expect(() => editFaceDesign(design, { marks: Array(9).fill(marks[0]) })).toThrow('marks');
+  });
   it('survives a JSON save and still opens older saves', () => {
-    const saved = config('female', face({ chinLength: 0.4, irisColor: '#22AA66' }));
+    const saved = config('female', face({ chinLength: 0.4, irisColor: '#22AA66', irisSize: -1, marks: [{ kind: 'mole', side: 'left', color: '#3A2018' }] }));
     expect(importCharacterConfigJson(exportCharacterConfigJson(saved)).appearance.faceDesign).toEqual(saved.appearance.faceDesign);
     expect(CharacterConfigSchema.parse(config('male')).appearance.faceDesign).toBeUndefined();
   });
@@ -333,6 +345,53 @@ describe.each([
     }
     expect(stray).toBe(0);
     expect(blue).toBeGreaterThan(6000);
+  });
+  const changed = (out: Uint8ClampedArray, [x0, y0, x1, y1]: number[]) => {
+    let n = 0;
+    for (let y = y0!; y < y1!; y++) for (let x = x0!; x < x1!; x++) {
+      const i = (y * 1024 + x) * 4;
+      if ([0, 1, 2].some((k) => Math.abs(out[i + k]! - source[i + k]!) > 24)) n++;
+    }
+    return n;
+  };
+  it('shrinks the iris into the white without touching lash or skin', () => {
+    const amber = (d: Uint8ClampedArray) => {
+      let n = 0;
+      for (let y = 280; y < 450; y++) for (let x = 230; x < 402; x++) { const i = (y * 1024 + x) * 4; if (d[i]! - d[i + 2]! > 100) n++; }
+      return n;
+    };
+    const small = paintFace(source, face({ irisSize: -1 }))!, large = paintFace(source, face({ irisSize: 1 }))!;
+    expect(amber(small)).toBeLessThan(amber(source) * 0.4);
+    expect(amber(large)).toBeGreaterThan(amber(source) * 1.1);
+    for (const out of [small, large]) {
+      expect(changed(out, [0, 0, 1024, 280])).toBe(0);
+      expect(changed(out, [0, 450, 1024, 1024])).toBe(0);
+    }
+    // No visible jump when the slider leaves zero: only edge pixels of the two irises, 3% of their area.
+    expect(changed(paintFace(source, face({ irisSize: 0.01 }))!, [0, 0, 1024, 1024])).toBeLessThan(2000);
+  });
+  it('angles, thickens and colors the brows', () => {
+    const inner = (d: Uint8ClampedArray) => box(d, [425, 190, 470, 325]);
+    expect(inner(paintFace(source, face({ browAngle: 1 }))!).top).toBeGreaterThan(inner(source).top + 15);
+    const count = (d: Uint8ClampedArray) => { let n = 0; for (let y = 170; y < 255; y++) for (let x = 200; x < 440; x++) if (isInk(d, x, y)) n++; return n; };
+    expect(count(paintFace(source, face({ browThickness: 1 }))!)).toBeGreaterThan(count(source) * 1.4);
+    expect(count(paintFace(source, face({ browThickness: -1 }))!)).toBeLessThan(count(source) * 0.7);
+    const white = paintFace(source, face({ browColor: '#F0F0FF' }))!, i = (210 * 1024 + 316) * 4;
+    expect(white[i + 2]).toBeGreaterThan(235);
+    expect(changed(white, [0, 300, 1024, 1024])).toBe(0);
+  });
+  it('bends the corners of the mouth both ways', () => {
+    const corner = (d: Uint8ClampedArray) => { const b = box(d, MOUTH), c = box(d, [b.left, 640, b.left + 8, 712]); return (c.top + c.bottom) / 2; };
+    expect(corner(paintFace(source, face({ mouthCurve: 1 }))!)).toBeLessThan(corner(source) - 8);
+    expect(corner(paintFace(source, face({ mouthCurve: -1 }))!)).toBeGreaterThan(corner(source) + 8);
+  });
+  it('puts marks on the side of the character that was asked for', () => {
+    const scar = (side: 'left' | 'right' | 'both') => paintFace(source, face({ marks: [{ kind: 'scar', side, color: '#A04038' }] }))!;
+    const [viewerLeft, viewerRight] = [[150, 500, 400, 640], [624, 500, 874, 640]];
+    expect(changed(scar('left'), viewerLeft)).toBe(0);
+    expect(changed(scar('left'), viewerRight)).toBeGreaterThan(200);
+    expect(changed(scar('right'), viewerRight)).toBe(0);
+    expect(changed(scar('both'), viewerLeft)).toBe(changed(scar('both'), viewerRight));
   });
   it('keeps lids and gaze on the moved eye', () => {
     const { eye } = planFace(face({ eyeSize: 1, eyeSpacing: 1, eyeTilt: 1 }));

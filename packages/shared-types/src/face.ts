@@ -8,10 +8,14 @@ export const faceControls = {
   eyeSize: { label: 'Eye size', group: 'Eyes & brows', low: 'Small', high: 'Large' },
   eyeSpacing: { label: 'Eye spacing', group: 'Eyes & brows', low: 'Close', high: 'Wide' },
   eyeTilt: { label: 'Eye tilt', group: 'Eyes & brows', low: 'Droopy', high: 'Upturned' },
+  irisSize: { label: 'Iris size', group: 'Eyes & brows', low: 'Small', high: 'Large' },
   browHeight: { label: 'Brow height', group: 'Eyes & brows', low: 'Low', high: 'High' },
+  browAngle: { label: 'Brow angle', group: 'Eyes & brows', low: 'Worried', high: 'Stern' },
+  browThickness: { label: 'Brow thickness', group: 'Eyes & brows', low: 'Thin', high: 'Thick' },
   noseLength: { label: 'Nose length', group: 'Nose', low: 'Short', high: 'Long' },
   noseWidth: { label: 'Nose width', group: 'Nose', low: 'Narrow', high: 'Wide' },
   mouthWidth: { label: 'Mouth width', group: 'Mouth', low: 'Small', high: 'Wide' },
+  mouthCurve: { label: 'Mouth curve', group: 'Mouth', low: 'Stern', high: 'Smile' },
   lipFullness: { label: 'Lip fullness', group: 'Mouth', low: 'Thin', high: 'Full' },
 } as const;
 export type FaceControl = keyof typeof faceControls;
@@ -21,6 +25,20 @@ export const faceControlKeys = Object.keys(faceControls) as FaceControl[];
 export const faceDesignBodies = ['body_male_alex_v2', 'body_female_anya_v2'] as const;
 export const supportsFaceDesign = (bodyAssetId: string) =>
   faceDesignBodies.some((id) => id === bodyAssetId);
+
+export const faceMarkKinds = { underEye: 'Under-eye line', scar: 'Cheek scar', mole: 'Mole' } as const;
+export type FaceMarkKind = keyof typeof faceMarkKinds;
+export const faceMarkSides = ['left', 'right', 'both'] as const;
+export const MAX_FACE_MARKS = 8;
+
+const color = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
+/** Sides are the character's own left and right. */
+export const faceMarkSchema = z.object({
+  kind: z.enum(Object.keys(faceMarkKinds) as [FaceMarkKind, ...FaceMarkKind[]]),
+  side: z.enum(faceMarkSides),
+  color,
+}).strict();
+export type FaceMark = z.infer<typeof faceMarkSchema>;
 
 const amount = z.number().finite().min(-1).max(1);
 export const faceDesignSchema = z.object({
@@ -36,7 +54,13 @@ export const faceDesignSchema = z.object({
   mouthWidth: amount,
   lipFullness: amount,
   browHeight: amount,
-  irisColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  irisSize: amount.optional(),
+  browAngle: amount.optional(),
+  browThickness: amount.optional(),
+  mouthCurve: amount.optional(),
+  irisColor: color.optional(),
+  browColor: color.optional(),
+  marks: z.array(faceMarkSchema).max(MAX_FACE_MARKS).optional(),
 });
 export type FaceDesign = z.infer<typeof faceDesignSchema>;
 
@@ -47,15 +71,15 @@ export function neutralFace(): FaceDesign {
   };
 }
 
-/** Applies a partial edit, clamping sliders to -1..1. A null irisColor restores the painted color. */
+/** Applies a partial edit, clamping sliders to -1..1. Null removes a color or the marks. */
 export function editFaceDesign(current: FaceDesign | undefined, patch: Record<string, unknown>) {
   const warnings: string[] = [];
   const next: Record<string, unknown> = { ...(current ?? neutralFace()) };
   for (const [key, value] of Object.entries(patch)) {
     if (key === 'version') continue;
-    if (key === 'irisColor') {
-      if (value === null || value === undefined) delete next.irisColor;
-      else next.irisColor = value;
+    if (key === 'irisColor' || key === 'browColor' || key === 'marks') {
+      if (value === null || value === undefined || (Array.isArray(value) && !value.length)) delete next[key];
+      else next[key] = value;
     } else if (!Object.hasOwn(faceControls, key)) {
       warnings.push(`ignored unknown face setting "${key}"`);
     } else if (typeof value === 'number' && Number.isFinite(value)) {

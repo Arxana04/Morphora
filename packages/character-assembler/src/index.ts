@@ -9,7 +9,7 @@ export { HairAnimation, hairProfiles, restHairGeometry } from './hair.js';
 export { PreviewWind, type WindProvider } from './wind.js';
 import { composedPortrait } from './alexEyes.js';
 import { FaceShaper } from './faceDesign.js';
-import { changesPaint, FacePainter, planFace } from './facePaint.js';
+import { changesPaint, FacePainter, paintsColor, planFace } from './facePaint.js';
 export { FaceShaper } from './faceDesign.js';
 export { paintFace, planFace } from './facePaint.js';
 import { FacialAnimation } from './blink.js';
@@ -963,9 +963,9 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     const changed = this.config.appearance.skinTone !== hexColor;
     applySkinTone(this.rootGroup, hexColor);
     this.config.appearance.skinTone = hexColor;
-    // Iris colour is corrected for the skin tint it is drawn under.
+    // Face colours are corrected for the skin tint they are drawn under.
     const face = this.config.appearance.faceDesign;
-    if (changed && face?.irisColor) this.paintFace(face);
+    if (changed && face && paintsColor(face)) this.paintFace(face);
   }
 
   setMaterialProperty(slot: AssetSlot, property: string, value: unknown): void {

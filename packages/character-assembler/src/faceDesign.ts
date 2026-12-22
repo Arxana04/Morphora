@@ -42,10 +42,13 @@ export function faceOffset(x: number, y: number, z: number, d: Shape, l: Landmar
   dz += 2.2 * d.cheekWidth * face * bell((a - 42) / 20) * bell((y - l.cheek) / 16);
 
   // Everything below the lips slides down, fading out along the jaw line.
+  // A longer chin takes its corners along and turns square.
   // The tip itself moves as one piece: hundreds of vertices meet there.
-  const chin = smoothstep(-y, -l.mouth + 1, -l.chin - 4) * bell(Math.max(0, a - 7) / 40) * smoothstep(z, 8, 60);
+  const chin = smoothstep(-y, -l.mouth + 1, -l.chin - 4) * bell(Math.max(0, a - (d.chinLength > 0 ? 13 : 7)) / (d.chinLength > 0 ? 26 : 40)) * smoothstep(z, 8, 60);
   dy -= (d.chinLength > 0 ? 11 : 7) * (l.chin / -102) * d.chinLength * chin;
   dz += 2 * d.chinLength * chin;
+  // A narrow jaw keeps corners on its chin, so it ends flat instead of in a point.
+  dy += 2 * Math.min(0, d.jawWidth) * bell((a - 17) / 9) * smoothstep(-y, -l.chin - 26, -l.chin - 6) * smoothstep(z, 30, 65);
 
   const tipRow = y > l.nose
     ? smoothstep(-y, -l.bridge, -l.nose)

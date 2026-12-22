@@ -17,7 +17,7 @@ Image → 3D (img2threejs): when the user wants an object from a photo added to 
 
 Hair: morphora_design_hair grows an editable hairstyle that fits the current head. Start from the closest style, adjust lengths, volume, fringe and colors, then add hand-placed locks for details a preset cannot give (a signature spike, a braid-like strand, an antenna). Check front, side and back screenshots.
 
-Face: morphora_shape_face changes jaw, chin, cheeks, eyes, brows, nose, mouth and iris color. Every slider runs from -1 to 1 and 0 is the authored face. Set the few traits that make the character recognizable, then compare face and left screenshots.
+Face: morphora_shape_face changes jaw, chin, cheeks, eyes, brows, nose, mouth, iris and brow colors and small marks. Every slider runs from -1 to 1 and 0 is the authored face. Set the few traits that make the character recognizable, then compare face and left screenshots.
 
 Motion: morphora_play_motion plays a built-in clip, a Kimodo .npz file, or generates motion from a sentence when text to motion is set up on this computer. Pass "at" to pose the character at one moment for a screenshot.
 
@@ -38,8 +38,9 @@ const numberMap = (description) => ({
 const HAIR_STYLES = ['spiky', 'layered', 'wolf', 'bob', 'hime', 'long', 'ponytail', 'twinTails', 'custom'];
 const FACE_SETTINGS = {
   jawWidth: 'narrow to wide', chinLength: 'short to long', cheekWidth: 'slim to full',
-  eyeSize: 'small to large', eyeSpacing: 'close to wide', eyeTilt: 'droopy to upturned', browHeight: 'low to high',
-  noseLength: 'short to long', noseWidth: 'narrow to wide', mouthWidth: 'small to wide', lipFullness: 'thin to full',
+  eyeSize: 'small to large', eyeSpacing: 'close to wide', eyeTilt: 'droopy to upturned', irisSize: 'small to large, inside the same eye',
+  browHeight: 'low to high', browAngle: 'worried to stern, straightening the brow', browThickness: 'thin to thick',
+  noseLength: 'short to long', noseWidth: 'narrow to wide', mouthWidth: 'small to wide', mouthCurve: 'stern to smiling', lipFullness: 'thin to full',
 };
 const hexColor = { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' };
 
@@ -216,6 +217,19 @@ export const TOOLS = [
           properties: Object.fromEntries(Object.entries(FACE_SETTINGS).map(([key, description]) => [key, { type: 'number', description }])),
         },
         irisColor: { type: ['string', 'null'], pattern: '^#[0-9A-Fa-f]{6}$', description: 'Iris color. null restores the painted amber.' },
+        browColor: { type: ['string', 'null'], pattern: '^#[0-9A-Fa-f]{6}$', description: 'Brow color. null restores the painted brows.' },
+        marks: {
+          type: ['array', 'null'], maxItems: 8,
+          description: 'Replaces every painted mark. null or [] removes them. left and right are the character\'s own.',
+          items: {
+            type: 'object', additionalProperties: false, required: ['kind', 'side', 'color'],
+            properties: {
+              kind: { type: 'string', enum: ['underEye', 'scar', 'mole'] },
+              side: { type: 'string', enum: ['left', 'right', 'both'] },
+              color: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
+            },
+          },
+        },
         reset: { type: 'boolean', description: 'Start again from the authored face before applying the other fields.' },
       },
     },

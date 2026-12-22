@@ -422,7 +422,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
   async shape_face(args) {
     const { settings, reset, ...rest } = args;
     if (reset !== undefined && typeof reset !== 'boolean') fail('"reset" must be true or false.');
-    const unknown = Object.keys(rest).filter((k) => k !== 'irisColor');
+    const unknown = Object.keys(rest).filter((k) => !['irisColor', 'browColor', 'marks'].includes(k));
     if (unknown.length) fail(`Unknown field(s): ${unknown.join(', ')}. Sliders go inside "settings".`);
     const patch: Args = { ...rest, ...numberRecord(args, 'settings') };
     await ensureStudio();

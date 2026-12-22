@@ -18,7 +18,7 @@ async function exportFace(page: Page) {
     const { byteOffset = 0, byteLength } = gltf.bufferViews[index];
     return createHash('sha256').update(bin.subarray(byteOffset, byteOffset + byteLength)).digest('hex');
   };
-  type Primitive = { material: number; attributes: Record<string, number> };
+  type Primitive = { material: number; attributes: { POSITION: number } };
   const primitive = gltf.meshes
     .flatMap((mesh: { primitives: Primitive[] }) => mesh.primitives)
     .find((p: Primitive) => gltf.materials[p.material]?.name === 'mat_body_skin') as Primitive;
@@ -53,15 +53,19 @@ for (const gender of ['male', 'female'] as const) {
 
     await id('face-slider-eyeSize').fill('0.7');
     await id('face-irisColor').fill('#3060e0');
+    await id('face-slider-irisSize').fill('-0.6');
+    await id('face-slider-browAngle').fill('0.8');
+    await id('face-mark-underEye').click();
+    await expect(id('face-mark')).toHaveCount(1);
     const painted = await exportFace(page);
     expect(painted.shape).toBe(shaped.shape);
     expect(painted.skin).not.toBe(authored.skin);
 
     await page.keyboard.press('ControlOrMeta+z');
-    await expect(id('face-iris-reset')).toHaveCount(0);
-    await expect(id('face-slider-eyeSize')).toHaveValue('0.7');
+    await expect(id('face-mark')).toHaveCount(0);
+    await expect(id('face-slider-browAngle')).toHaveValue('0.8');
     await page.keyboard.press('ControlOrMeta+Shift+z');
-    await expect(id('face-irisColor')).toHaveValue('#3060e0');
+    await expect(id('face-mark')).toHaveCount(1);
 
     await id('btn-save-character').click();
     await expect(id('unsaved-indicator')).toHaveCount(0);
@@ -72,6 +76,7 @@ for (const gender of ['male', 'female'] as const) {
     await id('category-face').click();
     await expect(id('face-slider-jawWidth')).toHaveValue('-0.8');
     await expect(id('face-irisColor')).toHaveValue('#3060e0');
+    await expect(id('face-mark')).toHaveCount(1);
     expect(await exportFace(page)).toEqual(painted);
 
     await id('face-reset').click();
