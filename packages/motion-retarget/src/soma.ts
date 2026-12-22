@@ -58,6 +58,12 @@ export const SOMA_LEGS = {
   Right: { joints: [0, 72, 73], offsets: [[-0.1, -0.083, 0.026], [0, -0.434, -0.008], [0, -0.421, -0.035]] },
 } as const;
 
+/** Wrist → middle knuckle, and little → index knuckle, in the SOMA rest pose. */
+export const SOMA_HANDS = {
+  Left: [[0.093, -0.0018, -0.0024], [0.0177, 0.0121, 0.0565]],
+  Right: [[-0.093, -0.0018, -0.002], [-0.0171, 0.013, 0.0556]],
+} as const;
+
 /** Reads a Kimodo result: this repo's generator, kimodo_glb.py masters and Kimodo's own .npz files. */
 export async function readSomaMotion(bytes: ArrayBuffer): Promise<SomaMotion> {
   const arrays = await readNpz(bytes);

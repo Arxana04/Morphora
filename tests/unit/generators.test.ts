@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createServer, request, type Server } from 'node:http';
-import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -17,6 +17,10 @@ beforeEach(async () => {
     good: script(`console.log(JSON.stringify({progress:.5,message:'Half'}));require('fs').writeFileSync('out.bin',process.argv[1])`),
     bad: script(`console.error('Traceback');console.error('ValueError: no such pose');process.exit(1)`),
     slow: script(`setInterval(()=>{},1000)`),
+    // Ignores a polite stop, like a model in the middle of a long GPU step.
+    stubborn: script(`process.on('SIGTERM',()=>{});require('fs').writeFileSync(process.argv[1],String(process.pid));setInterval(()=>{},1000)`),
+    // Saves its result late and makes its own folder, as motion.py does.
+    late: script(`const f=require('fs'),d=process.cwd();process.on('SIGTERM',()=>{setTimeout(()=>{f.mkdirSync(d,{recursive:true});f.writeFileSync(d+'/out.bin','late');process.exit(0)},150)});console.log('{"progress":0.5}');setInterval(()=>{},1000)`),
     copy: script(`require('fs').copyFileSync('in.bin','out.bin')`),
     missing: { ...script(''), status: () => ({ ready: false, missing: ['weights'] }) },
   } });
@@ -104,12 +108,92 @@ describe('local generators', () => {
   });
 });
 
+describe('interrupted generations', () => {
+  const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  const until = async (test: () => boolean, ms = 3000) => {
+    for (const end = Date.now() + ms; Date.now() < end && !test();) await new Promise((r) => setTimeout(r, 20));
+    return test();
+  };
+  it('leaves no process behind when the studio closes right after a cancel', async () => {
+    const note = path.join(mkdtempSync(path.join(tmpdir(), 'gen-pid-')), 'pid');
+    const id = await make('stubborn');
+    await call('POST', `/jobs/${id}/start`, { prompt: note });
+    expect(await until(() => existsSync(note) && !!readFileSync(note, 'utf8'))).toBe(true);
+    const pid = Number(readFileSync(note, 'utf8'));
+    try {
+      await call('DELETE', `/jobs/${id}`);
+      expect(alive(pid)).toBe(true);
+      generators.close();
+      expect(await until(() => !alive(pid), 1500)).toBe(true);
+    } finally {
+      if (alive(pid)) process.kill(pid, 'SIGKILL');
+      rmSync(path.dirname(note), { recursive: true });
+    }
+  });
+  it('removes files that a cancelled generator saves on its way out', async () => {
+    const id = await make('late');
+    await call('POST', `/jobs/${id}/start`, {});
+    for (let i = 0; i < 100 && (await call('GET', `/jobs/${id}`)).json.progress !== 0.5; i++) await new Promise((r) => setTimeout(r, 20));
+    await call('DELETE', `/jobs/${id}`);
+    await new Promise((r) => setTimeout(r, 600));
+    expect(existsSync(folder)).toBe(false);
+  });
+  it('starts the next job straight after a cancel', async () => {
+    const first = await make('late'), second = await make('good');
+    await call('POST', `/jobs/${first}/start`, {});
+    for (let i = 0; i < 100 && (await call('GET', `/jobs/${first}`)).json.progress !== 0.5; i++) await new Promise((r) => setTimeout(r, 20));
+    await call('DELETE', `/jobs/${first}`);
+    expect((await call('POST', `/jobs/${second}/start`, { prompt: 'ok' })).status).toBe(202);
+    expect(await settle(second)).toMatchObject({ state: 'done' });
+  });
+  it('waits for the upload before a job may start', async () => {
+    const id = await make('copy');
+    const req = request({ host: '127.0.0.1', port, method: 'PUT', path: `${GENERATOR_PREFIX}/jobs/${id}/files/video`, headers: { 'sec-fetch-site': 'same-origin' } });
+    const sent = new Promise((resolve, reject) => req.on('response', (r) => { r.resume(); resolve(r.statusCode); }).on('error', reject));
+    req.write('first ');
+    await new Promise((r) => setTimeout(r, 80));
+    expect((await call('POST', `/jobs/${id}/start`, {})).status).toBe(409);
+    req.end('second');
+    expect(await sent).toBe(200);
+    await call('POST', `/jobs/${id}/start`, {});
+    await settle(id);
+    expect((await call('GET', `/jobs/${id}/result`)).body.toString()).toBe('first second');
+  });
+  it('reports an upload that cannot be saved instead of crashing', async () => {
+    const id = await make('good');
+    await call('POST', `/jobs/${id}/start`, {});
+    await settle(id);
+    const next = await make('copy');
+    generators.close();
+    expect((await call('PUT', `/jobs/${next}/files/video`, 'x')).status).toBe(404);
+    const broken = createGenerators({ root: '/nowhere', engines: { odd: { ...script(''), inputs: { video: ['no/such/folder.bin', 1000] } } } });
+    server.removeAllListeners('request');
+    server.on('request', (req, res) => broken.middleware(req, res, () => res.end()));
+    const odd = await make('odd');
+    expect((await call('PUT', `/jobs/${odd}/files/video`, 'x')).status).toBe(500);
+    broken.close();
+  });
+  it('stops a job whose page went away', async () => {
+    generators.close();
+    generators = createGenerators({ root: '/nowhere', abandonedMs: 200, engines: { slow: script(`setInterval(()=>{},1000)`) } });
+    const id = await make('slow');
+    await call('POST', `/jobs/${id}/start`, {});
+    for (let i = 0; i < 6; i++) {
+      await new Promise((r) => setTimeout(r, 80));
+      expect((await call('GET', `/jobs/${id}`)).json.state).toBe('running');
+    }
+    expect(await until(() => !existsSync(folder), 2000)).toBe(true);
+    expect((await call('GET', `/jobs/${id}`)).status).toBe(404);
+  });
+});
+
 describe('built-in engines', () => {
   it('builds a safe motion command', () => {
     const { args } = engines.motion.command('/repo', '/job', { prompt: '--out=/elsewhere', seconds: 4 });
     expect(args).toContain('--prompt=--out=/elsewhere');
     expect(args.slice(-2)).toEqual(['--out', path.join('/job', 'motion.npz')]);
     expect(() => engines.motion.command('/repo', '/job', { prompt: 'x' })).toThrow('3 to 400');
+    expect(() => engines.motion.command('/repo', '/job', { prompt: 'walk\0 on' })).toThrow('plain text');
     expect(() => engines.motion.command('/repo', '/job', { prompt: 'walk', seconds: 99 })).toThrow('Length');
     expect(engines.motion.status('/repo').ready).toBe(false);
   });

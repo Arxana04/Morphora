@@ -4,7 +4,11 @@
 
 Open **Hair** and choose a cut under **Design your own**. Hair grows on the head
 that is loaded, so it fits Alex and Anya and rests on whatever they wear. Sliders
-cover length, volume, spikes, parting, curls and color. The design is saved with
+cover length, volume, spikes, parting, curls and color. **Undercut** clips the
+sides and back smooth in a second color, from the lower edge of the main hair down
+to the nape. **Painted shading** keeps the crown light, darkens the lower edge and
+keeps pale hair from rendering flat white. On the **Tousled** cut the tip color is
+also the color of that lower edge. The design is saved with
 the character (`appearance.hairDesign`), animates with the hair springs and is
 part of the GLB export. **Back to styles** restores the previous hairstyle.
 
@@ -24,7 +28,9 @@ pnpm dev
 - Runs on NVIDIA GPUs, Apple silicon or the CPU. A 5-second clip took 44 seconds
   on a MacBook Air M2 with 16 GB of memory.
 - **Stay in place** removes travel. **Smooth loop** blends the end into the start.
-- Fingers keep their rest pose. The SOMA model animates the body, not the face.
+- Hands hold a relaxed pose. Kimodo files list finger joints but never move them,
+  and the SOMA model has no face motion.
+- Changing height or proportions while a clip plays fits the motion again.
 - **Open motion clip (.npz)** plays files made by Kimodo or by
   [kimodo-qwen-adapter](https://github.com/ubaada/kimodo-qwen-adapter). This also
   works on the published website.

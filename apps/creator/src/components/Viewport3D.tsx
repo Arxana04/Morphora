@@ -204,13 +204,19 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
 
         if (existing && existing === instanceRef.current && loadedBodyKeyRef.current === bodyKey) {
           // Fast incremental updates without reloading GLB
+          const shape = ({ body }: typeof config) => JSON.stringify([body.morphs, body.proportions, body.height]);
+          if (shape(config) !== shape(existing.config)) motion.current?.reshape();
           for (const [k, v] of Object.entries(config.body.morphs)) {
             assembler.setMorph(k, v);
           }
           assembler.setProportions(config.body.proportions);
           assembler.setHeight(config.body.height);
           assembler.setSkinTone(config.appearance.skinTone);
-          if (config.appearance.hairDesign) assembler.setHairDesign(config.appearance.hairDesign);
+          if (config.appearance.hairDesign) {
+            assembler.setHairDesign(config.appearance.hairDesign);
+            // Measuring the body takes longer than a frame, so wait for a slider to rest.
+            setTimeout(() => { if (!cancelled) assembler.refitHair(); }, 150);
+          }
           existing.setWireframe(useCreatorStore.getState().wireframe);
 
           // Sync config reference on instance

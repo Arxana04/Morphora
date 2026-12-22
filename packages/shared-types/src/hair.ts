@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /** Generated cuts. `custom` draws only the locks listed in the design. */
 export const hairStyles = [
-  'spiky', 'layered', 'wolf', 'bob', 'hime', 'long', 'ponytail', 'twinTails', 'custom',
+  'spiky', 'tousled', 'layered', 'wolf', 'bob', 'hime', 'long', 'ponytail', 'twinTails', 'custom',
 ] as const;
 export const hairFringes = ['none', 'spikes', 'swept', 'curtain', 'blunt'] as const;
 export type HairStyleId = (typeof hairStyles)[number];
@@ -26,6 +26,7 @@ export const hairControls = {
   curlStart: { label: 'Curl start', min: 0, max: 0.9, step: 0.02, unit: '', group: 'Curl' },
   tipBlend: { label: 'Tip color reach', min: 0, max: 1, step: 0.02, unit: '', group: 'Color' },
   accentAmount: { label: 'Accent locks', min: 0, max: 1, step: 0.02, unit: '', group: 'Color' },
+  shade: { label: 'Painted shading', min: 0, max: 1, step: 0.02, unit: '', group: 'Color' },
 } as const;
 export type HairControl = keyof typeof hairControls;
 
@@ -75,9 +76,13 @@ export const hairDesignSchema = z.object({
   curlStart: control('curlStart'),
   tipBlend: control('tipBlend'),
   accentAmount: control('accentAmount'),
+  /** Designs saved before this setting existed have none, and keep their flat look. */
+  shade: control('shade').optional(),
   baseColor: hex,
   tipColor: hex,
   accentColor: hex,
+  /** Short, close-lying sides and nape in this color, below the main mass. Absent: no undercut. */
+  undercutColor: hex.optional(),
   locks: z.array(hairLockSchema).max(MAX_CUSTOM_LOCKS),
 });
 export type HairDesign = z.infer<typeof hairDesignSchema>;
@@ -103,6 +108,7 @@ const base: HairDesign = {
   curlStart: 0.4,
   tipBlend: 0,
   accentAmount: 0,
+  shade: 0.6,
   baseColor: '#2B2438',
   tipColor: '#5B4B8A',
   accentColor: '#E040FB',
@@ -111,6 +117,7 @@ const base: HairDesign = {
 
 export const hairPresets: Record<HairStyleId, { label: string; design: HairDesign }> = {
   spiky: { label: 'Spiky', design: { ...base, style: 'spiky', spike: 0.85, volume: 0.7, sideLength: 7, backLength: 10, lockWidth: 1.2, variation: 0.6 } },
+  tousled: { label: 'Tousled', design: { ...base, style: 'tousled', spike: 0.55, volume: 0.55, frontLength: 8, sideLength: 5.5, backLength: 5, variation: 0.6 } },
   layered: { label: 'Layered', design: { ...base } },
   wolf: { label: 'Wolf cut', design: { ...base, style: 'wolf', fringe: 'swept', sideLength: 13, backLength: 20, spike: 0.45, volume: 0.6, frontLength: 8.5 } },
   bob: { label: 'Bob', design: { ...base, style: 'bob', fringe: 'blunt', sideLength: 14, backLength: 14, spike: 0, volume: 0.6, variation: 0.2, frontLength: 7 } },
@@ -129,8 +136,8 @@ export function hairPreset(style: HairStyleId): HairDesign {
 export function restyleHair(style: HairStyleId, current?: HairDesign): HairDesign {
   const next = hairPreset(style);
   if (!current) return next;
-  const { baseColor, tipColor, accentColor, tipBlend, accentAmount, locks, seed } = current;
-  return { ...next, baseColor, tipColor, accentColor, tipBlend, accentAmount, locks, seed };
+  const { baseColor, tipColor, accentColor, tipBlend, accentAmount, shade = next.shade, undercutColor, locks, seed } = current;
+  return { ...next, baseColor, tipColor, accentColor, tipBlend, accentAmount, shade, ...(undercutColor && { undercutColor }), locks, seed };
 }
 
 /** Applies a partial edit, clamping sliders to their range. Unknown keys are reported. */
@@ -139,7 +146,11 @@ export function editHairDesign(current: HairDesign, patch: Record<string, unknow
   const next: Record<string, unknown> = { ...current };
   for (const [key, value] of Object.entries(patch)) {
     if (key === 'version') continue;
-    if (!Object.hasOwn(base, key)) {
+    if (key === 'undercutColor' && value === null) {
+      delete next[key];
+      continue;
+    }
+    if (!Object.hasOwn(hairDesignSchema.shape, key)) {
       warnings.push(`ignored unknown hair setting "${key}"`);
       continue;
     }

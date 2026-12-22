@@ -12,6 +12,8 @@ export interface GeneratorOptions {
   root: string;
   /** Replaces the built-in engines. Used by tests. */
   engines?: Record<string, GeneratorEngine>;
+  /** Stops a job when its page has not asked about it for this long. */
+  abandonedMs?: number;
 }
 export declare const GENERATOR_PREFIX: string;
 export declare function createGenerators(options: GeneratorOptions): {

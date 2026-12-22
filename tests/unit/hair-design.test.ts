@@ -124,6 +124,25 @@ describe.each(['male', 'female'] as const)('generated hair on the %s head', (gen
     expect(assembler.getInstance()!.object3D.getObjectByName('DesignedHair')).toBeUndefined();
     assembler.dispose();
   });
+  it('clips the back of the head without a gap, wide at the ears and narrow at the nape', () => {
+    const g = buildHair({ ...hairPreset('tousled'), undercutColor: '#00ff00', shade: undefined }, field).geometry;
+    const ray = new T.Raycaster(), hair = new T.Mesh(g, new T.MeshBasicMaterial({ side: T.DoubleSide })), c = g.attributes.color!;
+    const clipped = (x: number, y: number) => {
+      ray.set(new T.Vector3(x, y, -1), new T.Vector3(0, 0, 1));
+      const hit = ray.intersectObject(hair)[0];
+      return !!hit && hit.point.z < 0 && c.getY(hit.face!.a) > 0.2 && c.getX(hit.face!.a) < 0.01;
+    };
+    const width = (y: number) => {
+      const xs = Array.from({ length: 41 }, (_, i) => (i - 20) * 0.005).filter((x) => clipped(x, y));
+      expect(xs.length).toBeGreaterThan(8);
+      // One piece: no bare skin between its ends.
+      expect(Math.round((xs[xs.length - 1]! - xs[0]!) / 0.005) + 1).toBe(xs.length);
+      return xs[xs.length - 1]! - xs[0]!;
+    };
+    const { y } = field.center;
+    expect(width(y - 0.045)).toBeGreaterThan(width(y - 0.07) * 1.1);
+    expect(clipped(0, y - 0.095)).toBe(false);
+  });
   it('places a mirrored custom lock with its root on the scalp', () => {
     const design = editHairDesign(hairPreset('custom'), { locks: [{ points: [[4, 18, 0], [8, 26, 0], [12, 34, -4]], width: 3, mirror: true }] }).design;
     const { locks, geometry } = buildHair(design, field);
@@ -132,6 +151,128 @@ describe.each(['male', 'female'] as const)('generated hair on the %s head', (gen
     expect(box.max.x).toBeGreaterThan(0.1);
     expect(box.min.x).toBeCloseTo(-box.max.x, 1);
     expect(box.max.y).toBeGreaterThan(0.3);
+  });
+});
+
+describe('saved designs', () => {
+  // [vertices, sum of |position|, sum of |color|] measured before painted shading and undercuts existed.
+  const before: Partial<Record<HairDesign['style'], [number, number, number]>> = {
+    spiky: [6050, 1516.82, 2564.1],
+    layered: [6050, 1378.61, 2577.1],
+    wolf: [7090, 1688.47, 3221.6],
+    bob: [6586, 1421.64, 2556.5],
+    hime: [8642, 2393.88, 3267],
+    long: [9242, 2434.17, 4265.7],
+    ponytail: [8974, 2325.08, 2575.7],
+    twinTails: [9834, 2856.36, 3079],
+  };
+  const ball = () => {
+    const s = new T.SphereGeometry(0.1, 32, 24).translate(0, 0.09, 0);
+    return new HairField({ positions: [...s.attributes.position!.array], indices: [...s.index!.array], head: new Array<number>(s.index!.count / 3).fill(1) });
+  };
+  const sum = (g: T.BufferGeometry, name: string) => Array.from(g.attributes[name]!.array).reduce((a, b) => a + Math.abs(b), 0);
+  it.each(Object.entries(before))('%s renders as it did when it was saved', (style, [count, position, color]) => {
+    const { shade: _, ...saved } = { ...hairPreset(style as HairDesign['style']), tipBlend: 0.4, accentAmount: 0.2 };
+    const g = buildHair(saved, ball()).geometry;
+    expect(g.attributes.position!.count).toBe(count);
+    expect(sum(g, 'position')).toBeCloseTo(position, 1);
+    expect(Math.abs(sum(g, 'color') - color)).toBeLessThan(0.2);
+  });
+  it('adds an undercut in its own color, and removes it again', () => {
+    const field = ball(), plain = hairPreset('tousled');
+    const { design, warnings } = editHairDesign(plain, { undercutColor: '#00ff00' });
+    expect(warnings).toEqual([]);
+    const g = buildHair({ ...design, shade: undefined }, field).geometry, p = g.attributes.position!, c = g.attributes.color!;
+    let green = 0, top = -Infinity, out = 0;
+    for (let i = 0; i < p.count; i++) if (c.getY(i) > 0.3 && c.getX(i) < 0.01) {
+      green++;
+      top = Math.max(top, p.getY(i));
+      out = Math.max(out, Math.hypot(p.getX(i), p.getY(i) - 0.09, p.getZ(i)));
+    }
+    expect(green).toBeGreaterThan(500);
+    // The crown is at 0.19. The clipped part stays near the temples and below.
+    expect(top).toBeLessThan(0.16);
+    expect(out).toBeLessThan(0.112);
+    expect(restyleHair('wolf', design).undercutColor).toBe('#00ff00');
+    expect(editHairDesign(design, { undercutColor: null }).design).toEqual(plain);
+    expect(() => editHairDesign(plain, { undercutColor: 'black' })).toThrow('undercutColor');
+  });
+  const lit = (c: T.BufferAttribute | T.InterleavedBufferAttribute, i: number) => c.getX(i) + c.getY(i) + c.getZ(i);
+  it('shades a tousled cut from a light crown down to a dark lower edge', () => {
+    const g = buildHair({ ...hairPreset('tousled'), baseColor: '#e68e8a', tipColor: '#a8505c', shade: 0.6, undercutColor: '#3a2c2f' }, ball()).geometry;
+    const p = g.attributes.position!, n = g.attributes.normal!, c = g.attributes.color!;
+    const mean = (from: number, to: number) => {
+      const all = Array.from({ length: p.count }, (_, i) => i).filter((i) => c.getX(i) > 0.08 && p.getY(i) > from && p.getY(i) < to);
+      expect(all.length).toBeGreaterThan(200);
+      return all.reduce((sum, i) => sum + lit(c, i), 0) / all.length;
+    };
+    expect(mean(0.17, 0.3)).toBeGreaterThan(mean(-0.05, 0.085) * 1.4);
+    // Every normal of the body leans up, so the key light reaches the back too.
+    for (let i = 0; i < 65 * 19; i++) expect(n.getY(i)).toBeGreaterThan(0.45);
+  });
+  it.each(['front', 'side'])('gives a tousled cut a burst of separate points, seen from the %s', (view) => {
+    const p = buildHair({ ...hairPreset('tousled'), spike: 0.9, volume: 0.7 }, ball()).geometry.attributes.position!;
+    const outline = new Array<number>(240).fill(0);
+    for (let i = 0; i < p.count; i++) {
+      const x = view === 'front' ? p.getX(i) : p.getZ(i), y = p.getY(i) - 0.09;
+      const bin = Math.floor((Math.atan2(y, x) / Math.PI + 1) * 120) % 240;
+      outline[bin] = Math.max(outline[bin]!, Math.hypot(x, y));
+    }
+    // Points on the upper three quarters that rise at least 3 mm above the dips beside them.
+    let points = 0, dip = Infinity, peak = 0;
+    for (let bin = 90; bin < 270; bin++) {
+      const r = outline[bin % 240]!;
+      if (r > peak) peak = r;
+      if (r < peak - 0.003) {
+        if (peak - dip > 0.003) points++;
+        dip = r;
+        peak = r;
+      }
+      dip = Math.min(dip, r);
+    }
+    expect(points).toBeGreaterThanOrEqual(20);
+  });
+  it('keeps pale hair below the level where the cel shader clips to white', () => {
+    const design = { ...hairPreset('tousled'), baseColor: '#ffffff', tipColor: '#ffffff' };
+    const brightest = (shade?: number) => Math.max(...buildHair({ ...design, shade }, ball()).geometry.attributes.color!.array);
+    expect(brightest(1) * 1.23).toBeLessThan(0.9);
+    expect(brightest() * 1.23).toBeGreaterThan(1);
+  });
+});
+
+describe('hair on a changed body', () => {
+  const eyes = (root: T.Object3D) => { root.updateMatrixWorld(true); return root.getObjectByName('Head')!.getWorldPosition(new T.Vector3()).y; };
+  it('never shrinks the character, however tall the hair is', async () => {
+    const plain = await new ModularCharacterAssembler(registry, loader).loadCharacter(config('male'));
+    const tall = editHairDesign(hairPreset('custom'), { locks: [{ points: [[0, 19, 0], [0, 55, 0]] }] }).design;
+    for (const design of [{ ...hairPreset('spiky'), ahoge: 4 }, tall]) expect(eyes((await load('male', design)).instance.object3D)).toBeCloseTo(eyes(plain.object3D), 5);
+  });
+  it('fits hair to the current neck, on load and after an edit', async () => {
+    const design = hairPreset('long');
+    const short = { ...config('male').body.proportions, neckProportion: 0.8 };
+    const points = (mesh: T.Mesh) => Array.from(mesh.geometry.attributes.position!.array);
+    const edited = await load('male', design);
+    const before = points(edited.mesh);
+    edited.assembler.setProportions(short);
+    edited.assembler.refitHair();
+    const loaded = new ModularCharacterAssembler(registry, loader);
+    const c = config('male', design);
+    c.body.proportions = short;
+    const fresh = points((await loaded.loadCharacter(c)).object3D.getObjectByName('DesignedHair') as T.Mesh);
+    const now = points(edited.mesh);
+    expect(now).not.toEqual(before);
+    expect(now.length).toBe(fresh.length);
+    expect(now.reduce((m, v, i) => Math.max(m, Math.abs(v - fresh[i]!)), 0)).toBeLessThan(1e-4);
+  });
+  it('leaves an animated pose alone when an edit does not change the shape', async () => {
+    const { assembler, instance } = await load('male', hairPreset('bob'));
+    const arm = instance.object3D.getObjectByName('LeftUpperArm')!;
+    arm.rotation.z += 0.7;
+    const posed = arm.quaternion.clone();
+    const { proportions, height } = config('male').body;
+    assembler.setProportions(proportions);
+    assembler.setHeight(height);
+    expect(arm.quaternion.angleTo(posed)).toBeLessThan(1e-6);
   });
 });
 
