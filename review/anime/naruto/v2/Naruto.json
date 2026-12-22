@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "Naruto",
+  "name": "Naruto Uzumaki",
+  "category": "body",
+  "version": "2.1.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "mixed",
+  "materialProfiles": {
+    "mat_body_skin": "skin",
+    "Naruto_hair": "hair",
+    "Naruto_upper": "fabric",
+    "Naruto_lower": "fabric",
+    "Naruto_shoes": "leather",
+    "Naruto_protector": "fabric",
+    "Naruto_patches": "fabric",
+    "Naruto_wraps": "fabric",
+    "Naruto_pouch": "leather",
+    "Naruto_bracers": "fabric",
+    "Naruto_shinWraps": "fabric"
+  },
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "neckThickness"
+  ],
+  "contributor": "Morphora",
+  "source": "Studio naruto@4, Alex V2 male_lean. Editable review layer in source/build.py.",
+  "license": "Character study for review only. No franchise or redistribution rights asserted.",
+  "bodyRevision": "2.0.0"
+}
