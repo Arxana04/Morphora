@@ -4,6 +4,7 @@ import { blendWaist } from './waist.js';
 import { bindPoseCorrectives } from './upperFit.js';
 export { elbowWeights, upperFitDrivers, bindPoseCorrectives, applyPoseCorrectives } from './upperFit.js';
 import { HairAnimation } from './hair.js';
+import { buildHair, HairField, hairSurface } from '@character-studio/hair-design';
 export { HairAnimation, hairProfiles, restHairGeometry } from './hair.js';
 export { PreviewWind, type WindProvider } from './wind.js';
 import { composedPortrait } from './alexEyes.js';
@@ -46,6 +47,8 @@ import {
   CharacterConfigSchema,
   getPresetById,
   defaultUpperClothing,
+  HairDesign,
+  hairDesignSchema,
   RigidTransform,
   SECURITY_LIMITS,
 } from '@character-studio/shared-types';
@@ -93,6 +96,8 @@ export interface CharacterAssembler {
   setProportions(proportions: Record<BodyProportionKey, number>): void;
   setHeight(heightMeters: number): void;
   setSkinTone(hexColor: string): void;
+  /** Reshapes generated hair in place. Adding or removing a design needs loadCharacter. */
+  setHairDesign(design: HairDesign): void;
   setMaterialProperty(slot: AssetSlot, property: string, value: unknown): void;
   getConfiguration(): CharacterConfig;
   getInstance(): CharacterInstance | null;
@@ -174,6 +179,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private generation = 0;
   private readonly visibility = new BodyVisibility();
   private customShape = false;
+  private designedHair: { mesh: THREE.Mesh; field: HairField; geometry: THREE.BufferGeometry } | null = null;
 
   constructor(registry: AssetRegistry, loader: AssetLoader) {
     this.registry = registry;
@@ -236,7 +242,9 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       // Acquire any equipped slot assets before swapping
       const slotEntries: Array<{ key: string; ref: { assetId: string; assetVersion: string; socket?: string; transform?: RigidTransform } | null }> = [
         { key: 'face', ref: config.slots.face },
-        { key: 'hair', ref: config.slots.hair },
+        // A design replaces the hair asset. The slot stays in the config, so removing
+        // the design brings the previous hairstyle back.
+        { key: 'hair', ref: config.appearance.hairDesign ? null : config.slots.hair },
         { key: 'eyes', ref: config.slots.eyes },
         { key: 'upperClothing', ref: config.slots.upperClothing },
         { key: 'lowerClothing', ref: config.slots.lowerClothing },
@@ -326,6 +334,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         this.attachSlotObject(slotKey, pending.acquired, pending.meta, pending.socket, pending.transform);
       }
 
+      if (config.appearance.hairDesign) this.attachDesignedHair(config.appearance.hairDesign);
       this.hair = new HairAnimation(rootGroup);
       const composed = bodyMeta.id === 'body_male_alex_v2' && config.appearance.alexEyes === 'composed';
       if (composed) {
@@ -512,11 +521,62 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     });
   }
 
+  /** Grows an editable hair design on the head that is mounted right now. */
+  private attachDesignedHair(design: HairDesign): void {
+    const head = this.boneMap.Head;
+    const body = this.bodyInstance;
+    if (!head || !body) return;
+    const inverse = this.reference.bindWorld.get(head)?.clone().invert();
+    if (!inverse) return;
+    const meshes: THREE.SkinnedMesh[] = [];
+    // Clothing takes part so long hair rests on a hood or collar. Other hair never does.
+    for (const [slot, item] of [['body', body] as const, ...this.slotInstances]) {
+      if (slot === 'hair' || slot === 'weapon') continue;
+      item.scene.traverse((node) => {
+        if (!(node instanceof THREE.SkinnedMesh) || node.name.endsWith('_Hair')) return;
+        const material = Array.isArray(node.material) ? node.material[0] : node.material;
+        if (/hair/i.test(material?.name ?? '')) return;
+        meshes.push(node);
+      });
+    }
+    const field = new HairField(hairSurface(meshes, head, inverse));
+    const built = buildHair(design, field);
+    const mesh = new THREE.Mesh(built.geometry, new THREE.MeshStandardMaterial({
+      name: 'mat_hair_design', vertexColors: true, roughness: 0.62, metalness: 0,
+    }));
+    mesh.name = 'DesignedHair';
+    mesh.userData.hairAnimation = { profile: built.profile };
+    mesh.userData.morphoraSlot = 'hair';
+    head.add(mesh);
+    this.designedHair = { mesh, field, geometry: built.geometry };
+    this.syncHairFit();
+  }
+
+  setHairDesign(design: HairDesign): void {
+    const hair = this.designedHair;
+    if (!hair || !this.config) throw new Error('Load a character with a hair design before editing it.');
+    const parsed = hairDesignSchema.parse(design);
+    if (JSON.stringify(parsed) === JSON.stringify(this.config.appearance.hairDesign)) return;
+    const built = buildHair(parsed, hair.field);
+    // The mesh object survives, so outlines and the scene keep their references.
+    // Rebinding while it is detached makes the hair springs let go of the old geometry.
+    const head = hair.mesh.parent!;
+    hair.mesh.removeFromParent();
+    this.hair?.rebind();
+    hair.geometry.dispose();
+    hair.geometry = built.geometry;
+    hair.mesh.geometry = built.geometry;
+    hair.mesh.userData.hairAnimation = { profile: built.profile };
+    head.add(hair.mesh);
+    this.hair?.rebind();
+    this.config.appearance.hairDesign = parsed;
+  }
+
   private syncHairFit(): void {
-    const hair = this.slotInstances.get('hair');
+    const hair = this.designedHair ? undefined : this.slotInstances.get('hair');
     const body = this.bodyInstance?.scene;
     const original = body?.getObjectByName('AnyaBody_Hair') ?? body?.getObjectByName('AlexBody_Hair');
-    if (original) original.visible = !hair;
+    if (original) original.visible = !hair && !this.designedHair;
     const topId = this.slotInstances.get('upperClothing')?.metadata.id;
     const hasHood = topId === 'ridgeline_hoodie_anya' || topId === 'anya_hoodie_v2' || topId === 'anya_studio_circuit_v2' || topId === 'anya_studio_garden_v2';
     hair?.scene.traverse((node) => {
@@ -956,6 +1016,12 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.hair = null;
       this.face?.dispose();
       this.face = null;
+      if (this.designedHair) {
+        this.designedHair.mesh.removeFromParent();
+        this.designedHair.geometry.dispose();
+        (this.designedHair.mesh.material as THREE.Material).dispose();
+        this.designedHair = null;
+      }
       this.bodyInstance.scene.parent?.remove(this.bodyInstance.scene);
       this.bodyInstance.release();
       this.bodyInstance = null;

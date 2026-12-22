@@ -196,7 +196,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     let cancelled = false;
 
     async function syncCharacter() {
-      const bodyKey = `${config.gender}:${config.body.assetId}@${config.body.assetVersion}:${config.appearance.alexEyes ?? 'original'}:${JSON.stringify(config.slots)}`;
+      const bodyKey = `${config.gender}:${config.body.assetId}@${config.body.assetVersion}:${config.appearance.alexEyes ?? 'original'}:${config.appearance.hairDesign ? 'designed' : 'asset'}:${JSON.stringify(config.slots)}`;
       try {
         const assembler = await getCreatorAssembler();
         if (cancelled) return;
@@ -210,6 +210,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
           assembler.setProportions(config.body.proportions);
           assembler.setHeight(config.body.height);
           assembler.setSkinTone(config.appearance.skinTone);
+          if (config.appearance.hairDesign) assembler.setHairDesign(config.appearance.hairDesign);
           existing.setWireframe(useCreatorStore.getState().wireframe);
 
           // Sync config reference on instance
@@ -355,6 +356,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
   const perfRef = useRef({ frames: 0, elapsed: 0 });
 
   useFrame((_, delta) => {
+    propManager.tick(delta);
     if (!devSculptEnabled) {
       motion.current?.update(delta);
       const instance = instanceRef.current;

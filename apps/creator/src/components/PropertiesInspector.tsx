@@ -1,8 +1,10 @@
 import { ATTACK } from '../aniguard/attack';
 import { NINJA_SPRINT, NINJA_JUMP, NINJA_IDLE } from '../aniguard/ninja';
-import outfits from '../store/outfits.json';
 import { VideoMotion } from '../aniguard/VideoMotion';
 import { HeadPanel } from './HeadPanel';
+import { OutfitsPanel } from './OutfitsPanel';
+import { HairDesigner } from './HairDesigner';
+import { TextMotion } from './TextMotion';
 import { resolveAssetUrl } from '@character-studio/shared-types';
 import React from 'react';
 import {
@@ -293,6 +295,7 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
             <div className="text-[10px] text-[#A19CB5]">Knee tuck · low landing · recovery</div>
           </button>
         </section>}
+        <TextMotion />
         <VideoMotion />
         {clips.map(([id, label, desc]) => (
           <button
@@ -333,7 +336,6 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
 };
 
 export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width }) => {
-  const equipOutfit = useCreatorStore(s => s.equipOutfit);
   const setEyes = useCreatorStore(s => s.setAlexEyes);
   const focus = useCreatorStore(s => s.triggerCameraPreset);
   const group = useCreatorStore(s => s.accessoryGroup);
@@ -384,32 +386,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
     );
   }
 
-  if (selectedCategory === 'outfits') {
-    const { slots } = config;
-    const available = outfits.filter(item => item.body === config.body.assetId);
-    return (
-      <aside style={{width}} className="shrink-0 h-full overflow-y-auto rounded-2xl bg-[#0F0D16] p-3 text-xs text-[#E7E2F6]">
-        <h2 className="mb-3 font-semibold uppercase tracking-wide">Outfits</h2>
-        <div className="grid grid-cols-2 gap-2">
-          {available.map(({id, name, description, thumbnail, slots: outfit}) => {
-            const active = (['upperClothing','lowerClothing','footwear'] as const).every(key =>
-              slots[key]?.assetId === outfit[key].assetId && slots[key]?.assetVersion === outfit[key].assetVersion
-            ) && outfit.accessories.every(piece => slots.accessories.some(ref =>
-              ref.assetId === piece.assetId && ref.assetVersion === piece.assetVersion));
-            return (
-              <button key={id} type="button" data-testid={'outfit-' + id} onClick={() => equipOutfit(id)}
-                title={description} disabled={active} aria-pressed={active}
-                className="min-w-0 rounded-xl border border-[#39334b] p-1.5 text-center hover:bg-[#252134] aria-pressed:border-violet-400 aria-pressed:bg-violet-500/20 enabled:cursor-pointer">
-                <img src={'/outfits/' + thumbnail + '.png'} alt="" className="aspect-[3/4] w-full object-cover rounded-lg bg-gradient-to-b from-[#b8b4c9] to-[#77738b]" />
-                <strong className="block pt-2">{name}</strong>
-                <span className="block py-1 text-[#C5B5FF]">{active ? 'Equipped' : 'Equip all'}</span>
-              </button>
-            );
-          })}
-        </div>
-      </aside>
-    );
-  }
+  if (selectedCategory === 'outfits') return <OutfitsPanel width={width} />;
 
   if (selectedCategory === 'eyes' && config.body.assetId === 'body_male_alex_v2') {
     return (
@@ -423,7 +400,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
             aria-pressed={(config.appearance.alexEyes ?? 'original') === style}
             onClick={() => setEyes(style === 'original' ? undefined : style)}
             className="block w-full rounded-xl border border-[#39334b] p-3 text-left hover:bg-[#252134] aria-pressed:border-violet-400 aria-pressed:bg-violet-500/20">
-            <img alt="" src={`/heads/alex-eyes-${style}.png`} className="mb-2 w-full rounded-lg" />
+            <img alt="" src={resolveAssetUrl(`/heads/alex-eyes-${style}.png`)} className="mb-2 w-full rounded-lg" />
             <strong>{style === 'original' ? 'Original' : 'Composed'}</strong>
             <span className="block mt-1 text-[#BEAAFF]">{style === 'original' ? 'Open eyes · Arched brows' : 'Sharper lids · Relaxed brows'}</span>
           </button>
@@ -445,7 +422,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
         <h2 className="text-xs font-semibold uppercase text-[#A19CB5] mb-3">Hair · {choices.length} styles</h2>
         <div className="grid grid-cols-2 gap-2">
           {choices.map(({id,name,src,item})=>{
-            const active = item ? config.slots.hair?.assetId === id : !config.slots.hair;
+            const active = !config.appearance.hairDesign && (item ? config.slots.hair?.assetId === id : !config.slots.hair);
             return <button key={id} type="button" aria-pressed={active} data-testid={id}
               onClick={()=>!active && setHair(item)}
               className="relative flex flex-col gap-2 items-center p-2 rounded-xl border border-[#2A2638] bg-[#1A1724] text-xs text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer">
@@ -455,6 +432,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
             </button>
           })}
         </div>
+        <HairDesigner />
       </aside>
     );
   }

@@ -79,6 +79,8 @@ function safeFilename(name: string): string {
 export interface SnapshotOptions {
   sculpt?: SculptData;
   reviewMotion?: THREE.AnimationClip;
+  /** Animations of imported models attached to the character. */
+  attachments?: THREE.AnimationClip[];
   motion?: { clips: THREE.AnimationClip[]; asset: Dependency };
   mode?: 'review' | 'production';
   /** Host-side lookup in its verified StyleGuard publication catalog. Never read from a package. */
@@ -90,7 +92,7 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
   if (options.motion) assets.push(options.motion.asset);
   const mode = options.mode ?? 'review';
   if (mode === 'production') {
-    if (options.reviewMotion) throw Error('Custom animation requires review mode');
+    if (options.reviewMotion || options.attachments?.length) throw Error('Custom animation requires review mode');
     if (
       options.sculpt ||
       assets.some((a) => a.approval === 'review' || options.approved?.(Object.freeze({ ...a })) !== true)
@@ -164,6 +166,7 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
     ...(options.reviewMotion ? [options.reviewMotion] : []),
     ...instance.animations,
     ...(options.motion?.clips ?? []),
+    ...(options.attachments ?? []),
   ].map((clip) => clip.clone());
   const tracks: THREE.KeyframeTrack[] = [];
   const times = Array.from({ length: 41 }, (_, n) => n / 200);

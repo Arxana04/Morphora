@@ -1,0 +1,417 @@
+import * as T from 'three';
+import type { HairDesign } from '@character-studio/shared-types';
+import { curlPath } from './curl.js';
+import { direction, type HairField } from './field.js';
+
+export interface GrownLock {
+  name: string;
+  /** Metres in the head joint's frame, root first. */
+  path: T.Vector3[];
+  /** Half width at the widest section, metres. */
+  width: number;
+  /** Fraction of the path held against the scalp or a tie. It never swings. */
+  anchor: number;
+  accent: boolean;
+  /** Cut straight across instead of tapering to a point. */
+  blunt?: boolean;
+  /** Fraction of the path that keeps its full width. */
+  full?: number;
+}
+export interface HairTie {
+  center: T.Vector3;
+  axis: T.Vector3;
+  radius: number;
+}
+export interface Growth {
+  locks: GrownLock[];
+  ties: HairTie[];
+}
+
+const V = T.Vector3;
+const { clamp, lerp, smoothstep } = T.MathUtils;
+const RAD = Math.PI / 180;
+const STATIONS = 25;
+
+/** Small deterministic generator: the same design always grows the same hair. */
+export function random(seed: number) {
+  let s = (seed ^ 0x9e3779b9) >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Hairline elevation (radians) by azimuth: forehead, temple, over the ear, nape. */
+export function hairline(az: number) {
+  const a = Math.abs(((az / RAD + 540) % 360) - 180);
+  const stops: [number, number][] = [[0, 31], [38, 30], [62, 17], [84, 4], [108, -6], [140, -38], [180, -48]];
+  for (let i = 1; i < stops.length; i++) {
+    const [x1, y1] = stops[i]!;
+    if (a > x1) continue;
+    const [x0, y0] = stops[i - 1]!;
+    return lerp(y0, y1, smoothstep(a, x0, x1)) * RAD;
+  }
+  return -48 * RAD;
+}
+
+/** Whorl-centred frame. Hair radiates from here, which is what sells a crown. */
+class Crown {
+  readonly axis: T.Vector3;
+  readonly front: T.Vector3;
+  readonly left: T.Vector3;
+  constructor(part: number) {
+    this.axis = direction((180 - part * 62) * RAD, (72 - Math.abs(part) * 8) * RAD);
+    this.front = new V(0, 0, 1).addScaledVector(this.axis, -this.axis.z).normalize();
+    this.left = new V().crossVectors(this.axis, this.front);
+    if (this.left.x < 0) this.left.negate();
+  }
+  dir(theta: number, phi: number) {
+    return new V().copy(this.axis).multiplyScalar(Math.cos(phi)).addScaledVector(this.radial(theta), Math.sin(phi));
+  }
+  tangent(theta: number, phi: number) {
+    return new V().copy(this.axis).multiplyScalar(-Math.sin(phi)).addScaledVector(this.radial(theta), Math.cos(phi));
+  }
+  private radial(theta: number) {
+    return new V().copy(this.front).multiplyScalar(Math.cos(theta)).addScaledVector(this.left, Math.sin(theta));
+  }
+  /** Polar angle where this heading meets the hairline. */
+  edge(theta: number) {
+    for (let phi = 10; phi < 175; phi += 2) {
+      const d = this.dir(theta, phi * RAD);
+      if (Math.asin(clamp(d.y, -1, 1)) < hairline(Math.atan2(d.x, d.z))) return phi * RAD;
+    }
+    return 130 * RAD;
+  }
+}
+
+interface Strand {
+  root: T.Vector3;
+  heading: T.Vector3;
+  length: number;
+  /** Fraction of the length that lies on the scalp before the lock falls free. */
+  hug: number;
+  /** How strongly the lock leaves the head once free. 0 drops, 1 stands out. */
+  lift: number;
+  gravity: number;
+  offset: number;
+  /** Bend of the free end. Positive flicks away from the head. */
+  flick: number;
+  /** Sideways pull on the free part. */
+  sweep?: T.Vector3;
+  front?: boolean;
+}
+
+function grow(field: HairField, s: Strand): { path: T.Vector3[]; anchor: number } {
+  const p = field.scalp(s.root, -0.004);
+  const path = [p.clone()];
+  const step = s.length / (STATIONS - 1);
+  const v = s.heading.clone().normalize();
+  const out = new V();
+  const settle = (q: T.Vector3, clearance: number) => field.resolve(q, clearance, 0.01 + s.offset * 0.5, s.front);
+  for (let i = 1; i < STATIONS; i++) {
+    const t = i / (STATIONS - 1);
+    const clearance = s.offset * smoothstep(t, 0, 0.14);
+    const free = smoothstep(t, s.hug * 0.8, s.hug + 0.12);
+    out.subVectors(p, field.center).normalize();
+    // Below the jaw "outward" is horizontal, or long hair would flare from the skull centre.
+    const low = smoothstep(field.center.y - p.y, 0.03, 0.12);
+    out.y *= 1 - low;
+    out.normalize();
+    // Follow the skull first: cancel outward motion and any gap that has opened.
+    const gap = field.height(p) - clearance;
+    v.addScaledVector(out, -(1 - free) * (v.dot(out) + clamp(gap * 24, -0.5, 0.5)));
+    v.y -= free * s.gravity * step * 34;
+    // Release gradually so a spike arcs out of the scalp instead of kinking.
+    v.addScaledVector(out, s.lift * step * 55 * free * (1 - smoothstep(t, s.hug + 0.12, s.hug + 0.5)));
+    v.addScaledVector(out, s.flick * step * 40 * smoothstep(t, 0.5, 1));
+    if (s.sweep) v.addScaledVector(s.sweep, step * 22 * free);
+    // Long hair gathers behind or in front of the shoulders.
+    v.x -= low * step * 60 * Math.sign(p.x) * Math.max(0, Math.abs(p.x) - 0.085);
+    v.normalize();
+    const next = p.clone().addScaledVector(v, step);
+    if (settle(next, clearance)) {
+      // Slide along the surface. Re-normalizing keeps the authored length.
+      v.subVectors(next, p);
+      if (v.lengthSq() < 1e-12) v.set(0, -1, 0);
+      v.normalize();
+      next.copy(p).addScaledVector(v, step);
+      settle(next, clearance);
+    }
+    p.copy(next);
+    path.push(p.clone());
+  }
+  return { path, anchor: clamp(s.hug * 0.9, 0.12, 0.75) };
+}
+
+function relax(path: T.Vector3[], passes: number) {
+  for (let k = 0; k < passes; k++) {
+    const prior = path.map((p) => p.clone());
+    for (let i = 1; i < path.length - 1; i++)
+      path[i]!.copy(prior[i]!).multiplyScalar(0.5).addScaledVector(prior[i - 1]!, 0.25).addScaledVector(prior[i + 1]!, 0.25);
+  }
+  return path;
+}
+
+/** Follows the scalp from a root to a tie, as combed-back hair does. */
+function comb(field: HairField, root: T.Vector3, tie: T.Vector3, offset: number) {
+  const angle = root.angleTo(tie);
+  const path: T.Vector3[] = [];
+  const n = 15;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1);
+    const d = angle < 1e-4 ? tie.clone() : root.clone().multiplyScalar(Math.sin((1 - t) * angle) / Math.sin(angle))
+      .addScaledVector(tie, Math.sin(t * angle) / Math.sin(angle));
+    path.push(field.scalp(d.normalize(), lerp(-0.003, offset + 0.006 * smoothstep(t, 0.6, 1), smoothstep(t, 0, 0.15))));
+  }
+  return path;
+}
+
+export function growHair(design: HairDesign, field: HairField): Growth {
+  const rnd = random(design.seed);
+  const jitter = (amount = 1) => (rnd() * 2 - 1) * amount * design.variation;
+  const crown = new Crown(design.part);
+  const locks: GrownLock[] = [];
+  const ties: HairTie[] = [];
+  const cm = 0.01;
+  const { style, volume, spike } = design;
+  const tied = style === 'ponytail' || style === 'twinTails';
+  const straight = style === 'hime' || style === 'bob';
+
+  const add = (name: string, s: Strand, width: number, options: { blunt?: boolean; accent?: boolean } = {}) => {
+    const pick = rnd();
+    const noise = rnd() * 2 - 1;
+    let { path, anchor } = grow(field, s);
+    path = relax(path, 2);
+    if (design.curlRadius > 0) {
+      path = curlPath(path, {
+        radius: design.curlRadius / 1000,
+        pitch: design.curlPitch / 1000,
+        start: Math.max(design.curlStart, 0.1),
+        noise: noise * design.variation,
+        side: path[path.length - 1]!.x < 0 ? -1 : 1,
+      });
+      for (let i = 2; i < path.length; i++) field.resolve(path[i]!, 0.002, 0.006, s.front);
+      relax(path, 1);
+    }
+    // Longer locks carry more hair, and keep it for more of their length.
+    const long = smoothstep(s.length, 0.2, 0.5);
+    locks.push({
+      name, path, anchor, width: width * (1 + 0.45 * long), blunt: options.blunt, full: lerp(0.35, 0.6, long),
+      accent: options.accent ?? pick < design.accentAmount,
+    });
+  };
+
+  if (style !== 'custom') {
+    const tieDirs = style === 'ponytail'
+      ? [direction(180 * RAD, lerp(-22, 62, design.tieHeight) * RAD)]
+      : style === 'twinTails'
+        ? [1, -1].map((side) => direction(side * 128 * RAD, lerp(-20, 52, design.tieHeight) * RAD))
+        : [];
+
+    // Rings run from the crown to the hairline. Outer rings lie underneath.
+    const rings = tied ? [
+      // Tied hair is combed from the hairline up, and from the crown back, to the tie.
+      { at: 0.97, count: 34, layer: 0 },
+      { at: 0.5, count: 17, layer: 0.35 },
+      { at: 0.14, count: 9, layer: 0.6 },
+    ] : [
+      { at: 0.1, count: 9, layer: 1 },
+      { at: 0.36, count: 13, layer: 0.72 },
+      { at: 0.62, count: 17, layer: 0.42 },
+      { at: 0.86, count: 21, layer: 0.12 },
+    ];
+    rings.forEach((ring, r) => {
+      const count = Math.round(ring.count * design.density);
+      for (let i = 0; i < count; i++) {
+        const theta = ((i + (r % 2) * 0.5 + jitter(0.3)) / count) * 2 * Math.PI;
+        const edge = crown.edge(theta);
+        const phi = edge * clamp(ring.at + jitter(tied ? 0.02 : 0.05), 0.04, 0.98);
+        const root = crown.dir(theta, phi);
+        const end = crown.dir(theta, edge);
+        const az = Math.abs(Math.atan2(end.x, end.z)) / RAD;
+        if (az < 52) continue; // The fringe pass owns the face.
+        const width = (0.0165 + 0.004 * (1 - ring.at)) * design.lockWidth / Math.sqrt(design.density) * (1 + jitter(0.25));
+        if (tied) {
+          const tie = tieDirs.reduce((best, d) => (d.angleTo(root) < best.angleTo(root) ? d : best));
+          const path = relax(comb(field, root, tie, 0.005 + 0.01 * volume * ring.layer), 1);
+          locks.push({ name: `Combed ${r}-${i}`, path, width: width * 1.12, anchor: 1, accent: false, blunt: true });
+          continue;
+        }
+        const back = smoothstep(az, 78, 118);
+        const travel = (edge - phi) * field.radius(end);
+        const reach = lerp(design.sideLength, design.backLength, back) * cm;
+        // Upper layers of a layered cut stop short. One-length cuts end together.
+        const layered = straight ? 1 : style === 'long' ? lerp(1, 0.72, ring.layer) : lerp(1, 0.5, ring.layer);
+        const flare = spike * (0.55 + 0.45 * ring.layer);
+        const length = Math.max(0.025, travel + reach * layered * (1 + jitter(0.24)));
+        add(back > 0.5 ? `Back ${r}-${i}` : `Side ${r}-${i}`, {
+          root,
+          heading: crown.tangent(theta, phi),
+          length,
+          hug: clamp(travel / length, 0.1, 0.8) * lerp(0.95, 0.3, flare),
+          lift: flare * 0.9 + volume * 0.06,
+          gravity: straight ? 1.1 : lerp(0.8, 0.1, flare),
+          offset: 0.004 + (0.004 + 0.017 * volume) * ring.layer + 0.003 * rnd(),
+          flick: straight ? (style === 'bob' ? -0.2 : 0) : flare * 0.25 + jitter(0.14),
+          front: az < 88,
+        }, width, { blunt: straight });
+      }
+    });
+
+    fringe(design, field, crown, jitter, add);
+
+    // Face-framing sidelocks cover the edge between fringe and side hair.
+    if (style === 'hime' || tied || style === 'long' || style === 'wolf') {
+      for (const side of [1, -1]) for (let k = 0; k < 2; k++) {
+        const root = direction(side * (54 + k * 15) * RAD, (43 - k * 5) * RAD);
+        const down = downward(root);
+        add(`Sidelock ${side > 0 ? 'left' : 'right'} ${k}`, {
+          root, heading: down, length: 0.05 + design.sideLength * cm * (style === 'hime' ? 1 : 1 - 0.18 * k),
+          hug: 0.12, lift: 0, gravity: 1, offset: 0.009 + 0.004 * volume, flick: style === 'hime' ? 0 : jitter(0.1), front: true,
+        }, 0.0125 * design.lockWidth, { blunt: style === 'hime' });
+      }
+    }
+
+    tieDirs.forEach((dir, index) => {
+      const base = field.scalp(dir, 0.012 + 0.012 * volume);
+      const side = style === 'twinTails' ? Math.sign(dir.x) : 0;
+      const lead = dir.clone().add(new V(side * 0.3, 0.12, side ? 0 : -0.25)).normalize();
+      ties.push({ center: base.clone().addScaledVector(lead, 0.006), axis: lead, radius: 0.0165 });
+      const count = Math.round((side ? 13 : 19) * design.density);
+      const u = new V(0, 1, 0).cross(lead).normalize();
+      if (!Number.isFinite(u.x) || u.lengthSq() < 0.5) u.set(1, 0, 0);
+      const w = new V().crossVectors(lead, u);
+      for (let i = 0; i < count; i++) {
+        const a = i * 2.39996;
+        const r = Math.sqrt((i + 0.3) / count);
+        const spread = u.clone().multiplyScalar(Math.cos(a) * r).addScaledVector(w, Math.sin(a) * r);
+        const length = design.backLength * cm * (1 - 0.3 * r + jitter(0.12));
+        const path = tail(field, base.clone().addScaledVector(spread, 0.009), lead, spread, Math.max(0.05, length), volume, spike);
+        const curled = design.curlRadius > 0
+          ? curlPath(path, { radius: design.curlRadius / 1000, pitch: design.curlPitch / 1000, start: Math.max(0.12, design.curlStart), noise: (rnd() * 2 - 1) * design.variation, side: side < 0 ? -1 : 1 })
+          : path;
+        for (let k = 2; k < curled.length; k++) field.resolve(curled[k]!, 0.006, 0.014);
+        locks.push({ name: `Tail ${index}-${i}`, path: relax(curled, 1), width: 0.0175 * design.lockWidth / Math.sqrt(design.density), full: 0.6, anchor: 0.06, accent: rnd() < design.accentAmount });
+      }
+    });
+
+    for (let i = 0; i < design.ahoge; i++) {
+      const theta = (0.2 + i * 2.1 + rnd()) * 1.3;
+      const root = crown.dir(theta, 0.12);
+      add(`Loose ${i}`, {
+        root, heading: crown.tangent(theta, 0.12), length: 0.075 + 0.03 * rnd(), hug: 0, lift: 1.5,
+        gravity: 0.5, offset: 0.012, flick: 0.2,
+      }, 0.0042, { accent: false });
+    }
+  }
+
+  design.locks.forEach((lock, index) => {
+    const points = lock.points.map(([x, y, z]) => new V(x, y, z).multiplyScalar(cm));
+    const sides = lock.mirror ? [1, -1] : [1];
+    for (const side of sides) {
+      const own = points.map((p) => new V(p.x * side, p.y, p.z));
+      const root = own[0]!.clone().sub(field.center).normalize();
+      own[0]!.copy(field.scalp(root, -0.004));
+      const path = new T.CatmullRomCurve3(own, false, 'centripetal').getSpacedPoints(STATIONS - 1);
+      for (let i = 1; i < path.length; i++) field.resolve(path[i]!, 0.003 * smoothstep(i, 0, 3), 0.008);
+      locks.push({
+        name: (lock.name ?? `Lock ${index + 1}`) + (lock.mirror ? (side > 0 ? ' L' : ' R') : ''),
+        path, width: (lock.width * cm) / 2, anchor: 0.15, accent: !!lock.accent,
+      });
+    }
+  });
+  return { locks, ties };
+}
+
+function downward(root: T.Vector3) {
+  return new V(0, -1, 0).addScaledVector(root, root.y).normalize();
+}
+
+function tail(field: HairField, start: T.Vector3, lead: T.Vector3, spread: T.Vector3, length: number, volume: number, spike: number) {
+  const step = length / (STATIONS - 1);
+  const v = lead.clone().addScaledVector(spread, 0.22).normalize();
+  const p = start.clone();
+  const path = [p.clone()];
+  for (let i = 1; i < STATIONS; i++) {
+    const t = i / (STATIONS - 1);
+    v.y -= step * lerp(17, 9, spike);
+    // Fan out below the tie, then gather again toward the tips.
+    v.addScaledVector(spread, step * (5 + 9 * volume) * (0.42 - t)).normalize();
+    p.addScaledVector(v, step);
+    if (field.resolve(p, 0.008, 0.016)) {
+      v.subVectors(p, path[i - 1]!).normalize();
+      p.copy(path[i - 1]!).addScaledVector(v, step);
+      field.resolve(p, 0.008, 0.016);
+    }
+    path.push(p.clone());
+  }
+  return relax(path, 2);
+}
+
+type Add = (name: string, s: Strand, width: number, options?: { blunt?: boolean; accent?: boolean }) => void;
+
+/** Bangs run from the crown over the forehead, so no seam shows at the hairline. */
+function fringe(design: HairDesign, field: HairField, crown: Crown, jitter: (n?: number) => number, add: Add) {
+  const { fringe: kind, volume, part, spike } = design;
+  const scale = design.lockWidth / Math.sqrt(design.density);
+  const layers = [
+    { count: 13, from: 0.62, lift: 0.0, size: 0.94 },
+    { count: 10, from: 0.2, lift: 1, size: 1 },
+  ];
+  const split = part * 34;
+  layers.forEach((layer, l) => {
+    const count = Math.round(layer.count * design.density);
+    for (let i = 0; i < count; i++) {
+      const u = (i + 0.5) / count;
+      const az = lerp(-56, 56, u) + jitter(2.5);
+      const end = direction(az * RAD, hairline(az * RAD));
+      const theta = Math.atan2(end.dot(crown.left), end.dot(crown.front));
+      const edge = end.angleTo(crown.axis);
+      const from = edge * clamp(layer.from + jitter(0.05), 0.08, 0.9);
+      const travel = (edge - from) * field.radius(end);
+      const left = new V(0, 1, 0).cross(end).normalize();
+      const rim = Math.abs(az) / 56;
+      let sweep = 0;
+      let length = design.frontLength * 0.01 * layer.size;
+      let flick = 0;
+      let blunt = false;
+      if (kind === 'none') {
+        length = 0.004;
+      } else if (kind === 'spikes') {
+        sweep = ((az - split) / 56) * 0.22 + jitter(0.3);
+        length *= (i % 2 ? 0.84 : 1.05) * (1 + 0.25 * rim + jitter(0.16));
+        flick = 0.06 + spike * 0.12;
+      } else if (kind === 'swept') {
+        const way = part >= 0 ? -1 : 1;
+        sweep = way * (0.8 - 0.2 * rim) + jitter(0.1);
+        length *= 1.05 + 0.3 * (way > 0 ? u : 1 - u) + jitter(0.1);
+        flick = 0.06;
+      } else if (kind === 'curtain') {
+        const away = Math.sign(az - split) || 1;
+        sweep = away * (0.95 - 0.45 * rim) + jitter(0.06);
+        length *= 0.85 + 0.5 * rim + jitter(0.08);
+        flick = 0.1;
+      } else {
+        sweep = jitter(0.05);
+        length *= 1 + 0.04 * rim + jitter(0.04);
+        blunt = true;
+      }
+      const total = travel + Math.max(0.004, length);
+      add(`Fringe ${l}-${i}`, {
+        root: crown.dir(theta, from),
+        heading: crown.tangent(theta, from),
+        length: total,
+        hug: clamp(travel / total, 0.05, 0.95) * 0.92,
+        lift: 0.05 + volume * 0.08,
+        gravity: 0.75,
+        offset: 0.005 + 0.004 * layer.lift + 0.01 * volume * (0.5 + 0.5 * layer.lift) + (i % 2) * 0.002,
+        flick,
+        sweep: left.multiplyScalar(sweep),
+        front: true,
+      }, (blunt ? 0.0135 : 0.0145) * scale * (1 + jitter(0.18)), { blunt: blunt || kind === 'none' });
+    }
+  });
+}

@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
 import { createAgentBridge } from '../../packages/morphora-mcp/lib/bridge.mjs';
+import { createGenerators } from '../../packages/generators/lib/server.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MONOREPO_ROOT = path.resolve(__dirname, '../..');
@@ -136,6 +137,8 @@ function agentBridgePlugin(): Plugin {
       mcpServerPath: path.join(MONOREPO_ROOT, 'packages/morphora-mcp/bin/morphora-mcp.mjs'),
     });
     server.middlewares.use(bridge.middleware);
+    const generators = createGenerators({ root: MONOREPO_ROOT });
+    server.middlewares.use(generators.middleware);
     const httpServer = server.httpServer;
     const publish = () => {
       const address = httpServer?.address();
@@ -147,10 +150,14 @@ function agentBridgePlugin(): Plugin {
     };
     if (httpServer?.listening) publish();
     else httpServer?.once('listening', publish);
-    httpServer?.once('close', () => bridge.close());
+    httpServer?.once('close', () => {
+      bridge.close();
+      generators.close();
+    });
     for (const signal of ['SIGINT', 'SIGTERM'] as const) {
       process.once(signal, () => {
         bridge.close();
+        generators.close();
         process.exit(0);
       });
     }

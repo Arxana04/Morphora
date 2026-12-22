@@ -233,6 +233,9 @@ importers:
       '@character-studio/material-system':
         specifier: workspace:*
         version: link:../../packages/material-system
+      '@character-studio/motion-retarget':
+        specifier: workspace:*
+        version: link:../../packages/motion-retarget
       '@character-studio/rigging':
         specifier: workspace:*
         version: link:../../packages/rigging
@@ -396,6 +399,9 @@ importers:
       '@character-studio/asset-registry':
         specifier: workspace:*
         version: link:../asset-registry
+      '@character-studio/hair-design':
+        specifier: workspace:*
+        version: link:../hair-design
       '@character-studio/material-system':
         specifier: workspace:*
         version: link:../material-system
@@ -491,6 +497,24 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  packages/generators: {}
+
+  packages/hair-design:
+    dependencies:
+      '@character-studio/shared-types':
+        specifier: workspace:*
+        version: link:../shared-types
+      three:
+        specifier: ^0.187.0
+        version: 0.187.0
+    devDependencies:
+      '@types/three':
+        specifier: ^0.187.0
+        version: 0.187.0
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   packages/material-system:
     dependencies:
       '@character-studio/shared-types':
@@ -508,6 +532,22 @@ importers:
         version: 5.9.3
 
   packages/morphora-mcp: {}
+
+  packages/motion-retarget:
+    dependencies:
+      '@character-studio/rigging':
+        specifier: workspace:*
+        version: link:../rigging
+      three:
+        specifier: ^0.187.0
+        version: 0.187.0
+    devDependencies:
+      '@types/three':
+        specifier: ^0.187.0
+        version: 0.187.0
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
 
   packages/rigging:
     dependencies:

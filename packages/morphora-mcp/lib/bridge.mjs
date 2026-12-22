@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   BRIDGE_PREFIX,
+  COMMAND_TIMEOUTS_MS,
   DEFAULT_COMMAND_TIMEOUT_MS,
   MAX_BLOB_BYTES,
   MAX_COMMAND_BYTES,
@@ -25,7 +26,7 @@ import {
 const MAX_BLOBS = 12;
 const BLOB_ID = /^[a-f0-9-]{36}$/;
 const TAB_ID = /^[A-Za-z0-9_-]{8,64}$/;
-const ALLOWED_BLOB_TYPES = new Set(['model/gltf-binary', 'image/png', 'image/jpeg', 'image/webp']);
+const ALLOWED_BLOB_TYPES = new Set(['application/x-npz', 'model/gltf-binary', 'image/png', 'image/jpeg', 'image/webp']);
 
 function isAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
@@ -162,11 +163,12 @@ export function createAgentBridge(options) {
       );
     }
     const id = randomUUID();
+    const limit = options.commandTimeoutMs ?? COMMAND_TIMEOUTS_MS[command] ?? commandTimeoutMs;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         pending.delete(id);
-        reject(Object.assign(new Error(`The studio did not answer "${command}" within ${commandTimeoutMs / 1000}s.`), { status: 504 }));
-      }, commandTimeoutMs);
+        reject(Object.assign(new Error(`The studio did not answer "${command}" within ${limit / 1000}s.`), { status: 504 }));
+      }, limit);
       pending.set(id, { resolve, reject, timer });
       browser.res.write(`event: command\ndata: ${JSON.stringify({ id, command, args: args ?? {} })}\n\n`);
     });

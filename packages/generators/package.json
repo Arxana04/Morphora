@@ -1,0 +1,16 @@
+{
+  "name": "@morphora/generators",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Optional local AI generators for the Morphora studio: text to motion and video to 4D.",
+  "exports": {
+    "./server": {
+      "types": "./lib/server.d.mts",
+      "default": "./lib/server.mjs"
+    }
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

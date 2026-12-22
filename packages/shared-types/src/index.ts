@@ -1,3 +1,4 @@
+import { hairDesignSchema } from './hair.ts';
 import { z } from 'zod';
 export const headCuts = [
   'original',
@@ -621,6 +622,8 @@ export const CharacterConfigV1Schema = z.object({
   appearance: z.object({
     alexEyes: z.literal('composed').optional(),
     skinTone: HexColorSchema,
+    /** Editable generated hair. Replaces the body's own hair while set. */
+    hairDesign: hairDesignSchema.optional(),
   }),
   slots: z.object({
     head: headSchema.optional(),
@@ -1016,3 +1019,4 @@ export function migrateCharacterConfig(raw: unknown): CharacterConfig {
   };
 }
 export * from './portable.ts';
+export * from './hair.ts';

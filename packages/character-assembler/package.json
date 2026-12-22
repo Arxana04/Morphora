@@ -18,6 +18,7 @@
   "dependencies": {
     "@character-studio/asset-loader": "workspace:*",
     "@character-studio/asset-registry": "workspace:*",
+    "@character-studio/hair-design": "workspace:*",
     "@character-studio/material-system": "workspace:*",
     "@character-studio/rigging": "workspace:*",
     "@character-studio/shared-types": "workspace:*",

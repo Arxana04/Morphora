@@ -4,6 +4,7 @@ import { AssetRegistry } from '@character-studio/asset-registry';
 import { CharacterAssembler, CharacterInstance } from '@character-studio/character-assembler';
 import { exportCharacterGlb, GlbExportResult } from '@character-studio/character-exporter';
 import { CharacterRuntime } from '@character-studio/character-runtime';
+import { propManager } from './props';
 
 let runtimePromise: Promise<CharacterRuntime> | null = null;
 let sharedAssembler: CharacterAssembler | null = null;
@@ -50,10 +51,11 @@ export async function exportCurrentCharacterGlb(): Promise<GlbExportResult> {
   }
   const body = instance.dependencies().find((a) => a.slot === 'body')!;
   const library = await import('./alexMotion');
+  const attachments = propManager.attachedClips();
   const reviewMotion = library.activeMotion(instance.object3D);
-  if (reviewMotion) return exportCharacterGlb(instance, { mode: 'review', reviewMotion });
+  if (reviewMotion) return exportCharacterGlb(instance, { mode: 'review', reviewMotion, attachments });
   const motion = await library.motionFor(body);
-  return exportCharacterGlb(instance, { mode: 'review', motion });
+  return exportCharacterGlb(instance, { mode: 'review', motion, attachments });
 }
 
 export function getLoaderCacheStats() {
