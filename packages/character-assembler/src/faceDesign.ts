@@ -3,7 +3,7 @@ import type { FaceDesign } from '@character-studio/shared-types';
 import { DisplacementFairing } from './fairing.js';
 import { headBinding } from './head.js';
 
-const { smoothstep } = T.MathUtils;
+const { clamp, smoothstep } = T.MathUtils;
 /** Share of the true turn given to the shading. The authored face is lit flatter than its shape. */
 const SHADING = 0.6;
 const bell = (d: number) => Math.exp(-d * d);
@@ -15,8 +15,8 @@ const landmarks: Record<string, Landmarks> = {
   body_female_anya_v2: { chin: -86, jaw: -57, cheek: -26, mouth: -59, nose: -37.5, bridge: -8, ear: 66 },
 };
 
-type Shape = Pick<FaceDesign, 'jawWidth' | 'chinLength' | 'cheekWidth' | 'noseLength' | 'noseWidth' | 'lipFullness' | 'earSize'>;
-export const shapeKeys = ['jawWidth', 'chinLength', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness', 'earSize', 'neckWidth'] as const;
+type Shape = Pick<FaceDesign, 'jawWidth' | 'chinLength' | 'cheekWidth' | 'noseLength' | 'noseWidth' | 'lipFullness' | 'earSize' | 'chinWidth'>;
+export const shapeKeys = ['jawWidth', 'chinLength', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness', 'earSize', 'neckWidth', 'chinWidth'] as const;
 export const changesShape = (d: FaceDesign | undefined) => !!d && shapeKeys.some((k) => d[k]);
 
 /**
@@ -51,6 +51,14 @@ export function faceOffset(x: number, y: number, z: number, d: Shape, l: Landmar
   // A narrow jaw keeps corners on its chin, so it ends flat instead of in a point.
   dy += 2 * Math.min(0, d.jawWidth) * bell((a - 17) / 9) * smoothstep(-y, -l.chin - 26, -l.chin - 6) * smoothstep(z, 30, 65);
 
+  // Drawing the chin in along an even ramp straightens the jaw line above it.
+  const end = d.chinWidth ?? 0;
+  if (end) {
+    const ramp = clamp((l.jaw + 12 - y) / (l.jaw + 12 - l.chin), 0, 1) * smoothstep(z, 26, 62);
+    dx += x * (end > 0 ? 0.22 : 0.28) * end * ramp;
+    dy += 2.4 * Math.min(0, end) * bell((a - 15) / 9) * smoothstep(-y, -l.chin - 24, -l.chin - 5) * smoothstep(z, 30, 65);
+  }
+
   const tipRow = y > l.nose
     ? smoothstep(-y, -l.bridge, -l.nose)
     : 1 - smoothstep(-y, -l.nose + 4, -l.mouth - 3);
@@ -82,7 +90,7 @@ export function faceOffset(x: number, y: number, z: number, d: Shape, l: Landmar
  * except the academy shirt's. That one stands 6 to 12 mm clear.
  */
 export function neckOffset(x: number, y: number, z: number, amount: number, out: T.Vector3): T.Vector3 {
-  const w = amount * smoothstep(-y, 34, 76) * (1 - smoothstep(-y, 108, 126)) * (1 - smoothstep(Math.hypot(x, z + 8), 46, 72))
+  const w = amount * smoothstep(-y, 44, 80) * (1 - smoothstep(-y, 108, 126)) * (1 - smoothstep(Math.hypot(x, z + 8), 46, 72))
     // The underside of the jaw belongs to the face.
     * (1 - smoothstep(z, 12, 42));
   return out.set(0.18 * w * x, 0, 0.1 * w * (z + 8));

@@ -646,6 +646,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   setFaceDesign(design?: FaceDesign): void {
     if (!this.config || !this.bodyInstance) throw new Error('Load a character before shaping its face.');
     const parsed = design && faceDesignSchema.parse(design);
+    const neck = this.config.appearance.faceDesign?.neckWidth ?? 0;
     if (JSON.stringify(parsed) === JSON.stringify(this.config.appearance.faceDesign)) return;
     if (parsed) this.config.appearance.faceDesign = parsed;
     else delete this.config.appearance.faceDesign;
@@ -654,7 +655,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     if (!moved) return;
     invalidateSkinnedBounds(this.bodyInstance.scene);
     // The neck carries collars, so generated clothing is measured again.
-    if (this.outfit && this.config.appearance.outfitDesign) {
+    if (this.outfit && this.config.appearance.outfitDesign && neck !== (parsed?.neckWidth ?? 0)) {
       this.outfit.remeasure();
       this.tailorOutfit(this.config.appearance.outfitDesign);
     }

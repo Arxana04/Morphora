@@ -261,6 +261,12 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
     }
     if (!atNeck) {
       const at = (r: number) => sheet.position[column[r]!]!;
+      // A wide neck can leave the shoulder line itself without a hit. The ridge gives its height.
+      if (missed.delete(RISE)) {
+        const p = at(RISE);
+        p.y = yTop + raise + ease * 0.42;
+        Object.assign(sheet.anchor[column[RISE]!]!, skin.nearest(p).anchor);
+      }
       for (const r of missed) {
         let low = r - 1, high = r + 1;
         while (missed.has(low)) low--;
