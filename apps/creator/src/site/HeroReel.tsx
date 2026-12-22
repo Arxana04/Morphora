@@ -21,6 +21,10 @@ export const HERO_SLIDES: ReelSlide[] = [
   { id: 'itachi', focus: 0.64, label: 'Itachi', poster: media('itachi.webp') },
 ];
 
+/** The first poster at 40 px wide, inlined: the hero is never empty while the picture downloads. */
+const FIRST_LOOK =
+  'data:image/webp;base64,UklGRjwBAABXRUJQVlA4IDABAACwBwCdASooABcAPxFytFKsJiUiqrgMAYAiCWwAsR9HREdjOzBq9vEA1cgOIfo87zmVFGmOjVAdthpkCn0LXGl0IPer7unAAPIxdB8j6LJFWr03RRDRpqrpyTmt+euvOjAaZSLZN+rjwT742rBD5862Tvel9/PcNx5o/34cIsk4vDVYpbf62mTPWTw+H/VClXkcL9lSwq6eHsB2RQpUDsbAp0Ian6bHHMVDOQbAkM6Bk5Qs5M9m0zlGB0sz++Dx9pb0YxuHE/2xkcV+Qn1ijq8FXcnMVqQ+dMRtWrrVcOnGWneoHZIMficfYJSKB9oUZ8gISCY5fpPqBMgbu62DEty/zLK3Qyg0AQQKpkqwM41/b9nyqLloRrwekD0yy4nP7+cjeBOrs05QWSzdB466TAAA';
+
 const TRANSITION_S = 1.65;
 const POSTER_HOLD_S = 8;
 
@@ -297,12 +301,18 @@ export const HeroReel: React.FC<{
     let radial = 0;
 
     // Per-slide media, created lazily: the poster first, then the clip.
+    const retries: number[] = [];
     const posters: Array<HTMLImageElement | null> = slides.map(() => null);
     const videos: Array<HTMLVideoElement | null> = slides.map(() => null);
     const poster = (i: number) => {
       if (!posters[i]) {
         const img = new Image();
         img.decoding = 'async';
+        // A dropped connection must not leave a slide empty for the whole visit.
+        let tries = 0;
+        img.onerror = () => {
+          if (tries++ < 3) retries.push(window.setTimeout(() => (img.src = slides[i]!.poster), 700 * 2 ** tries));
+        };
         img.src = slides[i]!.poster;
         posters[i] = img;
       }
@@ -359,10 +369,11 @@ export const HeroReel: React.FC<{
     };
     const stop = (i: number) => videos[i]?.pause();
 
-    poster(0);
-    poster(1 % slides.length);
-    // The stills are small: fetch the rest once the page is idle so a tap never waits on the network.
-    const preload = window.setTimeout(() => slides.forEach((_, i) => poster(i)), 1200);
+    // The first picture gets the whole connection. The others follow, so a tap never waits on the network.
+    const rest = () => slides.forEach((_, i) => poster(i));
+    const first = poster(0);
+    if (first.complete && first.naturalWidth) rest();
+    else first.addEventListener('load', rest, { once: true });
     playFrom0(0);
     video(1 % slides.length);
 
@@ -455,7 +466,6 @@ export const HeroReel: React.FC<{
             queuedTap = undefined;
           }
           video((cur + 1) % slides.length);
-          poster((cur + 1) % slides.length);
           setIndex(cur);
         }
       }
@@ -570,6 +580,13 @@ export const HeroReel: React.FC<{
       if (visible) wake();
     };
     document.addEventListener('visibilitychange', onVis);
+    // The poster underneath takes over if the browser drops the GPU context.
+    const onLost = () => {
+      visible = false;
+      cancelAnimationFrame(frame);
+      setLive(false);
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
     wake();
 
     return () => {
@@ -579,7 +596,9 @@ export const HeroReel: React.FC<{
       surface.removeEventListener('pointermove', onMove);
       surface.removeEventListener('pointerleave', onLeave);
       surface.removeEventListener('click', onClick);
-      window.clearTimeout(preload);
+      canvas.removeEventListener('webglcontextlost', onLost);
+      first.removeEventListener('load', rest);
+      retries.forEach((t) => window.clearTimeout(t));
       control.current = null;
       videos.forEach((v) => {
         if (!v) return;
@@ -610,6 +629,12 @@ export const HeroReel: React.FC<{
     <>
       <div className={className}>
         {/* Poster underneath: what shows before WebGL is ready, without it, or with reduced motion. */}
+        <div
+          aria-hidden="true"
+          data-testid="hero-first-look"
+          className="absolute inset-0 bg-cover"
+          style={{ backgroundImage: `url("${FIRST_LOOK}")`, backgroundPosition: `${(slides[0]!.focus ?? 0.68) * 100}% 12%` }}
+        />
         <img
           src={slides[index]!.poster}
           alt=""
