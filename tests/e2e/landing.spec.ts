@@ -45,6 +45,28 @@ test.describe('Landing page', () => {
     expect(problems).toEqual([]);
   });
 
+  test('a first visit on a slow connection never shows an empty hero', async ({ page }) => {
+    const asked: string[] = [];
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/site/hero/*.webp', async (route) => {
+      asked.push(route.request().url().split('/').pop()!);
+      await held;
+      await route.continue();
+    });
+    await page.goto(CREATOR_URL, { waitUntil: 'domcontentloaded' });
+    // The page itself asks for the first picture, and a small inlined copy stands in for it.
+    await expect(page.locator('link[rel="preload"][as="image"]')).toHaveAttribute('href', /naruto\.webp$/);
+    const look = page.getByTestId('hero-first-look');
+    await expect(look).toBeVisible();
+    expect(await look.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('data:image/webp');
+    await page.waitForTimeout(1500);
+    expect(new Set(asked)).toEqual(new Set(['naruto.webp']));
+    release();
+    await expect.poll(() => page.getByTestId('hero-reel').evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    await expect.poll(() => asked).toContain('itachi.webp');
+  });
+
   test('the Studio tab and hero CTA open the studio, and the studio links home', async ({ page }) => {
     await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
     await page.goto(CREATOR_URL, { waitUntil: 'networkidle' });
