@@ -265,7 +265,7 @@ export class Garment {
     const skins = rows.map((row, i) => skinFrom(row, shifts[i]!, this.active));
     const regions = sheet.fine ? sheet.fineRegion : [];
     const outer = sheet.fine ?? sheet.triangles(regions);
-    this.paint(sheet, outer, regions, n, skins, rows, shifts, dyes, folds);
+    const cuts = this.paint(sheet, outer, regions, n, skins, rows, shifts, dyes, folds);
 
     // Lining: the plain cloth, one thickness further in.
     const liningRegions: number[] = [];
@@ -310,13 +310,25 @@ export class Garment {
     };
     for (const [a, b] of border) {
       const g = owner.get(a * count + b) ?? 0, p = lip(a, g), q = lip(b, g);
-      this.face(p[0], p[1], q[0]);
+      // Fold marks may cut the hem, so the strip follows every point of the outside.
+      let last = p[0];
+      for (const { skin, at } of [...(cuts.get(a < b ? a * count + b : b * count + a) ?? [])].sort((x, y) => (a < b ? x.at - y.at : y.at - x.at))) {
+        const k = a < b ? at : 1 - at;
+        const next = this.vertex(sheet.position[a]!.clone().lerp(sheet.position[b]!, k), rim.get(a)!, dyes[g]!.base,
+          [T.MathUtils.lerp(sheet.uv[a]![0], sheet.uv[b]![0], k), T.MathUtils.lerp(sheet.uv[a]![1], sheet.uv[b]![1], k)], skin);
+        this.face(last, p[1], next);
+        last = next;
+      }
+      this.face(last, p[1], q[0]);
       this.face(q[0], p[1], q[1]);
     }
     return skins;
   }
 
-  /** Emits the outside, cutting faces along fold marks so their edges stay sharp at any distance. */
+  /**
+   * Emits the outside, cutting faces along fold marks so their edges stay sharp at any distance.
+   * Returns the cut points along each edge, from its lower vertex.
+   */
   private paint(sheet: Sheet, outer: number[], regions: number[], n: T.Vector3[], skins: Skin[], rows: Float32Array[], shifts: Float32Array[], dyes: readonly Dye[], folds: readonly Fold[]) {
     const marks = folds.flatMap((fold) => foldMarks(fold));
     const byPart = new Map<string, number[]>();
@@ -336,7 +348,8 @@ export class Garment {
       return found;
     });
     interface Corner { a: number; b: number; c: number }
-    const cache = new Map<string, number>();
+    const cache = new Map<string, number>(), cuts = new Map<number, { at: number; skin: Skin }[]>(), total = sheet.position.length;
+    const seen = new Set<string>();
     const color = new T.Color();
     const emit = (t: readonly [number, number, number], w: Corner, region: number, tone: number): number => {
       const parts = ([[t[0], w.a], [t[1], w.b], [t[2], w.c]] as [number, number][]).filter(([, k]) => k > 1e-6).sort((x, y) => x[0] - y[0]);
@@ -358,7 +371,15 @@ export class Garment {
           rows[i]!.forEach((x, b) => { row[b]! += x * k; });
           shifts[i]!.forEach((x, b) => { shift[b]! += x * k; });
         }
-        index = this.vertex(p, normal.normalize(), color, [u, v], skinFrom(row, shift, this.active));
+        const skin = skinFrom(row, shift, this.active);
+        index = this.vertex(p, normal.normalize(), color, [u, v], skin);
+        if (parts.length === 2) {
+          const [[a], [b, at]] = parts as [[number, number], [number, number]], point = a + ':' + b + ':' + Math.round(at * 1e5);
+          if (!seen.has(point)) {
+            seen.add(point);
+            cuts.set(a * total + b, [...(cuts.get(a * total + b) ?? []), { at, skin }]);
+          }
+        }
       }
       cache.set(key, index);
       return index;
@@ -392,6 +413,7 @@ export class Garment {
         for (let k = 1; k + 1 < ids.length; k++) if (ids[0] !== ids[k] && ids[k] !== ids[k + 1] && ids[0] !== ids[k + 1]) this.face(ids[0]!, ids[k]!, ids[k + 1]!);
       }
     }
+    return cuts;
   }
 
   /** Joints any body vertex uses, so weight rows stay short. */
@@ -508,6 +530,8 @@ export interface Fold {
   height: number;
   /** `edge` is an overlapping panel border. A crease has a lit ridge and a dark valley. `rim` and `shade` are painted only. */
   kind?: 'crease' | 'edge' | 'rim' | 'shade';
+  /** Draws an edge in the shaded color. */
+  dark?: boolean;
 }
 
 interface Trace { best: number; side: number; along: number; beyond: boolean }
@@ -540,7 +564,7 @@ function taper({ kind }: Fold, along: number): number {
 }
 
 function foldMarks(fold: Fold): { fold: Fold; offset: number; half: number; tone: 1 | 2 }[] {
-  if (fold.kind === 'edge') return [{ fold, offset: 0, half: 1, tone: 1 }];
+  if (fold.kind === 'edge') return [{ fold, offset: 0, half: 1, tone: fold.dark ? 2 : 1 }];
   if (fold.kind === 'rim') return [{ fold, offset: 0, half: 1, tone: 1 }];
   if (fold.kind === 'shade') return [{ fold, offset: 0, half: 1, tone: 2 }];
   return [{ fold, offset: -0.3, half: 0.75, tone: 1 }, { fold, offset: 0.95, half: 0.42, tone: 2 }];

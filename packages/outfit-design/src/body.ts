@@ -37,6 +37,14 @@ export class Surface {
     return this.describe(hit.point, hit.face, hit.distance);
   }
 
+  /** The way out also when the origin sits just under the surface's near side, as below a raised arm. */
+  leave(origin: T.Vector3, direction: T.Vector3, max = 1): Hit | null {
+    const first = this.exit(origin, direction, max);
+    if (!first || first.normal.dot(direction) >= 0) return first;
+    const next = this.exit(first.point.clone().addScaledVector(direction, 5e-4), direction, max - first.distance);
+    return next && { ...next, distance: next.distance + first.distance + 5e-4 };
+  }
+
   /** Farthest crossing along the ray, for loose layers and separate legs. */
   reach(origin: T.Vector3, direction: T.Vector3, max: number): Hit | null {
     this.ray.set(origin, direction);

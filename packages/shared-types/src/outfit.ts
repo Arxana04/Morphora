@@ -116,7 +116,8 @@ export function editOutfitDesign(current: OutfitDesign | undefined, patch: Recor
     const base = kind !== undefined && kind !== worn?.kind
       ? restyleOutfitPiece(key, String(kind), worn)
       : (worn ?? Object.values(outfitPresets[key])[0]);
-    next[key] = { ...base, ...value };
+    // `null` clears an optional color such as cuffColor.
+    next[key] = Object.fromEntries(Object.entries({ ...base, ...value }).filter(([, v]) => v !== null));
   }
   const parsed = outfitDesignSchema.safeParse(next);
   if (!parsed.success) {

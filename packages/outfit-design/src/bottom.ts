@@ -198,8 +198,9 @@ function legFolds(design: BottomDesign, { crotch, knee, ankle, hem, size: k }: M
   one('Right', [[-0.006 * k, crotch - 0.03 * k], [0.03 * k, crotch - 0.1 * k], [0.058 * k, crotch - 0.21 * k]], 9, 4.5);
   one('Right', [[0.0, crotch - 0.012 * k], [0.05 * k, crotch - 0.03 * k], [0.1 * k, crotch - 0.07 * k]], 6, 0, 'shade');
   // A long light plane down the outside, broken at the knee.
+  const shin = Math.max(hem, ankle) + 0.06 * k;
   line([[0.116 * k, crotch + 0.01 * k], [0.113 * k, (crotch + knee) / 2], [0.104 * k, knee + 0.035 * k]], 9, 0, 'rim');
-  line([[0.104 * k, knee - 0.02 * k], [0.112 * k, (knee + ankle) / 2], [0.106 * k, Math.max(hem, ankle) + 0.07 * k]], 8.5, 0, 'rim');
+  line([[0.104 * k, knee - 0.02 * k], [0.112 * k, lerp(knee, shin, 0.5)], [0.106 * k, shin]], 8.5, 0, 'rim');
   // Knee: cloth catches at the inside and outside, deeper behind.
   one('Left', [[0.118 * k, knee + 0.045 * k], [0.07 * k, knee + 0.012 * k], [0.026 * k, knee - 0.06 * k]], 8.5, 5);
   one('Left', [[-0.03 * k, knee + 0.03 * k], [0.01 * k, knee + 0.05 * k], [0.05 * k, knee + 0.1 * k]], 7.5, 4.5);
