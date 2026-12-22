@@ -34,6 +34,8 @@ import { changeBodyPreset, changeGender, enterStudio, listClothing } from '../ru
 import { useCreatorStore, type CameraViewPreset } from '../store/useCreatorStore';
 import { captureViewport, waitForCameraToSettle } from './viewportHandle';
 import { navigate, parseRoute } from '../site/router';
+import { analyzeBlob, applyCharacter, planCharacter } from '../photo/photoCharacter';
+import { describeMatch } from '../photo/wardrobe';
 
 type Args = Record<string, unknown>;
 export type CommandHandler = (args: Args) => Promise<unknown>;
@@ -361,6 +363,33 @@ export const COMMANDS: Record<string, CommandHandler> = {
     return { shown: true, name: useCreatorStore.getState().reference?.name };
   },
 
+  async character_from_image(args) {
+    const body = optionalString(args, 'body');
+    if (body !== undefined && body !== 'male' && body !== 'female') fail('"body" must be "male" or "female".');
+    if (args.apply !== undefined && typeof args.apply !== 'boolean') fail('"apply" must be true or false.');
+    if (args.blobId !== undefined) await COMMANDS.set_reference_image!(args);
+    const { reference } = useCreatorStore.getState();
+    if (!reference) fail('No reference photo is loaded. Pass a path, or ask the user to drop one into Image → 3D.');
+    await ensureStudio(body);
+    await waitForStudioIdle();
+    const analysis = await analyzeBlob(reference.blob);
+    const plan = await planCharacter(analysis, body ?? useCreatorStore.getState().config.gender);
+    const clothing = Object.fromEntries(Object.entries(plan.clothing).map(([part, item]) => [part, item ? { id: item.id, summary: describeMatch(item) } : null]));
+    const result = { analysis, patch: plan.patch, clothing, noMatchFor: plan.rejected.map((item) => `closest was ${describeMatch(item)}`) };
+    if (args.apply === false) return { ...result, applied: [], hint: 'Nothing was changed. Call again without apply: false to use this.' };
+    const { applied, unavailable } = await applyCharacter(plan);
+    await waitForStudioIdle();
+    const after = useCreatorStore.getState();
+    return {
+      ...result,
+      applied,
+      notInThisVersion: unavailable,
+      loadError: after.errorMessage,
+      character: characterSummary(after.config),
+      hint: 'Compare morphora_get_reference_image with morphora_screenshot (fullBody and face). Fix what differs with morphora_design_hair and morphora_update_character. Values with confidence below 0.4 are guesses.',
+    };
+  },
+
   async get_reference_image() {
     const reference = useCreatorStore.getState().reference;
     if (!reference) {
@@ -471,6 +500,8 @@ export function describeCommand(command: string, args: Args): string {
       return `Imported ${typeof args.name === 'string' ? decodeURIComponent(args.name) : 'model'}`;
     case 'set_reference_image':
       return 'Set reference photo';
+    case 'character_from_image':
+      return args.apply === false ? 'Read a character photo' : 'Made a character from a photo';
     case 'get_reference_image':
       return 'Read reference photo';
     case 'history':

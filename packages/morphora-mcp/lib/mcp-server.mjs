@@ -15,6 +15,8 @@ Typical loop: morphora_get_character → morphora_update_character → morphora_
 
 Image → 3D (img2threejs): when the user wants an object from a photo added to their character, call morphora_get_reference_image (it returns the photo and saves it to a local path), build a self-contained GLB from it — for example with the img2threejs skill (https://github.com/img2threejs/img2threejs) or its img2glb plugin — then call morphora_import_model with the .glb path and a placement such as hand_r, back or ground. Compare morphora_screenshot with the reference and iterate.
 
+Photo → character: morphora_character_from_image reads skin, hair, eyes, face and clothing from a picture of one person or drawn character and applies the closest settings in one undo step. The picture stays on this computer. Ask the user which body to use; never infer it. Then compare the photo with fullBody and face screenshots and refine with morphora_design_hair and morphora_update_character. Tell the user what was only estimated and which clothing has no exact match.
+
 Hair: morphora_design_hair grows an editable hairstyle that fits the current head. Start from the closest style, adjust lengths, volume, fringe and colors, then add hand-placed locks for details a preset cannot give (a signature spike, a braid-like strand, an antenna). Check front, side and back screenshots.
 
 Motion: morphora_play_motion plays a built-in clip, a Kimodo .npz file, or generates motion from a sentence when text to motion is set up on this computer. Pass "at" to pose the character at one moment for a screenshot.
@@ -123,6 +125,21 @@ export const TOOLS = [
     description: 'Return the reference photo the user loaded in the Image → 3D panel, and save a copy to a local file so tools such as img2threejs can read it.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
+  },
+  {
+    name: 'morphora_character_from_image',
+    title: 'Make a character from a picture',
+    description:
+      'Measure a picture of one person or drawn character and match the current character to it in one undoable step: skin tone, hair design, face, eye color and closest clothing. Returns every measurement with a confidence from 0 to 1, the applied settings, and what this version cannot apply. Works on this computer only.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        path: { type: 'string', description: 'Absolute path to a png, jpg or webp (15 MB or less). Default: the reference photo already in the studio.' },
+        body: { type: 'string', enum: ['male', 'female'], description: 'Body the user chose. Default: the current body. It is never guessed from the picture.' },
+        apply: { type: 'boolean', description: 'false returns the analysis without changing the character. Default true.' },
+      },
+    },
   },
   {
     name: 'morphora_import_model',
@@ -275,6 +292,13 @@ function dataUrlToBuffer(dataUrl) {
 }
 
 export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.tmpdir() } = {}) {
+  const uploadImage = async (file) => {
+    const { data } = readLocalFile(file, Object.keys(IMAGE_TYPES), MAX_IMAGE_BYTES, 'Reference image');
+    const type = sniffType(data);
+    if (!type?.startsWith('image/')) throw new Error(`${file} is not a PNG, JPEG or WebP image.`);
+    const name = path.basename(file);
+    return { blobId: await client.upload(data, type, name), name };
+  };
   return {
     async morphora_status() {
       const health = await client.health();
@@ -307,11 +331,11 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
       return [{ type: 'image', data: image.data, mimeType: image.mimeType }, text(result.summary ?? 'Viewport screenshot.')];
     },
     async morphora_set_reference_image(args) {
-      const { data } = readLocalFile(args.path, Object.keys(IMAGE_TYPES), MAX_IMAGE_BYTES, 'Reference image');
-      const type = sniffType(data);
-      if (!type?.startsWith('image/')) throw new Error(`${args.path} is not a PNG, JPEG or WebP image.`);
-      const blobId = await client.upload(data, type, path.basename(args.path));
-      return [text(await client.command('set_reference_image', { blobId, name: path.basename(args.path) }))];
+      return [text(await client.command('set_reference_image', await uploadImage(args.path)))];
+    },
+    async morphora_character_from_image({ path: file, ...rest }) {
+      const image = file === undefined ? {} : await uploadImage(file);
+      return [text(await client.command('character_from_image', { ...rest, ...image }))];
     },
     async morphora_get_reference_image() {
       const result = await client.command('get_reference_image');

@@ -183,6 +183,8 @@ interface CreatorState {
   setHair: (item: { id: string; version: string } | null) => void;
   /** Sets or removes generated hair. `key` groups a slider drag into one undo step. */
   setHairDesign: (design: HairDesign | null, key?: string) => void;
+  /** Replaces the appearance and some slots together, as one undo step. */
+  patchCharacter: (key: string, patch: { appearance: CharacterConfig['appearance']; slots: Partial<CharacterConfig['slots']> }) => void;
   setPants: (item: { id: string; version: string } | null) => void;
   setTwinTails: (enabled: boolean) => void;
   setSweptHair: (enabled: boolean) => void;
@@ -447,6 +449,9 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         return { ...prev, appearance: design ? { ...appearance, hairDesign: hairDesignSchema.parse(design) } : appearance };
       });
     }),
+
+  patchCharacter: (key, { appearance, slots }) =>
+    set((state) => applyWithHistory(state, key, (prev) => ({ ...prev, appearance: structuredClone(appearance), slots: { ...prev.slots, ...slots } }))),
 
   setHair: (item) =>
     set((state) =>

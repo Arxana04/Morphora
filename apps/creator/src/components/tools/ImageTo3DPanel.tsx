@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BotMessageSquare, Box, ExternalLink, Image as ImageIcon, Loader2, Pause, Play, Trash2, ScanLine } from 'lucide-react';
 import { MAX_PROP_SIZE, MIN_PROP_SIZE, PROP_PLACEMENTS, propManager } from '../../runtime/props';
 import { useCreatorStore, type PropPlacement } from '../../store/useCreatorStore';
+import { PhotoToCharacter } from './PhotoToCharacter';
 import { VideoTo4D } from './VideoTo4D';
 import { Card, CopyBlock, DropZone, PanelHeader, StatusDot } from './ui';
 
@@ -65,7 +66,7 @@ export const ImageTo3DPanel: React.FC = () => {
       <PanelHeader
         icon={<ScanLine className="w-3.5 h-3.5" />}
         title="Image → 3D"
-        subtitle="Turn a photo into a 3D prop for your character: pin the reference, generate a model, then place it on the body."
+        subtitle="Match your character to a photo or drawing, or turn an object in it into a 3D prop."
       />
 
       <div className="p-3 space-y-3">
@@ -110,7 +111,9 @@ export const ImageTo3DPanel: React.FC = () => {
           )}
         </Card>
 
-        <Card step={2} title="Generate the 3D model">
+        <PhotoToCharacter key={reference?.url ?? 'none'} photo={reference?.blob ?? null} />
+
+        <Card step={3} title="Or make a 3D prop from it">
           <label className="flex items-center justify-between gap-2 text-[11px] text-[#A19CB5]">
             Attach to
             <select

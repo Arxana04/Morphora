@@ -1,0 +1,184 @@
+// Turns a photo analysis into character settings. This is the only file that
+// knows how the character schema spells them.
+import {
+  CharacterConfigSchema,
+  editHairDesign,
+  hairPreset,
+  type CharacterConfig,
+  type Gender,
+  type HairDesign,
+  type HairFringeId,
+  type HairStyleId,
+} from '@character-studio/shared-types';
+import type { PhotoAnalysis } from './analyze';
+import { hexToLab, labToHex } from './color';
+import { faceRatioNames, type FaceRatios, type HairShape } from './measure';
+import type { OutfitDesign } from './outfit';
+
+/** Every number is -1 to 1, where 0 keeps the authored face. */
+export interface FaceDesign {
+  version: 1;
+  jawWidth: number;
+  chinLength: number;
+  cheekWidth: number;
+  eyeSize: number;
+  eyeSpacing: number;
+  eyeTilt: number;
+  noseLength: number;
+  noseWidth: number;
+  mouthWidth: number;
+  lipFullness: number;
+  browHeight: number;
+  irisColor?: string;
+}
+
+export interface PhotoPatch {
+  skinTone: string;
+  hairDesign: HairDesign;
+  faceDesign: FaceDesign;
+  look: 'anime' | 'realistic';
+  outfitDesign: OutfitDesign;
+}
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const mean = (v: number[]) => v.reduce((s, x) => s + x, 0) / Math.max(1, v.length);
+function between(x: number, table: readonly (readonly [number, number])[]): number {
+  for (let i = 1; i < table.length; i++) {
+    const [x0, y0] = table[i - 1]!, [x1, y1] = table[i]!;
+    if (x <= x1) return y0 + (y1 - y0) * clamp((x - x0) / (x1 - x0), 0, 1);
+  }
+  return table[table.length - 1]![1];
+}
+
+// Measured by running the analyzer on studio renders of Alex and Anya, and on
+// MediaPipe's canonical face for photographs.
+const AUTHORED: Record<Gender, FaceRatios> = {
+  male: { jawWidth: 0.742, chinLength: 0.34, cheekWidth: 1.38, eyeSize: 0.385, eyeSpacing: 0.245, eyeTilt: 0.15, noseLength: 0.465, noseWidth: 0.256, mouthWidth: 0.24, lipFullness: 0.183, browHeight: 0.24 },
+  female: { jawWidth: 0.772, chinLength: 0.358, cheekWidth: 1.4, eyeSize: 0.385, eyeSpacing: 0.265, eyeTilt: 0.155, noseLength: 0.49, noseWidth: 0.25, mouthWidth: 0.29, lipFullness: 0.163, browHeight: 0.236 },
+};
+const PHOTOGRAPH: FaceRatios = { jawWidth: 0.775, chinLength: 0.349, cheekWidth: 1.265, eyeSize: 0.27, eyeSpacing: 0.242, eyeTilt: 0.05, noseLength: 0.448, noseWidth: 0.25, mouthWidth: 0.34, lipFullness: 0.148, browHeight: 0.195 };
+/** Difference that maps to a full slider. A fifth of it is measurement noise and is ignored. */
+const RANGE: FaceRatios = { jawWidth: 0.09, chinLength: 0.08, cheekWidth: 0.35, eyeSize: 0.11, eyeSpacing: 0.06, eyeTilt: 0.16, noseLength: 0.09, noseWidth: 0.08, mouthWidth: 0.14, lipFullness: 0.06, browHeight: 0.07 };
+
+export function faceDesignFrom(analysis: PhotoAnalysis, body: Gender): FaceDesign {
+  const ratios = analysis.ratios.value;
+  const rest = analysis.look.value === 'realistic' ? PHOTOGRAPH : AUTHORED[body];
+  // A turned head hides one side, so its ratios fade towards the authored face.
+  const trust = clamp(1 - 1.3 * analysis.face.turned, 0, 1);
+  const values = Object.fromEntries(faceRatioNames.map((key) => {
+    if (!ratios) return [key, 0];
+    const raw = (ratios[key] - rest[key]) / RANGE[key];
+    const clear = Math.sign(raw) * Math.max(0, Math.abs(raw) - 0.2);
+    return [key, Math.round(clamp(clear, -1, 1) * trust * 100) / 100 || 0];
+  })) as unknown as FaceRatios;
+  return { version: 1, ...values, ...(analysis.iris.value ? { irisColor: analysis.iris.value } : {}) };
+}
+
+/** The hair shader lights a color about this much, in linear light. Store the darker color so the render matches. */
+const HAIR_LIGHT = 1.75;
+export function hairPigment(seen: string): string {
+  const n = parseInt(seen.slice(1), 16);
+  return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((c) => {
+    const s = c / 255;
+    const linear = (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4) / HAIR_LIGHT;
+    return Math.round(255 * (linear <= 0.0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0');
+  }).join('').toUpperCase();
+}
+
+const SPIKE = [[0.008, 0.04], [0.019, 0.3], [0.033, 0.45], [0.057, 0.62], [0.1, 0.85], [0.13, 1]] as const;
+
+export function fringeFrom(shape: HairShape): { fringe: HairFringeId; part: number; length: number } {
+  const edges = shape.fringe.map((v) => v ?? 1);
+  const covered = edges.filter((v) => v < 0.8);
+  const n = edges.length, average = mean(edges);
+  const spread = Math.sqrt(mean(edges.map((v) => (v - average) ** 2)));
+  const left = mean(edges.slice(0, n / 3)), middle = mean(edges.slice(Math.floor(n / 3) + 1, Math.ceil((2 * n) / 3) - 1)), right = mean(edges.slice(-Math.floor(n / 3)));
+  const highest = edges.indexOf(Math.max(...edges));
+  const part = Math.round(clamp((highest / (n - 1)) * 2 - 1, -0.8, 0.8) * 20) / 20;
+  const reachesBrows = edges.filter((v) => v < 0.33).length > n * 0.6;
+  const length = reachesBrows ? 8.5 : clamp(7 + (0.42 - mean(covered)) * 12, 4, 11);
+  if (covered.length < n * 0.35) return { fringe: 'none', part: 0, length: 6 };
+  // Something sits on the forehead, so the hair edge there is not a parting.
+  if (shape.overSkin < 0.4) return { fringe: 'spikes', part: 0, length: 5 };
+  if (middle > 0.55 && middle - left > 0.15 && middle - right > 0.15) return { fringe: 'curtain', part: clamp(part, -0.4, 0.4), length: 10 };
+  if (Math.abs(left - right) > 0.18) return { fringe: 'swept', part: left > right ? -0.4 : 0.4, length: Math.max(length, 8) };
+  if (spread < 0.07 && shape.jagged < 0.035) return { fringe: 'blunt', part: 0, length };
+  return { fringe: 'spikes', part: 0, length };
+}
+
+export function hairStyleFrom(shape: HairShape, fringe: HairFringeId): HairStyleId {
+  const drop = Math.max(...shape.drop);
+  if ((shape.tails[0] && shape.tails[1] && drop > 1.4 && shape.jagged < 0.045 && shape.reach > 1.5) || (shape.lowTails && drop > 1.7)) return 'twinTails';
+  if (drop > 1.9) return fringe === 'blunt' ? 'hime' : 'long';
+  if (shape.jagged > 0.045) return drop > 1.5 ? 'wolf' : 'spiky';
+  if (drop > 1.05) return shape.jagged > 0.025 ? 'wolf' : 'bob';
+  return 'layered';
+}
+
+export function hairDesignFrom(analysis: PhotoAnalysis): HairDesign {
+  const { hair } = analysis;
+  const base = hairPigment(hair.base.value);
+  // Without a second color, tips only catch a little more light.
+  const [L, a, b] = hexToLab(base);
+  const colors = {
+    baseColor: base,
+    tipColor: hair.tip.value ? hairPigment(hair.tip.value) : labToHex([Math.min(96, L + 8), a, b]),
+    tipBlend: hair.tip.value ? 0.7 : 0,
+    ...(hair.accent.value ? { accentColor: hairPigment(hair.accent.value), accentAmount: clamp(hair.accentShare, 0.05, 0.4) } : { accentColor: base, accentAmount: 0 }),
+  };
+  if (!hair.found) return editHairDesign(hairPreset('layered'), colors).design;
+  const shape = hair.shape.value;
+  const { fringe, part, length } = fringeFrom(shape);
+  const style = hairStyleFrom(shape, fringe);
+  const drop = Math.max(...shape.drop);
+  const side = clamp(13.7 * drop - 1, 5, 60);
+  const wide = 0.25 + (shape.reach - 1) / 0.6, tall = 0.45 + (shape.crown - 1.3) / 0.45;
+  const settings: Record<string, number> = {
+    frontLength: length,
+    sideLength: side,
+    backLength: side,
+    volume: clamp(Math.max(wide, (wide + tall) / 2), 0.15, 1),
+    spike: between(shape.jagged, SPIKE),
+    part,
+  };
+  if (style === 'long') settings.backLength = clamp(side * 1.35, 30, 90);
+  if (style === 'hime') Object.assign(settings, { sideLength: 15, backLength: clamp(side * 1.35, 30, 90), spike: 0 });
+  if (style === 'wolf') settings.backLength = clamp(side * 1.3, 12, 40);
+  if (style === 'bob') settings.spike = Math.min(settings.spike!, 0.15);
+  if (style === 'twinTails') Object.assign(settings, { sideLength: 12, backLength: clamp(13.7 * drop + 6, 25, 80), tieHeight: shape.lowTails ? 0.08 : 0.6, volume: 0.45 });
+  const rounded = Object.fromEntries(Object.entries(settings).map(([k, v]) => [k, Math.round(v * 20) / 20]));
+  return editHairDesign(hairPreset(style), { ...colors, ...rounded, fringe }).design;
+}
+
+export function patchFrom(analysis: PhotoAnalysis, body: Gender): PhotoPatch {
+  return {
+    skinTone: analysis.skin.value,
+    hairDesign: hairDesignFrom(analysis),
+    faceDesign: faceDesignFrom(analysis, body),
+    look: analysis.look.value,
+    outfitDesign: analysis.outfit.design,
+  };
+}
+
+type Appearance = CharacterConfig['appearance'];
+const LABELS = { skinTone: 'Skin tone', hairDesign: 'Hair', faceDesign: 'Face shape and eye color', look: 'Look', outfitDesign: 'Generated outfit' } as const;
+
+/**
+ * Fits the patch to the appearance fields this build has. Fields the schema does
+ * not know yet are reported instead of being stored where they would do nothing.
+ */
+export function connectAppearance(current: Appearance, patch: PhotoPatch): { appearance: Appearance; applied: string[]; unavailable: string[] } {
+  const fields = CharacterConfigSchema.shape.appearance.shape as Record<string, { safeParse: (v: unknown) => { success: boolean; data?: unknown } }>;
+  const next: Record<string, unknown> = { ...current };
+  const applied: string[] = [], unavailable: string[] = [];
+  for (const key of Object.keys(LABELS) as (keyof typeof LABELS)[]) {
+    const parsed = fields[key]?.safeParse(patch[key]);
+    if (parsed?.success) {
+      next[key] = parsed.data;
+      applied.push(LABELS[key]);
+    } else unavailable.push(LABELS[key]);
+  }
+  return { appearance: next as Appearance, applied, unavailable };
+}
+/** True once generated outfits exist. Until then the closest wardrobe item is worn. */
+export const hasOutfitDesign = () => 'outfitDesign' in CharacterConfigSchema.shape.appearance.shape;

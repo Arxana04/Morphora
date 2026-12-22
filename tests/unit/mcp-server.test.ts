@@ -44,7 +44,7 @@ describe('MCP protocol', () => {
 
     const list = await server.handleMessage({ jsonrpc: '2.0', id: 3, method: 'tools/list' });
     const tools = list?.result.tools as typeof TOOLS;
-    expect(tools).toHaveLength(14);
+    expect(tools).toHaveLength(15);
     for (const tool of tools) {
       expect(tool.name).toMatch(/^morphora_[a-z_]+$/);
       expect(tool.description.length).toBeGreaterThan(20);
@@ -102,6 +102,19 @@ describe('MCP tool handlers', () => {
     const file = /saved to (.+)$/.exec(String(content[1]?.text))![1]!;
     expect(file.startsWith(path.join(dir, 'morphora'))).toBe(true);
     expect(fs.readFileSync(file).toString('base64')).toBe(PNG_1PX);
+  });
+
+  it('sends a picture, or the loaded reference, for a character match', async () => {
+    const dir = tmp();
+    const file = path.join(dir, 'hero.png');
+    fs.writeFileSync(file, Buffer.from(PNG_1PX, 'base64'));
+    const client = fakeClient();
+    const handlers = createToolHandlers({ client });
+    await handlers.morphora_character_from_image({ path: file, body: 'female' });
+    expect(client.command).toHaveBeenLastCalledWith('character_from_image', { body: 'female', blobId: '00000000-0000-0000-0000-000000000000', name: 'hero.png' });
+    await handlers.morphora_character_from_image({ apply: false });
+    expect(client.command).toHaveBeenLastCalledWith('character_from_image', { apply: false });
+    expect(client.upload).toHaveBeenCalledTimes(1);
   });
 
   it('uploads a GLB and imports it as a prop', async () => {
