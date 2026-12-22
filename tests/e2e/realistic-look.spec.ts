@@ -36,7 +36,7 @@ for (const [gender, name] of [['male', 'alex'], ['female', 'anya']] as const) {
     expect(json.extensionsUsed).toEqual(expect.arrayContaining(['KHR_materials_clearcoat', 'KHR_materials_sheen', 'KHR_materials_anisotropy']));
     expect(json.extensionsRequired ?? []).toEqual([]);
     expect(json.materials.find((m: { name: string }) => m.name === 'mat_body_skin_face').normalTexture).toBeDefined();
-    expect(JSON.stringify(json)).not.toContain('RLSTRAND');
+    expect(JSON.stringify(json)).not.toMatch(/rl(strand|tissue)/i);
 
     await page.keyboard.press('ControlOrMeta+z');
     await expect(anime).toHaveAttribute('aria-pressed', 'true');

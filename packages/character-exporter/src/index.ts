@@ -181,7 +181,7 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
     const rest = restHairGeometry(node.geometry);
     node.geometry = (rest ?? node.geometry).clone();
     // Viewport-only strand frame of the realistic look.
-    node.geometry.deleteAttribute('rlStrand');
+    for (const name of ['rlStrand', 'rlTissue']) node.geometry.deleteAttribute(name);
     geometries.add(node.geometry);
     node.material = Array.isArray(node.material)
       ? node.material.map(copyMaterial)
