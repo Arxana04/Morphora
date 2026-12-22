@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const URL = (process.env.STUDIO_URL ?? 'http://localhost:4173') + '/#/studio';
 async function exportGlb(page: Page) {
-  const button = page.getByTestId('bottom-export-glb-btn');
+  const button = page.getByTestId('export-glb-btn');
   await expect(button).toBeEnabled({ timeout: 25_000 });
   const download = page.waitForEvent('download', { timeout: 45_000 });
   await button.click();

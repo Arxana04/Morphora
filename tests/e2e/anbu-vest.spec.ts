@@ -25,7 +25,7 @@ for (const [gender, vest, shirt, name] of [
     await layer(3);
     await expect(page.getByText('Layer 3 · Extra')).toBeVisible();
     await layer(2);
-    const ready = async () => expect(id('bottom-export-glb-btn')).toBeEnabled({timeout:25000});
+    const ready = async () => expect(id('export-glb-btn')).toBeEnabled({timeout:25000});
     await id(vest).click();
     await ready();
     await layer(1);
@@ -35,7 +35,7 @@ for (const [gender, vest, shirt, name] of [
     await expect(id(vest)).toHaveAttribute('aria-pressed','true');
     const exportScene = async () => {
       const download = page.waitForEvent('download');
-      await id('bottom-export-glb-btn').click();
+      await id('export-glb-btn').click();
       const glb = await readFile(await (await download).path());
       return glb.toString('utf8',20,20+glb.readUInt32LE(12));
     };

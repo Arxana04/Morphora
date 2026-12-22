@@ -31,11 +31,11 @@ for (const gender of ['male', 'female'] as const) {
         await expect.poll(() => button.locator('img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
         await button.click();
         await expect(button).toHaveAttribute('aria-pressed','true');
-        await expect(id('bottom-export-glb-btn')).toBeEnabled({timeout: 20000});
+        await expect(id('export-glb-btn')).toBeEnabled({timeout: 20000});
       }
     }
     const download = page.waitForEvent('download');
-    await id('bottom-export-glb-btn').click();
+    await id('export-glb-btn').click();
     const data = await readFile(await (await download).path());
     const gltf = data.toString('utf8',20,20 + data.readUInt32LE(12));
     for (const name of ['RidgelineFleece','RidgelineTrack',gender === 'male' ? 'GaaraHair' : 'Iris'])

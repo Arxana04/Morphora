@@ -15,9 +15,9 @@ test('Alex can switch eye portraits and export either look', async ({page}) => {
       await id('eyes-' + style).click();
     }
     await expect(id('eyes-' + style)).toHaveAttribute('aria-pressed','true');
-    await expect(id('bottom-export-glb-btn')).toBeEnabled({timeout:25000});
+    await expect(id('export-glb-btn')).toBeEnabled({timeout:25000});
     const download = page.waitForEvent('download');
-    await id('bottom-export-glb-btn').click();
+    await id('export-glb-btn').click();
     const glb = await readFile(await (await download).path());
     const json = glb.toString('utf8',20,20+glb.readUInt32LE(12));
     expect(json.includes('AlexComposedEyes')).toBe(style === 'composed');

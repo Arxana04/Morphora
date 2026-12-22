@@ -92,7 +92,7 @@ test.describe('Phase 1 Acceptance Verification', () => {
     // On reload the inspector shows a placeholder until assembly completes.
     // Wait for export readiness first, then verify the exact assembled body.
     const expectAssembled = async (id: string) => {
-      await expect(page.getByTestId('bottom-export-glb-btn')).toBeEnabled({ timeout: 30_000 });
+      await expect(page.getByTestId('export-glb-btn')).toBeEnabled({ timeout: 30_000 });
       await expect(page.getByTestId('technical-asset-info')).toContainText(id, { timeout: 10_000 });
       await expect(statsBar).toContainText('Bones 62');
     };
@@ -130,7 +130,7 @@ test.describe('Phase 1 Acceptance Verification', () => {
     expect(jsonPreview).toContain('"Aria Vanguard"');
 
     await expect(page.getByTestId('download-glb-btn')).toBeDisabled();
-    await expect(page.getByTestId('bottom-export-glb-btn')).toBeDisabled();
+    await expect(page.getByTestId('export-glb-btn')).toBeDisabled();
     releaseModel();
     await expectAssembled('body_female_anya');
     await expect(page.getByTestId('download-glb-btn')).toBeEnabled({timeout: 15000});
@@ -160,16 +160,22 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await page.getByTestId('category-eyes').click();
     await expect(page.getByTestId('future-category-empty-state')).toContainText('Phase 2');
 
-    // Bottom quick export bar: Copy runtime code works, Export GLB triggers valid download
+    // Top bar: Copy code gives code for any three.js game, Export GLB triggers a valid download
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.getByTestId('bottom-copy-code-btn').click();
-    await expect(page.getByTestId('bottom-copy-code-btn')).toContainText('Copied');
+    await page.getByTestId('copy-code-btn').click();
+    await expect(page.getByTestId('copy-code-btn')).toContainText('Copied');
     const snippet = await page.evaluate(() => navigator.clipboard.readText());
-    expect(snippet).toContain('spawnCharacter');
-    expect(snippet).toContain('"schemaVersion": 1');
+    expect(snippet).toContain('GLTFLoader');
+    expect(snippet).toContain('/aria_vanguard.glb');
+    // The export dialog also has the editable runtime version.
+    await page.getByTestId('btn-export').click();
+    await page.getByTestId('code-runtime').click();
+    await expect(page.getByTestId('export-code-text')).toContainText('spawnCharacter');
+    await expect(page.getByTestId('export-code-text')).toContainText('"schemaVersion": 1');
+    await page.keyboard.press('Escape');
     const [bottomGlbDownload] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByTestId('bottom-export-glb-btn').click(),
+      page.getByTestId('export-glb-btn').click(),
     ]);
     expect(bottomGlbDownload.suggestedFilename()).toContain('.glb');
 

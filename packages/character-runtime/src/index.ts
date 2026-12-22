@@ -45,6 +45,7 @@ export class CharacterRuntime {
   async spawn(options: Omit<SpawnCharacterOptions, 'registry' | 'registryUrl' | 'loader'>): Promise<SpawnedCharacter> {
     const assembler = this.createAssembler();
     const instance = await assembler.loadCharacter(options.config);
+    if (options.config.pose) instance.pose(options.config.pose);
     if (options.position && !options.position.every(Number.isFinite)) {
       assembler.dispose();
       throw new Error('Spawn position must contain three finite numbers.');

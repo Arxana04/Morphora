@@ -55,9 +55,12 @@ export async function exportCurrentCharacterGlb(): Promise<GlbExportResult> {
   const idleClips=library.selectedIdles(instance.object3D);
   if(idleClips) return exportCharacterGlb(instance,{mode:'review',idleClips});
   const reviewMotion = library.activeMotion(instance.object3D);
-  if (reviewMotion) return exportCharacterGlb(instance, { mode: 'review', reviewMotion, attachments });
+  const { posedMotion, withHands } = await import('./posing');
+  if (reviewMotion) return exportCharacterGlb(instance, { mode: 'review', reviewMotion: withHands(instance, reviewMotion), attachments });
+  // A hand-made animation or pose goes first. The clip library still comes along.
+  const posed = posedMotion(instance);
   const motion = await library.motionFor(body);
-  return exportCharacterGlb(instance, { mode: 'review', motion, attachments });
+  return exportCharacterGlb(instance, { mode: 'review', motion, adapted: await library.adaptedFor(body), attachments, ...(posed && { reviewMotion: posed }) });
 }
 
 export function getLoaderCacheStats() {

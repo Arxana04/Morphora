@@ -22,6 +22,7 @@ export interface FacePlan {
   lash: number; wing: number;
   /** Vertical and sideways stretch of the eye opening, and the slant that keeps its corners in line. */
   open: { tall: number; wide: number; slant: number };
+  mouthCurve: number;
 }
 /** Height of the authored brow arch over a straight line between its ends. */
 export const BROW_ARCH = 37;
@@ -80,6 +81,7 @@ export function planFace(d: FaceDesign): FacePlan {
     lash: (1 + signed(lash, 0.45, 0.62)) / Math.min(stretch, 1.5) ** (stretch > 1 ? 1 : 0.5),
     open,
     wing: 1 + 0.72 * Math.min(0, lash),
+    mouthCurve: d.mouthCurve ?? 0,
   };
 }
 

@@ -4,8 +4,8 @@
 // stay reproducible from registry assets alone.
 import * as THREE from 'three';
 import { parseUntrustedGlb, type UntrustedModel } from '@character-studio/asset-loader';
-import { resolveSocketParent, type HumanoidBoneName } from '@character-studio/rigging';
-import { sanitizeDisplayText } from '@character-studio/shared-types';
+import { resolveSocketParent, type HumanoidBoneName, type PoseRig } from '@character-studio/rigging';
+import { handJoints, sanitizeDisplayText } from '@character-studio/shared-types';
 import type { PropPlacement, PropSummary } from '../store/useCreatorStore';
 
 export const PROP_PLACEMENTS: ReadonlyArray<{ id: PropPlacement; label: string; socket: string | null; defaultSize: number }> = [
@@ -49,6 +49,8 @@ export function isPropPlacement(value: unknown): value is PropPlacement {
 export class PropManager {
   private readonly entries = new Map<string, PropEntry>();
   private mount: THREE.Object3D | null = null;
+  private rig: PoseRig | null = null;
+  private readonly open = new WeakMap<THREE.Object3D, THREE.Quaternion>();
   private boneMap: Partial<Record<HumanoidBoneName, THREE.Bone>> = {};
   private readonly listeners = new Set<(props: PropSummary[]) => void>();
   private counter = 0;
@@ -60,8 +62,9 @@ export class PropManager {
   }
 
   /** Call whenever the viewport mounts a (new) character instance. */
-  bind(mount: THREE.Object3D | null, boneMap: Partial<Record<HumanoidBoneName, THREE.Bone>> | null): void {
+  bind(mount: THREE.Object3D | null, boneMap: Partial<Record<HumanoidBoneName, THREE.Bone>> | null, rig: PoseRig | null = null): void {
     this.mount = mount;
+    this.rig = rig;
     this.boneMap = boneMap ?? {};
     for (const entry of this.entries.values()) this.place(entry);
   }
@@ -273,18 +276,33 @@ export class PropManager {
     const held = center.clone().setComponent(long, center.getComponent(long) + (entry.grip - 0.5) * lengths[long]!);
     entry.pivot.quaternion.setFromRotationMatrix(turned);
     entry.pivot.position.copy(held).applyQuaternion(entry.pivot.quaternion).negate();
-    entry.container.position.set(entry.placement === 'hand_r' ? FIST.x : -FIST.x, FIST.y, FIST.z);
+    const fist = this.rig?.fist(entry.placement === 'hand_r' ? 'right' : 'left');
+    if (fist) {
+      // This hand does not line up with its bone. Hold the object where the fingers close.
+      const turn = entry.pivot.quaternion.clone();
+      entry.pivot.quaternion.premultiply(fist.turn);
+      entry.pivot.position.applyQuaternion(turn.invert()).applyQuaternion(entry.pivot.quaternion);
+      entry.container.position.copy(fist.center);
+    } else entry.container.position.set(entry.placement === 'hand_r' ? FIST.x : -FIST.x, FIST.y, FIST.z);
+  }
+
+  /** Whether this hand is closed around an object. */
+  holds(side: 'left' | 'right'): boolean {
+    return [...this.entries.values()].some((e) => e.placement === (side === 'right' ? 'hand_r' : 'hand_l') && e.grip !== null);
   }
 
   /** Curls the fingers of every hand that holds something and opens the others. */
-  private closeHands(): void {
+  closeHands(): void {
     for (const [side, placement, bone] of [['R', 'hand_r', 'RightHand'], ['L', 'hand_l', 'LeftHand']] as const) {
       const closed = [...this.entries.values()].some((e) => e.placement === placement && e.grip !== null), sign = side === 'R' ? 1 : -1;
       this.boneMap[bone]?.traverse((node) => {
         const [, finger, joint] = new RegExp(`^${side}(Thumb|Index|Middle|Ring|Little)([012])$`).exec(node.name) ?? [];
         if (!finger) return;
         // Clips never move fingers, so the pose set here stays.
-        const rest = (node.userData.openHand ??= node.quaternion.clone()) as THREE.Quaternion;
+        const id = (side === 'R' ? 'right' : 'left') + finger + joint;
+        if (this.rig?.joints.has(id)) return this.rig.turn(id, closed ? handJoints(side === 'R' ? 'right' : 'left', 'grip')[id] : undefined);
+        const rest = this.open.get(node) ?? node.quaternion.clone();
+        this.open.set(node, rest);
         node.quaternion.copy(rest);
         if (!closed) return;
         const [x, z] = (finger === 'Thumb' ? THUMB : FINGER)[Number(joint)]!;

@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { collectionIds, collections, rigRecord } from '../../apps/creator/src/animeModels/collections'
+import { customModel, customNames } from '../../apps/creator/src/animeModels/customModels'
 import { names } from '../../apps/creator/src/animeModels/source/models.js'
 import { previewReader } from '../../scripts/runtime-assets'
 
@@ -47,4 +48,15 @@ it('rejects unversioned uploads and mismatched model sidecars before deployment'
   }
   const old = readdirSync('review/studio-cast').filter(f=>/\.(glb|vrm)$/i.test(f)).sort()
   expect(old).toEqual(['Hinata','Itachi','Kakashi','Luffy','Naruto','Neji','Sakura'].map(n=>n+'.glb'))
+})
+
+it('keeps every custom model loadable, posed and on a supported body', () => {
+  expect(customNames.length).toBeGreaterThan(2)
+  for (const name of customNames) {
+    const { note, config } = customModel(name)
+    expect(note).toMatch(/^Original character/)
+    expect(['body_male_alex_v2', 'body_female_anya_v2']).toContain(config.body.assetId)
+    expect(config.appearance.hairDesign && config.appearance.outfitDesign && config.pose).toBeTruthy()
+  }
+  expect(() => customModel('Naruto')).toThrow()
 })

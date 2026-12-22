@@ -1,6 +1,7 @@
 import { hairDesignSchema } from './hair.ts';
 import { faceDesignSchema } from './face.ts';
 import { outfitDesignSchema } from './outfit.ts';
+import { poseClipSchema, poseSchema } from './pose.ts';
 import { z } from 'zod';
 export const headCuts = [
   'original',
@@ -653,6 +654,10 @@ export const CharacterConfigV1Schema = z.object({
   animation: z.object({
     profile: z.string().nullable(),
   }),
+  /** Joints and face held away from rest. */
+  pose: poseSchema.optional(),
+  /** Hand-made animation. */
+  poseClip: poseClipSchema.optional(),
 });
 
 export type CharacterConfig = z.infer<typeof CharacterConfigV1Schema>;
@@ -1033,3 +1038,4 @@ export * from './portable.ts';
 export * from './hair.ts';
 export * from './face.ts';
 export * from './outfit.ts';
+export * from './pose.ts';

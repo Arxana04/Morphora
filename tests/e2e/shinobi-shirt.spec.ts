@@ -17,9 +17,9 @@ for (const gender of ['male','female']) {
       return;
     }
     await shirt.click();
-    await expect(id('bottom-export-glb-btn')).toBeEnabled({timeout: 20000});
+    await expect(id('export-glb-btn')).toBeEnabled({timeout: 20000});
     const download = page.waitForEvent('download');
-    await id('bottom-export-glb-btn').click();
+    await id('export-glb-btn').click();
     const glb = await readFile(await (await download).path());
     expect(glb.toString('utf8',20,20+glb.readUInt32LE(12))).toContain('BasicShinobiShirt');
   });

@@ -13,7 +13,7 @@ test('Ninja Sprint opens on Alex, scrubs, exports and returns to rest', async ({
   await timeline.fill('0.38');
   await expect(timeline).toHaveValue('0.38');
   const download = page.waitForEvent('download');
-  await page.getByTestId('bottom-export-glb-btn').click();
+  await page.getByTestId('export-glb-btn').click();
   const data = await readFile(await (await download).path());
   const gltf = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)).toString());
   expect(gltf.animations.map((a: { name: string }) => a.name)).toContain('Ninja_Sprint');
@@ -49,7 +49,7 @@ test('Ninja Sprint opens on Alex, scrubs, exports and returns to rest', async ({
   mixer.stopAllAction();
   await page.getByLabel('Export with root motion').check();
   const movingDownload = page.waitForEvent('download');
-  await page.getByTestId('bottom-export-glb-btn').click();
+  await page.getByTestId('export-glb-btn').click();
   const moving = await readFile(await (await movingDownload).path());
   const forward = await loader.parseAsync(Uint8Array.from(moving).buffer, '');
   const stride = forward.animations.find((c) => c.name === 'Ninja_Sprint')!;
@@ -76,7 +76,7 @@ test('Alex switches between Ninja Sprint and Ninja Jump & Landing', async ({ pag
   await expect(timeline).not.toHaveValue('0');
   await timeline.fill('0.61');
   const download = page.waitForEvent('download');
-  await page.getByTestId('bottom-export-glb-btn').click();
+  await page.getByTestId('export-glb-btn').click();
   const data = await readFile(await (await download).path());
   const gltf = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)).toString());
   expect(gltf.animations.map((a: { name: string }) => a.name)).toContain('Ninja_Jump_Landing');
@@ -96,7 +96,7 @@ test('Shinobi idles preview and round-trip the selected clips', async ({ page })
   );
   const save = async () => {
     const download = page.waitForEvent('download');
-    await page.getByTestId('bottom-export-glb-btn').click();
+    await page.getByTestId('export-glb-btn').click();
     const bytes = await readFile(await (await download).path());
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const loader = new GLTFLoader();

@@ -14,7 +14,7 @@ async function enter(page: Page, gender: 'male' | 'female') {
   return errors;
 }
 async function exportGlb(page: Page) {
-  const button = page.getByTestId('bottom-export-glb-btn');
+  const button = page.getByTestId('export-glb-btn');
   await expect(button).toBeEnabled({ timeout: 25_000 });
   const download = page.waitForEvent('download', { timeout: 45_000 });
   await button.click();
@@ -89,6 +89,7 @@ test('opens a motion clip and rejects a wrong file without a generator installed
 test('plays an imported animated model', async ({ page }) => {
   const errors = await enter(page, 'male');
   await page.getByTestId('category-imageTo3d').click();
+  await page.getByTestId('create-step-3').click();
   await page.getByTestId('glb-dropzone').locator('input[type=file]').setInputFiles({
     name: 'animated-flag.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from(makeAnimatedFlagGlb()),
   });

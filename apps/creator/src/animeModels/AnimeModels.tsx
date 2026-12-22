@@ -22,6 +22,9 @@ import { getCreatorRuntime } from '../runtime/runtimeBridge'
 import { useMotion } from '../runtime/alexMotion'
 import { useCreatorStore } from '../store/useCreatorStore'
 
+import { customModel, customNames } from './customModels'
+
+const CustomPreview = React.lazy(() => import('./CustomPreview'))
 const SlayerPreview = React.lazy(() => import('./SlayerPreview'))
 
 const joints = [
@@ -47,7 +50,9 @@ const joints = [
 export default function AnimeModels({ close, motion }: { close: () => void; motion?: boolean }) {
   const [studio, setStudio] = useState(false)
   const [collection, setCollection] = useState<Collection>('naruto/v2')
-  const { roster, editor } = collections[collection]
+  /** Characters made in Morphora. They belong to no series, so they are not a collection. */
+  const [custom, setCustom] = useState(false)
+  const { roster, editor } = custom ? { roster: customNames, editor: 'custom' } as const : collections[collection]
   const classic = editor === 'builder'
   const sea = editor === 'crew'
   const [form, setForm] = useState(0)
@@ -66,6 +71,14 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
   function openStudio() {
     useCreatorStore.getState().triggerCameraPreset('fullBody')
     setStudio(true)
+  }
+
+  /** A fresh copy, so saving never replaces the example or an earlier copy. */
+  function openCustom() {
+    const config = structuredClone(customModel(name).config)
+    config.characterId = 'char_' + crypto.randomUUID().slice(0, 18)
+    const now = new Date().toISOString()
+    useCreatorStore.getState().openSavedCharacter({ id: config.characterId, updatedAt: now, config })
   }
 
   const openAnimations = async (clip: string) => {
@@ -89,14 +102,16 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
         <button onClick={studio ? () => setStudio(false) : close}>{studio ? '← Anime models' : '← Back'}</button>
         <MorphoraWordmark />
         <strong>{studio ? 'Creator Studio · ' + characterLabel(name, classic) : 'Anime models'}</strong>
-        {!studio && <button className="cast-export cast-open" onClick={openStudio}>Open in Studio</button>}
+        {!studio && <button className="cast-export cast-open" onClick={custom ? openCustom : openStudio}>Open in Studio</button>}
         <ThemeToggle />
       </header>
       <nav aria-label="Characters" hidden={studio}>
         <select
           aria-label="Collection"
-          value={collection}
+          value={custom ? 'custom' : collection}
           onChange={(e) => {
+            setCustom(e.target.value === 'custom')
+            if (e.target.value === 'custom') return choose(customNames[0]!)
             const next = e.target.value as Collection
             setCollection(next)
             setNpc(false)
@@ -104,6 +119,7 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
           }}
         >
           {collectionIds.map(id => <option key={id} value={id}>{collections[id].label}</option>)}
+          <option value="custom">Custom models</option>
         </select>
         {sea && (
           <select
@@ -143,7 +159,11 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
           <button onClick={() => openAnimations(NINJA_SPRINT)}>Ninja Animations · Alex ↗</button>
         </>}
       </nav>
-      {editor === 'corps' ? (
+      {editor === 'custom' ? (
+        <React.Suspense fallback={<div className="cast-loading" role="status">Loading {name}…</div>}>
+          <CustomPreview key={name} name={name} open={openCustom} />
+        </React.Suspense>
+      ) : editor === 'corps' ? (
         <React.Suspense fallback={<div role="status">Loading Swordsmith Village…</div>}>
           <SlayerPreview key={name} name={name} />
         </React.Suspense>
