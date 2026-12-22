@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { makeAnimatedFlagGlb } from '../unit/glb-fixture';
 
 const URL = (process.env.STUDIO_URL ?? 'http://localhost:4173') + '/#/studio';
 async function enter(page: Page, gender: 'male' | 'female') {
@@ -88,7 +89,9 @@ test('opens a motion clip and rejects a wrong file without a generator installed
 test('plays an imported animated model', async ({ page }) => {
   const errors = await enter(page, 'male');
   await page.getByTestId('category-imageTo3d').click();
-  await page.getByTestId('glb-dropzone').locator('input[type=file]').setInputFiles('tests/fixtures/animated-flag.glb');
+  await page.getByTestId('glb-dropzone').locator('input[type=file]').setInputFiles({
+    name: 'animated-flag.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from(makeAnimatedFlagGlb()),
+  });
   await page.getByRole('button', { name: 'Pause animated-flag' }).click();
   await expect(page.getByRole('button', { name: 'Play animated-flag' })).toBeVisible();
   expect(errors).toEqual([]);

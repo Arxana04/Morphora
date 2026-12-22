@@ -14,7 +14,7 @@ import { engines as defaultEngines } from './engines.mjs';
 export const GENERATOR_PREFIX = '/__morphora/generate';
 const KEEP_JOBS = 6;
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
-const fail = (status, message) => Object.assign(new Error(message), { status });
+const fail = (status, message) => Object.assign(new Error(message), { status, userMessage: message });
 
 function send(res, status, body) {
   res.statusCode = status;
@@ -209,7 +209,10 @@ export function createGenerators(options) {
       if (!url.startsWith(GENERATOR_PREFIX + '/')) return next();
       handle(req, res, url.slice(GENERATOR_PREFIX.length)).catch((error) => {
         if (res.headersSent) return res.end();
-        send(res, error?.status ?? 500, { error: error instanceof Error ? error.message : String(error) });
+        // Only messages written for the user leave the server.
+        if (error?.status) return send(res, error.status, { error: String(error.userMessage) });
+        console.error('[morphora] generator request failed:', error);
+        send(res, 500, { error: 'The generator service failed. The studio terminal has details.' });
       });
     },
     close() {

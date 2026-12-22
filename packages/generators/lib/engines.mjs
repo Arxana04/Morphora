@@ -25,10 +25,12 @@ export function motionPaths(root) {
   return { home, python, models: path.join(home, 'hf') };
 }
 
+const invalid = (message) => Object.assign(new Error(message), { status: 400, userMessage: message });
+
 const number = (value, fallback, min, max, label) => {
   if (value === undefined || value === null || value === '') return fallback;
   const n = Number(value);
-  if (!Number.isFinite(n) || n < min || n > max) throw Object.assign(new Error(`${label} must be between ${min} and ${max}.`), { status: 400 });
+  if (!Number.isFinite(n) || n < min || n > max) throw invalid(`${label} must be between ${min} and ${max}.`);
   return n;
 };
 
@@ -45,7 +47,7 @@ export const engines = {
     timeoutMs: 20 * 60_000,
     command(root, dir, params) {
       const prompt = typeof params.prompt === 'string' ? params.prompt.trim() : '';
-      if (prompt.length < 3 || prompt.length > 400) throw Object.assign(new Error('Describe the motion in 3 to 400 characters.'), { status: 400 });
+      if (prompt.length < 3 || prompt.length > 400) throw invalid('Describe the motion in 3 to 400 characters.');
       const { python, models } = motionPaths(root);
       return {
         file: python,
@@ -74,8 +76,8 @@ export const engines = {
     timeoutMs: 60 * 60_000,
     command(root, dir, params) {
       if (params.noncommercial !== true)
-        throw Object.assign(new Error('ActionMeshV2 and everything made with it are for noncommercial research only. Accept this first.'), { status: 400 });
-      if (!fs.existsSync(path.join(dir, 'video.mp4'))) throw Object.assign(new Error('Choose a video first.'), { status: 400 });
+        throw invalid('ActionMeshV2 and everything made with it are for noncommercial research only. Accept this first.');
+      if (!fs.existsSync(path.join(dir, 'video.mp4'))) throw invalid('Choose a video first.');
       const home = process.env.MORPHORA_ACTIONMESH_HOME;
       const asset = path.join(dir, 'asset.glb');
       return {

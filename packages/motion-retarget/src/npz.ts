@@ -4,6 +4,8 @@ export interface NpyArray {
 }
 
 const MAX_ENTRY = 64 * 1024 * 1024;
+/** NumPy headers for plain arrays are about 128 bytes. */
+const MAX_HEADER = 4096;
 
 /**
  * Reads the numeric arrays of a NumPy .npz archive. Object and text arrays are
@@ -76,10 +78,11 @@ function readNpy(bytes: Uint8Array): NpyArray | null {
   const wide = bytes[6]! >= 2;
   const length = wide ? view.getUint32(8, true) : view.getUint16(8, true);
   const start = (wide ? 12 : 10) + length;
+  if (length > MAX_HEADER || start > bytes.byteLength) throw new Error('The motion file is damaged.');
   const header = new TextDecoder().decode(bytes.subarray(wide ? 12 : 10, start));
-  const kind = /'descr':\s*'([^']+)'/.exec(header)?.[1];
-  const dims = /'shape':\s*\(([^)]*)\)/.exec(header)?.[1];
-  if (/'fortran_order':\s*True/.test(header) || dims === undefined) return null;
+  const kind = between(header, "'descr': '", "'");
+  const dims = between(header, "'shape': (", ')');
+  if (!header.includes("'fortran_order': False") || dims === undefined) return null;
   const width = kind === '<f4' ? 4 : kind === '<f8' ? 8 : kind === '<f2' ? 2 : 0;
   if (!width) return null;
   const shape = dims.split(',').map((d) => d.trim()).filter(Boolean).map(Number);
@@ -91,6 +94,13 @@ function readNpy(bytes: Uint8Array): NpyArray | null {
     data[i] = width === 4 ? view.getFloat32(o, true) : width === 8 ? view.getFloat64(o, true) : half(view.getUint16(o, true));
   }
   return { shape, data };
+}
+
+/** Plain search instead of a pattern, so a crafted header cannot make it slow. */
+function between(text: string, open: string, close: string) {
+  const from = text.indexOf(open);
+  const to = from < 0 ? -1 : text.indexOf(close, from + open.length);
+  return to < 0 ? undefined : text.slice(from + open.length, to);
 }
 
 function half(h: number) {

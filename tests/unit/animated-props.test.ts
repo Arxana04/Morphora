@@ -8,9 +8,10 @@ import { spawnCharacter } from '@character-studio/character-runtime';
 import { createDefaultCharacterConfig } from '@character-studio/shared-types';
 import { withAlexPreview } from '../../apps/creator/src/runtime/runtimeBridge';
 import { PropManager } from '../../apps/creator/src/runtime/props';
+import { makeAnimatedFlagGlb } from './glb-fixture';
 import manifest from '../../assets/registry.json';
 
-const flag = () => Uint8Array.from(readFileSync('tests/fixtures/animated-flag.glb')).buffer;
+const flag = () => makeAnimatedFlagGlb();
 /** World position of the flag's top edge, through its skin. */
 function tip(root: T.Object3D) {
   let mesh: T.SkinnedMesh | undefined;

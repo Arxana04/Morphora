@@ -10,6 +10,17 @@ import { withAlexPreview } from '../../apps/creator/src/runtime/runtimeBridge';
 import manifest from '../../assets/registry.json';
 
 const file = () => Uint8Array.from(readFileSync('tests/fixtures/kimodo-wave.npz')).buffer;
+/** One uncompressed entry, enough for the reader. */
+function storedZip(name: string, data: Uint8Array) {
+  const label = new TextEncoder().encode(name), n = label.length, start = 30 + n, central = start + data.length;
+  const out = new Uint8Array(central + 46 + n + 22), v = new DataView(out.buffer);
+  v.setUint32(0, 0x04034b50, true); v.setUint16(26, n, true); out.set(label, 30); out.set(data, start);
+  v.setUint32(central, 0x02014b50, true); v.setUint32(central + 20, data.length, true); v.setUint32(central + 24, data.length, true);
+  v.setUint16(central + 28, n, true); out.set(label, central + 46);
+  const end = central + 46 + n;
+  v.setUint32(end, 0x06054b50, true); v.setUint16(end + 10, 1, true); v.setUint32(end + 16, central, true);
+  return out.buffer;
+}
 let motion: SomaMotion;
 beforeAll(async () => { motion = await readSomaMotion(file()); });
 
@@ -43,6 +54,12 @@ describe('Kimodo files', () => {
   it('rejects other files, truncation and inflated sizes', async () => {
     await expect(readSomaMotion(new ArrayBuffer(8))).rejects.toThrow('not a .npz');
     await expect(readSomaMotion(file().slice(0, 9000))).rejects.toThrow();
+    const header = "'shape': (".repeat(20_000);
+    const npy = new Uint8Array(12 + header.length);
+    npy.set([0x93, 78, 85, 77, 80, 89, 2, 0]);
+    new DataView(npy.buffer).setUint32(8, header.length, true);
+    npy.set(new TextEncoder().encode(header), 12);
+    await expect(readNpz(storedZip('a.npy', npy))).rejects.toThrow('damaged');
     const lying = file();
     const v = new DataView(lying);
     const directory = v.getUint32(lying.byteLength - 6, true);
