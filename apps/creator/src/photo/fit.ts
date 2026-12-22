@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { hairControls, type CharacterConfig, type HairControl } from '@character-studio/shared-types';
 import type { CharacterAssembler, CharacterInstance } from '@character-studio/character-assembler';
 import { getCreatorAssembler } from '../runtime/runtimeBridge';
-import { useMotion } from '../runtime/alexMotion';
+import { holdMotion } from './holdMotion';
 import { useCreatorStore, type BodyShape } from '../store/useCreatorStore';
 import { fitBody, TRUSTED, type BodyView, type View, type ViewFit } from './align/body';
 import { bodyKnobs } from './align/knobs';
@@ -288,8 +288,7 @@ const pivotOf = () => useCreatorStore.getState().config.body.height / 2;
 
 /** Holds the character still while it is measured. */
 async function still<T>(instance: CharacterInstance, work: () => Promise<T>): Promise<T> {
-  const motion = useMotion.getState();
-  useMotion.setState({ playing: false, clip: '' });
+  const release = holdMotion();
   await pause();
   await pause();
   const calm = instance.face.suppressed;
@@ -299,7 +298,7 @@ async function still<T>(instance: CharacterInstance, work: () => Promise<T>): Pr
     return await work();
   } finally {
     instance.face.suppressed = calm;
-    if (useMotion.getState().clip === '') useMotion.setState({ clip: motion.clip, playing: motion.playing });
+    release();
   }
 }
 
