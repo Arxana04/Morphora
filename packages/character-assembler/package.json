@@ -20,6 +20,7 @@
     "@character-studio/asset-registry": "workspace:*",
     "@character-studio/hair-design": "workspace:*",
     "@character-studio/material-system": "workspace:*",
+    "@character-studio/outfit-design": "workspace:*",
     "@character-studio/rigging": "workspace:*",
     "@character-studio/shared-types": "workspace:*",
     "three": "^0.187.0"

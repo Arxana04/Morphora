@@ -405,6 +405,9 @@ importers:
       '@character-studio/material-system':
         specifier: workspace:*
         version: link:../material-system
+      '@character-studio/outfit-design':
+        specifier: workspace:*
+        version: link:../outfit-design
       '@character-studio/rigging':
         specifier: workspace:*
         version: link:../rigging
@@ -541,6 +544,25 @@ importers:
       three:
         specifier: ^0.187.0
         version: 0.187.0
+    devDependencies:
+      '@types/three':
+        specifier: ^0.187.0
+        version: 0.187.0
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+  packages/outfit-design:
+    dependencies:
+      '@character-studio/shared-types':
+        specifier: workspace:*
+        version: link:../shared-types
+      three:
+        specifier: ^0.187.0
+        version: 0.187.0
+      three-mesh-bvh:
+        specifier: 0.8.3
+        version: 0.8.3(three@0.187.0)
     devDependencies:
       '@types/three':
         specifier: ^0.187.0

@@ -2,6 +2,7 @@ import React from 'react';
 import { resolveAssetUrl, type EquippedSlotRef } from '@character-studio/shared-types';
 import outfits from '../store/outfits.json';
 import { listClothing } from '../runtime/studioActions';
+import { OutfitDesigner } from './OutfitDesigner';
 import { OUTFIT_LAYERS, useCreatorStore } from '../store/useCreatorStore';
 
 const same = (a: EquippedSlotRef | null | undefined, b: { assetId: string; assetVersion: string }) =>
@@ -26,7 +27,7 @@ export const OutfitsPanel: React.FC<{ width: number }> = ({ width }) => {
       <div className="grid grid-cols-2 gap-2">
         {outfits.filter((item) => item.body === body.assetId).map(({ id, name, description, thumbnail, slots: outfit }) => {
           const layers = slots.accessories.filter((ref) => OUTFIT_LAYERS.includes(ref.assetId));
-          const active = (['upperClothing', 'lowerClothing', 'footwear'] as const).every((key) => same(slots[key], outfit[key]))
+          const active = !config.appearance.outfitDesign && (['upperClothing', 'lowerClothing', 'footwear'] as const).every((key) => same(slots[key], outfit[key]))
             // A leftover vest or glove from another outfit means this one is not worn as designed.
             && layers.length === outfit.accessories.length
             && outfit.accessories.every((piece) => layers.some((ref) => same(ref, piece)));
@@ -44,6 +45,7 @@ export const OutfitsPanel: React.FC<{ width: number }> = ({ width }) => {
           );
         })}
       </div>
+      {['body_male_alex_v2', 'body_female_anya_v2'].includes(body.assetId) && <OutfitDesigner />}
     </aside>
   );
 };

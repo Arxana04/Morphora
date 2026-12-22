@@ -1,5 +1,6 @@
 import { hairDesignSchema } from './hair.ts';
 import { faceDesignSchema } from './face.ts';
+import { outfitDesignSchema } from './outfit.ts';
 import { z } from 'zod';
 export const headCuts = [
   'original',
@@ -627,6 +628,8 @@ export const CharacterConfigV1Schema = z.object({
     hairDesign: hairDesignSchema.optional(),
     /** Face shape on the V2 bodies. Absent or all zero is the authored face. */
     faceDesign: faceDesignSchema.optional(),
+    /** Generated clothing. Each piece replaces its wardrobe slot while set. */
+    outfitDesign: outfitDesignSchema.optional(),
   }),
   slots: z.object({
     head: headSchema.optional(),
@@ -1024,3 +1027,4 @@ export function migrateCharacterConfig(raw: unknown): CharacterConfig {
 export * from './portable.ts';
 export * from './hair.ts';
 export * from './face.ts';
+export * from './outfit.ts';

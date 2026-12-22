@@ -10,8 +10,10 @@ import {
   HexColorSchema,
   SECURITY_LIMITS,
   SKIN_TONE_SWATCHES,
+  bottomKinds,
   editFaceDesign,
   editHairDesign,
+  editOutfitDesign,
   faceControls,
   getPresetById,
   hairControls,
@@ -19,8 +21,13 @@ import {
   hairPreset,
   hairPresets,
   hairStyles,
+  outfitPresets,
   restyleHair,
   supportsFaceDesign,
+  shoeKinds,
+  topClosures,
+  topCollars,
+  topKinds,
   type BodyMorphKey,
   type BodyPresetId,
   type BodyProportionKey,
@@ -125,6 +132,7 @@ function characterSummary(config: CharacterConfig) {
     hair: config.appearance.hairDesign ? 'designed' : (config.slots.hair?.assetId ?? 'default'),
     hairDesign: config.appearance.hairDesign ?? null,
     faceDesign: config.appearance.faceDesign ?? null,
+    outfitDesign: config.appearance.outfitDesign ?? null,
   };
 }
 
@@ -204,6 +212,13 @@ export const COMMANDS: Record<string, CommandHandler> = {
         settings: Object.entries(hairControls).map(([key, { label, min, max, unit }]) => ({ key, label, min, max, unit })),
       },
       face: Object.entries(faceControls).map(([key, { label, low, high }]) => ({ key, label, min: -1, max: 1, low, high })),
+      outfitDesign: {
+        top: { kinds: topKinds, collars: topCollars, closures: topClosures },
+        bottom: { kinds: bottomKinds },
+        shoes: { kinds: shoeKinds },
+        presets: outfitPresets,
+        note: 'Numbers run 0..1. Edit with morphora_design_outfit.',
+      },
       views: VIEWS,
       propPlacements: PROP_PLACEMENTS.map(({ id, label, defaultSize }) => ({ id, label, defaultSizeMeters: defaultSize })),
     };
@@ -440,6 +455,18 @@ export const COMMANDS: Record<string, CommandHandler> = {
     return { faceDesign: after.config.appearance.faceDesign, warnings, loadError: after.errorMessage, hint: 'Call morphora_screenshot with face, left and front views.' };
   },
 
+  async design_outfit(args) {
+    const { remove, ...patch } = args;
+    await ensureStudio();
+    const store = useCreatorStore.getState(), current = store.config.appearance.outfitDesign;
+    const next = remove === true ? null : editOutfitDesign(current, patch);
+    if (!next && remove !== true && !current) fail('Pass top, bottom or shoes, or "remove": true.');
+    store.setOutfitDesign(next, `agent:${Date.now()}`);
+    await waitForStudioIdle();
+    const after = useCreatorStore.getState();
+    return { outfitDesign: after.config.appearance.outfitDesign ?? null, loadError: after.errorMessage, hint: 'Call morphora_screenshot with front, left and back views.' };
+  },
+
   async play_motion(args) {
     await ensureStudio();
     await waitForStudioIdle();
@@ -509,6 +536,8 @@ export function describeCommand(command: string, args: Args): string {
       return args.remove ? 'Removed designed hair' : 'Designed hair';
     case 'shape_face':
       return args.reset ? 'Reset the face' : 'Shaped the face';
+    case 'design_outfit':
+      return args.remove ? 'Removed designed clothing' : 'Designed clothing';
     case 'play_motion':
       return typeof args.prompt === 'string' ? 'Generated motion' : 'Changed motion';
     case 'save':

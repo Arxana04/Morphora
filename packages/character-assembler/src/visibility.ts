@@ -55,9 +55,11 @@ export class BodyVisibility {
     if (this.masks.delete(slot)) this.refresh();
   }
 
-  clear() {
-    this.masks.clear();
-    this.refresh();
+  /** Drops every mask except `keep`, whose owner rebuilds it when the shape changes. */
+  clear(keep?: string) {
+    const before = this.masks.size;
+    for (const slot of [...this.masks.keys()]) if (slot !== keep) this.masks.delete(slot);
+    if (this.masks.size !== before) this.refresh();
   }
 
   private refresh() {

@@ -21,6 +21,10 @@ import {
   HairDesign,
   hairDesignSchema,
   HexColorSchema,
+  OUTFIT_PIECE_SLOT,
+  OutfitDesign,
+  outfitDesignSchema,
+  OutfitPiece,
   SavedCharacterRecord,
   sanitizeDisplayText,
   SECURITY_LIMITS,
@@ -187,6 +191,8 @@ interface CreatorState {
   setHairDesign: (design: HairDesign | null, key?: string) => void;
   /** Sets or removes the face shape. `key` groups a slider drag into one undo step. */
   setFaceDesign: (design: FaceDesign | null, key?: string) => void;
+  /** Generated clothing. `null` returns to the wardrobe. Repeated calls with one key are one undo step. */
+  setOutfitDesign: (design: OutfitDesign | null, key?: string) => void;
   setPants: (item: { id: string; version: string } | null) => void;
   setTwinTails: (enabled: boolean) => void;
   setSweptHair: (enabled: boolean) => void;
@@ -243,6 +249,15 @@ interface CreatorState {
 export function normalizeSliderValue(value: number, min: number, max: number, decimals: number): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
   return Math.min(max, Math.max(min, Number(value.toFixed(decimals))));
+}
+
+/** Picking a wardrobe piece takes the generated one off that slot. */
+function undress(appearance: CharacterConfig['appearance'], ...slots: (typeof OUTFIT_PIECE_SLOT)[OutfitPiece][]) {
+  if (!appearance.outfitDesign) return appearance;
+  const { outfitDesign, ...rest } = appearance;
+  const left = { ...outfitDesign };
+  for (const piece of Object.keys(OUTFIT_PIECE_SLOT) as OutfitPiece[]) if (slots.includes(OUTFIT_PIECE_SLOT[piece])) delete left[piece];
+  return left.top || left.bottom || left.shoes ? { ...rest, outfitDesign: left } : rest;
 }
 
 const MAX_UNDO_HISTORY = 50;
@@ -427,6 +442,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         !OUTFIT_LAYERS.includes(ref.assetId));
       return {
         ...prev,
+        appearance: undress(prev.appearance, 'upperClothing', 'lowerClothing', 'footwear'),
         slots: { ...prev.slots, ...outfit, accessories: [...extras, ...outfit.accessories] },
       };
     });
@@ -440,7 +456,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     })),
 
   setFootwear: item => set(state => applyWithHistory(state, 'footwear:' + (item?.id ?? 'none'), prev => ({
-    ...prev, slots: {...prev.slots, footwear: item ? {assetId:item.id,assetVersion:item.version} : null},
+    ...prev, appearance: undress(prev.appearance, 'footwear'), slots: {...prev.slots, footwear: item ? {assetId:item.id,assetVersion:item.version} : null},
   }))),
 
   setHairDesign: (design, key = 'set') =>
@@ -470,10 +486,20 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       })),
     ),
 
+  setOutfitDesign: (design, key = 'set') =>
+    set((state) => {
+      if (!design && !state.config.appearance.outfitDesign) return {};
+      return applyWithHistory(state, 'outfitDesign:' + key, (prev) => {
+        const { outfitDesign: _previous, ...appearance } = prev.appearance;
+        return { ...prev, appearance: design ? { ...appearance, outfitDesign: outfitDesignSchema.parse(design) } : appearance };
+      });
+    }),
+
   setPants: (item) =>
     set((state) =>
       applyWithHistory(state, 'pants:' + (item?.id ?? 'default'), (prev) => ({
         ...prev,
+        appearance: undress(prev.appearance, 'lowerClothing'),
         slots: { ...prev.slots, lowerClothing: item ? { assetId: item.id, assetVersion: item.version } : null },
       })),
     ),
@@ -503,6 +529,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     set((state) =>
       applyWithHistory(state, 'shirt:' + assetId, (prev) => ({
         ...prev,
+        appearance: undress(prev.appearance, 'upperClothing'),
         slots: { ...prev.slots, upperClothing: { assetId, assetVersion } },
       })),
     ),

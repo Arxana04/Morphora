@@ -127,6 +127,7 @@ Codex, Antigravity and other MCP clients use the same command; the studio's **AI
 | `morphora_set_reference_image`, `morphora_get_reference_image` | Share a reference photo between you and the AI |
 | `morphora_import_model`, `morphora_update_prop` | Attach a self-contained GLB and position it |
 | `morphora_design_hair` | Grow and edit hair that fits the head, including hand-placed locks |
+| `morphora_design_outfit` | Tailor a top, bottom and shoes to the body, piece by piece |
 | `morphora_play_motion` | Play a clip, load a Kimodo `.npz`, or generate motion from a sentence |
 | `morphora_history`, `morphora_save`, `morphora_export_character` | Undo/redo, save to the browser library, export GLB or JSON |
 
@@ -167,6 +168,7 @@ A typed pnpm monorepo on Three.js, React 19 and Vite.
 | [`character-exporter`](packages/character-exporter) | GLB and JSON export |
 | [`character-runtime`](packages/character-runtime) | One-call spawning for games |
 | [`hair-design`](packages/hair-design) | Grows editable anime hair on any `humanoid_v1` head |
+| [`outfit-design`](packages/outfit-design) | Tailors editable clothing to the body it is worn on |
 | [`motion-retarget`](packages/motion-retarget) | Reads Kimodo motion and fits it to a character |
 | [`generators`](packages/generators) | Optional local AI: text to motion, video to animated model |
 | [`morphora-mcp`](packages/morphora-mcp) | MCP server and local studio bridge |

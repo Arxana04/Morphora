@@ -44,7 +44,7 @@ describe('MCP protocol', () => {
 
     const list = await server.handleMessage({ jsonrpc: '2.0', id: 3, method: 'tools/list' });
     const tools = list?.result.tools as typeof TOOLS;
-    expect(tools).toHaveLength(15);
+    expect(tools).toHaveLength(16);
     for (const tool of tools) {
       expect(tool.name).toMatch(/^morphora_[a-z_]+$/);
       expect(tool.description.length).toBeGreaterThan(20);

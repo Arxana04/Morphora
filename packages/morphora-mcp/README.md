@@ -48,6 +48,7 @@ Environment overrides: `MORPHORA_BRIDGE_FILE=/path/agent.json`, or `MORPHORA_URL
 | `morphora_import_model` / `morphora_update_prop` | Load a self-contained `.glb` onto a socket (hand, back, head, hips) or beside the character; move, resize, remove |
 | `morphora_design_hair` | Grow and edit hair that fits the head, including hand-placed locks |
 | `morphora_shape_face` | Shape jaw, chin, cheeks, eyes, brows, nose and mouth (-1..1, 0 is the authored face) set iris and brow colors, and add under-eye lines, scars, moles or nostrils |
+| `morphora_design_outfit` | Tailor a top, bottom and shoes to the body, piece by piece |
 | `morphora_play_motion` | Play a clip, load a Kimodo `.npz`, or generate motion from a sentence |
 | `morphora_export_character` | Validated JSON inline, or a rigged `.glb` written to disk |
 
