@@ -49,13 +49,13 @@ async function load(c: CharacterConfig) {
 const copy = (mesh: T.Mesh, key = 'position') => (mesh.geometry.getAttribute(key).array as Float32Array).slice();
 const extremes: [string, FaceDesign][] = faceControlKeys.flatMap((key) =>
   [-1, 1].map((v): [string, FaceDesign] => [`${key} ${v}`, face({ [key]: v })]));
-const shaping = ['jawWidth', 'chinLength', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness', 'earSize', 'neckWidth'] as const;
+const shaping = ['jawWidth', 'chinLength', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness', 'earSize', 'neckWidth', 'chinWidth'] as const;
 const every = (keys: readonly (typeof shaping)[number][]) => Array.from({ length: 2 ** keys.length }, (_, n) =>
   Object.fromEntries(keys.map((key, k) => [key, (n >> k) & 1 ? 1 : -1])) as Partial<FaceDesign>);
 /** Every combination of sliders that move the same part of the head. */
 const combinations = [
   ...every(['jawWidth', 'chinLength', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness']),
-  ...every(['jawWidth', 'chinLength', 'cheekWidth', 'earSize', 'neckWidth']),
+  ...every(['jawWidth', 'chinLength', 'cheekWidth', 'earSize', 'neckWidth', 'chinWidth']),
 ].map((patch) => face(patch));
 
 /** Decodes the 8-bit PNG portrait inside a body file. */
@@ -366,7 +366,7 @@ describe('displacement fairing', () => {
 describe.each([
   ['male', 'review/alex-v2/creator-dev/male_base_v2.glb'],
   ['female', 'assets/bodies/female/female_base_v2.glb'],
-] as const)('painted %s portrait', (_gender, file) => {
+] as const)('painted %s portrait', (gender, file) => {
   let source: Uint8ClampedArray;
   beforeAll(() => { source = atlas(file); });
   const isInk = (data: Uint8ClampedArray, x: number, y: number) => data[(y * 1024 + x) * 4 + 2]! < 90;
@@ -392,7 +392,9 @@ describe.each([
         const i = (y * 1024 + x) * 4;
         if ((y < 140 || y > 790 || x < 90 || x > 933) && out[i] !== source[i]) outside++;
         // The nose mark is drawn on one side only.
-        if (x < 460 && y < 640) {
+        // Alex's fold under one inner brow end is painted out on that side.
+        const folded = gender === 'male' && x > 385 && y > 225 && y < 340;
+        if (x < 460 && y < 640 && !folded) {
           const j = (y * 1024 + 1023 - x) * 4;
           if (Math.abs((out[i]! - source[i]!) - (out[j]! - source[j]!)) > 60) uneven++;
         }
@@ -473,6 +475,29 @@ describe.each([
     }
     expect(changed(paintFace(source, face({ lashWeight: 0.01 }))!, [0, 0, 1024, 1024])).toBeLessThan(600);
     expect(planFace(face())).toMatchObject({ lash: 1, wing: 1 });
+  });
+  it('opens the eye tall and round while the iris keeps its shape', () => {
+    const plan = planFace(face({ eyeOpen: 1 }));
+    const [a, b, c, d] = plan.eye.inverse, det = a * d - b * c;
+    const put = (x: number, y: number) => { const u = x - 305, v = y - 354; return [plan.eye.target[0] + (d * u - b * v) / det, plan.eye.target[1] + (a * v - c * u) / det] as const; };
+    // The corners hold their height, the lids part.
+    expect(Math.abs(put(200, 316)[1] - 316)).toBeLessThan(3);
+    expect(Math.abs(put(450, 376)[1] - 376)).toBeLessThan(3);
+    expect(put(316, 430)[1] - put(316, 321)[1]).toBeGreaterThan(155);
+    const amber = (o: Uint8ClampedArray) => {
+      let left = 1e4, right = 0, top = 1e4, bottom = 0;
+      for (let y = 250; y < 560; y++) for (let x = 200; x < 450; x++) {
+        const i = (y * 1024 + x) * 4;
+        if (o[i]! - o[i + 2]! > 130 && o[i + 1]! < 190) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); }
+      }
+      return (bottom - top) / (right - left);
+    };
+    const open = paintFace(source, face({ eyeOpen: 1, irisSize: -1 }))!, rest = paintFace(source, face({ irisSize: -1 }))!;
+    expect(Math.abs(amber(open) - amber(rest))).toBeLessThan(0.12);
+    // The slider starts without a jump: a first touch only redraws edge pixels.
+    const whole = [0, 0, 1024, 1024];
+    expect(changed(paintFace(source, face({ eyeOpen: 0.001 }))!, whole)).toBeLessThan(0.05 * changed(paintFace(source, face({ eyeOpen: 1 }))!, whole));
+    expect(planFace(face({ eyeOpen: 0 }))).toEqual(planFace(face()));
   });
   it('lifts and lowers the eyes with their brows', () => {
     const lid = (d: Uint8ClampedArray) => box(d, [300, 245, 330, 330]).top;
