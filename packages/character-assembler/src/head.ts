@@ -12,6 +12,10 @@ function own(mesh: T.Mesh, owned: T.BufferGeometry[]) {
   mesh.geometry = g;
   return g;
 }
+/** Head vertices, eye level and neck ring shared by the head tools. */
+export function headBinding(id: string) {
+  return Object.hasOwn(packs, id) ? packs[id as keyof typeof packs] : undefined;
+}
 const gaussian = (a: number, b: number) => Math.exp(-a * a - b * b);
 function sculpt(
   p: T.Vector3,

@@ -1,0 +1,73 @@
+import { z } from 'zod';
+
+/** One slider definition drives validation, the panel and the MCP documentation. 0 is the authored face. */
+export const faceControls = {
+  jawWidth: { label: 'Jaw width', group: 'Face shape', low: 'Narrow', high: 'Wide' },
+  chinLength: { label: 'Chin length', group: 'Face shape', low: 'Short', high: 'Long' },
+  cheekWidth: { label: 'Cheek width', group: 'Face shape', low: 'Slim', high: 'Full' },
+  eyeSize: { label: 'Eye size', group: 'Eyes & brows', low: 'Small', high: 'Large' },
+  eyeSpacing: { label: 'Eye spacing', group: 'Eyes & brows', low: 'Close', high: 'Wide' },
+  eyeTilt: { label: 'Eye tilt', group: 'Eyes & brows', low: 'Droopy', high: 'Upturned' },
+  browHeight: { label: 'Brow height', group: 'Eyes & brows', low: 'Low', high: 'High' },
+  noseLength: { label: 'Nose length', group: 'Nose', low: 'Short', high: 'Long' },
+  noseWidth: { label: 'Nose width', group: 'Nose', low: 'Narrow', high: 'Wide' },
+  mouthWidth: { label: 'Mouth width', group: 'Mouth', low: 'Small', high: 'Wide' },
+  lipFullness: { label: 'Lip fullness', group: 'Mouth', low: 'Thin', high: 'Full' },
+} as const;
+export type FaceControl = keyof typeof faceControls;
+export const faceControlKeys = Object.keys(faceControls) as FaceControl[];
+
+/** Bodies whose head can be shaped. */
+export const faceDesignBodies = ['body_male_alex_v2', 'body_female_anya_v2'] as const;
+export const supportsFaceDesign = (bodyAssetId: string) =>
+  faceDesignBodies.some((id) => id === bodyAssetId);
+
+const amount = z.number().finite().min(-1).max(1);
+export const faceDesignSchema = z.object({
+  version: z.literal(1),
+  jawWidth: amount,
+  chinLength: amount,
+  cheekWidth: amount,
+  eyeSize: amount,
+  eyeSpacing: amount,
+  eyeTilt: amount,
+  noseLength: amount,
+  noseWidth: amount,
+  mouthWidth: amount,
+  lipFullness: amount,
+  browHeight: amount,
+  irisColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+});
+export type FaceDesign = z.infer<typeof faceDesignSchema>;
+
+export function neutralFace(): FaceDesign {
+  return {
+    version: 1, jawWidth: 0, chinLength: 0, cheekWidth: 0, eyeSize: 0, eyeSpacing: 0, eyeTilt: 0,
+    noseLength: 0, noseWidth: 0, mouthWidth: 0, lipFullness: 0, browHeight: 0,
+  };
+}
+
+/** Applies a partial edit, clamping sliders to -1..1. A null irisColor restores the painted color. */
+export function editFaceDesign(current: FaceDesign | undefined, patch: Record<string, unknown>) {
+  const warnings: string[] = [];
+  const next: Record<string, unknown> = { ...(current ?? neutralFace()) };
+  for (const [key, value] of Object.entries(patch)) {
+    if (key === 'version') continue;
+    if (key === 'irisColor') {
+      if (value === null || value === undefined) delete next.irisColor;
+      else next.irisColor = value;
+    } else if (!Object.hasOwn(faceControls, key)) {
+      warnings.push(`ignored unknown face setting "${key}"`);
+    } else if (typeof value === 'number' && Number.isFinite(value)) {
+      const fitted = Math.min(1, Math.max(-1, value));
+      if (fitted !== value) warnings.push(`${key} adjusted to ${fitted}`);
+      next[key] = fitted;
+    } else next[key] = value;
+  }
+  const parsed = faceDesignSchema.safeParse(next);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]!;
+    throw new Error(`Invalid face setting ${issue.path.join('.') || 'design'}: ${issue.message}`);
+  }
+  return { design: parsed.data, warnings };
+}

@@ -4,6 +4,7 @@ import {
   facialGroups,
   type HeadSelection,
 } from '@character-studio/shared-types';
+import { FaceDesigner } from './FaceDesigner';
 import { useCreatorStore } from '../store/useCreatorStore';
 const label = (key: string) =>
   key.replace(/([A-Z])/g, ' $1').replace(/^./, (v) => v.toUpperCase());
@@ -81,6 +82,7 @@ export function HeadPanel({ width }: { width: number }) {
               Skeleton
             </button>
           </div>
+          <FaceDesigner />
           <h3>Face Cut</h3>
           <div className="grid grid-cols-3 gap-1">
             {headCuts.map((assetId) => (

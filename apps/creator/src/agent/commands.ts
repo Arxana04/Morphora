@@ -10,7 +10,9 @@ import {
   HexColorSchema,
   SECURITY_LIMITS,
   SKIN_TONE_SWATCHES,
+  editFaceDesign,
   editHairDesign,
+  faceControls,
   getPresetById,
   hairControls,
   hairFringes,
@@ -18,6 +20,7 @@ import {
   hairPresets,
   hairStyles,
   restyleHair,
+  supportsFaceDesign,
   type BodyMorphKey,
   type BodyPresetId,
   type BodyProportionKey,
@@ -121,6 +124,7 @@ function characterSummary(config: CharacterConfig) {
     lowerClothing: config.slots.lowerClothing?.assetId ?? null,
     hair: config.appearance.hairDesign ? 'designed' : (config.slots.hair?.assetId ?? 'default'),
     hairDesign: config.appearance.hairDesign ?? null,
+    faceDesign: config.appearance.faceDesign ?? null,
   };
 }
 
@@ -199,6 +203,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
         fringes: hairFringes,
         settings: Object.entries(hairControls).map(([key, { label, min, max, unit }]) => ({ key, label, min, max, unit })),
       },
+      face: Object.entries(faceControls).map(([key, { label, low, high }]) => ({ key, label, min: -1, max: 1, low, high })),
       views: VIEWS,
       propPlacements: PROP_PLACEMENTS.map(({ id, label, defaultSize }) => ({ id, label, defaultSizeMeters: defaultSize })),
     };
@@ -414,6 +419,27 @@ export const COMMANDS: Record<string, CommandHandler> = {
     return { hairDesign: after.config.appearance.hairDesign, warnings, loadError: after.errorMessage, hint: 'Call morphora_screenshot with face, left and back views.' };
   },
 
+  async shape_face(args) {
+    const { settings, reset, ...rest } = args;
+    if (reset !== undefined && typeof reset !== 'boolean') fail('"reset" must be true or false.');
+    const unknown = Object.keys(rest).filter((k) => k !== 'irisColor');
+    if (unknown.length) fail(`Unknown field(s): ${unknown.join(', ')}. Sliders go inside "settings".`);
+    const patch: Args = { ...rest, ...numberRecord(args, 'settings') };
+    await ensureStudio();
+    const store = useCreatorStore.getState();
+    if (!supportsFaceDesign(store.config.body.assetId)) fail('Face shaping needs the Alex V2 or Anya V2 body.');
+    if (reset === true && !Object.keys(patch).length) {
+      store.setFaceDesign(null, 'agent:reset');
+      await waitForStudioIdle();
+      return { faceDesign: null, warnings: [], loadError: useCreatorStore.getState().errorMessage };
+    }
+    const { design, warnings } = editFaceDesign(reset === true ? undefined : store.config.appearance.faceDesign, patch);
+    store.setFaceDesign(design, `agent:${Date.now()}`);
+    await waitForStudioIdle();
+    const after = useCreatorStore.getState();
+    return { faceDesign: after.config.appearance.faceDesign, warnings, loadError: after.errorMessage, hint: 'Call morphora_screenshot with face, left and front views.' };
+  },
+
   async play_motion(args) {
     await ensureStudio();
     await waitForStudioIdle();
@@ -481,6 +507,8 @@ export function describeCommand(command: string, args: Args): string {
       return `Exported ${String(args.format ?? '').toUpperCase()}`;
     case 'design_hair':
       return args.remove ? 'Removed designed hair' : 'Designed hair';
+    case 'shape_face':
+      return args.reset ? 'Reset the face' : 'Shaped the face';
     case 'play_motion':
       return typeof args.prompt === 'string' ? 'Generated motion' : 'Changed motion';
     case 'save':

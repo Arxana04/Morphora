@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { FacePlan } from './facePaint.js';
 
 type Side = 'left' | 'right' | 'both';
 const times = [0, 25, 50, 80, 100, 130, 160, 200];
@@ -37,6 +38,15 @@ function lids(profile: Atlas, composed: boolean) {
     float closure=vMapUv.x>.5?blinkLR.x:blinkLR.y;
     float x=min(vMapUv.x,1.-vMapUv.x)*1024.;
     float y=vMapUv.y*${profile === 'anyaTall' ? '2048.' : '1024.'};
+    // A shaped face moves the painted eye. Animate the lids where it was drawn.
+    float browClear=1.;
+    if(faceShift>0.) {
+      vec2 p=vec2(x,y);
+      vec2 b=faceBrowAt.xy+vec2(dot(faceBrow.xy,p-faceBrowAt.zw),dot(faceBrow.zw,p-faceBrowAt.zw));
+      browClear=smoothstep(-2.,4.,b.y-240.-.375*max(0.,b.x-320.));
+      p=faceEyeAt.xy+vec2(dot(faceEye.xy,p-faceEyeAt.zw),dot(faceEye.zw,p-faceEyeAt.zw));
+      x=p.x; y=p.y;
+    }
     // Portrait eyes are painted. Offset only the aperture interior, keeping the lash fixed.
     vec2 iris = vec2((x-327.)/87.,(y-354.)/52.);
     float pupil = 1.-smoothstep(.54,1.,length(iris));
@@ -86,7 +96,7 @@ function lids(profile: Atlas, composed: boolean) {
       vec3 lid=mix(skin,ink,.36*crease);
       lid=mix(lid,diffuseColor.rgb*(1.-.15*(1.-smoothstep(0.,20.,y-upper))),gap);
       lid=mix(lid,ink,max(lash,.78*rim));
-      diffuseColor.rgb=mix(diffuseColor.rgb,lid,region*smoothstep(0.,.12,closure));
+      diffuseColor.rgb=mix(diffuseColor.rgb,lid,region*browClear*smoothstep(0.,.12,closure));
     }
   #endif`;
 }
@@ -124,6 +134,22 @@ export class FacialAnimation {
     }
   }
   private uniform = { value: new THREE.Vector2() };
+  private shift = {
+    faceShift: { value: 0 },
+    faceEye: { value: new THREE.Vector4() },
+    faceEyeAt: { value: new THREE.Vector4() },
+    faceBrow: { value: new THREE.Vector4() },
+    faceBrowAt: { value: new THREE.Vector4() },
+  };
+  /** Keeps painted lids and gaze on eyes a face design has moved. */
+  followFace(plan: Pick<FacePlan, 'eye' | 'brow'> | null) {
+    this.shift.faceShift.value = plan ? 1 : 0;
+    if (!plan) return;
+    this.shift.faceEye.value.fromArray(plan.eye.inverse);
+    this.shift.faceEyeAt.value.set(...plan.eye.source, ...plan.eye.target);
+    this.shift.faceBrow.value.fromArray(plan.brow.inverse);
+    this.shift.faceBrowAt.value.set(...plan.brow.source, ...plan.brow.target);
+  }
   private bindings: ((left: number, right: number) => void)[] = [];
   private paints = new Map<THREE.Material, Atlas>();
   private restore: (() => void)[] = [];
@@ -192,8 +218,9 @@ export class FacialAnimation {
         previous.call(mat, shader, renderer);
         shader.uniforms.blinkLR = this.uniform;
         shader.uniforms.eyeLook = { value: this.gaze };
+        Object.assign(shader.uniforms, this.shift);
         shader.fragmentShader =
-          'uniform vec2 eyeLook; uniform vec2 blinkLR;\n' +
+          'uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt;\n' +
           shader.fragmentShader.replace(
             '#include <map_fragment>',
             lids(profile, this.composed),

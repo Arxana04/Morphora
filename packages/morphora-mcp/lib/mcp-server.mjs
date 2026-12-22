@@ -17,6 +17,8 @@ Image → 3D (img2threejs): when the user wants an object from a photo added to 
 
 Hair: morphora_design_hair grows an editable hairstyle that fits the current head. Start from the closest style, adjust lengths, volume, fringe and colors, then add hand-placed locks for details a preset cannot give (a signature spike, a braid-like strand, an antenna). Check front, side and back screenshots.
 
+Face: morphora_shape_face changes jaw, chin, cheeks, eyes, brows, nose, mouth and iris color. Every slider runs from -1 to 1 and 0 is the authored face. Set the few traits that make the character recognizable, then compare face and left screenshots.
+
 Motion: morphora_play_motion plays a built-in clip, a Kimodo .npz file, or generates motion from a sentence when text to motion is set up on this computer. Pass "at" to pose the character at one moment for a screenshot.
 
 Limits: GLB ≤ 50 MB, ≤ 250k triangles, textures ≤ 4096 px, no external file references. Imported models are session props and are not stored in the saved character file.`;
@@ -34,6 +36,11 @@ const numberMap = (description) => ({
 });
 
 const HAIR_STYLES = ['spiky', 'layered', 'wolf', 'bob', 'hime', 'long', 'ponytail', 'twinTails', 'custom'];
+const FACE_SETTINGS = {
+  jawWidth: 'narrow to wide', chinLength: 'short to long', cheekWidth: 'slim to full',
+  eyeSize: 'small to large', eyeSpacing: 'close to wide', eyeTilt: 'droopy to upturned', browHeight: 'low to high',
+  noseLength: 'short to long', noseWidth: 'narrow to wide', mouthWidth: 'small to wide', lipFullness: 'thin to full',
+};
 const hexColor = { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' };
 
 export const TOOLS = [
@@ -194,6 +201,26 @@ export const TOOLS = [
     },
   },
   {
+    name: 'morphora_shape_face',
+    title: 'Shape face',
+    description:
+      'Shape the face of the current Alex V2 or Anya V2 character in one undoable step. Only the settings you pass change. Values outside -1..1 are clamped and reported.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        settings: {
+          type: 'object',
+          additionalProperties: false,
+          description: 'Each value runs from -1 to 1; 0 is the authored face.',
+          properties: Object.fromEntries(Object.entries(FACE_SETTINGS).map(([key, description]) => [key, { type: 'number', description }])),
+        },
+        irisColor: { type: ['string', 'null'], pattern: '^#[0-9A-Fa-f]{6}$', description: 'Iris color. null restores the painted amber.' },
+        reset: { type: 'boolean', description: 'Start again from the authored face before applying the other fields.' },
+      },
+    },
+  },
+  {
     name: 'morphora_play_motion',
     title: 'Play or generate motion',
     description:
@@ -340,6 +367,9 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
     },
     async morphora_design_hair(args) {
       return [text(await client.command('design_hair', args))];
+    },
+    async morphora_shape_face(args) {
+      return [text(await client.command('shape_face', args))];
     },
     async morphora_play_motion(args) {
       const { path: file, ...rest } = args;

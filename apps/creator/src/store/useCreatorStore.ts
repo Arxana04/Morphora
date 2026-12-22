@@ -16,6 +16,8 @@ import {
   migrateMaleBodyV1ToV2,
   Gender,
   getPresetById,
+  FaceDesign,
+  faceDesignSchema,
   HairDesign,
   hairDesignSchema,
   HexColorSchema,
@@ -183,6 +185,8 @@ interface CreatorState {
   setHair: (item: { id: string; version: string } | null) => void;
   /** Sets or removes generated hair. `key` groups a slider drag into one undo step. */
   setHairDesign: (design: HairDesign | null, key?: string) => void;
+  /** Sets or removes the face shape. `key` groups a slider drag into one undo step. */
+  setFaceDesign: (design: FaceDesign | null, key?: string) => void;
   setPants: (item: { id: string; version: string } | null) => void;
   setTwinTails: (enabled: boolean) => void;
   setSweptHair: (enabled: boolean) => void;
@@ -445,6 +449,15 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       return applyWithHistory(state, 'hairDesign:' + key, (prev) => {
         const { hairDesign: _previous, ...appearance } = prev.appearance;
         return { ...prev, appearance: design ? { ...appearance, hairDesign: hairDesignSchema.parse(design) } : appearance };
+      });
+    }),
+
+  setFaceDesign: (design, key = 'set') =>
+    set((state) => {
+      if (!design && !state.config.appearance.faceDesign) return {};
+      return applyWithHistory(state, 'faceDesign:' + key, (prev) => {
+        const { faceDesign: _previous, ...appearance } = prev.appearance;
+        return { ...prev, appearance: design ? { ...appearance, faceDesign: faceDesignSchema.parse(design) } : appearance };
       });
     }),
 
