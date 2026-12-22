@@ -3,9 +3,13 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
+    "predev": "node scripts/require-pnpm.mjs",
+    "dev": "pnpm dev:creator",
     "setup:push": "sh scripts/install-push-hook.sh",
     "ship": "bash scripts/ship.sh",
+    "predev:creator": "node scripts/require-pnpm.mjs",
     "dev:creator": "pnpm --filter @character-studio/creator dev",
     "dev:playground": "pnpm --filter @character-studio/playground dev",
     "build:packages": "pnpm -r --filter './packages/*' build",

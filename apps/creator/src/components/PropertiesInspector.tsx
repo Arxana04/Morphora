@@ -1,5 +1,6 @@
 import { ATTACK } from '../aniguard/attack';
 import { NINJA_SPRINT, NINJA_JUMP, NINJA_IDLE } from '../aniguard/ninja';
+import outfits from '../store/outfits.json';
 import { VideoMotion } from '../aniguard/VideoMotion';
 import { HeadPanel } from './HeadPanel';
 import { resolveAssetUrl } from '@character-studio/shared-types';
@@ -332,6 +333,7 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
 };
 
 export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width }) => {
+  const equipOutfit = useCreatorStore(s => s.equipOutfit);
   const setEyes = useCreatorStore(s => s.setAlexEyes);
   const focus = useCreatorStore(s => s.triggerCameraPreset);
   const group = useCreatorStore(s => s.accessoryGroup);
@@ -378,6 +380,33 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
         {selectedCategory === 'accessories' ? <OuterLayerPicker key={config.body.assetId + group} layer={group} /> : selectedCategory === 'upperClothing' && topLayer !== 1
           ? <OuterLayerPicker key={config.body.assetId + topLayer} layer={topLayer} />
           : <ClothingPicker key={selectedCategory} category={selectedCategory} />}
+      </aside>
+    );
+  }
+
+  if (selectedCategory === 'outfits') {
+    const { slots } = config;
+    const available = outfits.filter(item => item.body === config.body.assetId);
+    return (
+      <aside style={{width}} className="shrink-0 h-full overflow-y-auto rounded-2xl bg-[#0F0D16] p-3 text-xs text-[#E7E2F6]">
+        <h2 className="mb-3 font-semibold uppercase tracking-wide">Outfits</h2>
+        <div className="grid grid-cols-2 gap-2">
+          {available.map(({id, name, description, thumbnail, slots: outfit}) => {
+            const active = (['upperClothing','lowerClothing','footwear'] as const).every(key =>
+              slots[key]?.assetId === outfit[key].assetId && slots[key]?.assetVersion === outfit[key].assetVersion
+            ) && outfit.accessories.every(piece => slots.accessories.some(ref =>
+              ref.assetId === piece.assetId && ref.assetVersion === piece.assetVersion));
+            return (
+              <button key={id} type="button" data-testid={'outfit-' + id} onClick={() => equipOutfit(id)}
+                title={description} disabled={active} aria-pressed={active}
+                className="min-w-0 rounded-xl border border-[#39334b] p-1.5 text-center hover:bg-[#252134] aria-pressed:border-violet-400 aria-pressed:bg-violet-500/20 enabled:cursor-pointer">
+                <img src={'/outfits/' + thumbnail + '.png'} alt="" className="aspect-[3/4] w-full object-cover rounded-lg bg-gradient-to-b from-[#b8b4c9] to-[#77738b]" />
+                <strong className="block pt-2">{name}</strong>
+                <span className="block py-1 text-[#C5B5FF]">{active ? 'Equipped' : 'Equip all'}</span>
+              </button>
+            );
+          })}
+        </div>
       </aside>
     );
   }

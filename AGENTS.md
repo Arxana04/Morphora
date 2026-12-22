@@ -44,6 +44,10 @@ When the user says “StyleGuard”, apply the [Alex canonical inheritance stand
 
 ## Verify a change
 
+Use pnpm for local development. Run pnpm dev from the repository root on port 5173 only.
+
+Before opening any PR, including a draft, inspect the current CI workflows and run all applicable checks against the exact candidate. Run the full suites CI requires. Fix failures and rerun affected checks before opening the PR. If a required local check is blocked, report it and wait for an explicit waiver. Check any available push results before opening the PR and verify GitHub-only PR checks once they run.
+
 Run pnpm build, pnpm typecheck and pnpm test. For viewport work also run pnpm test:e2e after installing Playwright Chromium. Report failures and skipped checks. For asset changes follow styleguard/docs/MAINTAINER_WORKFLOW.md. Regenerate evidence from the exact candidate through the review process. Never hand-edit signatures or relax tests to accept a mismatch.
 
 ## Body analysis

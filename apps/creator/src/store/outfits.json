@@ -1,0 +1,77 @@
+[
+  {
+    "id": "shinobi",
+    "name": "Shinobi",
+    "body": "body_male_alex_v2",
+    "description": "Shirt, ANBU vest, pants, fingerless gloves and ninja sandals",
+    "thumbnail": "shinobi",
+    "slots": {
+      "upperClothing": {
+        "assetId": "alex_basic_shinobi_shirt_v2",
+        "assetVersion": "2.0.0"
+      },
+      "lowerClothing": {
+        "assetId": "alex_shinobi_pants_v1",
+        "assetVersion": "1.0.1"
+      },
+      "footwear": {
+        "assetId": "alex_ninja_sandals_v2",
+        "assetVersion": "1.0.0"
+      },
+      "accessories": [
+        {
+          "assetId": "alex_anbu_vest",
+          "assetVersion": "1.0.0"
+        },
+        {
+          "assetId": "alex_gloves",
+          "assetVersion": "1.0.0"
+        }
+      ]
+    }
+  },
+  {
+    "id": "night-pjs",
+    "name": "Night PJs",
+    "body": "body_male_alex_v2",
+    "description": "Morphora Ridgeline hoodie, track pants and home slippers",
+    "thumbnail": "alex-night-pjs",
+    "slots": {
+      "upperClothing": {
+        "assetId": "ridgeline_hoodie",
+        "assetVersion": "2.0.2"
+      },
+      "lowerClothing": {
+        "assetId": "ridgeline_track_pants",
+        "assetVersion": "2.0.0"
+      },
+      "footwear": {
+        "assetId": "alex_home_slippers_v2",
+        "assetVersion": "1.0.0"
+      },
+      "accessories": []
+    }
+  },
+  {
+    "id": "night-pjs",
+    "name": "Night PJs",
+    "body": "body_female_anya_v2",
+    "description": "Morphora Ridgeline hoodie, track pants and home slippers",
+    "thumbnail": "anya-night-pjs",
+    "slots": {
+      "upperClothing": {
+        "assetId": "ridgeline_hoodie_anya",
+        "assetVersion": "2.0.2"
+      },
+      "lowerClothing": {
+        "assetId": "ridgeline_track_pants_anya",
+        "assetVersion": "2.0.0"
+      },
+      "footwear": {
+        "assetId": "anya_home_slippers_v2",
+        "assetVersion": "1.0.0"
+      },
+      "accessories": []
+    }
+  }
+]
