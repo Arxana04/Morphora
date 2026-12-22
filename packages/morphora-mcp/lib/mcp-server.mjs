@@ -130,14 +130,17 @@ export const TOOLS = [
     name: 'morphora_character_from_image',
     title: 'Make a character from a picture',
     description:
-      'Measure a picture of one person or drawn character and match the current character to it in one undoable step: skin tone, hair design, face, eye color and closest clothing. Then render the character from the front, compare it with the picture and keep only changes that lower the difference. Returns every measurement with a confidence from 0 to 1, the applied settings, the difference before and after fitting, and what this version cannot apply. Works on this computer only.',
+      'Measure a picture of one person or drawn character and match the current character to it in one undoable step: skin tone, hair design, face, eye color and closest clothing. Up to three more views of the same character make it closer: face, back of the head, back of the body. Then render the character like each picture, compare them and keep only changes that lower the difference. Returns every measurement with a confidence from 0 to 1, the applied settings, scores per view before and after fitting, and what this version cannot apply. Works on this computer only.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
         path: { type: 'string', description: 'Absolute path to a png, jpg or webp (15 MB or less). Default: the reference photo already in the studio.' },
         facePath: { type: 'string', description: 'Optional close-up of the same face, looking at the camera. Face, eyes and hair are read from it, clothing and proportions from path.' },
-        fitSeconds: { type: 'number', minimum: 0, maximum: 60, description: 'Time limit for comparing the character with the picture and refining it. Default 20, 0 turns it off.' },
+        headBackPath: { type: 'string', description: 'Optional picture of the back of the same head. Shows a shaved nape and where the hair ends.' },
+        bodyBackPath: { type: 'string', description: 'Optional picture of the whole figure from behind, down to the feet. The pose may differ from the front. Checks proportions a second time and shows a hanging hood.' },
+        scoreOnly: { type: 'boolean', description: 'Only compare the current character with the pictures and return scores per view. Changes nothing.' },
+        fitSeconds: { type: 'number', minimum: 0, maximum: 60, description: 'Time limit for comparing the character with the picture and refining it. Default 20, or 30 with a picture from behind. 0 turns it off.' },
         body: { type: 'string', enum: ['male', 'female'], description: 'Body the user chose. Default: the current body. It is never guessed from the picture.' },
         apply: { type: 'boolean', description: 'false returns the analysis without changing the character. Default true.' },
       },
@@ -335,10 +338,13 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
     async morphora_set_reference_image(args) {
       return [text(await client.command('set_reference_image', await uploadImage(args.path)))];
     },
-    async morphora_character_from_image({ path: file, facePath, ...rest }) {
+    async morphora_character_from_image({ path: file, facePath, headBackPath, bodyBackPath, ...rest }) {
       const image = file === undefined ? {} : await uploadImage(file);
-      const face = facePath === undefined ? {} : { faceBlobId: (await uploadImage(facePath)).blobId };
-      return [text(await client.command('character_from_image', { ...rest, ...image, ...face }))];
+      const views = {};
+      for (const [key, view] of Object.entries({ faceBlobId: facePath, headBackBlobId: headBackPath, bodyBackBlobId: bodyBackPath })) {
+        if (view !== undefined) views[key] = (await uploadImage(view)).blobId;
+      }
+      return [text(await client.command('character_from_image', { ...rest, ...image, ...views }))];
     },
     async morphora_get_reference_image() {
       const result = await client.command('get_reference_image');

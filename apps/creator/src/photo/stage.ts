@@ -11,11 +11,12 @@ const black = new THREE.MeshBasicMaterial({ color: '#000000', side: THREE.Double
 
 export interface Shot { canvas: HTMLCanvasElement; pixels: Pixels }
 export interface Window { x: number; y: number; z: number; half: number }
+/** `behind` looks from the back and mirrors the picture, so left and right stay as in front. */
+export interface Shooting { behind?: boolean; size?: number; /** One over the distance of the camera in metres. */ inverse?: number }
 
 export class CharacterStage {
   private camera = new THREE.PerspectiveCamera(8, 1, 0.1, 100);
-  private canvas = Object.assign(document.createElement('canvas'), { width: SIDE, height: SIDE });
-  private ctx = this.canvas.getContext('2d', { willReadFrequently: true })!;
+  private readonly canvases = new Map<number, CanvasRenderingContext2D>();
   /** Head with all its hair, and just the face at a higher resolution. */
   readonly head: Window;
   readonly face: Window;
@@ -32,21 +33,20 @@ export class CharacterStage {
   }
 
   /** The character as it looks, on white. */
-  look(window: Window): Shot {
-    return this.shoot(window, '#ffffff', null);
+  look(window: Window, options?: Shooting): Shot {
+    return this.shoot(window, '#ffffff', null, options);
   }
   /** Hair where it is visible from the front, or the whole figure. */
-  mask(window: Window, part: 'hair' | 'figure'): Uint8Array {
-    const { data } = this.shoot(window, '#000000', (mesh) => (part === 'figure' || isHair(mesh) ? white : black)).pixels;
-    return Uint8Array.from({ length: SIDE * SIDE }, (_, i) => (data[i * 4]! > 127 ? 1 : 0));
+  mask(window: Window, part: 'hair' | 'figure', options?: Shooting): Uint8Array {
+    const { data, width, height } = this.shoot(window, '#000000', (mesh) => (part === 'figure' || isHair(mesh) ? white : black), options).pixels;
+    return Uint8Array.from({ length: width * height }, (_, i) => (data[i * 4]! > 127 ? 1 : 0));
   }
-  figure(): Window {
-    const box = new THREE.Box3().setFromObject(this.instance.object3D);
-    const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
-    return { x: c.x, y: c.y, z: c.z, half: Math.max(s.y, s.x) * 0.54 };
-  }
-
-  private shoot({ x, y, z, half }: Window, background: string, paint: ((mesh: THREE.Mesh) => THREE.Material) | null): Shot {
+  private shoot({ x, y, z, half }: Window, background: string, paint: ((mesh: THREE.Mesh) => THREE.Material) | null, { behind = false, size = SIDE, inverse = 0 }: Shooting = {}): Shot {
+    let ctx = this.canvases.get(size);
+    if (!ctx) {
+      ctx = Object.assign(document.createElement('canvas'), { width: size, height: size }).getContext('2d', { willReadFrequently: true })!;
+      this.canvases.set(size, ctx);
+    }
     const view = getViewport();
     if (!view) throw new Error('The 3D viewport is not open.');
     const { gl, scene } = view;
@@ -55,8 +55,10 @@ export class CharacterStage {
     const camera = this.camera;
     // The square in the middle of the viewport shows exactly the window.
     camera.aspect = width / height;
-    const distance = (half * (height / side)) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const yaw = THREE.MathUtils.degToRad(this.turn.yaw), pitch = THREE.MathUtils.degToRad(this.turn.pitch);
+    const reach = half * (height / side);
+    camera.fov = inverse ? 2 * THREE.MathUtils.radToDeg(Math.atan(reach * inverse)) : 8;
+    const distance = reach / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const yaw = THREE.MathUtils.degToRad(this.turn.yaw + (behind ? 180 : 0)), pitch = THREE.MathUtils.degToRad(this.turn.pitch);
     camera.position.set(x - distance * Math.sin(yaw) * Math.cos(pitch), y + distance * Math.sin(pitch), z + distance * Math.cos(yaw) * Math.cos(pitch));
     camera.lookAt(x, y, z);
     camera.updateProjectionMatrix();
@@ -79,24 +81,27 @@ export class CharacterStage {
         undo.push(() => { mesh.material = material; });
       }
     });
-    const behind = scene.background, fog = scene.fog;
+    const backdrop = scene.background, fog = scene.fog;
     scene.background = new THREE.Color(background);
     scene.fog = null;
     try {
       gl.render(scene, camera);
-      this.ctx.drawImage(gl.domElement, (width - side) / 2, (height - side) / 2, side, side, 0, 0, SIDE, SIDE);
+      ctx.setTransform(behind ? -1 : 1, 0, 0, 1, behind ? size : 0, 0);
+      ctx.drawImage(gl.domElement, (width - side) / 2, (height - side) / 2, side, side, 0, 0, size, size);
     } finally {
-      scene.background = behind;
+      scene.background = backdrop;
       scene.fog = fog;
       for (const back of undo) back();
       // Nothing of this reaches the screen: the normal view is drawn again right away.
       gl.render(scene, view.camera());
     }
-    return { canvas: this.canvas, pixels: this.ctx.getImageData(0, 0, SIDE, SIDE) };
+    return { canvas: ctx.canvas, pixels: ctx.getImageData(0, 0, size, size) };
   }
 }
 
 export function isHair(mesh: THREE.Object3D): boolean {
+  // Hair that belongs to a preset is only known by its name.
+  if (/hair/i.test(mesh.name)) return true;
   for (let node: THREE.Object3D | null = mesh; node; node = node.parent) if (node.name === 'DesignedHair' || node.userData.morphoraSlot === 'hair') return true;
   return false;
 }

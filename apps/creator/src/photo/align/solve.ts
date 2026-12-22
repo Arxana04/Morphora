@@ -1,7 +1,8 @@
 // Adapted from Humanoit (https://github.com/azakhary/humanoit), src/app/auto-align/solve.js
 // and src/precision/solve/step.js. MIT License, Copyright (c) 2026 Avetis Zakharyan and
 // Humanoit contributors. See THIRD_PARTY_NOTICES.md.
-// Changed: TypeScript, asynchronous measurements, a time budget, one probe size per setting.
+// Changed: TypeScript, asynchronous measurements, a time budget, one probe size per setting,
+// and Broyden updates of the derivatives for slow measurements.
 
 export interface Param {
   lo: number;
@@ -19,6 +20,8 @@ export interface Controls<M> {
   iterations: number;
   /** Measure the derivatives again after this many steps. */
   refresh?: number;
+  /** Correct the derivatives after every trial instead. For measurements that are slow. */
+  secant?: boolean;
   valid?: (x: number[], model: M) => boolean;
   /** Sees every accepted step. The caller decides which one is best by its own measure. */
   observe?: (x: number[], model: M, error: number) => void;
@@ -61,15 +64,16 @@ export function step(cols: number[][], rhs: number[], x: number[], params: Param
  * between steps is cheap where the response is nearly linear.
  */
 export async function solve<M>(controls: Controls<M>, evaluate: (x: number[]) => Measured<M> | Promise<Measured<M>>) {
-  const { params, valid, penalty, quantum, iterations, refresh = Infinity, stop = () => false } = controls;
+  const { params, valid, penalty, quantum, iterations, refresh = Infinity, secant = false, stop = () => false } = controls;
   let x = [...(controls.initial ?? params.map(() => 0))];
   let current = (await evaluate(x)).residual;
   const start = sumOfSquares(current);
   if (!Number.isFinite(start)) throw new Error('Invalid measurements.');
-  let cost = start + penalty * sumOfSquares(x), cols: number[][] | undefined, steps = 0;
+  let cost = start + penalty * sumOfSquares(x), cols: number[][] | undefined, steps = 0, fresh = false;
   for (let iteration = 0; iteration < iterations && params.length && cost > 1e-4 && !stop(); iteration++) {
     if (!cols || iteration % refresh === 0) {
       cols = [];
+      fresh = true;
       for (const [i, p] of params.entries()) {
         const probe = p.probe ?? controls.probe, y = [...x];
         y[i] = clamp(y[i]! + (p.hi - y[i]! >= probe ? probe : -probe), p.lo, p.hi);
@@ -89,13 +93,23 @@ export async function solve<M>(controls: Controls<M>, evaluate: (x: number[]) =>
       if (y.every((v, i) => v === x[i])) continue;
       const { model, residual } = await evaluate(y);
       const loss = sumOfSquares(residual) + penalty * sumOfSquares(y);
+      if (secant && residual.length === current.length) {
+        // Every step also shows how the residual really moved. Broyden's update keeps the slopes usable for longer.
+        const d = y.map((v, i) => v - x[i]!), size = sumOfSquares(d), off = residual.map((r, k) => r - current[k]! - cols!.reduce((s, c, i) => s + c[k]! * d[i]!, 0));
+        cols = cols.map((c, i) => (d[i] ? c.map((v, k) => v + (off[k]! * d[i]!) / size) : c));
+      }
       if (!(loss < cost - 1e-5) || (valid && !valid(y, model))) continue;
       [x, current, cost, accepted] = [y, residual, loss, true];
       steps++;
       controls.observe?.(x, model, sumOfSquares(current));
       break;
     }
-    if (!accepted) break;
+    // Measure again before giving up on corrected derivatives.
+    if (!accepted) {
+      if (!secant || fresh) break;
+      cols = undefined;
+    }
+    fresh = false;
   }
   return { x, start, end: sumOfSquares(current), steps };
 }

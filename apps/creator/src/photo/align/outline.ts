@@ -22,6 +22,8 @@ export interface Drawing {
   eye: number;
   left: number;
   right: number;
+  /** Back to pixels: the middle and the soles, and pixels per eye height. */
+  pixels: { x: number; y: number; unit: number };
 }
 
 export function readDrawing(figure: Uint8Array, hair: Uint8Array | null, w: number, h: number, face: FaceFrame): Drawing | null {
@@ -81,7 +83,7 @@ export function readDrawing(figure: Uint8Array, hair: Uint8Array | null, w: numb
   }
   const X = (x: number) => (x - center) / unit, Y = (y: number) => (bottom - y) / unit;
   return {
-    head: face.unit / unit, eye: X(face.x), left: X(left), right: X(right),
+    head: face.unit / unit, eye: X(face.x), left: X(left), right: X(right), pixels: { x: center, y: bottom, unit },
     cuts: (y) => row(Math.floor(bottom - y * unit)).map(([a, b]) => [X(a), X(b)]),
     columns(x) {
       const i = Math.floor(center + x * unit), out: Runs = [];

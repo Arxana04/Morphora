@@ -4,7 +4,7 @@ import { editHairDesign, hairFringes, hairPresets, hairStyles, restyleHair, type
 import type { PhotoAnalysis } from '../../photo/analyze';
 import { hexToLab } from '../../photo/color';
 import { connectAppearance, hasOutfitDesign, patchFrom, type PhotoPatch } from '../../photo/character';
-import { analyzeBlob, applyCharacter, chooseClothing, describeFit, type ClothingChoice } from '../../photo/photoCharacter';
+import { analyzeViews, applyCharacter, chooseClothing, describeFit, describeScores, fitSeconds, type ClothingChoice } from '../../photo/photoCharacter';
 import type { FitGoal } from '../../photo/fit';
 import { useCreatorStore } from '../../store/useCreatorStore';
 import { Card, DropZone } from './ui';
@@ -15,6 +15,14 @@ const BODIES: { id: Gender; label: string }[] = [
 ];
 const FRINGES: Record<HairFringeId, string> = { none: 'None', spikes: 'Spikes', swept: 'Swept', curtain: 'Curtain', blunt: 'Blunt' };
 const PARTS = { top: 'Top', bottom: 'Bottoms', shoes: 'Shoes' } as const;
+
+/** Pictures besides the front of the whole figure. */
+const VIEWS = [
+  { id: 'face', label: 'Face close-up', hint: 'Face, eyes and hair come from it' },
+  { id: 'headBack', label: 'Back of the head', hint: 'Shaved nape and where the hair ends' },
+  { id: 'bodyBack', label: 'Back of the body', hint: 'Whole figure. A second check on proportions, and a hood' },
+] as const;
+type ExtraViews = Partial<Record<(typeof VIEWS)[number]['id'], File>>;
 
 const trust = (confidence: number) => (confidence >= 0.7 ? 'measured' : confidence >= 0.4 ? 'estimated' : 'guess');
 
@@ -55,7 +63,7 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
   const [busy, setBusy] = useState<'reading' | 'applying' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string[] | null>(null);
-  const [closeUp, setCloseUp] = useState<File | null>(null);
+  const [extra, setExtra] = useState<ExtraViews>({});
   const [refine, setRefine] = useState(true);
   const [stage, setStage] = useState('');
   const body = chosen ?? current;
@@ -79,7 +87,7 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
     setReview({ ...next, clothing });
   };
   const read = () => run('reading', async () => {
-    await show(await analyzeBlob(photo!, closeUp), body);
+    await show(await analyzeViews({ body: photo!, ...extra }), body);
   });
   const pickBody = (next: Gender) => {
     setChosen(next);
@@ -91,7 +99,7 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
     // Corrected colors are the new target. A chosen haircut keeps its own shape.
     if (goal) Object.assign(goal, { hair: hexToLab(review!.analysis.hair.base.value), skin: hexToLab(review!.analysis.skin.value) });
     const result = await applyCharacter({ body, patch: patchOf(review!, body), clothing }, { goal, progress: setStage });
-    setDone([`Applied: ${result.applied.join('; ')}.`, ...(result.fit ? [describeFit(result.fit), ...result.fit.notes] : [])]);
+    setDone([`Applied: ${result.applied.join('; ')}.`, ...(result.fit ? [describeFit(result.fit), ...describeScores(result.fit), ...result.fit.notes] : [])]);
   });
   const correct = (change: (analysis: PhotoAnalysis) => void) => {
     if (!review) return;
@@ -137,20 +145,26 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
         </p>
       )}
 
-      {closeUp ? (
-        <div className="flex items-center gap-2 text-[11px] text-[#A19CB5]">
-          <span className="min-w-0 flex-1 truncate" title={closeUp.name}>Face: {closeUp.name}</span>
-          <button type="button" disabled={!!busy} onClick={() => { setCloseUp(null); setReview(null); }} className="text-[#B4A2FF] hover:underline cursor-pointer">Remove</button>
+      {photo && (
+        <div className="space-y-1.5">
+          <p className="text-[10.5px] text-[#7E7994]">The picture above is the front view. These are optional and must show the same character:</p>
+          {VIEWS.map(({ id, label, hint }) => {
+            const file = extra[id];
+            const put = (next?: File) => {
+              setExtra({ ...extra, [id]: next });
+              setReview(null);
+              setDone(null);
+            };
+            return file ? (
+              <div key={id} className="flex items-center gap-2 text-[11px] text-[#A19CB5]">
+                <span className="min-w-0 flex-1 truncate" title={file.name}>{label}: {file.name}</span>
+                <button type="button" aria-label={`Remove ${label.toLowerCase()}`} disabled={!!busy} onClick={() => put()} className="text-[#B4A2FF] hover:underline cursor-pointer">Remove</button>
+              </div>
+            ) : (
+              <DropZone key={id} compact testId={`photo-${id}-dropzone`} accept="image/png,image/jpeg,image/webp" title={label} hint={hint} onFile={put} />
+            );
+          })}
         </div>
-      ) : photo && (
-        <DropZone
-          compact
-          testId="photo-face-dropzone"
-          accept="image/png,image/jpeg,image/webp"
-          title="Add a face close-up (optional)"
-          hint="Face, eyes and hair come from it"
-          onFile={(file) => { setCloseUp(file); setReview(null); setDone(null); }}
-        />
       )}
 
       <button
@@ -239,7 +253,7 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
           {review.goal && (
             <label className="flex items-start gap-2 text-[11px] text-[#A19CB5]">
               <input type="checkbox" data-testid="photo-refine" checked={refine} onChange={(e) => setRefine(e.target.checked)} className="mt-0.5 accent-[#7C5CFF]" />
-              Compare with the photo and refine (up to 20 seconds)
+              Compare with the {review.goal.back ? 'pictures' : 'picture'} and refine (about {fitSeconds(review.goal)} seconds)
             </label>
           )}
           <button

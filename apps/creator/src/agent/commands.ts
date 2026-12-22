@@ -34,7 +34,7 @@ import { changeBodyPreset, changeGender, enterStudio, listClothing } from '../ru
 import { useCreatorStore, type CameraViewPreset } from '../store/useCreatorStore';
 import { captureViewport, waitForCameraToSettle } from './viewportHandle';
 import { navigate, parseRoute } from '../site/router';
-import { analyzeBlob, applyCharacter, describeFit, planCharacter } from '../photo/photoCharacter';
+import { analyzeViews, applyCharacter, describeFit, describeScores, planCharacter, scoreViews } from '../photo/photoCharacter';
 import { describeMatch } from '../photo/wardrobe';
 
 type Args = Record<string, unknown>;
@@ -370,12 +370,17 @@ export const COMMANDS: Record<string, CommandHandler> = {
     const seconds = optionalNumber(args, 'fitSeconds');
     if (seconds !== undefined && !(seconds >= 0 && seconds <= 60)) fail('"fitSeconds" must be from 0 to 60.');
     if (args.blobId !== undefined) await COMMANDS.set_reference_image!(args);
-    const closeUp = args.faceBlobId === undefined ? null : await fetchBlob(args.faceBlobId);
+    if (args.scoreOnly !== undefined && typeof args.scoreOnly !== 'boolean') fail('"scoreOnly" must be true or false.');
+    const [face, headBack, bodyBack] = await Promise.all([args.faceBlobId, args.headBackBlobId, args.bodyBackBlobId].map((id) => (id === undefined ? null : fetchBlob(id))));
     const { reference } = useCreatorStore.getState();
     if (!reference) fail('No reference photo is loaded. Pass a path, or ask the user to drop one into Image → 3D.');
     await ensureStudio(body);
     await waitForStudioIdle();
-    const { analysis, goal } = await analyzeBlob(reference.blob, closeUp);
+    const { analysis, goal } = await analyzeViews({ body: reference.blob, face, headBack, bodyBack });
+    if (args.scoreOnly) {
+      const scores = goal && await scoreViews(goal);
+      return { scores: scores ?? 'Not scored: the face models were unavailable or no face was found.', hint: 'Nothing was changed. Overlap runs 0 to 1, landmarks are in percent of the head height, colors are CIE76 differences.' };
+    }
     const plan = await planCharacter(analysis, body ?? useCreatorStore.getState().config.gender);
     const clothing = Object.fromEntries(Object.entries(plan.clothing).map(([part, item]) => [part, item ? { id: item.id, summary: describeMatch(item) } : null]));
     const result = { analysis, patch: plan.patch, clothing, noMatchFor: plan.rejected.map((item) => `closest was ${describeMatch(item)}`) };
@@ -388,7 +393,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
       patch,
       applied,
       fit: fit ?? 'Not compared with the picture: fitting was turned off or the face models were unavailable.',
-      fitSummary: fit ? describeFit(fit) : null,
+      fitSummary: fit ? [describeFit(fit), ...describeScores(fit)] : null,
       notInThisVersion: unavailable,
       loadError: after.errorMessage,
       character: characterSummary(after.config),
@@ -507,7 +512,7 @@ export function describeCommand(command: string, args: Args): string {
     case 'set_reference_image':
       return 'Set reference photo';
     case 'character_from_image':
-      return args.apply === false ? 'Read a character photo' : 'Made a character from a photo';
+      return args.scoreOnly ? 'Compared the character with photos' : args.apply === false ? 'Read a character photo' : 'Made a character from a photo';
     case 'get_reference_image':
       return 'Read reference photo';
     case 'history':

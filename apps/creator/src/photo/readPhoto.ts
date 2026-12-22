@@ -37,7 +37,7 @@ export function sizeProblem(width: number, height: number): string | null {
 
 interface Area { x: number; y: number; w: number; h: number }
 
-function raster(source: CanvasImageSource, area: Area, side: number, background?: string) {
+function raster(source: CanvasImageSource, area: Area, side: number, background?: string, mirror = false) {
   const scale = Math.min(1, side / Math.max(area.w, area.h));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(area.w * scale));
@@ -49,6 +49,7 @@ function raster(source: CanvasImageSource, area: Area, side: number, background?
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
   ctx.imageSmoothingQuality = 'high';
+  if (mirror) ctx.setTransform(-1, 0, 0, 1, canvas.width, 0);
   ctx.drawImage(source, area.x, area.y, area.w, area.h, 0, 0, canvas.width, canvas.height);
   return { canvas, ctx };
 }
@@ -150,7 +151,8 @@ export interface PhotoInput {
   modelNote?: string;
 }
 
-export async function readPhoto(blob: Blob, { useModels = true } = {}): Promise<PhotoInput> {
+/** `behind` reads a picture from the back: no face to look for, and mirrored so that left and right match the front. */
+export async function readPhoto(blob: Blob, { useModels = true, behind = false } = {}): Promise<PhotoInput> {
   const problem = photoProblem(new Uint8Array(await blob.slice(0, 32).arrayBuffer()), blob.size);
   if (problem) throw new Error(problem);
   let bitmap: ImageBitmap;
@@ -181,16 +183,17 @@ export async function readPhoto(blob: Blob, { useModels = true } = {}): Promise<
     const rough = transparent ? alpha : models ? personMask(models, small.canvas, sw, sh) : undefined;
     const area = rough ? figureArea(rough, sw, sh, full) : full;
 
-    const { canvas, ctx } = raster(bitmap, area, WORK_SIDE);
+    const { canvas, ctx } = raster(bitmap, area, WORK_SIDE, undefined, behind);
     const w = canvas.width, h = canvas.height;
     const pixels = ctx.getImageData(0, 0, w, h);
     const evidence: Evidence = {};
     if (models) {
       try {
-        const flat = raster(bitmap, area, WORK_SIDE, '#fff').canvas;
+        const flat = raster(bitmap, area, WORK_SIDE, '#fff', behind).canvas;
         const person = personMask(models, flat, w, h);
         const inside = transparent ? Uint8Array.from({ length: w * h }, (_, i) => pixels.data[i * 4 + 3]!) : person;
         evidence.person = person;
+        if (behind) return { pixels, evidence, modelNote };
         evidence.hair = hairMask(models, flat, w, h);
         evidence.face = findLandmarks(models, flat, pixels, inside);
         if (evidence.face) evidence.closeUp = closeUp(models, bitmap, area, area.w / w, evidence.face);

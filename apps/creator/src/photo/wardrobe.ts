@@ -25,7 +25,7 @@ export interface GarmentMatch {
 export interface Wanted {
   colors: Swatch[];
   long?: boolean;
-  collar?: 'none' | 'crew' | 'stand' | 'high';
+  collar?: 'none' | 'crew' | 'stand' | 'high' | 'cowl';
   shoes?: 'dress' | 'boots' | 'sneakers';
 }
 
@@ -60,12 +60,13 @@ export function closestGarment({ colors, long, collar, shoes }: Wanted, garments
     // Colors the garment adds count too: a neon stripe is small but changes the look.
     const color = 0.55 * cost(colors, g.colors, (s) => s) + 0.45 * cost(g.colors, colors, Math.sqrt);
     const fits = g.collar === 'high' || g.collar === 'stand';
-    const difference = Math.round(color + (long !== undefined && long !== g.long ? 18 : 0) + (collar && tall !== fits ? 5 : 0));
+    const difference = Math.round(color + (long !== undefined && long !== g.long ? 18 : 0) + ((collar === 'cowl' ? g.collar !== 'hood' : collar && tall !== fits) ? 5 : 0));
     if (best && difference >= best.difference) continue;
     const differs: string[] = [];
     if (long !== undefined && long !== g.long) differs.push(long ? 'too short' : 'too long');
     if (tall && !fits) differs.push(collar === 'high' ? 'no high collar' : 'no standing collar');
-    if (collar && g.collar === 'hood') differs.push('has a hood');
+    if (collar === 'cowl' && g.collar !== 'hood') differs.push('no hood');
+    else if (collar && collar !== 'cowl' && g.collar === 'hood') differs.push('has a hood');
     if (shoes && /sandal/i.test(g.name)) differs.push('open sandals');
     best = { id: g.id, version: g.version, name: g.name, difference, color: color < 12 ? 'close' : color < 20 ? 'similar' : 'different', differs };
   }

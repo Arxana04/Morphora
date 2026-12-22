@@ -8,14 +8,19 @@ export interface Lens { inverse: number; pitch: number; yaw: number }
 export const straight: Lens = { inverse: 0, pitch: 0, yaw: 0 };
 
 /** Keeps the scale at the pivot, so only depth and the viewing angle change the picture. */
-export function project({ inverse, pitch, yaw }: Lens, pivot: number) {
+export function project({ inverse, pitch, yaw }: Lens, pivot: number, back = false) {
   const a = (yaw * Math.PI) / 180, b = (pitch * Math.PI) / 180;
   const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
   return (x: number, y: number, z: number, out: [number, number]) => {
+    // From behind both axes turn round, and the picture is mirrored back.
+    if (back) {
+      x = -x;
+      z = -z;
+    }
     const u = x * ca + z * sa, d = z * ca - x * sa, v = y - pivot;
     const up = v * cb - d * sb, near = d * cb + v * sb;
     const scale = 1 / Math.max(0.2, 1 - near * inverse);
-    out[0] = u * scale;
+    out[0] = (back ? -u : u) * scale;
     out[1] = pivot + up * scale;
   };
 }
@@ -54,6 +59,37 @@ export function estimateLens(score: (lens: Lens) => number): { lens: Lens; befor
     if (value > best) [best, lens] = [value, candidate];
   }
   return { lens, before, after: best };
+}
+
+/**
+ * A rear drawing hides the far toes behind the heels, which a slightly raised and near camera
+ * explains better than other feet. Bounded coordinate search with extra weight on the band of
+ * the feet. Never returns a lens that trades a poorer body for better feet. From lensFit in
+ * drawing-camera.js. The shift and size search is not needed: figures are always scaled to
+ * their own soles and eyes here.
+ */
+export function estimateRearLens(score: (lens: Lens) => { full: number; bands: (number | null)[] }): Lens | null {
+  const base = score(straight);
+  if (base.full < 0.7 || base.full >= 0.999) return null;
+  const seen = new Set<string>();
+  let best: { lens: Lens; rank: number } | null = null, current = { lens: straight, rank: base.full + 0.08 * (base.bands.at(-1) ?? 0) };
+  const trial = (inverse: number, pitch: number, yaw: number) => {
+    if (inverse < 0 || inverse > 0.21 || Math.abs(pitch) > 10 || Math.abs(yaw) > 4) return;
+    const lens = { inverse: Math.round(inverse * 1e4) / 1e4, pitch: Math.round(pitch * 100) / 100, yaw: Math.round(yaw * 100) / 100 }, id = JSON.stringify(lens);
+    if (seen.has(id)) return;
+    seen.add(id);
+    const { full, bands } = score(lens);
+    const losses = bands.map((v, i) => Math.max(0, (base.bands[i] ?? 0) - (v ?? 0)));
+    const rank = full + 0.08 * (bands.at(-1) ?? 0) - 180 * losses.reduce((s, d) => s + d * d, 0);
+    if (rank > current.rank) current = { lens, rank };
+    if (full > base.full + 0.004 && Math.max(...losses) <= 0.002 && (!best || rank > best.rank)) best = { lens, rank };
+  };
+  for (const inverse of [0, 0.06, 0.1, 0.14, 0.18]) for (const pitch of [-4, 0, 2, 4, 6, 8]) trial(inverse, pitch, 0);
+  for (const size of [1, 0.6, 0.35, 0.2]) for (const [inverse, pitch, yaw] of [[0, 0, 1.8], [0, 1, 0], [0.035, 0, 0]] as const) for (const sign of [-1, 1]) {
+    const { lens } = current;
+    trial(lens.inverse + sign * inverse * size, lens.pitch + sign * pitch * size, lens.yaw + sign * yaw * size);
+  }
+  return (best as { lens: Lens } | null)?.lens ?? null;
 }
 
 export interface Pair { photo: { x: number; y: number }; model: { x: number; y: number }; weight: number }

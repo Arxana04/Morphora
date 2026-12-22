@@ -18,6 +18,9 @@ export interface Stance {
   lean: number;
 }
 
+/** From eye heights back to the scene: metres per unit, the soles in the picture and in the scene, and the hips. */
+export interface ViewFrame { unit: number; ground: number; floor: number; x: number; z: number }
+
 interface Part {
   mesh: THREE.Mesh;
   offset: number;
@@ -52,7 +55,7 @@ export class PosedFigure {
     object3D.traverseVisible((node) => {
       const mesh = node as THREE.SkinnedMesh;
       const position = mesh.isMesh && mesh.geometry.getAttribute('position');
-      if (!position || isHair(mesh) || /hair/i.test(mesh.name)) return;
+      if (!position || isHair(mesh)) return;
       const count = position.count;
       const index = mesh.geometry.index, range = mesh.geometry.drawRange;
       const total = Math.min(index?.count ?? count, range.start + range.count);
@@ -227,7 +230,7 @@ export class PosedFigure {
   }
 
   /** The figure from the front in eye heights, standing on 0. `eye` is their sideways position. `project` may add a lens. */
-  view(project?: (x: number, y: number, z: number, out: [number, number]) => void): Figure & { eye: number; head: number } {
+  view(project?: (x: number, y: number, z: number, out: [number, number]) => void): Figure & { eye: number; head: number; frame: ViewFrame } {
     const { boneMap } = this.instance, p = this.positions(), { points } = this;
     const eye = boneMap.Head!.localToWorld(this.eyes.clone()), chin = boneMap.Head!.localToWorld(this.chin.clone());
     const hips = new THREE.Vector3().setFromMatrixPosition((boneMap.Hips ?? boneMap.Head!).matrixWorld);
@@ -250,7 +253,7 @@ export class PosedFigure {
       points[i]! /= unit;
       points[i + 1] = (points[i + 1]! - ground) / unit;
     }
-    return { points, arm: this.arm, leg: this.leg, eye: eyeAt / unit, triangles: this.triangles, head: eye.distanceTo(chin) / unit };
+    return { points, arm: this.arm, leg: this.leg, eye: eyeAt / unit, triangles: this.triangles, head: eye.distanceTo(chin) / unit, frame: { unit, ground, floor, x: hips.x, z: hips.z } };
   }
 
   dispose(): void {

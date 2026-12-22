@@ -226,6 +226,9 @@ function accept(schema: Schema, value: object): { data: unknown; dropped: string
         // Older builds have no side fastening. Buttons in front come closest.
         parent(issue.path.slice(0, -1))!.closure = 'buttons';
         dropped.push('side fastening');
+      } else if (issue.path.at(-1) === 'collar') {
+        parent(issue.path.slice(0, -1))!.collar = 'high';
+        dropped.push('hood');
       } else return null;
     }
   }

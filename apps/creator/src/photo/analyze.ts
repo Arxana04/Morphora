@@ -1,6 +1,7 @@
 // Reads a character image into plain numbers the studio can use. No DOM, no
 // network. It describes colors and shapes only and never guesses who is pictured.
-import { distance, labToHex, toLab, type Pixels } from './color';
+import { readHood, type BackReading } from './back';
+import { distance, hexToLab, labToHex, toLab, type Pixels } from './color';
 import { measureDetails, measureUndercut, type Strokes } from './details';
 import { measureFace, measureFlatness, measureHair, measureHairColors, measureIris, type FaceRatios, type HairColors, type HairShape } from './measure';
 import { readOutfit, type OutfitReading } from './outfit';
@@ -40,6 +41,8 @@ export interface PhotoAnalysis {
   ratios: Reading<FaceRatios | null>;
   look: Reading<'anime' | 'realistic'>;
   outfit: OutfitReading;
+  /** From pictures of the back. Lengths of the hair are below the eyes in face units, those of the hood in eye heights. */
+  back: { hairline: number | null; nape: number | null; hood: { depth: number; hang: number; color: string } | null } | null;
   notes: string[];
 }
 
@@ -54,6 +57,7 @@ export interface PhotoRegions {
   foreground: Foreground;
   face: FaceFrame;
   hair: HairRegion;
+  lab: Float32Array;
 }
 
 export function analyzePhoto(image: Pixels, evidence: Evidence = {}): { analysis: PhotoAnalysis; regions: PhotoRegions } {
@@ -136,7 +140,7 @@ export function analyzePhoto(image: Pixels, evidence: Evidence = {}): { analysis
   // In photographs that is only shadow.
   if (drawn < 0.5) undercut = null;
   return {
-    regions: { width: w, height: h, foreground, face, hair },
+    regions: { width: w, height: h, foreground, face, hair, lab },
     analysis: {
       face: { method: face.method, confidence: round(face.confidence), turned: round(face.turn), tiltDegrees: Math.round((face.roll * 180) / Math.PI) },
       outline: { method: foreground.method, confidence: round(foreground.confidence) },
@@ -159,9 +163,31 @@ export function analyzePhoto(image: Pixels, evidence: Evidence = {}): { analysis
       ratios: { value: ratios, confidence: ratios ? round(0.75 * steady) : 0 },
       look: { value: drawn >= 0.5 ? 'anime' : 'realistic', confidence: round(eyes === undefined ? 0.2 : 0.35 + Math.abs(drawn - 0.5)) },
       outfit,
+      back: null,
       notes,
     },
   };
+}
+
+/** Adds what only the back shows: the shaved nape, where the hair ends and a hanging hood. */
+export function withBack(front: PhotoAnalysis, { head, body }: { head?: BackReading; body?: BackReading }): PhotoAnalysis {
+  const out = structuredClone(front), from = head ?? body;
+  if (!from) return out;
+  const { top } = out.outfit.design;
+  // Larger is clearer.
+  const undercut = head?.undercut ?? (head ? null : body?.undercut ?? null);
+  if (undercut) out.hair.undercut = { value: labToHex(undercut), confidence: head ? 0.9 : 0.7 };
+  const hood = body && top ? readHood(body, body.mask.lastIndexOf(1) / body.width | 0, hexToLab(top.color), top.collarColor ? hexToLab(top.collarColor) : null) : null;
+  out.back = { hairline: from.hairline, nape: from.nape, hood: hood && { depth: hood.depth, hang: hood.hang, color: labToHex(hood.color) } };
+  if (hood && top) {
+    top.collarColor ??= labToHex(hood.color);
+    // A stiff collar ends level. A lowered hood hangs down in the middle.
+    if (hood.hang > 0.012 && hood.depth > 0.04) {
+      top.collar = 'cowl';
+      out.outfit.measured.push('top.hood');
+    }
+  }
+  return out;
 }
 
 /** Face, eyes and hair from a close-up, clothing from the full figure. */

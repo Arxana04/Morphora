@@ -9,7 +9,7 @@ export interface OutfitDesign {
     kind: 'jacket' | 'shirt' | 'coat';
     color: string;
     accentColor: string;
-    collar: 'none' | 'crew' | 'stand' | 'high';
+    collar: 'none' | 'crew' | 'stand' | 'high' | 'cowl';
     collarHeight: number;
     sleeve: number;
     length: number;

@@ -71,6 +71,25 @@ export function readPortrait(image: Pixels, points: Point[]): Portrait {
   return { points, jaw: jawEdges(image, points), brows: [traceBrow(image, points, 0), traceBrow(image, points, 1)], iris: measureIrises(points) };
 }
 
+/** Where the eyes and chin of one face land after laying all its landmarks over another face. */
+export function landmarkFrame(goal: Point[], got: Point[]): { x: number; y: number; unit: number; roll: number } {
+  const { at } = register(marks.map(([i, weight]) => ({ photo: goal[i]!, model: got[i]!, weight })), true);
+  const side = (a: number, b: number) => at({ x: (goal[a]!.x + goal[b]!.x) / 2, y: (goal[a]!.y + goal[b]!.y) / 2 });
+  const left = side(33, 133), right = side(263, 362), chin = at(goal[152]!), x = (left.x + right.x) / 2, y = (left.y + right.y) / 2;
+  return { x, y, unit: Math.hypot(chin.x - x, chin.y - y), roll: Math.atan2(right.y - left.y, right.x - left.x) };
+}
+
+/** Mean distance of the landmarks after moving, scaling and turning one face onto the other, over the head height. */
+export function landmarkDistance(goal: Point[], got: Point[]): number {
+  const rows = marks.map(([i, weight]) => ({ photo: goal[i]!, model: got[i]!, weight })), { at } = register(rows, true);
+  const middle = (p: Point[]) => [33, 133, 263, 362].reduce((s, i) => ({ x: s.x + p[i]!.x / 4, y: s.y + p[i]!.y / 4 }), { x: 0, y: 0 });
+  const eyes = middle(got), head = 2 * Math.hypot(eyes.x - got[152]!.x, eyes.y - got[152]!.y);
+  return rows.reduce((s, { photo, model }) => {
+    const p = at(photo);
+    return s + Math.hypot(p.x - model.x, p.y - model.y);
+  }, 0) / rows.length / head;
+}
+
 function place(goal: Portrait, got: Portrait): { rows: Pair[]; placement: Placement } {
   const rows = marks.map(([i, weight]) => ({ photo: goal.points[i]!, model: got.points[i]!, weight }));
   return { rows, placement: register(rows, true) };
@@ -148,7 +167,7 @@ export async function fitFace(goal: Portrait, knobs: FaceKnob[], see: (values: R
   const read = (x: number[]) => Object.fromEntries(knobs.map((k, i) => [k.key, Math.round(x[i]! * UNIT * 100) / 100]));
   let size = 0, before: number | null = null, best: { values: Record<string, number>; gap: number } | null = null;
   await solve<number | null>({
-    params, initial: knobs.map((k) => k.start / UNIT), probe: 10, penalty: 0.02, quantum: 1, iterations: 5, refresh: 2, stop,
+    params, initial: knobs.map((k) => k.start / UNIT), probe: 10, penalty: 0.02, quantum: 1, iterations: 14, refresh: 7, secant: true, stop,
     valid: (_, gap) => gap !== null,
     observe: (x, gap) => {
       if (gap !== null && gap < (best?.gap ?? before!) - 0.01) best = { values: read(x), gap };
