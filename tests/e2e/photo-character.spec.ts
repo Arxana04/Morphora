@@ -33,17 +33,17 @@ test('a picture becomes an editable character in one undo step, on this device o
   await page.getByTestId('photo-character-read').click();
   await expect(page.getByTestId('photo-character-review')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('photo-character-notes')).toContainText(/pixels alone/);
-  await expect(page.getByTestId('photo-hair-style')).toHaveValue('spiky');
+  await expect(page.getByTestId('photo-hair-style')).toHaveValue('tousled');
   await page.getByTestId('photo-skin').fill('#b07850');
   await page.getByTestId('photo-character-apply').click();
   await expect(page.getByTestId('photo-character-done')).toContainText('Hair', { timeout: 60_000 });
 
   // The haircut and the corrected skin reached the character; one undo removes both.
   await page.getByTestId('category-hair').click();
-  await expect(page.getByTestId('hair-style-spiky')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('hair-style-tousled')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('btn-undo').click();
   await page.getByTestId('category-hair').click();
-  await expect(page.getByTestId('hair-style-spiky')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('hair-style-tousled')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByTestId('btn-undo')).toBeDisabled();
 
   expect(uploads).toEqual([]);

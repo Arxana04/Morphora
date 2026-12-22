@@ -46,7 +46,7 @@ describe('messy anime hair', () => {
     expect(tousledFrom({ ...shape, fringe: shape.fringe.map(() => 0.7) }).frontLength).toBeLessThan(now.frontLength!);
     expect(tousledFrom({ ...shape, reach: 1.3 }).sideLength).toBeGreaterThan(now.sideLength!);
     expect(tousledFrom({ ...shape, jagged: 0.07 }).spike).toBe(1);
-    expect(tousledFrom({ ...shape, crown: 1 }).volume).toBe(0.3);
+    expect(tousledFrom({ ...shape, crown: 1 }).volume).toBe(0.5);
   });
   it('takes the shaved nape and the hood from the back', () => {
     const front = messy('#E59490', '#A35457', null), size = 400;
