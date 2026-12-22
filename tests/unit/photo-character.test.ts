@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { drawnDifference, drawnFrame, readDrawn } from '../../apps/creator/src/photo/align/drawn';
+import { depthEdge, inkEdge, jawDifference, readJaw } from '../../apps/creator/src/photo/align/jaw';
 import { CharacterConfigSchema, hairDesignSchema } from '@character-studio/shared-types';
 import { COMMANDS } from '../../apps/creator/src/agent/commands';
 import { analyzePhoto, combine, type PhotoAnalysis } from '../../apps/creator/src/photo/analyze';
@@ -68,7 +70,7 @@ describe('reading hair shape', () => {
     expect(Math.max(...long.drop)).toBeGreaterThan(2.5);
     expect(Math.max(...short.drop)).toBeLessThan(1);
     expect(spiky.jagged).toBeGreaterThan(3 * short.jagged);
-    expect(hairDesignFrom(analyze({ cut: 'spiky' })).style).toBe('spiky');
+    expect(hairDesignFrom(analyze({ cut: 'spiky' })).style).toBe('tousled');
     expect(['long', 'hime']).toContain(hairDesignFrom(analyze({ cut: 'long' })).style);
     expect(hairDesignFrom(analyze({ cut: 'long' })).backLength).toBeGreaterThan(30);
     expect(hairDesignFrom(analyze({ cut: 'short' })).sideLength).toBeLessThan(12);
@@ -246,9 +248,13 @@ describe('from measurements to a character', () => {
     expect(JSON.stringify([analyze(), patchFrom(analyze(), 'male')])).not.toMatch(/gender|ethnic|race|\bage\b|male/i);
   });
 
-  it('stores a darker hair pigment because the shader brightens it', () => {
+  it('stores a darker hair pigment by as much as the shader brightens it', () => {
     expect(hairPigment('#000000')).toBe('#000000');
-    expect(hexToLab(hairPigment('#ECE8F0'))[0]).toBeLessThan(hexToLab('#ECE8F0')[0] - 10);
+    expect(hexToLab(hairPigment('#ECE8F0', 1.75))[0]).toBeLessThan(hexToLab('#ECE8F0')[0] - 10);
+    // Painted shading keeps the color nearly as it is.
+    const drop = hexToLab('#ECE8F0')[0] - hexToLab(hairPigment('#ECE8F0'))[0];
+    expect(drop).toBeGreaterThan(0);
+    expect(drop).toBeLessThan(4);
     expect(labToHex(hexToLab('#3A62B8'))).toBe('#3A62B8');
   });
 
@@ -315,5 +321,61 @@ describe('applying to the studio', () => {
     await expect(COMMANDS.character_from_image!({ fitSeconds: 600 })).rejects.toThrow(/fitSeconds/);
     await expect(COMMANDS.character_from_image!({ blobId: '../x' })).rejects.toThrow(/Invalid upload/);
     expect(useCreatorStore.getState().undoStack).toHaveLength(0);
+  });
+});
+
+describe('drawn faces', () => {
+  const skin = hexToLab('#FACBA9'), W = 300, H = 300;
+  /** A face with a V-shaped jaw, 100 pixels wide, on a neck of the same color. */
+  const face = (chin: number, eye: { w: number; h: number; iris: number }) => {
+    const data = new Uint8ClampedArray(W * H * 4);
+    const put = (x: number, y: number, [r, g, b]: number[]) => data.set([r!, g!, b!, 255], 4 * (y * W + x));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = Math.abs(x - 150), v = y - 120, half = v < 45 ? 50 : 50 * (1 - (v - 45) / (chin - 45)) + 6;
+      const line = v > -60 && v <= chin && Math.abs(u - half) < 1.5 || Math.abs(v - chin) < 1.5 && u < 8;
+      const inside = v > -60 && v < chin && u < half, neck = v > 30 && u < 36;
+      const e = Math.hypot((u - 24) / eye.w, v / eye.h), i = Math.hypot(u - 24, v) / eye.iris;
+      put(x, y, line ? [30, 20, 20] : inside && i < 1 && e < 1 ? [60, 35, 28] : inside && e < 1 ? [245, 245, 250] : inside || neck ? [250, 203, 169] : [255, 255, 255]);
+    }
+    const points = Array.from({ length: 478 }, () => ({ x: 150, y: 120, z: 0 }));
+    for (const [k, x, y] of [[33, 112, 120], [133, 138, 120], [362, 162, 120], [263, 188, 120], [152, 150, 120 + 0.95 * chin], [234, 92, 130], [454, 208, 130], [1, 150, 150]] as const) points[k] = { x, y, z: 0 };
+    return { image: { data, width: W, height: H }, points };
+  };
+  const round = { w: 14, h: 10, iris: 5 }, dark = { w: 14, h: 6, iris: 9 };
+
+  it('finds cheeks and chin at the drawn line, not where the detector puts them', () => {
+    const { image, points } = face(88, round), jaw = readJaw(image, points, inkEdge(image, skin))!;
+    expect(jaw.frame.unit).toBeGreaterThan(90);
+    expect(jaw.frame.unit).toBeLessThan(102);
+    expect(jaw.chin * jaw.frame.unit).toBeCloseTo(86, -0.7);
+    const widths = jaw.widths.filter((w) => w !== null);
+    expect(widths.length).toBeGreaterThan(3);
+    expect(widths).toEqual([...widths].sort((a, b) => b - a));
+    const long = face(100, round), other = readJaw(long.image, long.points, inkEdge(long.image, skin))!;
+    expect(jawDifference(jaw, jaw)).toBe(0);
+    expect(jawDifference(jaw, other)!).toBeGreaterThan(0.05);
+  });
+
+  it('ends the chin of a model where the depth drops to the neck', () => {
+    const { points } = face(88, round);
+    const depth = Uint8Array.from({ length: W * H }, (_, k) => {
+      const u = Math.abs((k % W) - 150), v = Math.floor(k / W) - 120, half = v < 45 ? 50 : 50 * (1 - (v - 45) / 43) + 6;
+      return v > -60 && v < 88 && u < half ? 180 : v > 30 && u < 36 ? 120 : 0;
+    });
+    const jaw = readJaw({ width: W, height: H }, points, depthEdge(depth))!;
+    expect(jaw.chin * jaw.frame.unit).toBeCloseTo(88, -0.7);
+    expect(jaw.frame.unit).toBeCloseTo(100, -1);
+  });
+
+  it('tells a small iris in a white eye from a large dark one, and leaves out what hair covers', () => {
+    const read = (eye: typeof round, covered?: (x: number, y: number) => boolean) => {
+      const { image, points } = face(88, eye);
+      return readDrawn(image, drawnFrame(points), { skin, iris: hexToLab('#3C231C') }, covered);
+    };
+    const goal = read(round), near = read({ w: 14, h: 9, iris: 6 }), far = read(dark);
+    expect(drawnDifference(goal, read(round))).toBe(0);
+    expect(drawnDifference(goal, near)).toBeLessThan(drawnDifference(goal, far));
+    const hidden = read(dark, (_, y) => y < 135);
+    expect(drawnDifference(goal, hidden)).toBeLessThan(0.3 * drawnDifference(goal, far));
   });
 });

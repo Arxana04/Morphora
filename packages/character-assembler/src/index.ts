@@ -113,7 +113,7 @@ export interface CharacterAssembler {
   /** Fits generated hair again after body or clothing changes. Cheap when nothing changed. */
   refitHair(): void;
   /** Reshapes the face in place and regrows designed hair on it. Omit the design to restore the authored face. */
-  setFaceDesign(design?: FaceDesign): void;
+  setFaceDesign(design?: FaceDesign, options?: { /** Off while trying many faces. Call refitHair() at the end. */ refit?: boolean }): void;
   /** Re-tailors generated clothing in place. Adding or removing a piece needs loadCharacter. */
   setOutfitDesign(design: OutfitDesign): void;
   setMaterialProperty(slot: AssetSlot, property: string, value: unknown): void;
@@ -588,7 +588,10 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.shaper = new FaceShaper(skin, id);
     }
     const moved = this.shaper.apply(design);
-    if (moved) this.pushHair(design);
+    if (moved) {
+      this.visibility.follow();
+      this.pushHair(design);
+    }
     return moved;
   }
 
@@ -643,7 +646,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.face?.followFace(design && changesPaint(design) ? planFace(design) : null);
   }
 
-  setFaceDesign(design?: FaceDesign): void {
+  setFaceDesign(design?: FaceDesign, { refit = true } = {}): void {
     if (!this.config || !this.bodyInstance) throw new Error('Load a character before shaping its face.');
     const parsed = design && faceDesignSchema.parse(design);
     const neck = this.config.appearance.faceDesign?.neckWidth ?? 0;
@@ -660,7 +663,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.tailorOutfit(this.config.appearance.outfitDesign);
     }
     this.hairFitChanged();
-    this.refitHair();
+    if (refit) this.refitHair();
   }
 
   /** Measures the head, body and clothes that generated hair must rest on. */

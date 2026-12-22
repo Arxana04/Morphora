@@ -37,6 +37,13 @@ export interface OutfitReading {
 
 const unit = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 100) / 100;
 
+/** Where the generated hems lie at length 0 and 1, as parts of the body height above the soles. */
+const HEMS = { trousers: [0.19, 0.039], shorts: [0.424, 0.26], skirt: [0.459, 0.056] } as const;
+const hemLength = (kind: keyof typeof HEMS, height: number) => {
+  const [short, long] = HEMS[kind];
+  return Math.round(Math.min(1, Math.max(0, (short - height) / (short - long))) * 100) / 100;
+};
+
 export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, w: number, h: number, face: FaceFrame, skin: Lab): OutfitReading {
   const u = face.unit;
   const isSkin = (c: Lab) => distance(c, skin, 0.3) < 12 && c[0] > skin[0] - 40;
@@ -122,7 +129,9 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
     const armsSeen = armSkin + armCloth > 1.2 * u * u && chest.seen > 0.6;
     const formal = collar === 'high' || collar === 'stand';
     // Hands alone are about a fifth of what shows beside the torso.
-    const sleeve = armsSeen ? unit(1 - (armSkin / (armSkin + armCloth) - 0.22) / 0.6) : formal ? 1 : 0.35;
+    const shown = armsSeen ? unit(1 - (armSkin / (armSkin + armCloth) - 0.22) / 0.6) : formal ? 1 : 0.35;
+    // Turned hands show more skin than hanging ones. A jacket that nearly reaches the wrist reaches it.
+    const sleeve = formal && shown > 0.7 ? 1 : shown;
 
     // Hem: the first lasting change of color below the ribs.
     let hem = 0;
@@ -228,7 +237,7 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
     design.bottom = {
       kind: skirt ? 'skirt' : short ? 'shorts' : 'trousers',
       color: labToHex(main),
-      length: unit((end - 0.42) / 0.52),
+      length: hemLength(skirt ? 'skirt' : short ? 'shorts' : 'trousers', 1 - end),
       fit: 0.5,
       flare: skirt ? unit(low.span / high.span - 1) : 0.2,
     };
@@ -264,7 +273,7 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
         for (let part = shaft + 0.008; part < shaft + 0.09; part += 0.005) if (leg(part) < above * 0.62) hem = part;
         if (hem) {
           const sock = band(feet - hem * body, feet - (shaft + 0.006) * body, 0.35 * body).colors;
-          design.bottom.length = unit((1 - hem - 0.42) / 0.52);
+          design.bottom.length = hemLength('trousers', hem);
           if (sock.length > 4) {
             design.bottom.sockColor = labToHex(typicalColor(sock));
             measured.push('bottom.sockColor');

@@ -32,7 +32,14 @@ const named = (name: string) => (error: unknown): never => { throw new Error(`${
 export async function analyzeViews({ body: front, face: closeUp, headBack, bodyBack }: PhotoViews): Promise<PhotoReading> {
   const read = async (image: Blob) => {
     const { pixels, evidence, modelNote } = await readPhoto(image);
-    const result = analyzePhoto(pixels, evidence);
+    let result: ReturnType<typeof analyzePhoto>;
+    try {
+      result = analyzePhoto(pixels, evidence);
+    } catch (error) {
+      // Without the models a clear face can go unnoticed. Do not blame the picture for that.
+      if (modelNote) throw new Error(`${modelNote} Try again with a working connection.`, { cause: error });
+      throw error;
+    }
     if (modelNote) result.analysis.notes.unshift(modelNote);
     return { ...result, near: evidence.face ? evidence.closeUp ?? { pixels, face: evidence.face } : null };
   };
@@ -164,7 +171,7 @@ export interface ApplyOptions {
 export interface ApplyResult { applied: string[]; unavailable: string[]; fit: FitReport | null; patch: PhotoPatch }
 
 /** More pictures take longer to compare, and reshaping a face is slow. */
-export const fitSeconds = (goal: FitGoal) => 20 + (goal.back ? 10 : 0) + (goal.portrait && canApply('faceDesign') ? 10 : 0);
+export const fitSeconds = (goal: FitGoal) => 20 + (goal.back ? 10 : 0) + (goal.portrait && canApply('faceDesign') ? 30 : 0);
 
 /** Applies everything, refines it against the picture, and leaves one undo step. */
 export async function applyCharacter({ body, patch, clothing }: PhotoCharacter, { goal, seconds, progress }: ApplyOptions = {}): Promise<ApplyResult> {
@@ -204,6 +211,8 @@ export function describeFit(fit: FitReport): string {
   const parts = [
     fit.hairOverlap && `hair outline overlap ${percent(fit.hairOverlap[0])} → ${percent(fit.hairOverlap[1])}`,
     fit.face && `face lines off by ${fit.face[0].toFixed(1)} → ${fit.face[1].toFixed(1)} mm`,
+    fit.jaw && `jaw outline off by ${percent(fit.jaw[0])} → ${percent(fit.jaw[1])} of the face width`,
+    fit.drawnFace && `drawn eyes, brows and mouth ${percent(1 - fit.drawnFace[0])} → ${percent(1 - fit.drawnFace[1])} alike`,
     ...fit.body.map((v) => v.used && `${v.back ? 'back' : 'front'} body outline overlap ${percent(v.overlap[1])} → ${percent(v.overlap[2])} in the pose of the picture`),
     fit.backHair && `hair outline from behind ${percent(fit.backHair[0])} → ${percent(fit.backHair[1])}`,
     fit.hairColor && `hair color difference ${fit.hairColor[0].toFixed(0)} → ${fit.hairColor[1].toFixed(0)}`,

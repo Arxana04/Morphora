@@ -17,7 +17,9 @@ const CACHE = 'morphora-photo-models-1';
 async function load({ url, sha256: expected }: { url: string; sha256: string }): Promise<Uint8Array> {
   const cache = typeof caches === 'undefined' ? null : await caches.open(CACHE).catch(() => null);
   const kept = await cache?.match(url);
-  const response = kept ?? (await fetch(url, { signal: AbortSignal.timeout(30_000) }));
+  const get = () => fetch(url, { signal: AbortSignal.timeout(30_000) });
+  // One more try: a single dropped connection should not cost the whole face.
+  const response = kept ?? (await get().then((r) => (r.ok ? r : get()), get));
   if (!response.ok) throw new Error('A face model could not be downloaded.');
   const bytes = await response.arrayBuffer();
   if ((await sha256(bytes)) !== expected) {

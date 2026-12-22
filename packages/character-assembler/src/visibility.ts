@@ -1,4 +1,4 @@
-import { Mesh, type BufferGeometry, type Object3D } from 'three';
+import { Mesh, type BufferAttribute, type BufferGeometry, type Object3D } from 'three';
 
 export interface BodyMask {
   preset: string;
@@ -60,6 +60,17 @@ export class BodyVisibility {
     const before = this.masks.size;
     for (const slot of [...this.masks.keys()]) if (slot !== keep) this.masks.delete(slot);
     if (this.masks.size !== before) this.refresh();
+  }
+
+  /** Masked skin is drawn from a copy. Call this after moving vertices of the original. */
+  follow() {
+    for (const [mesh, original] of this.originals) if (mesh.geometry !== original) for (const name of ['position', 'normal'] as const) {
+      const from = original.getAttribute(name) as BufferAttribute, to = mesh.geometry.getAttribute(name) as BufferAttribute;
+      to.array.set(from.array);
+      to.needsUpdate = true;
+      mesh.geometry.computeBoundingBox();
+      mesh.geometry.computeBoundingSphere();
+    }
   }
 
   private refresh() {

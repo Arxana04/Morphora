@@ -33,6 +33,9 @@ export interface FaceDesign {
   lipFullness: number;
   browHeight: number;
   irisSize?: number;
+  /** 1: tall and round. */
+  eyeOpen?: number;
+  chinWidth?: number;
   /** 1: outer ends high. */
   browAngle: number;
   browThickness: number;
@@ -87,7 +90,8 @@ export function faceDesignFrom(analysis: PhotoAnalysis, body: Gender): FaceDesig
   return {
     version: 1,
     ...values,
-    ...(ratios ? { irisSize: 0 } : {}),
+    // No ratio measures these. They start at the authored face for the fit to turn.
+    ...(ratios ? { irisSize: 0, eyeOpen: 0, chinWidth: 0 } : {}),
     ...(analysis.iris.value ? { irisColor: analysis.iris.value } : {}),
     ...(analysis.brows.color.value ? { browColor: analysis.brows.color.value } : {}),
     ...(analysis.underEye ? { marks: [{ kind: 'underEye' as const, ...analysis.underEye }] } : {}),
@@ -124,10 +128,11 @@ export function tousledFrom(shape: HairShape, scale = 1): Record<string, number>
   const seen = shape.fringe.filter((v): v is number => v !== null && v < 0.8), drop = Math.max(...shape.drop) * scale;
   const side = Math.max(between(shape.reach * scale, TOUSLED.reach), drop > 0.16 ? between(drop, TOUSLED.drop) : 0);
   return {
-    frontLength: seen.length ? between(mean(seen) * scale, TOUSLED.front) : 3,
+    // Longer than this hangs over the eyes, and a face was found, so they are free in the picture.
+    frontLength: Math.min(7, seen.length ? between(mean(seen) * scale, TOUSLED.front) : 3),
     sideLength: side, backLength: side,
     // A tilted head hides its crown, so a low reading is no proof of flat hair.
-    volume: clamp(between(shape.crown * scale, TOUSLED.crown), 0.3, 1),
+    volume: clamp(between(shape.crown * scale, TOUSLED.crown), 0.5, 1),
     spike: between(shape.jagged * scale, TOUSLED.spike),
   };
 }
