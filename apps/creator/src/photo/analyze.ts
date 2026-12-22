@@ -177,7 +177,7 @@ export function withBack(front: PhotoAnalysis, { head, body }: { head?: BackRead
   // Larger is clearer.
   const undercut = head?.undercut ?? (head ? null : body?.undercut ?? null);
   if (undercut) out.hair.undercut = { value: labToHex(undercut), confidence: head ? 0.9 : 0.7 };
-  const hood = body && top ? readHood(body, body.mask.lastIndexOf(1) / body.width | 0, hexToLab(top.color), top.collarColor ? hexToLab(top.collarColor) : null) : null;
+  const hood = body && top ? readHood(body, body.mask.lastIndexOf(1) / body.width | 0, hexToLab(top.color), top.collarColor ? hexToLab(top.collarColor) : null, top.accentColor ? hexToLab(top.accentColor) : null) : null;
   out.back = { hairline: from.hairline, nape: from.nape, hood: hood && { depth: hood.depth, hang: hood.hang, color: labToHex(hood.color) } };
   if (hood && top) {
     top.collarColor ??= labToHex(hood.color);

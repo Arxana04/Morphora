@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { BotMessageSquare, Box, ExternalLink, Image as ImageIcon, Loader2, Pause, Play, Trash2, ScanLine } from 'lucide-react';
+import { BotMessageSquare, Box, ExternalLink, Image as ImageIcon, Loader2, Pause, Play, Trash2, ScanLine, X } from 'lucide-react';
 import { MAX_PROP_SIZE, MIN_PROP_SIZE, PROP_PLACEMENTS, propManager } from '../../runtime/props';
 import { useCreatorStore, type PropPlacement } from '../../store/useCreatorStore';
+import { PICTURE_VIEWS, type PictureView } from '../../photo/pictures';
 import { PhotoToCharacter } from './PhotoToCharacter';
 import { VideoTo4D } from './VideoTo4D';
 import { Card, CopyBlock, DropZone, PanelHeader, StatusDot } from './ui';
@@ -23,7 +24,11 @@ export function img2threejsPrompt(placement: PropPlacement): string {
 
 export const ImageTo3DPanel: React.FC = () => {
   const reference = useCreatorStore((s) => s.reference);
-  const setReference = useCreatorStore((s) => s.setReference);
+  const pictures = useCreatorStore((s) => s.pictures);
+  const addPictures = useCreatorStore((s) => s.addPictures);
+  const removePicture = useCreatorStore((s) => s.removePicture);
+  const showPicture = useCreatorStore((s) => s.showPicture);
+  const setPictureView = useCreatorStore((s) => s.setPictureView);
   const updateReference = useCreatorStore((s) => s.updateReference);
   const clearReference = useCreatorStore((s) => s.clearReference);
   const props = useCreatorStore((s) => s.props);
@@ -34,11 +39,15 @@ export const ImageTo3DPanel: React.FC = () => {
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const onReference = (file: File) => {
-    setError(null);
-    if (!IMAGE_TYPES.includes(file.type)) return setError('Use a PNG, JPEG or WebP photo.');
-    if (file.size > MAX_IMAGE_BYTES) return setError('That photo is larger than 15 MB.');
-    setReference(file, file.name);
+  const onPictures = (files: File[]) => {
+    const problems: string[] = [];
+    const good = files.filter((file) => {
+      const problem = !IMAGE_TYPES.includes(file.type) ? 'is not a PNG, JPEG or WebP picture' : file.size > MAX_IMAGE_BYTES ? 'is larger than 15 MB' : null;
+      if (problem) problems.push(`${file.name} ${problem}.`);
+      return !problem;
+    });
+    setError(problems.join(' ') || null);
+    if (good.length) addPictures(good.map((file) => ({ blob: file, name: file.name })));
   };
 
   const onModel = async (file: File) => {
@@ -76,42 +85,76 @@ export const ImageTo3DPanel: React.FC = () => {
           </div>
         )}
 
-        <Card step={1} title="Reference photo">
-          {reference ? (
-            <div className="flex gap-2.5">
-              <img src={reference.url} alt="" className="w-16 h-16 rounded-md object-cover border border-[#2A2638]" />
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="text-[11px] text-[#F5F3FB] truncate" title={reference.name}>{reference.name}</div>
-                <div className="flex flex-wrap gap-1">
-                  <button
-                    type="button"
-                    onClick={() => updateReference({ mode: reference.mode === 'card' ? 'overlay' : 'card', visible: true })}
-                    className="px-2 py-0.5 rounded border border-[#2A2638] text-[10.5px] text-[var(--ink)] hover:border-[#7C5CFF] cursor-pointer"
-                  >
-                    {reference.mode === 'card' ? 'Overlay on viewport' : 'Show as card'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={clearReference}
-                    className="px-2 py-0.5 rounded border border-[#2A2638] text-[10.5px] text-[#A19CB5] hover:text-red-300 hover:border-red-400/50 cursor-pointer"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
+        <Card step={1} title="Reference pictures" aside={pictures.length > 0 && <span className="text-[10px] text-[#7E7994]">{pictures.length}</span>}>
+          {pictures.length > 0 && (
+            <ul data-testid="reference-pictures" className="grid grid-cols-2 gap-2">
+              {pictures.map((picture) => {
+                const shown = reference?.url === picture.url, found = picture.found;
+                return (
+                  <li key={picture.id} data-testid="reference-picture" className="min-w-0 space-y-1">
+                    <div className="relative">
+                      <button
+                        type="button"
+                        aria-pressed={shown}
+                        aria-label={`Show ${picture.name} in the viewport`}
+                        title={picture.name}
+                        onClick={() => showPicture(picture.id)}
+                        className="block w-full rounded-md border border-[#2A2638] aria-pressed:border-[#7C5CFF] overflow-hidden cursor-pointer"
+                      >
+                        <img src={picture.url} alt="" className="w-full h-24 object-contain bg-[var(--paper)]" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${picture.name}`}
+                        onClick={() => removePicture(picture.id)}
+                        className="absolute top-1 right-1 p-1 rounded bg-[#0A0910]/85 text-[#F5F3FB] hover:text-red-300 cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                    <select
+                      aria-label={`What ${picture.name} shows`}
+                      value={picture.view ?? 'auto'}
+                      onChange={(e) => setPictureView(picture.id, e.target.value === 'auto' ? undefined : (e.target.value as PictureView))}
+                      className="w-full bg-[#0A0910] text-[10.5px] text-[#F5F3FB] border border-[#2A2638] rounded px-1 py-0.5"
+                    >
+                      <option value="auto">{found && !picture.view ? (found.view === 'skip' ? 'Not usable' : `Found: ${PICTURE_VIEWS[found.view]}`) : 'Detect for me'}</option>
+                      {(Object.keys(PICTURE_VIEWS) as PictureView[]).map((view) => <option key={view} value={view}>{PICTURE_VIEWS[view]}</option>)}
+                    </select>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <DropZone
+            compact={pictures.length > 0}
+            testId="reference-dropzone"
+            accept={IMAGE_TYPES.join(',')}
+            title={pictures.length ? 'Add more pictures' : 'Drop pictures or click to browse'}
+            hint="Any number, any order · PNG, JPEG or WebP · stays on this device"
+            onFiles={onPictures}
+          />
+          {reference && (
+            <div className="flex flex-wrap gap-1">
+              <button
+                type="button"
+                onClick={() => updateReference({ mode: reference.mode === 'card' ? 'overlay' : 'card', visible: true })}
+                className="px-2 py-0.5 rounded border border-[#2A2638] text-[10.5px] text-[var(--ink)] hover:border-[#7C5CFF] cursor-pointer"
+              >
+                {reference.mode === 'card' ? 'Overlay on viewport' : 'Show as card'}
+              </button>
+              <button
+                type="button"
+                onClick={clearReference}
+                className="px-2 py-0.5 rounded border border-[#2A2638] text-[10.5px] text-[#A19CB5] hover:text-red-300 hover:border-red-400/50 cursor-pointer"
+              >
+                Remove all
+              </button>
             </div>
-          ) : (
-            <DropZone
-              testId="reference-dropzone"
-              accept={IMAGE_TYPES.join(',')}
-              title="Drop a photo or click to browse"
-              hint="PNG, JPEG or WebP · up to 15 MB · stays on this device"
-              onFile={onReference}
-            />
           )}
         </Card>
 
-        <PhotoToCharacter key={reference?.url ?? 'none'} photo={reference?.blob ?? null} />
+        <PhotoToCharacter />
 
         <Card step={3} title="Or make a 3D prop from it">
           <label className="flex items-center justify-between gap-2 text-[11px] text-[#A19CB5]">

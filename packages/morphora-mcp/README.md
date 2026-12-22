@@ -45,7 +45,7 @@ Environment overrides: `MORPHORA_BRIDGE_FILE=/path/agent.json`, or `MORPHORA_URL
 | `morphora_save` | Save to the user's local library |
 | `morphora_screenshot` | PNG of the viewport, optionally from a preset view |
 | `morphora_set_reference_image` / `morphora_get_reference_image` | Push a photo into the studio, or fetch the user's (also saved to a temp file for img2threejs) |
-| `morphora_character_from_image` | Match the character to a picture (skin, hair, eyes, face, closest clothing) in one undo step, with an optional face close-up; compares the result with the picture, refines it and reports the difference before and after. The picture stays on this computer |
+| `morphora_character_from_image` | Match the character to any number of pictures in any order (skin, hair, eyes, face, clothing) in one undo step; compares the result with the picture, refines it and reports the difference before and after. The picture stays on this computer |
 | `morphora_import_model` / `morphora_update_prop` | Load a self-contained `.glb` onto a socket (hand, back, head, hips) or beside the character; move, resize, remove |
 | `morphora_design_hair` | Grow and edit hair that fits the head, including hand-placed locks |
 | `morphora_shape_face` | Shape jaw, chin, cheeks, eyes, brows, nose and mouth (-1..1, 0 is the authored face) set iris and brow colors, and add under-eye lines, scars, moles or nostrils |

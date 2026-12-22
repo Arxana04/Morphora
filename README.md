@@ -42,6 +42,7 @@
 - 💇 **V2 characters that move** *(in review)*. Illustrated anime faces that blink, twin tails that swing with the body, and garments fitted to each body revision by ClothEngine. Anya V2 and Alex V2 are on the website as previews while their StyleGuard review finishes; the approved V1 bodies stay available.
 - 👕 **Dress in seconds.** Layered clothing fitted to the skeleton and swapped live, with studio lighting and camera presets.
 - 🤖 **Your AI, inside the studio.** A built-in MCP server lets Claude Code, Codex, Antigravity or any MCP client edit the character, look at screenshots and iterate with you.
+- 🧍 **Pictures → character.** Drop in any number of pictures of one character, in any order. Morphora works out what each one shows and builds an editable, rigged character from them.
 - 🖼️ **Image → 3D props.** Pin a reference photo, bring a GLB from img2threejs, TRELLIS, Tripo or Blender, and attach it to a hand, the back or the hips.
 - 📚 **Model libraries.** Browse editable anime models, and drop your own creatures, mecha and robots into the Non-human library (see [`src/nonHuman`](apps/creator/src/nonHuman/README.md)).
 - 📦 **Ship as data.** Export a validated GLB with its skeleton, or a schema-checked JSON config that the runtime package respawns in your game.
