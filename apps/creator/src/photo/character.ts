@@ -151,6 +151,9 @@ export function fringeFrom(shape: HairShape): { fringe: HairFringeId; part: numb
   // Something sits on the forehead, so the hair edge there is not a parting.
   if (shape.overSkin < 0.4) return { fringe: 'spikes', part: 0, length: 5 };
   if (middle > 0.55 && middle - left > 0.15 && middle - right > 0.15) return { fringe: 'curtain', part: clamp(part, -0.4, 0.4), length: 10 };
+  // One gap does not make a straight fringe a swept one.
+  const usual = [...edges].sort((a, b) => a - b)[n >> 1]!, level = edges.filter((v) => Math.abs(v - usual) < 0.09).length > n * 0.65;
+  if (level && usual < 0.42 && shape.jagged < 0.02) return { fringe: 'blunt', part: 0, length };
   if (Math.abs(left - right) > 0.18) return { fringe: 'swept', part: left > right ? -0.4 : 0.4, length: Math.max(length, 8) };
   if (spread < 0.07 && shape.jagged < 0.035) return { fringe: 'blunt', part: 0, length };
   return { fringe: 'spikes', part: 0, length };
@@ -161,6 +164,7 @@ export function hairStyleFrom(shape: HairShape, fringe: HairFringeId): HairStyle
   if ((shape.tails[0] && shape.tails[1] && drop > 1.4 && shape.jagged < 0.045 && shape.reach > 1.5) || (shape.lowTails && drop > 1.7)) return 'twinTails';
   if (drop > 1.9) return fringe === 'blunt' ? 'hime' : 'long';
   if (shape.jagged > 0.045) return drop > 1.5 ? 'wolf' : hasTousled ? ('tousled' as HairStyleId) : 'spiky';
+  if (drop > 0.8 && shape.jagged < 0.02) return 'bob';
   if (drop > 1.05) return shape.jagged > 0.025 ? 'wolf' : 'bob';
   return 'layered';
 }
@@ -200,6 +204,7 @@ export function hairDesignFrom(analysis: PhotoAnalysis): HairDesign {
   if (style === 'hime') Object.assign(settings, { sideLength: 15, backLength: clamp(side * 1.35, 30, 90), spike: 0 });
   if (style === 'wolf') settings.backLength = clamp(side * 1.3, 12, 40);
   if (style === 'bob') settings.spike = Math.min(settings.spike!, 0.15);
+  if (fringe === 'blunt') settings.density = Math.max(settings.density ?? 1, 1.2);
   if (style === 'twinTails') Object.assign(settings, { sideLength: 12, backLength: clamp(13.7 * drop + 6, 25, 80), tieHeight: shape.lowTails ? 0.08 : 0.6, volume: 0.45 });
   if ((style as string) === 'tousled') {
     const wide = analysis.ratios.value?.cheekWidth;

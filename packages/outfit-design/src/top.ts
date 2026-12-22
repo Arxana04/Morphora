@@ -105,7 +105,8 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
   });
   const N = HALF * 2, columns = open ? N + 1 : N;
   const signed = (c: number) => (c <= HALF ? c : c - N);
-  const partAt = (y: number) => (open ? lerp(0.075, 0.035, smoothstep(y, hem, pit + 0.12)) : 0);
+  const apart = 1 + 1.3 * (design.opening ?? 0);
+  const partAt = (y: number) => (open ? Math.min(0.095, apart * lerp(0.075, 0.035, smoothstep(y, hem, pit + 0.12))) : 0);
   const theta = (c: number, y: number) => {
     const k = signed(c), side = k < 0 || (open && c === N) ? -1 : 1;
     let a = angle[Math.abs(k)]!;
@@ -166,7 +167,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
     arc.push(arc[c - 1]! + Math.hypot(x1 - x0, z1 - z0));
   }
   const ring: number[][] = levels.map((y, r) => {
-    const flare = inner ? 0 : 0.004 * smoothstep(waist - y, -0.02, 0.16) + (design.kind === 'coat' ? 0.1 * smoothstep(waist - y, 0.08, 0.8) : 0);
+    const flare = inner ? 0 : 0.004 * smoothstep(waist - y, -0.02, 0.16) + (design.kind === 'coat' ? (0.1 + 0.2 * (design.flare ?? 0)) * smoothstep(waist - y, 0.08, 0.8) : 0);
     return Array.from({ length: columns }, (_, c) => {
       const a = flat[r]![c]!, k = Math.abs(signed(c));
       d.set(Math.sin(a), 0, Math.cos(a));
@@ -217,7 +218,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
     let bend = (c / NECK) * (Math.PI / 2);
     if (c < 4) bend = Math.min(bend, Math.asin(PLACKET[c]! / neckX));
     else if (atNeck) bend = lerp(0.36, Math.PI / 2, (c - 3) / (NECK - 3));
-    const slit = open && !back ? partAt(neckY) / neckX * 0.55 : 0;
+    const slit = open && !back ? Math.min(1.1, partAt(neckY) / neckX * 0.55) : 0;
     if (atNeck) bend = lerp(slit, Math.PI / 2, bend / (Math.PI / 2));
     const seam = (c - NECK) / (FRONT - NECK);
     const xTop = atNeck ? neckX * Math.sin(bend) : lerp(neckX, tipX, seam);

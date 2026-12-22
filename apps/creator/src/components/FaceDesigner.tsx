@@ -79,6 +79,37 @@ export const FaceDesigner: React.FC = () => {
           ))}
         </details>
       ))}
+      <div className="space-y-2 border-t border-white/10 pt-2 text-[11px]">
+        <label className="flex items-center justify-between">
+          Closed eye
+          <select data-testid="face-eyes-closed" value={design?.eyesClosed ?? 'none'} className={button}
+            onChange={(e) => edit({ eyesClosed: e.target.value === 'none' ? null : e.target.value }, 'eyesClosed:' + Date.now())}>
+            {['none', ...faceMarkSides].map((side) => <option key={side} value={side}>{side}</option>)}
+          </select>
+        </label>
+        <div className="flex items-center gap-1.5">
+          <label className="flex flex-1 items-center justify-between">
+            Earrings
+            <select data-testid="face-earrings" value={design?.earrings?.side ?? 'none'} className={button}
+              onChange={(e) => edit({ earrings: e.target.value === 'none' ? null : { color: '#D8B04A', ...design?.earrings, side: e.target.value } }, 'earrings:' + Date.now())}>
+              {['none', ...faceMarkSides].map((side) => <option key={side} value={side}>{side}</option>)}
+            </select>
+          </label>
+          {design?.earrings && <>
+            <select aria-label="Earrings per ear" value={design.earrings.count ?? 1} className={button}
+              onChange={(e) => edit({ earrings: { ...design.earrings, count: Number(e.target.value) } }, 'earrings:' + Date.now())}>
+              {[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+            <select aria-label="Earring style" value={design.earrings.style ?? 'drop'} className={button}
+              onChange={(e) => edit({ earrings: { ...design.earrings, style: e.target.value } }, 'earrings:' + Date.now())}>
+              <option value="drop">Drops</option><option value="stud">Studs</option>
+            </select>
+            <input type="color" aria-label="Earring color" value={design.earrings.color}
+              onChange={(e) => edit({ earrings: { ...design.earrings, color: e.target.value } }, 'earrings:color')}
+              className="h-7 w-9 rounded border border-[#39334b] bg-transparent cursor-pointer" />
+          </>}
+        </div>
+      </div>
       <details open className="border-t border-white/10 pt-2">
         <summary className="cursor-pointer font-medium">Marks</summary>
         {marks.map((mark, i) => (

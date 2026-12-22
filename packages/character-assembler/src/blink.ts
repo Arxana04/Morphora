@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { FaceDesign } from '@character-studio/shared-types';
 import { BROW_ARCH, type FacePlan } from './facePaint.js';
 
 type Side = 'left' | 'right' | 'both';
@@ -99,6 +100,9 @@ function lids(profile: Atlas, composed: boolean) {
       vec3 lid=mix(skin,ink,.36*crease);
       lid=mix(lid,diffuseColor.rgb*(1.-.15*(1.-smoothstep(0.,20.,y-upper))),gap);
       lid=mix(lid,ink,max(lash,.78*rim));
+      // A scar over the eye crosses the closed lid too.
+      float scarred=(vMapUv.x>.5?faceScar.x:faceScar.y)*(1.-smoothstep(5.-aa,5.+aa,abs(x-mix(320.,311.,clamp((y-262.)/200.,0.,1.)))));
+      lid=mix(lid,faceScarColor,scarred*(1.-gap)*smoothstep(.6,1.,closure));
       diffuseColor.rgb=mix(diffuseColor.rgb,lid,region*browClear*smoothstep(0.,.12,closure));
     }
   #endif`;
@@ -155,7 +159,20 @@ export class FacialAnimation {
     faceBrowAt: { value: new THREE.Vector4() },
     faceBrowReach: { value: new THREE.Vector2() },
     faceLash: { value: new THREE.Vector2(1, 1) },
+    faceScar: { value: new THREE.Vector2() },
+    faceScarColor: { value: new THREE.Color() },
   };
+  /** Eyes a design keeps shut. Blinks and manual lids act on top. */
+  private readonly shut = { left: 0, right: 0 };
+  wear(design: FaceDesign | undefined) {
+    const on = (side: string | undefined, own: 'left' | 'right') => Number(side === 'both' || side === own);
+    this.shut.left = on(design?.eyesClosed, 'left');
+    this.shut.right = on(design?.eyesClosed, 'right');
+    const scars = design?.marks?.filter((mark) => mark.kind === 'eyeScar') ?? [];
+    this.shift.faceScar.value.set(Math.max(0, ...scars.map((m) => on(m.side, 'left'))), Math.max(0, ...scars.map((m) => on(m.side, 'right'))));
+    if (scars.length) this.shift.faceScarColor.value.set(scars.at(-1)!.color);
+    this.apply();
+  }
   /** Keeps painted lids and gaze on eyes a face design has moved. */
   followFace(plan: FacePlan | null) {
     this.shift.faceShift.value = plan ? 1 : 0;
@@ -238,7 +255,7 @@ export class FacialAnimation {
         shader.uniforms.eyeLook = { value: this.gaze };
         Object.assign(shader.uniforms, this.shift);
         shader.fragmentShader =
-          'uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt; uniform vec2 faceBrowReach,faceLash;\n' +
+          'uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt; uniform vec2 faceBrowReach,faceLash,faceScar; uniform vec3 faceScarColor;\n' +
           shader.fragmentShader.replace(
             '#include <map_fragment>',
             lids(profile, this.composed),
@@ -304,8 +321,8 @@ export class FacialAnimation {
         1,
         this.active === 'both' || this.active === side ? weight : 0,
       );
-    const l = mix(this.manual.left, 'left'),
-      r = mix(this.manual.right, 'right');
+    const l = Math.max(this.shut.left, mix(this.manual.left, 'left')),
+      r = Math.max(this.shut.right, mix(this.manual.right, 'right'));
     this.uniform.value.set(l, r);
     for (const bind of this.bindings) bind(l, r);
   }

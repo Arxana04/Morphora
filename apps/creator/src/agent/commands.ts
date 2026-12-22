@@ -438,7 +438,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
       notInThisVersion: unavailable,
       loadError: after.errorMessage,
       character: characterSummary(after.config),
-      hint: 'Compare morphora_get_reference_image with morphora_screenshot (fullBody and face). Fix what differs with morphora_design_hair and morphora_update_character. Values with confidence below 0.4 are guesses.',
+      hint: 'Compare morphora_get_reference_image with morphora_screenshot (fullBody and face). Fix what differs with morphora_design_outfit, morphora_shape_face, morphora_design_hair and morphora_update_character. Moles, scars, earrings and carried objects are not read from pictures, so add those yourself. Values with confidence below 0.4 are guesses.',
     };
   },
 
@@ -457,7 +457,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
     await ensureStudio();
     const blob = await fetchBlob(args.blobId);
     const name = typeof args.name === 'string' ? decodeURIComponent(args.name) : 'Imported model';
-    const prop = await propManager.add(await blob.arrayBuffer(), { name, placement, size, source: 'agent' });
+    const prop = await propManager.add(await blob.arrayBuffer(), { name, placement, size, rotation: args.rotation as number[] | undefined, offset: args.offset as number[] | undefined, grip: optionalNumber(args, 'grip'), source: 'agent' });
     return { imported: prop, hint: 'Use morphora_screenshot to check placement, morphora_update_prop to adjust.' };
   },
 
@@ -470,7 +470,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
     }
     const placement = args.placement;
     if (placement !== undefined && !isPropPlacement(placement)) fail(`Unknown placement "${String(placement)}".`);
-    return { updated: propManager.update(id, { placement, size: optionalNumber(args, 'size') }) };
+    return { updated: propManager.update(id, { placement, size: optionalNumber(args, 'size'), rotation: args.rotation as number[] | undefined, offset: args.offset as number[] | undefined, grip: optionalNumber(args, 'grip') }) };
   },
 
   async design_hair(args) {
@@ -498,7 +498,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
   async shape_face(args) {
     const { settings, reset, ...rest } = args;
     if (reset !== undefined && typeof reset !== 'boolean') fail('"reset" must be true or false.');
-    const unknown = Object.keys(rest).filter((k) => !['irisColor', 'browColor', 'marks'].includes(k));
+    const unknown = Object.keys(rest).filter((k) => !['irisColor', 'browColor', 'marks', 'eyesClosed', 'earrings'].includes(k));
     if (unknown.length) fail(`Unknown field(s): ${unknown.join(', ')}. Sliders go inside "settings".`);
     const patch: Args = { ...rest, ...numberRecord(args, 'settings') };
     await ensureStudio();

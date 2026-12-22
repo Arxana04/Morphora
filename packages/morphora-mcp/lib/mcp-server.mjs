@@ -17,10 +17,12 @@ Image → 3D (img2threejs): when the user wants an object from a photo added to 
 
 Photo → character: morphora_character_from_image reads skin, hair, eyes, face and clothing from a picture of one person or drawn character and applies the closest settings in one undo step. The picture stays on this computer. Ask the user which body to use; never infer it. Then compare the photo with fullBody and face screenshots and refine with morphora_design_hair and morphora_update_character. Tell the user what was only estimated and which clothing has no exact match.
 
+Description → character: when the user describes an original character and you can generate images, first settle its body, colors, hair, clothing and props in a short written sheet. Generate separate pictures of that one design on a plain light background: the face close up, the full body from the front, and the full body from the back, arms slightly away from the body, nothing cropped. Keep the sheet identical in every prompt. Save them as PNG and pass all paths together to morphora_character_from_image. Then compare every view with morphora_screenshot and fix hair, face, clothing and colors one group at a time. Build held or worn objects as separate GLB files and import them with a placement, rotation and offset. Model weapons and staffs upright (+Y towards the tip) and pass grip, so the hand closes around the handle. Finish with morphora_play_motion and check that nothing breaks while moving. Report what still differs.
+
 Hair: morphora_design_hair grows an editable hairstyle that fits the current head. Start from the closest style, adjust lengths, volume, fringe and colors, then add hand-placed locks for details a preset cannot give (a signature spike, a braid-like strand, an antenna). Check front, side and back screenshots.
 
-Face: morphora_shape_face changes jaw, chin, cheeks, eyes, brows, nose, mouth, iris and brow colors and small marks. Every slider runs from -1 to 1 and 0 is the authored face. Set the few traits that make the character recognizable, then compare face and left screenshots.
-Clothing: morphora_design_outfit tailors a top, bottom and shoes to the current body. Match the garment kinds, collar, closure and lengths to the reference first, then colors. Check front, side and back screenshots.
+Face: morphora_shape_face changes jaw, chin, cheeks, eyes, brows, nose, mouth, iris and brow colors, small marks, a closed eye and earrings. Every slider runs from -1 to 1 and 0 is the authored face. Set the few traits that make the character recognizable, then compare face and left screenshots.
+Clothing: morphora_design_outfit tailors a top, bottom and shoes to the current body. Match the garment kinds, collar, closure and lengths to the reference first, then colors. Coats can hang open and swing wide, tops can carry a sash, and boots can reach the knee. Check front, side and back screenshots.
 
 Motion: morphora_play_motion plays a built-in clip, a Kimodo .npz file, or generates motion from a sentence when text to motion is set up on this computer. Pass "at" to pose the character at one moment for a screenshot.
 
@@ -31,6 +33,11 @@ const PLACEMENTS = ['ground', 'hand_r', 'hand_l', 'back', 'head_top', 'hips_l', 
 const IMAGE_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const MAX_MODEL_BYTES = 50 * 1024 * 1024;
+
+const triple = (description) => ({ type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3, description });
+const ROTATION = triple('Degrees around X, Y, Z, for example to lay a sword along the hip.');
+const OFFSET = triple('Meters from the attachment point along X, Y, Z, -1 to 1. Use it to separate several props on one hip.');
+const GRIP = { type: 'number', minimum: 0, maximum: 1, description: 'In a hand only: the fist closes around the object at this point of its length, 0 at the bottom (-Y) and 1 at the tip. A sword is about 0.12, a staff 0.5. Long objects are held this way by default, pointing forward, and rotation turns them from there.' };
 
 const numberMap = (description) => ({
   type: 'object',
@@ -123,7 +130,7 @@ export const TOOLS = [
     inputSchema: {
       type: 'object',
       additionalProperties: false,
-      properties: { view: { type: 'string', enum: VIEWS } },
+      properties: { view: { type: 'string', enum: VIEWS, description: 'left and right are the sides of the picture as you face the character: left shows their right side.' } },
     },
     annotations: { readOnlyHint: true },
   },
@@ -179,13 +186,14 @@ export const TOOLS = [
         name: { type: 'string', maxLength: 80 },
         placement: { type: 'string', enum: PLACEMENTS, description: 'Where to put it. Default: ground.' },
         size: { type: 'number', minimum: 0.02, maximum: 3, description: 'Longest dimension in meters.' },
+        rotation: ROTATION, offset: OFFSET, grip: GRIP,
       },
     },
   },
   {
     name: 'morphora_update_prop',
     title: 'Move, resize or remove a prop',
-    description: 'Change the placement or size of an imported prop, or remove it. Prop ids come from morphora_import_model or morphora_get_character.',
+    description: 'Change the placement, size, rotation or offset of an imported prop, or remove it. Prop ids come from morphora_import_model or morphora_get_character.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -194,6 +202,7 @@ export const TOOLS = [
         id: { type: 'string' },
         placement: { type: 'string', enum: PLACEMENTS },
         size: { type: 'number', minimum: 0.02, maximum: 3 },
+        rotation: ROTATION, offset: OFFSET, grip: GRIP,
         remove: { type: 'boolean' },
       },
     },
@@ -210,7 +219,7 @@ export const TOOLS = [
         style: { type: 'string', enum: HAIR_STYLES, description: '"custom" draws only the locks you list.' },
         fringe: { type: 'string', enum: ['none', 'spikes', 'swept', 'curtain', 'blunt'] },
         baseColor: hexColor, tipColor: hexColor, accentColor: hexColor,
-        undercutColor: { ...hexColor, description: 'Adds short, close-lying sides and nape in this color below the main hair.' },
+        undercutColor: optionalColor('Adds short, close-lying sides and nape in this color below the main hair. null removes them.'),
         settings: numberMap(
           'frontLength, sideLength, backLength (cm); volume, spike, variation, tieHeight, tipBlend, accentAmount, curlStart, shade (0..1); part (-1..1); lockWidth, density (multipliers); ahoge (0..4 loose top strands); curlRadius, curlPitch (mm); seed (integer).',
         ),
@@ -259,11 +268,16 @@ export const TOOLS = [
           items: {
             type: 'object', additionalProperties: false, required: ['kind', 'side', 'color'],
             properties: {
-              kind: { type: 'string', enum: ['underEye', 'scar', 'mole', 'nostrils'] },
+              kind: { type: 'string', enum: ['underEye', 'scar', 'eyeScar', 'mole', 'nostrils'], description: 'scar is on the cheek. eyeScar runs from the brow to the cheek over the eye.' },
               side: { type: 'string', enum: ['left', 'right', 'both'] },
               color: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
             },
           },
+        },
+        eyesClosed: { type: ['string', 'null'], enum: ['left', 'right', 'both', null], description: 'Keeps an eye shut, for example under a scar. null opens it.' },
+        earrings: {
+          type: ['object', 'null'], additionalProperties: false, required: ['side', 'color'], description: 'Hanging drops or round studs. null removes them.',
+          properties: { side: { type: 'string', enum: ['left', 'right', 'both'] }, color: hexColor, count: { type: 'integer', minimum: 1, maximum: 3, description: 'Per ear.' }, style: { type: 'string', enum: ['drop', 'stud'] } },
         },
         reset: { type: 'boolean', description: 'Start again from the authored face before applying the other fields.' },
       },
@@ -289,14 +303,19 @@ export const TOOLS = [
           collarColor: optionalColor('Defaults to color. null resets it.'),
           cuffColor: optionalColor('Adds an inner cuff that shows past the sleeve. null removes it.'),
           buttonColor: optionalColor('Defaults to accentColor. null resets it.'),
+          opening: unit('Open closure: narrow gap to a front that hangs wide open.'),
+          underlayer: { type: ['string', 'null'], enum: ['shirt', 'none', null], description: 'Open closure: a plain shirt in accentColor (default) or "none" for bare skin.' },
+          flare: unit('Coat only: straight fall to a hem that swings wide.'),
+          sashColor: optionalColor('Adds a cloth sash around the waist with two hanging tails. null removes it.'),
         }),
         bottom: piece(['trousers', 'shorts', 'skirt'], {
           length: unit('Shortest cut of that kind to its longest. Trousers: calf to shoe.'),
           fit: unit('Slim to loose.'),
           flare: unit('Straight to wide at the hem.'),
-          sockColor: optionalColor('Adds socks up to the calf. null removes them.'),
+          sockColor: optionalColor('Adds socks. Boots with a shaft hide calf socks, so raise sockHeight with them. null removes them.'),
+          sockHeight: unit('With sockColor: 0 ends at the calf, about 0.4 is over the knee, 1 is tights that end under the skirt.'),
         }),
-        shoes: piece(['dress', 'boots', 'sneakers'], { soleColor: hexColor }),
+        shoes: piece(['dress', 'boots', 'sneakers'], { soleColor: hexColor, height: unit('Boots only: shaft from the ankle to just below the knee. Long trousers tuck in.') }),
         remove: { type: 'boolean', description: 'Remove all generated clothing and return to the wardrobe.' },
       },
     },
@@ -455,7 +474,7 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
       }
       const name = (args.name ?? path.basename(args.path, '.glb')).slice(0, 80);
       const blobId = await client.upload(data, 'model/gltf-binary', name);
-      return [text(await client.command('import_model', { blobId, name, placement: args.placement, size: args.size }))];
+      return [text(await client.command('import_model', { blobId, name, placement: args.placement, size: args.size, rotation: args.rotation, offset: args.offset, grip: args.grip }))];
     },
     async morphora_update_prop(args) {
       return [text(await client.command('update_prop', args))];

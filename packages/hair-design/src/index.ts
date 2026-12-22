@@ -102,14 +102,14 @@ function sweep(out: Mesher, lock: GrownLock, field: HairField, palette: Palette,
 
     const root = lock.root ?? 0.62;
     const swell = root + (1 - root) * smoothstep(t, 0, 0.28);
-    const taper = lock.blunt ? lerp(1, 0.6, smoothstep(t, 0.92, 1)) : Math.pow(1 - smoothstep(t, lock.full ?? 0.35, 1.02), 0.8);
+    const { shade } = palette;
+    const taper = lock.blunt ? (shade ? lerp(1, 0.5, smoothstep(t, 0.82, 1)) : lerp(1, 0.6, smoothstep(t, 0.92, 1))) : Math.pow(1 - smoothstep(t, lock.full ?? 0.35, 1.02), 0.8);
     const { mass } = lock;
     const ribbon = mass === undefined || lock.blunt;
     const half = Math.max(0.0002, lock.width * (ribbon ? swell * taper : claw(t)));
     // Tufts are full in depth too, or the silhouette would show ribbons edge on.
     const depth = ribbon ? Math.max(0.00015, Math.min(half * 0.36, 0.0052)) : half * lerp(0.3, 0.8, smoothstep(t, 0.05, 0.5));
     const crescent = ribbon ? half * 0.24 : 0;
-    const { shade } = palette;
     // Painted shade replaces the tip blend on the lit part of a mass.
     const reach = plain ? 0 : palette.reach * (mass === undefined ? 1 : lerp(1, mass, Math.min(1, 1.5 * shade)));
     c.copy(start).lerp(palette.tip, reach * smoothstep(t, 1 - 0.85 * palette.reach, 1));

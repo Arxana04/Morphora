@@ -235,6 +235,9 @@ describe.each(['male', 'female'] as const)('generated clothing on the %s body', 
   }, 180_000);
 
   it.each([...topKinds.flatMap((kind, i) => topClosures.map((closure, k) => ({ top: { ...outfitPresets.top[kind], closure, collar: topCollars[(i + k) % 5]! } }))),
+    { top: { ...outfitPresets.top.coat, closure: 'open' as const, opening: 1, underlayer: 'none' as const, flare: 1, sleeve: 0.7, sashColor: '#8A2F3C' } },
+    { bottom: { ...outfitPresets.bottom.skirt, sockColor: '#3A3A42', sockHeight: 1 }, shoes: { ...outfitPresets.shoes.boots, height: 0.5 } },
+    { top: { ...outfitPresets.top.jacket, sashColor: '#8A2F3C' }, bottom: outfitPresets.bottom.trousers, shoes: { ...outfitPresets.shoes.boots, height: 1 } },
     ...bottomKinds.map((kind) => ({ bottom: outfitPresets.bottom[kind] })), ...shoeKinds.map((kind) => ({ shoes: outfitPresets.shoes[kind] }))])('cuts sound cloth for %j', async (pieces) => {
     const { root, assembler } = await load(gender, { version: 1, ...pieces });
     const meshes: T.SkinnedMesh[] = [];
@@ -243,6 +246,10 @@ describe.each(['male', 'female'] as const)('generated clothing on the %s body', 
     for (const mesh of meshes) {
       const { open } = inspect(mesh, mesh.name === 'DesignedTop' || mesh.name === 'DesignedBottom');
       expect(open, mesh.name).toBeLessThan(0.001);
+      mesh.geometry.computeBoundingBox();
+      const box = mesh.geometry.boundingBox!;
+      for (const v of [...box.min.toArray(), ...box.max.toArray()]) expect(Math.abs(v), mesh.name + ' stays near the body').toBeLessThan(2);
+      if (mesh.name === 'DesignedShoes') expect(Math.max(box.max.x, -box.min.x, box.max.z, -box.min.z), 'shoe size').toBeLessThan(0.4);
     }
     assembler.dispose();
   }, 60_000);

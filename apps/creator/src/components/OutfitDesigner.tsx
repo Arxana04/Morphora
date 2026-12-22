@@ -22,21 +22,21 @@ const controls: Record<OutfitPiece, PieceControls> = {
   top: {
     title: 'Top', kinds: topKinds,
     colors: [['color', 'Cloth'], ['accentColor', 'Folds']],
-    extras: [['collarColor', 'Collar color', 'color'], ['cuffColor', 'Inner cuffs', 'accentColor'], ['buttonColor', 'Button color', 'accentColor']],
+    extras: [['collarColor', 'Collar color', 'color'], ['cuffColor', 'Inner cuffs', 'accentColor'], ['buttonColor', 'Button color', 'accentColor'], ['sashColor', 'Sash', 'accentColor']],
     choices: [['collar', 'Collar', topCollars], ['closure', 'Closure', topClosures]],
-    sliders: [['collarHeight', 'Collar height'], ['sleeve', 'Sleeve length'], ['length', 'Length'], ['fit', 'Fit']],
+    sliders: [['collarHeight', 'Collar height'], ['sleeve', 'Sleeve length'], ['length', 'Length'], ['fit', 'Fit'], ['opening', 'Front opening'], ['flare', 'Hem swing']],
   },
   bottom: {
     title: 'Bottom', kinds: bottomKinds,
     colors: [['color', 'Cloth']],
     extras: [['sockColor', 'Socks', 'color']],
     choices: [],
-    sliders: [['length', 'Length'], ['fit', 'Fit'], ['flare', 'Flare']],
+    sliders: [['length', 'Length'], ['fit', 'Fit'], ['flare', 'Flare'], ['sockHeight', 'Sock height']],
   },
   shoes: {
     title: 'Shoes', kinds: shoeKinds,
     colors: [['color', 'Upper'], ['soleColor', 'Sole']],
-    extras: [], choices: [], sliders: [],
+    extras: [], choices: [], sliders: [['height', 'Shaft height']],
   },
 };
 const labels: Record<string, string> = { crew: 'Round', cowl: 'Folded', side: 'Side buttons', dress: 'Dress shoes' };
@@ -55,6 +55,15 @@ function Dial({ value, onCommit, ...input }: { value: string; onCommit: (value: 
     return () => node.removeEventListener('change', done);
   }, []);
   return <input {...input} ref={ref} value={draft} onChange={(e) => setDraft(e.target.value)} />;
+}
+
+/** Settings that only matter for some cuts stay out of the way of the others. */
+function shown(piece: OutfitPiece, key: string, worn: Record<string, unknown>): boolean {
+  if (key === 'collarHeight') return worn.collar !== 'none';
+  if (key === 'opening') return worn.closure === 'open';
+  if (key === 'sockHeight') return !!worn.sockColor;
+  if (key === 'height') return worn.kind === 'boots';
+  return key !== 'flare' || piece !== 'top' || worn.kind === 'coat';
 }
 
 export const OutfitDesigner: React.FC = () => {
@@ -106,13 +115,20 @@ export const OutfitDesigner: React.FC = () => {
                     </div>
                   </div>
                 ))}
-                {sliders.filter(([key]) => key !== 'collarHeight' || worn.collar !== 'none').map(([key, name]) => (
+                {sliders.filter(([key]) => shown(piece, key, worn)).map(([key, name]) => (
                   <label key={key} className="block">
                     <span className="text-[11px]">{name}</span>
-                    <Dial type="range" min={0} max={1} step={0.01} data-testid={`${id}-${key}`} value={String(worn[key])}
+                    <Dial type="range" min={0} max={1} step={0.01} data-testid={`${id}-${key}`} value={String(worn[key] ?? 0)}
                       onCommit={(v) => change(piece, { [key]: Number(v) })} className="block w-full accent-violet-400" />
                   </label>
                 ))}
+                {piece === 'top' && worn.closure === 'open' && (
+                  <label className="flex h-7 cursor-pointer items-center gap-2 text-[11px]">
+                    <input type="checkbox" data-testid="outfit-top-underlayer" checked={worn.underlayer !== 'none'} className="accent-violet-400"
+                      onChange={(e) => change(piece, { underlayer: e.target.checked ? null : 'none' })} />
+                    Shirt underneath
+                  </label>
+                )}
                 {extras.map(([key, name, from]) => (
                   <div key={key} className="flex h-7 items-center justify-between gap-2 text-[11px]">
                     <label className="flex cursor-pointer items-center gap-2">

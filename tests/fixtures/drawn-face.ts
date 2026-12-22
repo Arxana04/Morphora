@@ -12,6 +12,8 @@ export interface DrawnFace {
   iris?: string;
   top?: string;
   bottom?: string;
+  /** A knee-length skirt over tights, in place of trousers. */
+  skirt?: { color: string; tights: string };
   shoes?: string;
   background?: string | 'busy' | 'clear';
   cut?: 'short' | 'long' | 'spiky' | 'bald';
@@ -29,7 +31,7 @@ export interface DrawnFace {
 /** Returns RGBA pixels. The eyes-to-chin distance is `unit`. */
 export function drawFace({
   size = 320, skin = '#E8B99A', hair = '#5A3524', tip, iris = '#2F6FC0', top = '#B03030', bottom = '#20304A', shoes = '#181818',
-  background = '#8FB7A8', cut = 'short', fullBody = false, sleeves = 'long', undercut, trim, tPose = false,
+  background = '#8FB7A8', cut = 'short', fullBody = false, sleeves = 'long', undercut, trim, skirt, tPose = false,
 }: DrawnFace = {}) {
   const width = tPose ? Math.round(size * 1.5) : size, height = fullBody ? Math.round(size * 1.5) : size;
   const data = new Uint8ClampedArray(width * height * 4);
@@ -65,7 +67,8 @@ export function drawFace({
   // Neck, then clothes, so long hair in front is painted last.
   paint(skin, box(-0.3, 0.7, 0.3, 1.7));
   if (fullBody) {
-    paint(bottom, (u, v) => v > 5.5 && v < 12.4 && Math.abs(u) > 0.12 && Math.abs(u) < 1.15);
+    paint(skirt?.tights ?? bottom, (u, v) => v > 5.5 && v < 12.4 && Math.abs(u) > 0.12 && Math.abs(u) < 1.15);
+    if (skirt) paint(skirt.color, (u, v) => v > 5.5 && v < 8.6 && Math.abs(u) < 1.2 + (v - 5.5) * 0.28);
     paint(shoes, (u, v) => v >= 12.4 && v < 13 && Math.abs(u) > 0.12 && Math.abs(u) < 1.4);
     if (tPose) {
       paint(top, (u, v) => v > 1.9 && v < 2.7 && Math.abs(u) < 5.4);

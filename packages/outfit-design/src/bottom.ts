@@ -19,7 +19,7 @@ export interface BottomCut {
   free: boolean;
 }
 
-export function cutBottom(design: BottomDesign, body: BodyForm, shoes: Surface | null): BottomCut {
+export function cutBottom(design: BottomDesign, body: BodyForm, shoes: Surface | null, tuck?: number): BottomCut {
   const sheet = new Sheet();
   const { skin, trunk } = body;
   const hips = body.joint('Hips'), knee = body.joint('LeftLowerLeg'), foot = body.joint('LeftFoot'), spine = body.joint('Spine');
@@ -30,9 +30,12 @@ export function cutBottom(design: BottomDesign, body: BodyForm, shoes: Surface |
   const waist = lerp(hips.y, spine.y, 1.06);
   const crotch = fork - lerp(0.005, 0.03, design.fit) * size;
   const ankle = foot.y * 0.74;
-  const hem = skirt ? lerp(fork - 0.05, ankle + 0.03, design.length)
+  // Long trousers end inside a tall boot.
+  const tucked = tuck !== undefined && design.kind === 'trousers' ? tuck : null;
+  const cutHem = skirt ? lerp(fork - 0.05, ankle + 0.03, design.length)
     : design.kind === 'shorts' ? lerp(lerp(fork, knee.y, 0.32), knee.y - 0.05, design.length)
       : lerp(lerp(knee.y, foot.y, 0.42), ankle, design.length);
+  const hem = tucked === null ? cutHem : Math.max(cutHem, tucked - 0.045 * size);
   const ease = lerp(0.0065, 0.026, design.fit);
 
   const HALF = 38, N = HALF * 2;
@@ -120,7 +123,7 @@ export function cutBottom(design: BottomDesign, body: BodyForm, shoes: Surface |
           return new V(Math.sin(b) * side, 0, Math.cos(b));
         });
         const hits = dirs.map((v) => trunk.exit(center, v, 0.2));
-        return { y, center, dirs, r: hits.map((h) => h?.distance ?? 0.06), anchors: hits.map((h) => h?.anchor ?? null) };
+        return { y, center, dirs, r0: hits.map((h) => h?.distance ?? 0.06), r: hits.map((h) => h?.distance ?? 0.06), anchors: hits.map((h) => h?.anchor ?? null) };
       });
       // Fall straight from the thigh and calf; the slim cut follows the leg more closely.
       const keep = lerp(0.62, 0.97, design.fit);
@@ -132,13 +135,14 @@ export function cutBottom(design: BottomDesign, body: BodyForm, shoes: Surface |
           return above ? Math.max(round, lerp(round, above[m]!, Math.pow(keep, 0.2))) : round;
         });
       }
-      const loops = [loop, ...found.map(({ y, center, dirs, r, anchors }) => dirs.map((dir, m) => {
+      const loops = [loop, ...found.map(({ y, center, dirs, r, r0, anchors }) => dirs.map((dir, m) => {
         const down = (crotch - y) / Math.max(0.01, crotch - ankle);
         const open = smoothstep(down, 0.25, 1);
         let radius = r[m]! + ease * lerp(1, 0.85, down) + design.flare * 0.075 * size * open;
         // Never narrower than the trouser leg looks right over a shoe.
         if (y < knee.y) radius = Math.max(radius, lerp(0.045, 0.058, design.fit) * size * smoothstep(knee.y - y, 0, 0.3));
-        const boot = shoes?.reach(center, dir, radius + 0.03);
+        if (tucked !== null) radius = lerp(r0[m]! + 0.0035, radius, smoothstep(y, tucked + 0.004, tucked + 0.05 * size));
+        const boot = tucked === null ? shoes?.reach(center, dir, radius + 0.03) : null;
         if (boot) radius = Math.max(radius, boot.distance + 0.005);
         const p = center.clone().addScaledVector(dir, radius);
         // The legs part gradually below the seam and never cross the middle.

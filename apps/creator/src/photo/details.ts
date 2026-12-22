@@ -109,18 +109,20 @@ export function measureDetails(lab: Float32Array, w: number, h: number, face: Fa
 /** Hair above the ears that is much darker than the rest: shaved sides or an undercut. */
 export function measureUndercut(lab: Float32Array, core: Uint8Array, w: number, h: number, face: FaceFrame, skin: Lab, base: Lab): Lab | null {
   if (base[0] < 38) return null;
+  // Lines get thicker with the picture.
+  const r = Math.max(2, Math.round(face.unit * 0.055));
   const sides = [-1, 1].map((sign) => {
     const colors: Lab[] = [];
     let total = 0;
     for (let v = -0.35; v < 0.3; v += 0.012) for (let u = 0.6; u < 1.05; u += 0.012) {
       const p = fromHead(face, sign * u, v);
       const x = Math.round(p.x), y = Math.round(p.y);
-      if (x < 2 || y < 2 || x >= w - 2 || y >= h - 2 || !core[y * w + x]) continue;
+      if (x < r || y < r || x >= w - r || y >= h - r || !core[y * w + x]) continue;
       total++;
       const c = labAt(lab, y * w + x);
       if (c[0] > Math.min(base[0], skin[0]) - 25 || c[0] > 40 || chroma(c) > 14) continue;
       // Ink lines are thin. Solid patches have dark neighbors on both sides.
-      const solid = [2, -2, 2 * w, -2 * w].filter((d) => labAt(lab, y * w + x + d)[0] < 40).length;
+      const solid = [r, -r, r * w, -r * w].filter((d) => (lab[(y * w + x + d) * 3] ?? 100) < 40).length;
       if (solid >= 3) colors.push(c);
     }
     return { colors, share: total ? colors.length / total : 0 };

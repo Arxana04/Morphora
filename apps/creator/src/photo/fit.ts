@@ -488,6 +488,8 @@ async function shapeHair({ goal, assembler, mirror, patch, report, until, check,
   };
   const design = patch.hairDesign;
   const same = !rear && design.sideLength === design.backLength && design.style !== 'twinTails';
+  // Few wide strands with straight ends leave gaps between them.
+  const straight = design.fringe === 'blunt';
   const keys: HairControl[] = ['frontLength', 'sideLength', 'volume', 'spike', ...(same ? [] : ['backLength' as const]), 'density', 'lockWidth', ...(design.fringe === 'swept' || design.fringe === 'curtain' ? ['part' as const] : [])];
   const steps: Partial<Record<HairControl, [number, number]>> = { frontLength: [2, 0.5], sideLength: [3, 0.5], backLength: [design.backLength > 20 ? 6 : 2, design.backLength > 20 ? 2 : 0.5], volume: [0.2, 0.05], spike: [0.2, 0.05], density: [0.2, 0.1], lockWidth: [0.25, 0.1], part: [0.2, 0.1] };
   // Stay on the slider positions the user can set.
@@ -518,7 +520,7 @@ async function shapeHair({ goal, assembler, mirror, patch, report, until, check,
     return hairError(target, see()) + (rear ? 0.7 * (1 - overlap(goal.back!.grid, seeBack())) : 0) + 0.03 * drift;
   };
   const knobs = free.map((key) => ({ // Hair lying flat or as fine needles can measure well and still look wrong.
-    key, min: key === 'lockWidth' ? 0.8 : key === 'volume' ? (design.style === 'tousled' ? 0.45 : 0.2) : hairControls[key].min, max: key === 'lockWidth' ? Math.max(1.3, design.lockWidth) : hairControls[key].max, step: steps[key]![0], finest: steps[key]![1] }));
+    key, min: key === 'density' && straight ? 1.1 : key === 'lockWidth' ? 0.8 : key === 'volume' ? (design.style === 'tousled' ? 0.45 : 0.2) : hairControls[key].min, max: key === 'lockWidth' ? (straight ? 1 : Math.max(1.3, design.lockWidth)) : hairControls[key].max, step: steps[key]![0], finest: steps[key]![1] }));
   // Fine, dense locks and full, broad ones are different valleys that single steps do not connect.
   const starts = [initial, ...(goal.shape.jagged > 0.03 ? [{ density: 1, lockWidth: 1.25, spike: 0.9, volume: 0.7 }, { density: 1.2, lockWidth: 0.9, spike: 1, volume: 0.5 }].map((other) => ({ ...initial, ...other })) : [])];
   let result = { values: initial, low: Infinity };
@@ -543,6 +545,8 @@ function showFace({ assembler, goal, patch }: Session, short: boolean): void {
 /** The surface of the head. The rest of a face is painted on it. */
 const SURFACE = ['jawWidth', 'chinLength', 'chinWidth', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness'];
 const PAINT: Record<string, number> = { eyeOpen: 0.4, irisSize: 0.3, eyeSize: 0.3, eyeHeight: 0.3, eyeSpacing: 0.3, eyeTilt: 0.3, browHeight: 0.3, browAngle: 0.3, browThickness: 0.3, lashWeight: 0.4, mouthWidth: 0.4, mouthCurve: 0.3 };
+/** How far fitting may move the chin, jaw, eye positions and mouth away from the measured face. */
+const PROPORTION = 0.5;
 const SIZES = ['eyeOpen', 'irisSize', 'eyeSize', 'lashWeight', 'browHeight', 'browThickness'];
 /** Eye shapes far apart from each other. Small steps do not lead from one to the next. */
 const EYES: Record<string, number>[] = [
@@ -553,6 +557,11 @@ async function shapeFace({ goal, assembler, mirror, patch, report, until, check,
   if (!goal.portrait || !canApply('faceDesign') || !assembler.setFaceDesign) return;
   progress?.('Fitting the face');
   let design = patch.faceDesign as FaceDesign & Record<string, unknown>;
+  // Proportions stay near the measured face. Pushed to their ends they trade one error for another.
+  const measured = { ...design }, near = (key: string) => {
+    const from = typeof measured[key] === 'number' ? measured[key] : 0;
+    return { min: Math.max(-1, from - PROPORTION), max: Math.min(1, from + PROPORTION) };
+  };
   const wait = breathe(), put = (values: Record<string, number>) => assembler.setFaceDesign!({ ...design, ...values }, { refit: false });
   const knobs = SURFACE.flatMap((key) => (typeof design[key] === 'number' ? [{ key, start: design[key] }] : []));
   const fit = await fitFace(goal.portrait, knobs, async (values) => {
@@ -574,7 +583,7 @@ async function shapeFace({ goal, assembler, mirror, patch, report, until, check,
       return (off ?? 1) + keys.reduce((s, k) => s + 0.002 * Math.abs(values[k]!), 0);
     };
     const start = Object.fromEntries(keys.map((k) => [k, design[k] as number]));
-    const found = await descend(start, keys.map((key) => ({ key, min: -1, max: 1, step: 0.3, finest: 0.05 })), error, { stop: until(0.12) }, 5e-4);
+    const found = await descend(start, keys.map((key) => ({ key, ...near(key), step: 0.3, finest: 0.05 })), error, { stop: until(0.12) }, 5e-4);
     check();
     if (found.after < 0.5) {
       design = { ...design, ...Object.fromEntries(keys.map((k) => [k, two(found.values[k]!)])) };
@@ -602,7 +611,7 @@ async function shapeFace({ goal, assembler, mirror, patch, report, until, check,
       return drawnDifference(goal.drawn!, readDrawn(mirror.near.pixels, { ...frame, ...at }, colors)) + 0.002 * drift + 0.3 * Math.hypot(u!, v!);
     };
     // The bend of the mouth was measured on its line. Overlap alone trades a shifted mouth for a bent one.
-    const bend = start.mouthCurve!, reach = (key: string) => (key === 'mouthCurve' ? { min: Math.max(-1, bend - 0.3), max: Math.min(1, bend + 0.3) } : { min: -1, max: 1 });
+    const bend = start.mouthCurve!, reach = (key: string) => (key === 'mouthCurve' ? { min: Math.max(-1, bend - 0.3), max: Math.min(1, bend + 0.3) } : key === 'eyeSpacing' || key === 'eyeTilt' || key === 'mouthWidth' ? near(key) : { min: -1, max: 1 });
     const steps = [...free.map(([key, step]) => ({ key, ...reach(key), step, finest: 0.05 })), { key: 'u', min: -0.04, max: 0.04, step: 0.015, finest: 0.004 }, { key: 'v', min: -0.05, max: 0.05, step: 0.02, finest: 0.004 }];
     const starts: { values: Record<string, number>; low: number }[] = [];
     for (const eyes of EYES) {
@@ -626,7 +635,7 @@ async function shapeFace({ goal, assembler, mirror, patch, report, until, check,
       };
       const own = await see({}), late = until(0.06);
       // One after the other: a mouth that cannot get wide enough would otherwise bend to look wider.
-      const wide = await descend({ mouthWidth: design.mouthWidth as number }, [{ key: 'mouthWidth', min: -1, max: 1, step: 0.4, finest: 0.05 }], async (v) => Math.abs(((await see({ ...v, mouthCurve: 0 }))?.width ?? 1) - line.width), { stop: late }, 5e-4);
+      const wide = await descend({ mouthWidth: design.mouthWidth as number }, [{ key: 'mouthWidth', ...near('mouthWidth'), step: 0.4, finest: 0.05 }], async (v) => Math.abs(((await see({ ...v, mouthCurve: 0 }))?.width ?? 1) - line.width), { stop: late }, 5e-4);
       const bent = await descend({ mouthCurve: 0 }, [{ key: 'mouthCurve', min: -0.6, max: 0.6, step: 0.3, finest: 0.05 }], async (v) => Math.abs(((await see({ ...wide.values, ...v }))?.bend ?? 1) - line.bend) + 0.002 * Math.abs(v.mouthCurve!), { stop: late }, 2e-4);
       check();
       const now = await see({ ...wide.values, ...bent.values });
