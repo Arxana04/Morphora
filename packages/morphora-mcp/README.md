@@ -40,7 +40,7 @@ Environment overrides: `MORPHORA_BRIDGE_FILE=/path/agent.json`, or `MORPHORA_URL
 | `morphora_status` | Is the studio running and a tab connected? |
 | `morphora_get_character` | Current config, supported morphs, props, unsaved state |
 | `morphora_list_assets` | Presets, clothing ids, morph/proportion ranges, views, placements |
-| `morphora_update_character` | Name, gender, preset, height, skin tone, morphs, proportions, clothing — one undo step |
+| `morphora_update_character` | Name, gender, preset, height, skin tone, look (anime or realistic), morphs, proportions, clothing — one undo step |
 | `morphora_history` | Undo / redo |
 | `morphora_save` | Save to the user's local library |
 | `morphora_screenshot` | PNG of the viewport, optionally from a preset view |

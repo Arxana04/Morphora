@@ -1,0 +1,48 @@
+# Third-party notices
+
+## Humanoit
+
+The realistic look adapts rendering code from [Humanoit](https://github.com/azakhary/humanoit)
+(commit `7c9c8984a696cb7cc65d9bc0a5bf421b79cc6da4`), used under the MIT License. Only code was
+adapted. Humanoit's models, rigs, textures, baked data, artwork, saved looks and presets are
+excluded from its MIT grant and are not part of this repository.
+
+| Morphora | Adapted from |
+| --- | --- |
+| `packages/material-system/src/humanoit.ts`: skin relief | `src/skin/relief-tile.js` |
+| same file: diffusion profile | `src/skin/diffusion.js` |
+| same file: iris and vessels | `src/portrait/iris-fibres.js`, `src/portrait/sclera.js` |
+| same file: lip creases | `src/portrait/lip-relief.js` |
+| same file: twill and loopback cotton | `src/clothing/shader-twill.js`, `src/clothing/night/hoodie-fleece.js` |
+| `apps/creator/src/runtime/realistic.ts`: skin lighting, transmission and shadow diffusion | `src/skin/diffusion.js` |
+| same file: pore filtering by pixel footprint | `src/skin/micro.js` |
+| same file: cornea, soft-box reflection, caustic and tear line | `src/portrait/cornea.js` |
+| same file: hair fibre lobes | `src/hair-studio/strand-detail.js` |
+| same file: yarn highlight | `src/clothing/shader-glsl.js` |
+
+```
+MIT License
+
+Copyright (c) 2026 Avetis Zakharyan and Humanoit contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+The skin diffusion weights are the six-Gaussian fit published by Eugene d'Eon and David Luebke in
+"Advanced Techniques for Realistic Real-Time Skin Rendering", GPU Gems 3, chapter 14 (2007).

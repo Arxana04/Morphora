@@ -7,6 +7,7 @@ import {
   BODY_PROPORTION_DEFINITIONS,
   BodyMorphKeySchema,
   BodyProportionKeySchema,
+  CharacterLookSchema,
   HexColorSchema,
   SECURITY_LIMITS,
   SKIN_TONE_SWATCHES,
@@ -127,6 +128,7 @@ function characterSummary(config: CharacterConfig) {
     morphs: config.body.morphs,
     proportions: config.body.proportions,
     skinTone: config.appearance.skinTone,
+    look: config.appearance.look ?? 'anime',
     upperClothing: config.slots.upperClothing?.assetId ?? null,
     lowerClothing: config.slots.lowerClothing?.assetId ?? null,
     hair: config.appearance.hairDesign ? 'designed' : (config.slots.hair?.assetId ?? 'default'),
@@ -206,6 +208,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
       proportions: BODY_PROPORTION_DEFINITIONS.map((p) => ({ key: p.key, label: p.label, min: p.min, max: p.max, default: p.defaultValue })),
       heightMeters: { min: SECURITY_LIMITS.minHeightMeters, max: SECURITY_LIMITS.maxHeightMeters },
       skinToneSwatches: SKIN_TONE_SWATCHES,
+      looks: CharacterLookSchema.options,
       hair: {
         styles: hairStyles.map((id) => ({ id, label: hairPresets[id].label })),
         fringes: hairFringes,
@@ -231,6 +234,9 @@ export const COMMANDS: Record<string, CommandHandler> = {
     const name = optionalString(args, 'name');
     const height = optionalNumber(args, 'height');
     const skinTone = optionalString(args, 'skinTone');
+    const look = optionalString(args, 'look');
+    const parsedLook = look === undefined ? undefined : CharacterLookSchema.safeParse(look);
+    if (parsedLook && !parsedLook.success) fail('"look" must be "anime" or "realistic".');
     const morphs = numberRecord(args, 'morphs');
     const proportions = numberRecord(args, 'proportions');
     for (const key of ['upperClothing', 'lowerClothing'] as const) {
@@ -239,7 +245,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
     }
     if (skinTone !== undefined && !HexColorSchema.safeParse(skinTone).success) fail('"skinTone" must look like #RRGGBB.');
     const unknownKeys = Object.keys(args).filter(
-      (k) => !['gender', 'preset', 'name', 'height', 'skinTone', 'morphs', 'proportions', 'upperClothing', 'lowerClothing'].includes(k),
+      (k) => !['gender', 'preset', 'name', 'height', 'skinTone', 'look', 'morphs', 'proportions', 'upperClothing', 'lowerClothing'].includes(k),
     );
     if (unknownKeys.length) fail(`Unknown field(s): ${unknownKeys.join(', ')}.`);
 
@@ -296,6 +302,10 @@ export const COMMANDS: Record<string, CommandHandler> = {
     if (skinTone !== undefined) {
       store().setSkinTone(skinTone);
       applied.push(`skinTone → ${store().config.appearance.skinTone}`);
+    }
+    if (parsedLook?.success) {
+      store().setLook(parsedLook.data);
+      applied.push(`look → ${store().config.appearance.look ?? 'anime'}`);
     }
     if (args.upperClothing !== undefined) {
       if (args.upperClothing === null) {
@@ -508,7 +518,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
     await ensureStudio();
     await waitForStudioIdle();
     const result = await exportCurrentCharacterGlb();
-    return { filename: result.filename, byteLength: result.byteLength, base64: arrayBufferToBase64(result.buffer) };
+    return { filename: result.filename, byteLength: result.byteLength, notes: result.notes, base64: arrayBufferToBase64(result.buffer) };
   },
 };
 
