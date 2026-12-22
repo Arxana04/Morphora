@@ -27,7 +27,7 @@ export const HairDesigner: React.FC = () => {
   const relevant = (key: HairControl) => {
     if (key === 'tieHeight') return tied;
     if (key === 'curlPitch' || key === 'curlStart') return !!design && design.curlRadius > 0;
-    if (design?.style === 'custom') return hairControls[key].group === 'Color' || key === 'curlRadius' ? key === 'tipBlend' : false;
+    if (design?.style === 'custom') return key === 'tipBlend' || key === 'shade';
     return true;
   };
 
@@ -63,6 +63,20 @@ export const HairDesigner: React.FC = () => {
             ))}
           </div>
           {design.style !== 'custom' && (
+            <div className="flex items-center justify-between gap-2 text-[11px] text-[#BDB9CC]">
+              <label className="flex items-center gap-1.5">
+                <input type="checkbox" data-testid="hair-undercut" checked={!!design.undercutColor} className="accent-violet-400"
+                  onChange={(e) => edit({ undercutColor: e.target.checked ? '#1E1A20' : undefined }, 'undercut:' + e.target.checked)} />
+                Undercut
+              </label>
+              {design.undercutColor && (
+                <input type="color" aria-label="Undercut color" data-testid="hair-undercutColor" value={design.undercutColor}
+                  onChange={(e) => edit({ undercutColor: e.target.value }, 'undercutColor')}
+                  className="h-7 w-16 rounded border border-[#39334b] bg-transparent cursor-pointer" />
+              )}
+            </div>
+          )}
+          {design.style !== 'custom' && (
             <div role="group" aria-label="Fringe" className="flex flex-wrap gap-1">
               {hairFringes.map((fringe) => (
                 <button key={fringe} type="button" className={chip} data-testid={'hair-fringe-' + fringe}
@@ -84,9 +98,9 @@ export const HairDesigner: React.FC = () => {
                     <label key={key} className="mt-2.5 block">
                       <span className="flex justify-between text-[11px]">
                         {label}
-                        <span className="tabular-nums text-[#A19CB5]">{design[key]}{unit && ' ' + unit}</span>
+                        <span className="tabular-nums text-[#A19CB5]">{design[key] ?? min}{unit && ' ' + unit}</span>
                       </span>
-                      <input type="range" data-testid={'hair-slider-' + key} min={min} max={max} step={step} value={design[key]}
+                      <input type="range" data-testid={'hair-slider-' + key} min={min} max={max} step={step} value={design[key] ?? min}
                         onChange={(e) => edit({ [key]: e.target.valueAsNumber }, key)} className="block w-full accent-violet-400" />
                     </label>
                   );

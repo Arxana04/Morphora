@@ -154,7 +154,7 @@ function agentBridgePlugin(): Plugin {
       bridge.close();
       generators.close();
     });
-    for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
       process.once(signal, () => {
         bridge.close();
         generators.close();

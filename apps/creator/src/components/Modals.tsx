@@ -315,7 +315,8 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       setGlbStatus(
         `Exported ${result.filename} (${(result.byteLength / 1024).toFixed(1)} KB • ` +
           `${report.skinnedMeshCount} skinned mesh • ${report.boneCount} bones • ` +
-          `${report.morphTargetNames.length} morph targets)`,
+          `${report.morphTargetNames.length} morph targets)` +
+          (result.notes.length ? `\n\nNot in the file:\n${result.notes.map((note) => `• ${note}`).join('\n')}` : ''),
       );
     } catch (err) {
       setGlbError(err instanceof Error ? err.message : 'Failed to export GLB.');
@@ -390,7 +391,7 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           {glbStatus && (
             <div
               data-testid="glb-export-status"
-              className="rounded border border-emerald-500/30 bg-emerald-950/30 px-2.5 py-1.5 text-[11px] text-emerald-200"
+              className="whitespace-pre-line rounded border border-emerald-500/30 bg-emerald-950/30 px-2.5 py-1.5 text-[11px] text-emerald-200"
             >
               {glbStatus}
             </div>

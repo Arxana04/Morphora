@@ -7,17 +7,28 @@ import {
   BODY_PROPORTION_DEFINITIONS,
   BodyMorphKeySchema,
   BodyProportionKeySchema,
+  CharacterLookSchema,
   HexColorSchema,
   SECURITY_LIMITS,
   SKIN_TONE_SWATCHES,
+  bottomKinds,
+  editFaceDesign,
   editHairDesign,
+  editOutfitDesign,
+  faceControls,
   getPresetById,
   hairControls,
   hairFringes,
   hairPreset,
   hairPresets,
   hairStyles,
+  outfitPresets,
   restyleHair,
+  supportsFaceDesign,
+  shoeKinds,
+  topClosures,
+  topCollars,
+  topKinds,
   type BodyMorphKey,
   type BodyPresetId,
   type BodyProportionKey,
@@ -34,6 +45,8 @@ import { changeBodyPreset, changeGender, enterStudio, listClothing } from '../ru
 import { useCreatorStore, type CameraViewPreset } from '../store/useCreatorStore';
 import { captureViewport, waitForCameraToSettle } from './viewportHandle';
 import { navigate, parseRoute } from '../site/router';
+import { analyzeViews, applyCharacter, describeFit, describeScores, planCharacter, scoreViews } from '../photo/photoCharacter';
+import { describeMatch } from '../photo/wardrobe';
 
 type Args = Record<string, unknown>;
 export type CommandHandler = (args: Args) => Promise<unknown>;
@@ -117,10 +130,13 @@ function characterSummary(config: CharacterConfig) {
     morphs: config.body.morphs,
     proportions: config.body.proportions,
     skinTone: config.appearance.skinTone,
+    look: config.appearance.look ?? 'anime',
     upperClothing: config.slots.upperClothing?.assetId ?? null,
     lowerClothing: config.slots.lowerClothing?.assetId ?? null,
     hair: config.appearance.hairDesign ? 'designed' : (config.slots.hair?.assetId ?? 'default'),
     hairDesign: config.appearance.hairDesign ?? null,
+    faceDesign: config.appearance.faceDesign ?? null,
+    outfitDesign: config.appearance.outfitDesign ?? null,
   };
 }
 
@@ -194,10 +210,19 @@ export const COMMANDS: Record<string, CommandHandler> = {
       proportions: BODY_PROPORTION_DEFINITIONS.map((p) => ({ key: p.key, label: p.label, min: p.min, max: p.max, default: p.defaultValue })),
       heightMeters: { min: SECURITY_LIMITS.minHeightMeters, max: SECURITY_LIMITS.maxHeightMeters },
       skinToneSwatches: SKIN_TONE_SWATCHES,
+      looks: CharacterLookSchema.options,
       hair: {
         styles: hairStyles.map((id) => ({ id, label: hairPresets[id].label })),
         fringes: hairFringes,
         settings: Object.entries(hairControls).map(([key, { label, min, max, unit }]) => ({ key, label, min, max, unit })),
+      },
+      face: Object.entries(faceControls).map(([key, { label, low, high }]) => ({ key, label, min: -1, max: 1, low, high })),
+      outfitDesign: {
+        top: { kinds: topKinds, collars: topCollars, closures: topClosures },
+        bottom: { kinds: bottomKinds },
+        shoes: { kinds: shoeKinds },
+        presets: outfitPresets,
+        note: 'Numbers run 0..1. Edit with morphora_design_outfit.',
       },
       views: VIEWS,
       propPlacements: PROP_PLACEMENTS.map(({ id, label, defaultSize }) => ({ id, label, defaultSizeMeters: defaultSize })),
@@ -211,6 +236,9 @@ export const COMMANDS: Record<string, CommandHandler> = {
     const name = optionalString(args, 'name');
     const height = optionalNumber(args, 'height');
     const skinTone = optionalString(args, 'skinTone');
+    const look = optionalString(args, 'look');
+    const parsedLook = look === undefined ? undefined : CharacterLookSchema.safeParse(look);
+    if (parsedLook && !parsedLook.success) fail('"look" must be "anime" or "realistic".');
     const morphs = numberRecord(args, 'morphs');
     const proportions = numberRecord(args, 'proportions');
     for (const key of ['upperClothing', 'lowerClothing'] as const) {
@@ -219,7 +247,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
     }
     if (skinTone !== undefined && !HexColorSchema.safeParse(skinTone).success) fail('"skinTone" must look like #RRGGBB.');
     const unknownKeys = Object.keys(args).filter(
-      (k) => !['gender', 'preset', 'name', 'height', 'skinTone', 'morphs', 'proportions', 'upperClothing', 'lowerClothing'].includes(k),
+      (k) => !['gender', 'preset', 'name', 'height', 'skinTone', 'look', 'morphs', 'proportions', 'upperClothing', 'lowerClothing'].includes(k),
     );
     if (unknownKeys.length) fail(`Unknown field(s): ${unknownKeys.join(', ')}.`);
 
@@ -276,6 +304,10 @@ export const COMMANDS: Record<string, CommandHandler> = {
     if (skinTone !== undefined) {
       store().setSkinTone(skinTone);
       applied.push(`skinTone → ${store().config.appearance.skinTone}`);
+    }
+    if (parsedLook?.success) {
+      store().setLook(parsedLook.data);
+      applied.push(`look → ${store().config.appearance.look ?? 'anime'}`);
     }
     if (args.upperClothing !== undefined) {
       if (args.upperClothing === null) {
@@ -361,6 +393,44 @@ export const COMMANDS: Record<string, CommandHandler> = {
     return { shown: true, name: useCreatorStore.getState().reference?.name };
   },
 
+  async character_from_image(args) {
+    const body = optionalString(args, 'body');
+    if (body !== undefined && body !== 'male' && body !== 'female') fail('"body" must be "male" or "female".');
+    if (args.apply !== undefined && typeof args.apply !== 'boolean') fail('"apply" must be true or false.');
+    const seconds = optionalNumber(args, 'fitSeconds');
+    if (seconds !== undefined && !(seconds >= 0 && seconds <= 60)) fail('"fitSeconds" must be from 0 to 60.');
+    if (args.blobId !== undefined) await COMMANDS.set_reference_image!(args);
+    if (args.scoreOnly !== undefined && typeof args.scoreOnly !== 'boolean') fail('"scoreOnly" must be true or false.');
+    const [face, headBack, bodyBack] = await Promise.all([args.faceBlobId, args.headBackBlobId, args.bodyBackBlobId].map((id) => (id === undefined ? null : fetchBlob(id))));
+    const { reference } = useCreatorStore.getState();
+    if (!reference) fail('No reference photo is loaded. Pass a path, or ask the user to drop one into Image → 3D.');
+    await ensureStudio(body);
+    await waitForStudioIdle();
+    const { analysis, goal } = await analyzeViews({ body: reference.blob, face, headBack, bodyBack });
+    if (args.scoreOnly) {
+      const scores = goal && await scoreViews(goal);
+      return { scores: scores ?? 'Not scored: the face models were unavailable or no face was found.', hint: 'Nothing was changed. Overlap runs 0 to 1, landmarks are in percent of the head height, colors are CIE76 differences.' };
+    }
+    const plan = await planCharacter(analysis, body ?? useCreatorStore.getState().config.gender);
+    const clothing = Object.fromEntries(Object.entries(plan.clothing).map(([part, item]) => [part, item ? { id: item.id, summary: describeMatch(item) } : null]));
+    const result = { analysis, patch: plan.patch, clothing, noMatchFor: plan.rejected.map((item) => `closest was ${describeMatch(item)}`) };
+    if (args.apply === false) return { ...result, applied: [], hint: 'Nothing was changed. Call again without apply: false to use this.' };
+    const { applied, unavailable, fit, patch } = await applyCharacter(plan, { goal: seconds === 0 ? null : goal, seconds });
+    await waitForStudioIdle();
+    const after = useCreatorStore.getState();
+    return {
+      ...result,
+      patch,
+      applied,
+      fit: fit ?? 'Not compared with the picture: fitting was turned off or the face models were unavailable.',
+      fitSummary: fit ? [describeFit(fit), ...describeScores(fit)] : null,
+      notInThisVersion: unavailable,
+      loadError: after.errorMessage,
+      character: characterSummary(after.config),
+      hint: 'Compare morphora_get_reference_image with morphora_screenshot (fullBody and face). Fix what differs with morphora_design_hair and morphora_update_character. Values with confidence below 0.4 are guesses.',
+    };
+  },
+
   async get_reference_image() {
     const reference = useCreatorStore.getState().reference;
     if (!reference) {
@@ -414,6 +484,39 @@ export const COMMANDS: Record<string, CommandHandler> = {
     return { hairDesign: after.config.appearance.hairDesign, warnings, loadError: after.errorMessage, hint: 'Call morphora_screenshot with face, left and back views.' };
   },
 
+  async shape_face(args) {
+    const { settings, reset, ...rest } = args;
+    if (reset !== undefined && typeof reset !== 'boolean') fail('"reset" must be true or false.');
+    const unknown = Object.keys(rest).filter((k) => !['irisColor', 'browColor', 'marks'].includes(k));
+    if (unknown.length) fail(`Unknown field(s): ${unknown.join(', ')}. Sliders go inside "settings".`);
+    const patch: Args = { ...rest, ...numberRecord(args, 'settings') };
+    await ensureStudio();
+    const store = useCreatorStore.getState();
+    if (!supportsFaceDesign(store.config.body.assetId)) fail('Face shaping needs the Alex V2 or Anya V2 body.');
+    if (reset === true && !Object.keys(patch).length) {
+      store.setFaceDesign(null, 'agent:reset');
+      await waitForStudioIdle();
+      return { faceDesign: null, warnings: [], loadError: useCreatorStore.getState().errorMessage };
+    }
+    const { design, warnings } = editFaceDesign(reset === true ? undefined : store.config.appearance.faceDesign, patch);
+    store.setFaceDesign(design, `agent:${Date.now()}`);
+    await waitForStudioIdle();
+    const after = useCreatorStore.getState();
+    return { faceDesign: after.config.appearance.faceDesign, warnings, loadError: after.errorMessage, hint: 'Call morphora_screenshot with face, left and front views.' };
+  },
+
+  async design_outfit(args) {
+    const { remove, ...patch } = args;
+    await ensureStudio();
+    const store = useCreatorStore.getState(), current = store.config.appearance.outfitDesign;
+    const next = remove === true ? null : editOutfitDesign(current, patch);
+    if (!next && remove !== true && !current) fail('Pass top, bottom or shoes, or "remove": true.');
+    store.setOutfitDesign(next, `agent:${Date.now()}`);
+    await waitForStudioIdle();
+    const after = useCreatorStore.getState();
+    return { outfitDesign: after.config.appearance.outfitDesign ?? null, loadError: after.errorMessage, hint: 'Call morphora_screenshot with front, left and back views.' };
+  },
+
   async play_motion(args) {
     await ensureStudio();
     await waitForStudioIdle();
@@ -455,7 +558,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
     await ensureStudio();
     await waitForStudioIdle();
     const result = await exportCurrentCharacterGlb();
-    return { filename: result.filename, byteLength: result.byteLength, base64: arrayBufferToBase64(result.buffer) };
+    return { filename: result.filename, byteLength: result.byteLength, notes: result.notes, base64: arrayBufferToBase64(result.buffer) };
   },
 };
 
@@ -471,6 +574,8 @@ export function describeCommand(command: string, args: Args): string {
       return `Imported ${typeof args.name === 'string' ? decodeURIComponent(args.name) : 'model'}`;
     case 'set_reference_image':
       return 'Set reference photo';
+    case 'character_from_image':
+      return args.scoreOnly ? 'Compared the character with photos' : args.apply === false ? 'Read a character photo' : 'Made a character from a photo';
     case 'get_reference_image':
       return 'Read reference photo';
     case 'history':
@@ -481,6 +586,10 @@ export function describeCommand(command: string, args: Args): string {
       return `Exported ${String(args.format ?? '').toUpperCase()}`;
     case 'design_hair':
       return args.remove ? 'Removed designed hair' : 'Designed hair';
+    case 'shape_face':
+      return args.reset ? 'Reset the face' : 'Shaped the face';
+    case 'design_outfit':
+      return args.remove ? 'Removed designed clothing' : 'Designed clothing';
     case 'play_motion':
       return typeof args.prompt === 'string' ? 'Generated motion' : 'Changed motion';
     case 'save':

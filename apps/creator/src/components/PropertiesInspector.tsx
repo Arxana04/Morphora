@@ -160,7 +160,8 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
   const setFootwear = useCreatorStore(s => s.setFootwear);
   const pants = category === 'lowerClothing';
   const setPants = useCreatorStore((s) => s.setPants);
-  const { body, gender, slots } = useCreatorStore((s) => s.config);
+  const { body, gender, slots, appearance } = useCreatorStore((s) => s.config);
+  const designed = !!appearance.outfitDesign?.[shoes ? 'shoes' : pants ? 'bottom' : 'top'];
   const alexPreview = body.assetId === 'body_male_alex_v2';
   const setShirt = useCreatorStore((s) => s.setShirt);
   const [items, setItems] = React.useState<AssetMetadata[]>([]);
@@ -186,7 +187,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
             data-testid="base-shorts"
             aria-label="Default shorts"
             title="Default shorts"
-            aria-pressed={!slots.lowerClothing}
+            aria-pressed={!designed && !slots.lowerClothing}
             onClick={() => setPants(null)}
             className="aspect-square rounded-lg border border-[#2A2638] bg-[#1A1724] p-2 text-xs text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
           >
@@ -196,7 +197,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
           </button>
         )}
         {items.map((item) => {
-          const active = slots[category]?.assetId === item.id && slots[category]?.assetVersion === item.version;
+          const active = !designed && slots[category]?.assetId === item.id && slots[category]?.assetVersion === item.version;
           return (
             <button
               key={item.id}

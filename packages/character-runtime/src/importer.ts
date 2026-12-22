@@ -13,6 +13,17 @@ const max = SECURITY_LIMITS.maxGlbBytes;
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw Error(message);
 }
+// Core glTF plus the ratified material extensions the realistic export writes. All of them are optional to a reader.
+const extensions = [
+  'KHR_materials_unlit',
+  'KHR_texture_transform',
+  'KHR_mesh_quantization',
+  'KHR_materials_clearcoat',
+  'KHR_materials_sheen',
+  'KHR_materials_anisotropy',
+  'KHR_materials_ior',
+  'KHR_materials_specular',
+];
 function limit(value: number, bound: number, label: string) {
   check(Number.isSafeInteger(value) && value >= 0 && value <= bound, 'Invalid or excessive ' + label);
 }
@@ -24,7 +35,7 @@ export function boundedJSON(value: unknown, depth = 0): void {
     if (key === 'extensions' && child && typeof child === 'object')
       check(
         Object.keys(child).every((k) =>
-          ['KHR_materials_unlit', 'KHR_texture_transform', 'KHR_mesh_quantization'].includes(k),
+          extensions.includes(k),
         ),
         'Unsupported extension',
       );
@@ -119,7 +130,7 @@ function preflight(bytes: ArrayBuffer) {
   limit(g.images?.length ?? 0, 32, 'images');
   check(
     (g.extensionsUsed ?? []).every((x) =>
-      ['KHR_materials_unlit', 'KHR_texture_transform', 'KHR_mesh_quantization'].includes(x),
+      extensions.includes(x),
     ),
     'Unsupported glTF extension',
   );

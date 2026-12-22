@@ -9,10 +9,13 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
 import { engines as defaultEngines } from './engines.mjs';
 
 export const GENERATOR_PREFIX = '/__morphora/generate';
 const KEEP_JOBS = 6;
+/** Pages ask for progress several times a second, or once a minute in a hidden tab. */
+const ABANDONED_MS = 10 * 60_000;
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const fail = (status, message) => Object.assign(new Error(message), { status, userMessage: message });
 
@@ -41,18 +44,20 @@ async function readJson(req) {
 }
 
 async function saveUpload(req, file, limit) {
-  const out = fs.createWriteStream(file, { flags: 'w', mode: 0o600 });
   let size = 0;
-  try {
-    for await (const chunk of req) {
+  const chunks = async function* () {
+    // Keep the connection open on errors, so the page can read the reason.
+    for await (const chunk of req.iterator({ destroyOnReturn: false })) {
       size += chunk.length;
       if (size > limit) throw fail(413, `File is larger than ${Math.round(limit / 1048576)} MB.`);
-      if (!out.write(chunk)) await new Promise((resolve) => out.once('drain', resolve));
+      yield chunk;
     }
-    await new Promise((resolve, reject) => out.end((error) => (error ? reject(error) : resolve())));
+  };
+  try {
+    await pipeline(chunks, fs.createWriteStream(file, { flags: 'w', mode: 0o600 }));
     if (!size) throw fail(400, 'The file is empty.');
   } catch (error) {
-    out.destroy();
+    req.resume();
     fs.rmSync(file, { force: true });
     throw error;
   }
@@ -62,8 +67,10 @@ async function saveUpload(req, file, limit) {
 export function createGenerators(options) {
   const root = path.resolve(options.root);
   const engines = options.engines ?? defaultEngines;
+  const abandonedMs = options.abandonedMs ?? ABANDONED_MS;
   /** @type {Map<string, any>} */
   const jobs = new Map();
+  /** The job whose process is alive. It may already be cancelled and forgotten. */
   let running = null;
 
   const view = (job) => ({ id: job.id, engine: job.engine, state: job.state, progress: job.progress, message: job.message });
@@ -74,22 +81,23 @@ export function createGenerators(options) {
     fs.rmSync(job.dir, { recursive: true, force: true });
   }
 
+  // The generator may have helpers of its own, so signal the whole group.
+  function signal({ child }, name) {
+    if (!child?.pid) return;
+    try {
+      if (process.platform === 'win32') child.kill(name);
+      else process.kill(-child.pid, name);
+    } catch {
+      // Already gone.
+    }
+  }
+
   function stop(job) {
     if (job.state !== 'running') return;
     job.state = 'cancelled';
     job.message = 'Cancelled';
-    const { child } = job;
-    // The generator may have helpers of its own, so stop the whole group.
-    const signal = (name) => {
-      try {
-        if (process.platform === 'win32') child.kill(name);
-        else process.kill(-child.pid, name);
-      } catch {
-        // Already gone.
-      }
-    };
-    signal('SIGTERM');
-    job.killer = setTimeout(() => signal('SIGKILL'), 4000);
+    signal(job, 'SIGTERM');
+    job.killer = setTimeout(() => signal(job, 'SIGKILL'), 4000);
     job.killer.unref?.();
   }
 
@@ -105,8 +113,12 @@ export function createGenerators(options) {
     return job;
   }
 
-  function start(job, params) {
+  async function start(job, params) {
     if (job.state !== 'waiting') throw fail(409, 'This job has already started.');
+    if (job.uploads) throw fail(409, 'Files are still being copied.');
+    // A cancelled job needs a moment to let go of the memory.
+    if (running && running.state !== 'running') await running.exited;
+    if (job.state !== 'waiting' || !jobs.has(job.id)) throw fail(409, 'This job was cancelled.');
     if (running) throw fail(409, 'Another generation is running. Wait for it or cancel it.');
     const engine = engines[job.engine];
     const { file, args, cwd } = engine.command(root, job.dir, params);
@@ -114,8 +126,13 @@ export function createGenerators(options) {
       cwd: cwd ?? job.dir, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32', windowsHide: true,
       env: { ...process.env, PYTHONUNBUFFERED: '1' },
     });
-    Object.assign(job, { child, state: 'running', message: 'Starting', log: '' });
+    Object.assign(job, { child, state: 'running', message: 'Starting', log: '', seen: Date.now() });
+    let exited;
+    job.exited = new Promise((resolve) => { exited = resolve; });
     running = job;
+    // Closing the page cannot always say so, for example when the browser crashes.
+    const watch = setInterval(() => { if (Date.now() - job.seen > abandonedMs) forget(job); }, Math.min(abandonedMs / 4, 15_000));
+    watch.unref?.();
     const timer = setTimeout(() => {
       stop(job);
       job.state = 'failed';
@@ -139,7 +156,11 @@ export function createGenerators(options) {
     const finish = (code, error) => {
       clearTimeout(timer);
       clearTimeout(job.killer);
+      clearInterval(watch);
       if (running === job) running = null;
+      exited();
+      // A generator may write its result while it is being stopped.
+      if (!jobs.has(job.id)) fs.rmSync(job.dir, { recursive: true, force: true });
       if (job.state !== 'running') return;
       const made = !error && code === 0 && fs.existsSync(path.join(job.dir, engine.result.file));
       job.state = made ? 'done' : 'failed';
@@ -172,6 +193,7 @@ export function createGenerators(options) {
     const match = /^\/jobs\/([a-f0-9-]{36})(?:\/(start|result|files\/([a-z]+)))?$/.exec(route);
     const job = match && jobs.get(match[1]);
     if (!job) throw fail(404, 'Unknown generation job.');
+    job.seen = Date.now();
     const action = match[2];
     if (!action && method === 'GET') return send(res, 200, view(job));
     if (!action && method === 'DELETE') {
@@ -179,7 +201,7 @@ export function createGenerators(options) {
       return send(res, 200, { ok: true });
     }
     if (action === 'start' && method === 'POST') {
-      start(job, await readJson(req));
+      await start(job, await readJson(req));
       return send(res, 202, view(job));
     }
     if (match[3] && method === 'PUT') {
@@ -187,7 +209,12 @@ export function createGenerators(options) {
       if (!Object.hasOwn(inputs, match[3])) throw fail(404, 'This generator does not use that file.');
       if (job.state !== 'waiting') throw fail(409, 'This job has already started.');
       const [name, limit] = inputs[match[3]];
-      await saveUpload(req, path.join(job.dir, name), limit);
+      job.uploads = (job.uploads ?? 0) + 1;
+      try {
+        await saveUpload(req, path.join(job.dir, name), limit);
+      } finally {
+        job.uploads--;
+      }
       return send(res, 200, { ok: true });
     }
     if (action === 'result' && method === 'GET') {
@@ -216,17 +243,10 @@ export function createGenerators(options) {
       });
     },
     close() {
-      for (const job of [...jobs.values()]) {
-        if (job.state === 'running' && job.child?.pid) {
-          try {
-            if (process.platform === 'win32') job.child.kill('SIGKILL');
-            else process.kill(-job.child.pid, 'SIGKILL');
-          } catch {
-            // Already gone.
-          }
-        }
-        forget(job);
-      }
+      const last = running;
+      if (last) signal(last, 'SIGKILL');
+      for (const job of [...jobs.values()]) forget(job);
+      if (last) fs.rmSync(last.dir, { recursive: true, force: true });
     },
   };
 }

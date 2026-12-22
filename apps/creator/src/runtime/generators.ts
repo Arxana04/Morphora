@@ -39,6 +39,9 @@ export async function generate(
 ): Promise<ArrayBuffer> {
   let job = (await (await call('/jobs', json('POST', { engine }))).json()) as Job;
   const path = `/jobs/${job.id}`;
+  // `keepalive` lets the request finish after a reload or a closed tab.
+  const discard = () => void call(path, { method: 'DELETE', keepalive: true }).catch(() => {});
+  window.addEventListener('pagehide', discard);
   try {
     for (const [name, file] of Object.entries(files)) {
       onProgress?.(0, 'Copying files');
@@ -55,7 +58,8 @@ export async function generate(
     if (job.state !== 'done') throw new Error(job.message);
     return await (await call(path + '/result', { signal })).arrayBuffer();
   } finally {
-    void call(path, { method: 'DELETE' }).catch(() => {});
+    window.removeEventListener('pagehide', discard);
+    discard();
   }
 }
 

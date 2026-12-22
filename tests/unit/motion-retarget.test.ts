@@ -4,7 +4,7 @@ import * as T from 'three';
 import { AssetLoader } from '@character-studio/asset-loader';
 import { AssetRegistry } from '@character-studio/asset-registry';
 import { spawnCharacter } from '@character-studio/character-runtime';
-import { readNpz, readSomaMotion, retargetSoma, SOMA_JOINTS, SOMA_LEGS, type SomaMotion } from '@character-studio/motion-retarget';
+import { readNpz, readSomaMotion, retargetSoma, SOMA_HANDS, SOMA_JOINTS, SOMA_LEGS, type SomaMotion } from '@character-studio/motion-retarget';
 import { createDefaultCharacterConfig, defaultUpperClothing } from '@character-studio/shared-types';
 import { withAlexPreview } from '../../apps/creator/src/runtime/runtimeBridge';
 import manifest from '../../assets/registry.json';
@@ -135,6 +135,66 @@ describe.each(['male', 'female'] as const)('retargeting to the %s body', (gender
       const dot = n === 4 ? Math.abs([0, 1, 2, 3].reduce((s, i) => s + track.values[i]! * track.values[last + i]!, 0)) : 1;
       expect(dot).toBeCloseTo(1, 4);
       if (n === 3) for (let i = 0; i < 3; i++) expect(track.values[last + i]).toBeCloseTo(track.values[i]!, 4);
+    }
+  });
+});
+
+describe.each(['male', 'female'] as const)('hands on the %s body', (gender) => {
+  const palm = (root: T.Object3D, side: 'Left' | 'Right') => {
+    const at = (n: string) => locate(root, side[0] + n);
+    const along = at('Middle0').sub(locate(root, side + 'Hand')).normalize();
+    return { along, normal: along.clone().cross(at('Index0').sub(at('Little0'))).multiplyScalar(side === 'Left' ? 1 : -1).normalize() };
+  };
+  it('turns palms exactly as the source does', async () => {
+    const root = await actor(gender);
+    const mixer = new T.AnimationMixer(root);
+    mixer.clipAction(retargetSoma(root, motion, { name: 'wave' })).play();
+    for (const f of [0, 45, 90]) {
+      mixer.setTime(f / motion.fps);
+      root.updateMatrixWorld(true);
+      for (const side of ['Left', 'Right'] as const) {
+        const [along, across] = SOMA_HANDS[side].map((v) => new T.Vector3().fromArray(v)) as [T.Vector3, T.Vector3];
+        const turn = new T.Matrix3().fromArray(motion.rotations, (f * SOMA_JOINTS + (side === 'Left' ? 14 : 42)) * 9).transpose();
+        const normal = along.clone().cross(across).multiplyScalar(side === 'Left' ? 1 : -1).applyMatrix3(turn).normalize();
+        expect(palm(root, side).normal.angleTo(normal)).toBeLessThan(0.02);
+      }
+    }
+  });
+  it('curls fingers toward the palm and keeps them still', async () => {
+    const root = await actor(gender);
+    const clip = retargetSoma(root, motion, { name: 'wave' });
+    expect(clip.tracks.filter((t) => /^[LR](Thumb|Index|Middle|Ring|Little)\d/.test(t.name))).toHaveLength(30);
+    const mixer = new T.AnimationMixer(root);
+    mixer.clipAction(clip).play();
+    mixer.setTime(1);
+    root.updateMatrixWorld(true);
+    for (const side of ['Left', 'Right'] as const) for (const finger of ['Index', 'Middle', 'Ring', 'Little']) {
+      const [a, b, c] = [0, 1, 2].map((i) => locate(root, side[0] + finger + i)) as [T.Vector3, T.Vector3, T.Vector3];
+      const { along, normal } = palm(root, side);
+      expect(c.clone().sub(b).normalize().dot(normal)).toBeGreaterThan(b.clone().sub(a).normalize().dot(normal) + 0.1);
+      expect(c.sub(b).dot(along)).toBeGreaterThan(0);
+    }
+  });
+  it('holds hands outside the hips when the source presses them in', async () => {
+    // Arms straight down and slightly inward, as a slimmer body would hold them.
+    const rotations = new Float32Array(2 * SOMA_JOINTS * 9);
+    const m = new T.Matrix4();
+    for (let f = 0; f < 2; f++) for (let j = 0; j < SOMA_JOINTS; j++) {
+      m.identity();
+      if (j >= 12 && j <= 38) m.makeRotationZ(-Math.PI / 2 - 0.12);
+      if (j >= 40 && j <= 66) m.makeRotationZ(Math.PI / 2 + 0.12);
+      new T.Matrix3().setFromMatrix4(m).transpose().toArray(rotations, (f * SOMA_JOINTS + j) * 9);
+    }
+    const hang: SomaMotion = { frames: 2, fps: 30, rotations, root: new Float32Array([0, motion.hipHeight, 0, 0, motion.hipHeight, 0]), hipHeight: motion.hipHeight };
+    const root = await actor(gender);
+    const mixer = new T.AnimationMixer(root);
+    mixer.clipAction(retargetSoma(root, hang, { name: 'hang' })).play();
+    mixer.setTime(0);
+    root.updateMatrixWorld(true);
+    for (const side of ['Left', 'Right'] as const) {
+      const axis = new T.Line3(locate(root, side + 'UpperLeg'), locate(root, side + 'LowerLeg'));
+      const knuckle = locate(root, side[0] + 'Middle0');
+      expect(axis.closestPointToPoint(knuckle, true, new T.Vector3()).distanceTo(knuckle)).toBeGreaterThan(0.075);
     }
   });
 });

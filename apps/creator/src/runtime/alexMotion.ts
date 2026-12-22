@@ -148,25 +148,35 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
     pending = false,
     available: AnimationClip[] | undefined,
     disposed = false,
-    elapsed = 0;
+    elapsed = 0,
+    resume = 0;
+  // Clips and cloth are fitted to one body shape. Let go of both and hand back the rest pose.
+  function drop() {
+    mixer.stopAllAction();
+    release?.();
+    release = undefined;
+    baked.delete(root);
+    ninja.delete(root);
+    if (custom) mixer.uncacheClip(custom);
+    custom = undefined;
+    current = '';
+  }
   return {
+    /** Call before the body changes shape. The motion is fitted again once edits pause. */
+    reshape() {
+      if (attack || !useMotion.getState().clip) return;
+      if (current || custom) drop();
+      resume = performance.now() + 200;
+    },
     update(dt: number) {
       const { clip, playing, seek, speed, frames, generated } = useMotion.getState();
       const wanted = clip === GENERATED ? generated : frames;
       if (source !== wanted || (custom && clip !== customId)) {
-        if (custom) {
-          mixer.stopAllAction();
-          release?.();
-          release = undefined;
-          baked.delete(root);
-          ninja.delete(root);
-          current = '';
-        }
-        if (custom) mixer.uncacheClip(custom);
+        if (custom) drop();
         source = wanted;
-        custom = undefined;
         if (clip === VIDEO || clip === GENERATED) current = '';
       }
+      if (performance.now() < resume && clip) return;
       if (clip === ATTACK) {
         if (!root.getObjectByName('AlexBody')) {
           useMotion.setState({clip:'',taps:0,playing:false});

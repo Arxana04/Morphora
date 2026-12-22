@@ -9,6 +9,7 @@ const packages = [
   'rigging',
   'cloth-engine',
   'hair-design',
+  'outfit-design',
   'motion-retarget',
   'asset-registry',
   'asset-loader',

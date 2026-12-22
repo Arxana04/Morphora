@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import type { LightingPreset } from '../store/useCreatorStore';
 
@@ -77,6 +78,21 @@ export function StudioLights({preset = 'neutralStudio', showShadows = true}: {
   showShadows?: boolean;
 }) {
   const lightCfg = LIGHTING_PRESETS[preset];
+  const scene = useThree((state) => state.scene);
+  // three.js filters the environment once and frees that copy when its texture is
+  // disposed. It only listens for that if the texture is still at version 0 when first
+  // used, so reset it right before the first frame: Environment may redraw until then.
+  // Environment also disposes only its render target, never the texture.
+  const drawn = useRef(false);
+  useFrame(() => {
+    if (drawn.current || !scene.environment) return;
+    drawn.current = true;
+    scene.environment.pmremVersion = 0;
+  });
+  useLayoutEffect(() => {
+    const { environment } = scene;
+    return () => environment?.dispose();
+  }, [scene]);
   return (
     <>
       <Environment resolution={128} frames={1} environmentIntensity={lightCfg.envIntensity}>

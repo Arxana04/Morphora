@@ -15,7 +15,12 @@ Typical loop: morphora_get_character → morphora_update_character → morphora_
 
 Image → 3D (img2threejs): when the user wants an object from a photo added to their character, call morphora_get_reference_image (it returns the photo and saves it to a local path), build a self-contained GLB from it — for example with the img2threejs skill (https://github.com/img2threejs/img2threejs) or its img2glb plugin — then call morphora_import_model with the .glb path and a placement such as hand_r, back or ground. Compare morphora_screenshot with the reference and iterate.
 
+Photo → character: morphora_character_from_image reads skin, hair, eyes, face and clothing from a picture of one person or drawn character and applies the closest settings in one undo step. The picture stays on this computer. Ask the user which body to use; never infer it. Then compare the photo with fullBody and face screenshots and refine with morphora_design_hair and morphora_update_character. Tell the user what was only estimated and which clothing has no exact match.
+
 Hair: morphora_design_hair grows an editable hairstyle that fits the current head. Start from the closest style, adjust lengths, volume, fringe and colors, then add hand-placed locks for details a preset cannot give (a signature spike, a braid-like strand, an antenna). Check front, side and back screenshots.
+
+Face: morphora_shape_face changes jaw, chin, cheeks, eyes, brows, nose, mouth, iris and brow colors and small marks. Every slider runs from -1 to 1 and 0 is the authored face. Set the few traits that make the character recognizable, then compare face and left screenshots.
+Clothing: morphora_design_outfit tailors a top, bottom and shoes to the current body. Match the garment kinds, collar, closure and lengths to the reference first, then colors. Check front, side and back screenshots.
 
 Motion: morphora_play_motion plays a built-in clip, a Kimodo .npz file, or generates motion from a sentence when text to motion is set up on this computer. Pass "at" to pose the character at one moment for a screenshot.
 
@@ -33,8 +38,23 @@ const numberMap = (description) => ({
   additionalProperties: { type: 'number' },
 });
 
-const HAIR_STYLES = ['spiky', 'layered', 'wolf', 'bob', 'hime', 'long', 'ponytail', 'twinTails', 'custom'];
+const HAIR_STYLES = ['spiky', 'tousled', 'layered', 'wolf', 'bob', 'hime', 'long', 'ponytail', 'twinTails', 'custom'];
+const FACE_SETTINGS = {
+  jawWidth: 'narrow to wide', chinLength: 'short to long', chinWidth: 'narrow with a flat end and straight jaw lines to broad', cheekWidth: 'slim to full', earSize: 'small and flat to large and standing out', neckWidth: 'slim to thick',
+  eyeSize: 'small to large', eyeOpen: 'narrow to tall and round, keeping the iris', eyeSpacing: 'close to wide', eyeTilt: 'droopy to upturned', eyeHeight: 'low to high', lashWeight: 'light and short to heavy upper lash', irisSize: 'small to large, inside the same eye',
+  browHeight: 'low to high', browAngle: 'worried to stern, straightening the brow', browThickness: 'thin to thick',
+  noseLength: 'short to long', noseWidth: 'narrow to wide', mouthWidth: 'small to wide', mouthCurve: 'stern to smiling', lipFullness: 'thin to full',
+};
 const hexColor = { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' };
+
+const unit = (description) => ({ type: 'number', minimum: 0, maximum: 1, description });
+/** One designed piece: an object, or null to remove it. */
+const piece = (kinds, properties) => ({
+  type: ['object', 'null'],
+  additionalProperties: false,
+  properties: { kind: { type: 'string', enum: kinds }, color: hexColor, ...properties },
+});
+const optionalColor = (description) => ({ type: ['string', 'null'], pattern: hexColor.pattern, description });
 
 export const TOOLS = [
   {
@@ -71,6 +91,7 @@ export const TOOLS = [
         preset: { type: 'string', description: 'Body preset id from morphora_list_assets, e.g. male_athletic.' },
         height: { type: 'number', minimum: 1.3, maximum: 2.2, description: 'Meters.' },
         skinTone: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
+        look: { type: 'string', enum: ['anime', 'realistic'], description: 'anime: cel shading with outlines (default). realistic: physically based skin, hair, eyes and cloth without outlines.' },
         morphs: numberMap('Body morph values 0..1 keyed by morph name (bodyMass, muscularity, shoulderWidth, chestWidth, waistWidth, hipWidth, neckThickness).'),
         proportions: numberMap('Skeletal multipliers 0.75..1.3 keyed by torsoProportion, armProportion, legProportion, neckProportion, handSize, footSize.'),
         upperClothing: { type: ['string', 'null'], description: 'Asset id, or null for the default top.' },
@@ -125,6 +146,26 @@ export const TOOLS = [
     annotations: { readOnlyHint: true },
   },
   {
+    name: 'morphora_character_from_image',
+    title: 'Make a character from a picture',
+    description:
+      'Measure a picture of one person or drawn character and match the current character to it in one undoable step: skin tone, hair design, face, eye color and closest clothing. Up to three more views of the same character make it closer: face, back of the head, back of the body. Then render the character like each picture, compare them and keep only changes that lower the difference. Returns every measurement with a confidence from 0 to 1, the applied settings, scores per view before and after fitting, and what this version cannot apply. Works on this computer only.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        path: { type: 'string', description: 'Absolute path to a png, jpg or webp (15 MB or less). Default: the reference photo already in the studio.' },
+        facePath: { type: 'string', description: 'Optional close-up of the same face, looking at the camera. Face, eyes and hair are read from it, clothing and proportions from path.' },
+        headBackPath: { type: 'string', description: 'Optional picture of the back of the same head. Shows a shaved nape and where the hair ends.' },
+        bodyBackPath: { type: 'string', description: 'Optional picture of the whole figure from behind, down to the feet. The pose may differ from the front. Checks proportions a second time and shows a hanging hood.' },
+        scoreOnly: { type: 'boolean', description: 'Only compare the current character with the pictures and return scores per view. Changes nothing.' },
+        fitSeconds: { type: 'number', minimum: 0, maximum: 60, description: 'Time limit for comparing the character with the picture and refining it. Default 20 to 40, more with more pictures. 0 turns it off.' },
+        body: { type: 'string', enum: ['male', 'female'], description: 'Body the user chose. Default: the current body. It is never guessed from the picture.' },
+        apply: { type: 'boolean', description: 'false returns the analysis without changing the character. Default true.' },
+      },
+    },
+  },
+  {
     name: 'morphora_import_model',
     title: 'Import 3D model',
     description: 'Load a self-contained .glb (e.g. from img2threejs, TRELLIS, Tripo, Hyper3D or Blender) into the scene, attached to the character or placed beside it. Returns the prop id.',
@@ -168,8 +209,9 @@ export const TOOLS = [
         style: { type: 'string', enum: HAIR_STYLES, description: '"custom" draws only the locks you list.' },
         fringe: { type: 'string', enum: ['none', 'spikes', 'swept', 'curtain', 'blunt'] },
         baseColor: hexColor, tipColor: hexColor, accentColor: hexColor,
+        undercutColor: { ...hexColor, description: 'Adds short, close-lying sides and nape in this color below the main hair.' },
         settings: numberMap(
-          'frontLength, sideLength, backLength (cm); volume, spike, variation, tieHeight, tipBlend, accentAmount, curlStart (0..1); part (-1..1); lockWidth, density (multipliers); ahoge (0..4 loose top strands); curlRadius, curlPitch (mm); seed (integer).',
+          'frontLength, sideLength, backLength (cm); volume, spike, variation, tieHeight, tipBlend, accentAmount, curlStart, shade (0..1); part (-1..1); lockWidth, density (multipliers); ahoge (0..4 loose top strands); curlRadius, curlPitch (mm); seed (integer).',
         ),
         locks: {
           type: 'array',
@@ -190,6 +232,71 @@ export const TOOLS = [
           },
         },
         remove: { type: 'boolean', description: 'Remove generated hair and restore the previous hairstyle.' },
+      },
+    },
+  },
+  {
+    name: 'morphora_shape_face',
+    title: 'Shape face',
+    description:
+      'Shape the face of the current Alex V2 or Anya V2 character in one undoable step. Only the settings you pass change. Values outside -1..1 are clamped and reported.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        settings: {
+          type: 'object',
+          additionalProperties: false,
+          description: 'Each value runs from -1 to 1; 0 is the authored face.',
+          properties: Object.fromEntries(Object.entries(FACE_SETTINGS).map(([key, description]) => [key, { type: 'number', description }])),
+        },
+        irisColor: { type: ['string', 'null'], pattern: '^#[0-9A-Fa-f]{6}$', description: 'Iris color. null restores the painted amber.' },
+        browColor: { type: ['string', 'null'], pattern: '^#[0-9A-Fa-f]{6}$', description: 'Brow color. null restores the painted brows.' },
+        marks: {
+          type: ['array', 'null'], maxItems: 8,
+          description: 'Replaces every painted mark. null or [] removes them. left and right are the character\'s own.',
+          items: {
+            type: 'object', additionalProperties: false, required: ['kind', 'side', 'color'],
+            properties: {
+              kind: { type: 'string', enum: ['underEye', 'scar', 'mole', 'nostrils'] },
+              side: { type: 'string', enum: ['left', 'right', 'both'] },
+              color: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
+            },
+          },
+        },
+        reset: { type: 'boolean', description: 'Start again from the authored face before applying the other fields.' },
+      },
+    },
+  },
+  {
+    name: 'morphora_design_outfit',
+    title: 'Design clothing',
+    description:
+      'Create or edit generated clothing fitted to the current character, in one undoable step. Only the pieces and fields you pass change. A new "kind" starts from its preset and keeps existing colors. A designed piece replaces the wardrobe item in that slot, on screen and in exports, until you remove it. Values outside 0..1 are rejected.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        top: piece(['jacket', 'shirt', 'coat'], {
+          accentColor: { ...hexColor, description: 'Fold highlights, edge trim, zip, and the layer under an open front.' },
+          collar: { type: 'string', enum: ['none', 'crew', 'stand', 'high', 'cowl'], description: '"cowl" is a deep folded collar, like a lowered hood.' },
+          collarHeight: unit('Low to tall.'),
+          sleeve: unit('Sleeveless to wrist.'),
+          length: unit('Hem from the waist to the upper thigh. For a coat: thigh to ankle.'),
+          fit: unit('Slim to oversized.'),
+          closure: { type: 'string', enum: ['hidden', 'buttons', 'zip', 'open', 'side'], description: '"side" fastens beside the chest with buttons.' },
+          collarColor: optionalColor('Defaults to color. null resets it.'),
+          cuffColor: optionalColor('Adds an inner cuff that shows past the sleeve. null removes it.'),
+          buttonColor: optionalColor('Defaults to accentColor. null resets it.'),
+        }),
+        bottom: piece(['trousers', 'shorts', 'skirt'], {
+          length: unit('Shortest cut of that kind to its longest. Trousers: calf to shoe.'),
+          fit: unit('Slim to loose.'),
+          flare: unit('Straight to wide at the hem.'),
+          sockColor: optionalColor('Adds socks up to the calf. null removes them.'),
+        }),
+        shoes: piece(['dress', 'boots', 'sneakers'], { soleColor: hexColor }),
+        remove: { type: 'boolean', description: 'Remove all generated clothing and return to the wardrobe.' },
       },
     },
   },
@@ -275,6 +382,13 @@ function dataUrlToBuffer(dataUrl) {
 }
 
 export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.tmpdir() } = {}) {
+  const uploadImage = async (file) => {
+    const { data } = readLocalFile(file, Object.keys(IMAGE_TYPES), MAX_IMAGE_BYTES, 'Reference image');
+    const type = sniffType(data);
+    if (!type?.startsWith('image/')) throw new Error(`${file} is not a PNG, JPEG or WebP image.`);
+    const name = path.basename(file);
+    return { blobId: await client.upload(data, type, name), name };
+  };
   return {
     async morphora_status() {
       const health = await client.health();
@@ -307,11 +421,15 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
       return [{ type: 'image', data: image.data, mimeType: image.mimeType }, text(result.summary ?? 'Viewport screenshot.')];
     },
     async morphora_set_reference_image(args) {
-      const { data } = readLocalFile(args.path, Object.keys(IMAGE_TYPES), MAX_IMAGE_BYTES, 'Reference image');
-      const type = sniffType(data);
-      if (!type?.startsWith('image/')) throw new Error(`${args.path} is not a PNG, JPEG or WebP image.`);
-      const blobId = await client.upload(data, type, path.basename(args.path));
-      return [text(await client.command('set_reference_image', { blobId, name: path.basename(args.path) }))];
+      return [text(await client.command('set_reference_image', await uploadImage(args.path)))];
+    },
+    async morphora_character_from_image({ path: file, facePath, headBackPath, bodyBackPath, ...rest }) {
+      const image = file === undefined ? {} : await uploadImage(file);
+      const views = {};
+      for (const [key, view] of Object.entries({ faceBlobId: facePath, headBackBlobId: headBackPath, bodyBackBlobId: bodyBackPath })) {
+        if (view !== undefined) views[key] = (await uploadImage(view)).blobId;
+      }
+      return [text(await client.command('character_from_image', { ...rest, ...image, ...views }))];
     },
     async morphora_get_reference_image() {
       const result = await client.command('get_reference_image');
@@ -340,6 +458,12 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
     },
     async morphora_design_hair(args) {
       return [text(await client.command('design_hair', args))];
+    },
+    async morphora_shape_face(args) {
+      return [text(await client.command('shape_face', args))];
+    },
+    async morphora_design_outfit(args) {
+      return [text(await client.command('design_outfit', args))];
     },
     async morphora_play_motion(args) {
       const { path: file, ...rest } = args;
@@ -380,7 +504,8 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
       } finally {
         fs.closeSync(fd);
       }
-      return [text(`Wrote ${bytes.length.toLocaleString()} bytes to ${out}`)];
+      const notes = Array.isArray(result.notes) && result.notes.length ? `\nNot in the file:\n- ${result.notes.join('\n- ')}` : '';
+      return [text(`Wrote ${bytes.length.toLocaleString()} bytes to ${out}${notes}`)];
     },
   };
 }

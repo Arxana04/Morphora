@@ -1,0 +1,112 @@
+import React from 'react';
+import { Plus, Undo2, X } from 'lucide-react';
+import {
+  editFaceDesign,
+  faceControlKeys,
+  faceControls,
+  faceMarkKinds,
+  faceMarkSides,
+  MAX_FACE_MARKS,
+  type FaceDesign,
+  type FaceMark,
+  type FaceMarkKind,
+} from '@character-studio/shared-types';
+import { useCreatorStore } from '../store/useCreatorStore';
+
+const groups = [...new Set(faceControlKeys.map((key) => faceControls[key].group))];
+const paints = [
+  { key: 'irisColor', label: 'Iris color', reset: 'face-iris-reset', painted: '#F0C828' },
+  { key: 'browColor', label: 'Brow color', reset: 'face-brow-reset', painted: '#241C30' },
+] as const;
+const button = 'h-7 rounded-lg border border-[#39334b] bg-[#191622] px-2 text-[11px] hover:border-violet-400 cursor-pointer';
+
+export const FaceDesigner: React.FC = () => {
+  const design = useCreatorStore((s) => s.config.appearance.faceDesign);
+  const setDesign = useCreatorStore((s) => s.setFaceDesign);
+  const edit = (patch: Partial<Record<keyof FaceDesign, unknown>>, key: string) =>
+    setDesign(editFaceDesign(design, patch).design, key);
+  const marks = design?.marks ?? [];
+  const setMark = (index: number, patch: Partial<FaceMark>) =>
+    edit({ marks: marks.map((mark, i) => (i === index ? { ...mark, ...patch } : mark)) }, 'marks:' + index);
+
+  return (
+    <section aria-label="Shape the face" className="space-y-3 border-y border-white/10 py-3">
+      <div className="flex items-center justify-between">
+        <h3 className="font-semibold">Face</h3>
+        {design && (
+          <button type="button" data-testid="face-reset" onClick={() => setDesign(null, 'reset')}
+            className="flex items-center gap-1 text-[11px] text-[#BDB9CC] hover:text-white cursor-pointer">
+            <Undo2 className="size-3" /> Reset face
+          </button>
+        )}
+      </div>
+      {groups.map((group) => (
+        <details key={group} open className="border-t border-white/10 pt-2 first-of-type:border-t-0">
+          <summary className="cursor-pointer font-medium">{group}</summary>
+          {faceControlKeys.filter((key) => faceControls[key].group === group).map((key) => {
+            const { label, low, high } = faceControls[key];
+            const value = design?.[key] ?? 0;
+            return (
+              <label key={key} className="mt-2.5 block">
+                <span className="flex justify-between text-[11px]">
+                  {label}
+                  <span className="tabular-nums text-[#A19CB5]">{Math.round(value * 100)}</span>
+                </span>
+                <input type="range" data-testid={'face-slider-' + key} min={-1} max={1} step={0.05} value={value}
+                  aria-valuetext={value === 0 ? 'Original' : `${Math.round(Math.abs(value) * 100)}% ${value < 0 ? low : high}`}
+                  onChange={(e) => edit({ [key]: e.target.valueAsNumber }, key)}
+                  onDoubleClick={() => edit({ [key]: 0 }, key + ':reset')}
+                  className="block w-full accent-violet-400" />
+                <span aria-hidden className="flex justify-between text-[10px] text-[#8F8AA5]"><span>{low}</span><span>{high}</span></span>
+              </label>
+            );
+          })}
+          {group === 'Eyes & brows' && paints.map(({ key, label, reset, painted }) => (
+            <div key={key} className="mt-2.5 flex items-end gap-2">
+              <label className="flex-1 text-[11px]">
+                {label}
+                <input type="color" data-testid={'face-' + key} value={design?.[key] ?? painted}
+                  onChange={(e) => edit({ [key]: e.target.value }, key)}
+                  className="mt-1 block h-7 w-full rounded border border-[#39334b] bg-transparent cursor-pointer" />
+              </label>
+              {design?.[key] && (
+                <button type="button" data-testid={reset} aria-label={`Original ${label.toLowerCase()}`} className={button}
+                  onClick={() => edit({ [key]: null }, key + ':reset')}>
+                  Original
+                </button>
+              )}
+            </div>
+          ))}
+        </details>
+      ))}
+      <details open className="border-t border-white/10 pt-2">
+        <summary className="cursor-pointer font-medium">Marks</summary>
+        {marks.map((mark, i) => (
+          <div key={i} data-testid="face-mark" className="mt-2 flex items-center gap-1.5 text-[11px]">
+            <span className="flex-1">{faceMarkKinds[mark.kind]}</span>
+            <select aria-label={`${faceMarkKinds[mark.kind]} side`} value={mark.side} className={button}
+              onChange={(e) => setMark(i, { side: e.target.value as FaceMark['side'] })}>
+              {faceMarkSides.map((side) => <option key={side} value={side}>{side}</option>)}
+            </select>
+            <input type="color" aria-label={`${faceMarkKinds[mark.kind]} color`} value={mark.color}
+              onChange={(e) => setMark(i, { color: e.target.value })}
+              className="h-7 w-9 rounded border border-[#39334b] bg-transparent cursor-pointer" />
+            <button type="button" aria-label={`Remove ${faceMarkKinds[mark.kind].toLowerCase()}`} className={button}
+              onClick={() => edit({ marks: marks.filter((_, k) => k !== i) }, 'marks:remove:' + Date.now())}>
+              <X className="size-3" />
+            </button>
+          </div>
+        ))}
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {(Object.keys(faceMarkKinds) as FaceMarkKind[]).map((kind) => (
+            <button key={kind} type="button" data-testid={'face-mark-' + kind} disabled={marks.length >= MAX_FACE_MARKS}
+              onClick={() => edit({ marks: [...marks, { kind, side: kind === 'underEye' || kind === 'nostrils' ? 'both' : 'left', color: '#5A2E24' }] }, 'marks:add:' + Date.now())}
+              className={button + ' flex items-center gap-1 disabled:opacity-40'}>
+              <Plus className="size-3" /> {faceMarkKinds[kind]}
+            </button>
+          ))}
+        </div>
+      </details>
+    </section>
+  );
+};

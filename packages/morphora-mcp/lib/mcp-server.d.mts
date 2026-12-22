@@ -17,6 +17,7 @@ export type ToolName =
   | 'morphora_save'
   | 'morphora_screenshot'
   | 'morphora_set_reference_image'
+  | 'morphora_character_from_image'
   | 'morphora_get_reference_image'
   | 'morphora_import_model'
   | 'morphora_update_prop'
