@@ -446,8 +446,8 @@ void rlEyeLight(vec3 L, vec3 V, vec3 power, vec3 albedo, inout ReflectedLight re
   float bar=(panel.x+.201)/(.016+aa), high=panel.y/.088;
   float shine=smoothstep(.5,.95,dot(R,L))*(box*25.+exp(-bar*bar-high*high)*9.+exp(-11.*dot(panel,panel))*1.92);
   // The film along the lower lid catches any lamp from above.
-  float sparkle=dot(R-L,right)/.28;
-  float film=rlTear*max(0.,dot(L,up))*(.044+.33*exp(-sparkle*sparkle));
+  float filmGlow=dot(R-L,right)/.28;
+  float film=rlTear*max(0.,dot(L,up))*(.044+.33*exp(-filmGlow*filmGlow));
   result.directSpecular+=power*rlEye*(shine*fresnel*mix(.18,1.,rlCornea)*rlLid+film*.68);
   // The cornea focuses the lamp into a soft crescent on the far side of the iris.
   vec3 source=normalize(L*rlBasis);
