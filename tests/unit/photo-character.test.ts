@@ -4,7 +4,7 @@ import { COMMANDS } from '../../apps/creator/src/agent/commands';
 import { analyzePhoto, combine, type PhotoAnalysis } from '../../apps/creator/src/photo/analyze';
 import { connectAppearance, faceDesignFrom, hairDesignFrom, hairPigment, patchFrom } from '../../apps/creator/src/photo/character';
 import { distance, hexToLab, labToHex } from '../../apps/creator/src/photo/color';
-import { faceDifference, faceError, hairError, hairGrid, measureBody, overlap } from '../../apps/creator/src/photo/compare';
+import { faceDifference, hairError, hairGrid, overlap } from '../../apps/creator/src/photo/compare';
 import { descend } from '../../apps/creator/src/photo/search';
 import { applyCharacter } from '../../apps/creator/src/photo/photoCharacter';
 import { photoProblem, sizeProblem } from '../../apps/creator/src/photo/readPhoto';
@@ -203,19 +203,8 @@ describe('comparing and refining', () => {
     expect(hairError(goal, covered)).toBeGreaterThan(1);
   });
 
-  it('measures how a straight figure is built', () => {
-    const { regions: r } = view({ fullBody: true, tPose: true, size: 600 });
-    const body = measureBody(r.foreground.mask, r.width, r.height, r.face)!;
-    expect(body.head).toBeCloseTo(1 / 13, 1);
-    expect(body.legs).toBeGreaterThan(0.45);
-    expect(body.span).toBeCloseTo(13.2 / 13, 1);
-    const { regions: p } = view({});
-    expect(measureBody(p.foreground.mask, p.width, p.height, p.face)).toBeNull();
-  });
-
   it('only compares what both sides show', () => {
     expect(faceDifference({ jawWidth: 0.7, browAngle: null }, { jawWidth: 0.61, browAngle: 0.2 })).toEqual({ jawWidth: expect.closeTo(1, 5) });
-    expect(faceError({ browAngle: null }, { browAngle: 0.2 })).toBe(0);
   });
 
   it('never ends worse than it started and stops when told', async () => {

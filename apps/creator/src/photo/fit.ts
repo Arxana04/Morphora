@@ -388,17 +388,15 @@ interface Session {
 
 /** Proportions and body shape from every picture of the whole figure. Also scores the first guess, in the matched poses. */
 async function shapeBody(session: Session): Promise<{ before: ViewScore[]; after: Pose[] }> {
-  const { goal, assembler, instance, mirror, report, config, patch, until } = session;
+  const { goal, assembler, instance, mirror, report, config, until } = session;
   if (!goal.drawings.length) return { before: mirror.score(report.view, []), after: [] };
   session.progress?.('Fitting body proportions');
-  const renew = () => new PosedFigure(instance, isHair, mirror.eyes, mirror.chin);
-  let posed = renew();
+  const posed = new PosedFigure(instance, isHair, mirror.eyes, mirror.chin);
   try {
-    const worn = (config.appearance as { outfitDesign?: OutfitDesign }).outfitDesign ?? null;
-    const { knobs, apply, shapeOf, outfitOf } = bodyKnobs(assembler, config, instance.capabilities.supportedMorphs, worn);
+    const { knobs, apply, shapeOf } = bodyKnobs(assembler, config, instance.capabilities.supportedMorphs);
     const pivot = pivotOf(), put = (values: Record<string, number>) => {
       posed.pose(null);
-      if (apply(values)) posed = renew();
+      apply(values);
     };
     const fit = await fitBody(goal.drawings, {
       knobs, rest: posed.stance(),
@@ -408,7 +406,7 @@ async function shapeBody(session: Session): Promise<{ before: ViewScore[]; after
         posed.pose(stance);
         return posed.view(project(lens, pivot, back));
       },
-    }, { stop: until(0.35), pause: breathe() });
+    }, { stop: until(0.4), pause: breathe() });
     session.check();
     put(Object.fromEntries(knobs.map((k) => [k.key, k.start])));
     const before = mirror.score(report.view, fit.views.map((v) => ({ back: v.back, ...v.before })));
@@ -418,11 +416,8 @@ async function shapeBody(session: Session): Promise<{ before: ViewScore[]; after
       stance: v.stance, lens: v.lens, used: v.used,
     }));
     report.bodyChanged = fit.accepted;
-    if (fit.accepted) {
-      session.shape = shapeOf(fit.values);
-      const outfit = outfitOf(fit.values);
-      if (outfit) patch.outfitDesign = outfit;
-    } else if (fit.views.every((v) => v.outline.registered.full < TRUSTED)) report.notes.push('The pose of the figure could not be matched closely enough, so body proportions were left alone.');
+    if (fit.accepted) session.shape = shapeOf(fit.values);
+    else if (fit.views.every((v) => v.outline.registered.full < TRUSTED)) report.notes.push('The pose of the figure could not be matched closely enough, so body proportions were left alone.');
     const lost = fit.views.find((v) => !v.used);
     if (lost) report.notes.push(`The ${lost.back ? 'back' : 'front'} picture of the figure did not line up, so only the other one shaped the body.`);
     return { before, after: fit.views.map(({ back, stance, lens, offset }) => ({ back, stance, lens, offset })) };
@@ -484,7 +479,8 @@ async function shapeHair({ goal, assembler, mirror, patch, report, until, check,
     const drift = keys.reduce((s, k) => s + Math.abs(v[k]! - initial[k]!) / (hairControls[k].max - hairControls[k].min), 0);
     return hairError(target, see()) + (rear ? 0.7 * (1 - overlap(goal.back!.grid, seeBack())) : 0) + 0.03 * drift;
   };
-  const knobs = free.map((key) => ({ key, min: key === 'lockWidth' ? 0.8 : hairControls[key].min, max: hairControls[key].max, step: steps[key]![0], finest: steps[key]![1] }));
+  const knobs = free.map((key) => ({ // Hair lying flat or as fine needles can measure well and still look wrong.
+    key, min: key === 'lockWidth' ? 0.8 : key === 'volume' ? 0.2 : hairControls[key].min, max: hairControls[key].max, step: steps[key]![0], finest: steps[key]![1] }));
   let result = await descend(initial, knobs, error, { stop: until(0.85) }, 0.002);
   // Fine, dense locks are a different valley that single steps do not reach.
   if (goal.shape.jagged > 0.03 && !until(0.85)()) for (const other of [{ density: 1.4, lockWidth: 0.8, spike: 0.85 }, { density: 1.2, lockWidth: 0.9, spike: 1, volume: 0.3 }] as Record<string, number>[]) {
@@ -548,6 +544,12 @@ async function matchColors({ goal, assembler, mirror, patch, report, until, chec
   }
 }
 
+/** Dark cloth never renders as dark as it is painted. Chasing that would end in pure black without any folds. */
+export function clothColor(own: Lab, { picture, render }: { picture: Lab; render: Lab }): Lab {
+  const [L, a, b] = own.map((c, k) => c + 0.8 * (picture[k]! - render[k]!)) as unknown as Lab;
+  return [Math.max(L, own[0] - 6, Math.min(own[0], 6)), a, b];
+}
+
 /** Light and shading change cloth colors, so they are corrected by what the render shows. */
 async function matchClothes({ goal, assembler, mirror, patch, config, report, check }: Session, poses: Pose[]): Promise<void> {
   const worn = (config.appearance as { outfitDesign?: OutfitDesign }).outfitDesign, view = goal.scores.find((s) => s.view === 'body');
@@ -567,19 +569,19 @@ async function matchClothes({ goal, assembler, mirror, patch, config, report, ch
     const got = mirror.board(view, report.view, poses);
     return got ? colorScores(view.board, got.board, view.cells) : {};
   };
-  let seen = read();
-  for (let round = 0; round < 3; round++) {
-    const next = { ...colors };
-    for (const part of Object.keys(colors) as (keyof Colors)[]) {
-      const s = seen[part], hex = colors[part];
-      if (s && hex && s.difference > 2) next[part] = labToHex(hexToLab(hex).map((c, k) => c + 0.8 * (s.picture[k]! - s.render[k]!)) as unknown as Lab);
-    }
+  const seen = read(), parts = Object.keys(colors) as (keyof Colors)[], next = { ...colors };
+  for (const part of parts) {
+    const s = seen[part], hex = colors[part];
+    if (s && hex && s.difference > 2.5) next[part] = labToHex(clothColor(hexToLab(hex), s));
+  }
+  // Tailoring takes a while, so there is one correction, and a second cut only to take something back.
+  if (parts.some((part) => next[part] !== colors[part])) {
     assembler.setOutfitDesign(dressed(next));
     await pause();
-    const now = read();
-    for (const part of Object.keys(colors) as (keyof Colors)[]) if ((now[part]?.difference ?? 99) < (seen[part]?.difference ?? 0)) colors = { ...colors, [part]: next[part] };
-    assembler.setOutfitDesign(dressed(colors));
-    seen = read();
+    const now = read(), kept = { ...next };
+    for (const part of parts) if ((now[part]?.difference ?? 99) >= (seen[part]?.difference ?? 0)) kept[part] = colors[part];
+    if (parts.some((part) => kept[part] !== next[part])) assembler.setOutfitDesign(dressed(kept));
+    colors = kept;
   }
   check();
   patch.outfitDesign = dressed(colors);

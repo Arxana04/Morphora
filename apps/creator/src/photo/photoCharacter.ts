@@ -5,7 +5,7 @@ import { changeGender, listClothing, preferredBody } from '../runtime/studioActi
 import { useCreatorStore } from '../store/useCreatorStore';
 import { analyzePhoto, combine, withBack, type PhotoAnalysis } from './analyze';
 import { hairBox, readBack, type BackReading } from './back';
-import { connectAppearance, hasOutfitDesign, patchFrom, type PhotoPatch } from './character';
+import { canApply, connectAppearance, hasOutfitDesign, patchFrom, type PhotoPatch } from './character';
 import { hexToLab } from './color';
 import { fitCharacter, fitGoal, scoreCharacter, type FitGoal, type FitReport } from './fit';
 import { scoreTable } from './score';
@@ -163,8 +163,8 @@ export interface ApplyOptions {
 }
 export interface ApplyResult { applied: string[]; unavailable: string[]; fit: FitReport | null; patch: PhotoPatch }
 
-/** More pictures take longer to compare. */
-export const fitSeconds = (goal: FitGoal) => (goal.back ? 30 : 20);
+/** More pictures take longer to compare, and reshaping a face is slow. */
+export const fitSeconds = (goal: FitGoal) => 20 + (goal.back ? 10 : 0) + (goal.portrait && canApply('faceDesign') ? 10 : 0);
 
 /** Applies everything, refines it against the picture, and leaves one undo step. */
 export async function applyCharacter({ body, patch, clothing }: PhotoCharacter, { goal, seconds, progress }: ApplyOptions = {}): Promise<ApplyResult> {
