@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "Naruto_footwear",
+  "name": "Naruto \u2022 footwear",
+  "category": "footwear",
+  "version": "2.1.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "leather",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "neckThickness"
+  ],
+  "contributor": "Morphora",
+  "source": "Studio naruto@4, Alex V2 male_lean. Editable review layer in source/build.py.",
+  "license": "Character study for review only. No franchise or redistribution rights asserted.",
+  "bodyRevision": "2.0.0"
+}
