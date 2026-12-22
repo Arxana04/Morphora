@@ -120,43 +120,43 @@
     ],
     "bones": 62,
     "peakMm": {
-      "rest/AlexBody": 0,
+      "rest/AlexBody": 0.00012293457984924316,
       "rest/AlexBody_Hair": 0,
-      "rest/AlexShortsV2": 0,
-      "rest/CrewTee": 0,
-      "Idle/AlexBody": 0.000007450580596923828,
+      "rest/AlexShortsV2": 0.0001201947465904182,
+      "rest/CrewTee": 0.00012036781326982013,
+      "Idle/AlexBody": 0.00012310379476739692,
       "Idle/AlexBody_Hair": 0,
-      "Idle/AlexShortsV2": 0.000007450580596923828,
-      "Idle/CrewTee": 0.000014901161193847656,
-      "Walk_Forward/AlexBody": 0.000059604644775390625,
+      "Idle/AlexShortsV2": 0.00012036781326982013,
+      "Idle/CrewTee": 0.00012036781326982013,
+      "Walk_Forward/AlexBody": 0.00012377834115800374,
       "Walk_Forward/AlexBody_Hair": 0,
-      "Walk_Forward/AlexShortsV2": 5.820766091346741e-8,
-      "Walk_Forward/CrewTee": 0.000014901161193847656,
-      "Run_Forward/AlexBody": 0.00011920928955078125,
+      "Walk_Forward/AlexShortsV2": 0.00012036781326982013,
+      "Walk_Forward/CrewTee": 0.00012036781326982013,
+      "Run_Forward/AlexBody": 0.0001264405455326821,
       "Run_Forward/AlexBody_Hair": 0,
-      "Run_Forward/AlexShortsV2": 0.000007450580596923828,
-      "Run_Forward/CrewTee": 0.00011920928955078125,
-      "Sprint_Forward/AlexBody": 0.000014901161193847656,
+      "Run_Forward/AlexShortsV2": 0.00012036781326982013,
+      "Run_Forward/CrewTee": 0.00012036781326982013,
+      "Sprint_Forward/AlexBody": 0.0001341104507446289,
       "Sprint_Forward/AlexBody_Hair": 0,
-      "Sprint_Forward/AlexShortsV2": 0,
-      "Sprint_Forward/CrewTee": 0,
-      "Jump/AlexBody": 0.000001862645149230957,
+      "Sprint_Forward/AlexShortsV2": 0.00012036781326982013,
+      "Sprint_Forward/CrewTee": 0.00012036781326982013,
+      "Jump/AlexBody": 0.0001341104507446289,
       "Jump/AlexBody_Hair": 0,
-      "Jump/AlexShortsV2": 0.000007450580596923828,
-      "Jump/CrewTee": 4.6566128730773926e-7
+      "Jump/AlexShortsV2": 0.00012036781326982013,
+      "Jump/CrewTee": 0.00012036781326982013
     },
     "heightMm": 0,
     "groundMm": 6.938893903907228e-15,
     "morph": 0,
-    "bytes": 2611840,
-    "exportMs": 32.69999998807907,
-    "loadMs": 111.80000001192093,
-    "updateMs": 0.005416666716337204,
-    "initialHeap": 66476127,
-    "loadedHeap": 57620439,
+    "bytes": 3048084,
+    "exportMs": 26.199999999254942,
+    "loadMs": 49.69999999925494,
+    "updateMs": 0.0037500000015522044,
+    "initialHeap": 153916019,
+    "loadedHeap": 175879550,
     "disposed": 4,
     "report": {
-      "digest": "e8f4feb96f89856697052ac2a128d887b7892267c33d3e742df53cba9665a3a0",
+      "digest": "3082dddd04dab553586a37ae29efa31b3c101f204bc1d0c2d5b4627f92c0347d",
       "integrity": "self-declared",
       "issues": {
         "numErrors": 0,
@@ -186,7 +186,7 @@
         "truncated": false
       },
       "warnings": [
-        "Standard glTF materials only. Anime rendering and live fitting are unavailable."
+        "Standalone GLB viewers use glTF materials. Morphora Engine applies Studio shading. Live fitting is unavailable."
       ]
     },
     "headless": true,
@@ -209,13 +209,13 @@
         "slot": "upperClothing",
         "id": "anya_crew_tee_v2",
         "version": "2.0.0",
-        "sha256": "e140ee62ccccedd60bd7b68e7e00f2071481bb8558bdbeabdfc75e368509c8b2",
-        "topology": "glb-sha256:e140ee62ccccedd60bd7b68e7e00f2071481bb8558bdbeabdfc75e368509c8b2",
+        "sha256": "411eff662c7567425de5c0192e587cb36ced5ae1d97d51779a6e8e7ed5732d1c",
+        "topology": "glb-sha256:411eff662c7567425de5c0192e587cb36ced5ae1d97d51779a6e8e7ed5732d1c",
         "rig": "humanoid_v1",
         "approval": "review",
         "source": "https://github.com/Arxana04/Morphora (female_base_v2)",
         "fit": {
-          "body": "613d4f533fd4c18f510ae250b520b3d9d9c371060a3ddf4bb02b3a7966c0e437",
+          "body": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
           "rig": "humanoid_v1",
           "profile": "assembled-v1"
         }
@@ -224,13 +224,13 @@
         "slot": "lowerClothing",
         "id": "anya_shorts_v2",
         "version": "2.0.0",
-        "sha256": "f2cda027ba3a93d814435513fd149f6ec5334feeabeabd4d3356a5a26ddbf3f1",
-        "topology": "glb-sha256:f2cda027ba3a93d814435513fd149f6ec5334feeabeabd4d3356a5a26ddbf3f1",
+        "sha256": "1eb9b7fdb415c3ff3ff21c31d50c85afd71ff4b6306507dcf3fad99bcbf3a09b",
+        "topology": "glb-sha256:1eb9b7fdb415c3ff3ff21c31d50c85afd71ff4b6306507dcf3fad99bcbf3a09b",
         "rig": "humanoid_v1",
         "approval": "review",
         "source": "https://github.com/Arxana04/Morphora (female_base_v2)",
         "fit": {
-          "body": "613d4f533fd4c18f510ae250b520b3d9d9c371060a3ddf4bb02b3a7966c0e437",
+          "body": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
           "rig": "humanoid_v1",
           "profile": "assembled-v1"
         }
@@ -239,8 +239,8 @@
         "slot": "body",
         "id": "body_female_anya_v2",
         "version": "2.0.0",
-        "sha256": "613d4f533fd4c18f510ae250b520b3d9d9c371060a3ddf4bb02b3a7966c0e437",
-        "topology": "glb-sha256:613d4f533fd4c18f510ae250b520b3d9d9c371060a3ddf4bb02b3a7966c0e437",
+        "sha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
+        "topology": "glb-sha256:da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
         "rig": "humanoid_v1",
         "approval": "review",
         "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
@@ -308,22 +308,22 @@
     "bones": 62,
     "peakMm": {
       "rest/AnyaBody": 0,
-      "rest/AnyaCrewTee": 0.000007450580596923828,
+      "rest/AnyaCrewTee": 0.0001201947465904182,
       "rest/AnyaLowTwins": 0,
-      "rest/AnyaShorts": 0
+      "rest/AnyaShorts": 0.0001201947465904182
     },
     "heightMm": 2.220446049250313e-13,
     "groundMm": 1.9387045606711586e-23,
     "morph": 0,
-    "bytes": 3541456,
-    "exportMs": 27.30000001192093,
-    "loadMs": 57.90000003576279,
-    "updateMs": 0.004166666666666667,
-    "initialHeap": 135747709,
-    "loadedHeap": 158145563,
+    "bytes": 3541460,
+    "exportMs": 32.29999999888241,
+    "loadMs": 67.69999999925494,
+    "updateMs": 0.0037500000015522044,
+    "initialHeap": 221428685,
+    "loadedHeap": 244012663,
     "disposed": 4,
     "report": {
-      "digest": "815c5fdf8b886ea645a7a999e145570a55de65fcc980dc809ea44de4bcfa3987",
+      "digest": "69ab8cf1b2b8c66245016f0e1acb7c402fca3275b95d0727fe0ba49630a4b59d",
       "integrity": "self-declared",
       "issues": {
         "numErrors": 0,
@@ -341,7 +341,7 @@
         "truncated": false
       },
       "warnings": [
-        "Standard glTF materials only. Anime rendering and live fitting are unavailable."
+        "Standalone GLB viewers use glTF materials. Morphora Engine applies Studio shading. Live fitting is unavailable."
       ]
     },
     "headless": true,

@@ -1,3 +1,4 @@
+import { layerCoverage } from './clearance.ts'
 import { rule, issue, type ValidationIssue } from '../shared-types/index.ts'
 import { limits } from './clips.ts'
 import { motion, flags, type Run } from './motion.ts'
@@ -71,6 +72,7 @@ export const physics = rule(
         })
       })
     const out: ValidationIssue[] = [
+      ...(c.motion && c.meta?.category === 'body' ? layerCoverage(g.nodes ?? []) : []),
       issue(
         'physics.metadata',
         !c.meta ? 'skipped' : invalid ? 'fail' : 'pass',

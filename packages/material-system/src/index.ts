@@ -136,6 +136,9 @@ export function estimateTextureMemoryBytes(root: THREE.Object3D): number {
   return totalBytes;
 }
 
+export { illustrate } from './anime.js';
+export { mountStudioEffects } from './studio-effects.js';
+
 export * from './detail.js';
 export * from './portrait.js';
 export { DIFFUSION_CURVATURE, DIFFUSION_SIZE, diffusionProfile, diffusionTexture, EYE_SPAN } from './humanoit.js';

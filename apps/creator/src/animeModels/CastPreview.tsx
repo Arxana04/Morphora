@@ -1,3 +1,10 @@
+import { posedClothing } from '../aniguard/clearance'
+import { capturePose, idleTransition, isIdle, idles, ninjaIdle } from '../aniguard/idle'
+import { ninjaSprint, ninjaJump } from '../aniguard/ninja'
+import { useStudioWheel } from '../components/useStudioWheel'
+import { InCastStudio } from './CastStudio'
+import { Viewport3D } from '../components/Viewport3D'
+import { useCreatorStore } from '../store/useCreatorStore'
 import { StudioLights } from '../components/StudioLights'
 import { StudioEffects } from '../components/StudioEffects'
 import { HairIcon } from '../components/HairIcon';
@@ -80,11 +87,46 @@ export function fitMotion(root:T.Group, clips:T.AnimationClip[]) {
 
 function Actor({root,clip,speed}:{root:T.Group;clip?:T.AnimationClip;speed:number}) {
   const mixer = useMemo(()=>new T.AnimationMixer(root),[root])
+  const cloth=React.useRef<ReturnType<typeof posedClothing>|null>(null)
+  React.useLayoutEffect(()=>{
+    const fit=posedClothing(root)
+    cloth.current=fit
+    return ()=>{fit.dispose();cloth.current=null}
+  },[root])
+  const previous=React.useRef<ReturnType<typeof capturePose>|null>(null)
+  const step=React.useRef<T.AnimationAction|null>(null)
   useEffect(()=>{
-    if(clip) mixer.clipAction(clip).play()
-    return ()=>{ mixer.stopAllAction(); mixer.uncacheRoot(root) }
+    if(clip){
+      const target=mixer.clipAction(clip).play()
+      if(previous.current && (isIdle(clip.name)||clip.name==='Ninja_Sprint'||clip.name==='Jump')){
+        mixer.setTime(0)
+        const goal=capturePose(root)
+        target.stop()
+        const transition=idleTransition(root,previous.current,goal)
+        step.current=mixer.clipAction(transition).setLoop(T.LoopOnce,1).play()
+        step.current.clampWhenFinished=true
+      }
+    }
+    previous.current=null
+    return ()=>{
+      if(clip && isIdle(clip.name))previous.current=capturePose(root)
+      step.current=null
+      mixer.stopAllAction()
+      mixer.uncacheRoot(root)
+    }
   },[clip,mixer,root])
-  useFrame((_,dt)=>{if(speed && clip) mixer.update(Math.min(dt,.1)*speed)})
+  useFrame((_,dt)=>{
+    if(!speed||!clip)return
+    mixer.update(Math.min(dt,.1)*speed)
+    if(step.current?.paused){
+      step.current.stop()
+      step.current=null
+      mixer.clipAction(clip).play()
+      mixer.setTime(0)
+    }
+  })
+  // Registered after the mixer so transitions and the first frame use the live pose.
+  useFrame(()=>{cloth.current?.update()})
   return <primitive object={root}/>
 }
 
@@ -93,7 +135,11 @@ export function CastPreview(props:Props & {collection:Collection}) {
   const [root,setRoot] = useState<T.Group>()
   const [error,fail] = useState(false)
   const [attempt,retry] = useState(0)
-  const {url, revision} = rigRecord(props.collection, props.name)
+  // Local review only. Production keeps the released collection pin.
+  const candidate = import.meta.env.DEV && !!import.meta.env.NARUTO_REVIEW_SHA && props.collection === 'naruto/v2' && props.name === 'Naruto'
+  const {url, revision} = candidate
+    ? {url: '/assets/anime/naruto/v2/Naruto.glb', revision: import.meta.env.NARUTO_REVIEW_SHA}
+    : rigRecord(props.collection, props.name)
   useEffect(()=>{
     const controller = new AbortController()
     const {signal} = controller
@@ -109,7 +155,7 @@ export function CastPreview(props:Props & {collection:Collection}) {
       if (props.name === 'Rob_Lucci') loaded.animations = gltf.animations
       if(signal.aborted) dispose(loaded)
       else {
-        fitNarutoTrousers(loaded)
+        if(!candidate) fitNarutoTrousers(loaded)
         if (props.name === 'Neji') fitNejiLayers(loaded)
         // Some GLBs bake their hair as unlit. The Studio shader requires
         // view-space normals and light uniforms from a lit material.
@@ -129,7 +175,7 @@ export function CastPreview(props:Props & {collection:Collection}) {
           }
         })
         unlit.forEach(m=>m.dispose())
-        maskCoveredSkin(loaded)
+        if(!loaded.getObjectByName('AlexBody')?.userData.morphoraSlot) maskCoveredSkin(loaded)
         setRoot(loaded)
       }
     }
@@ -168,9 +214,13 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
   })
   const [past,setPast] = useState<Look[]>([])
   const [future,setFuture] = useState<Look[]>([])
+  const studio = React.useContext(InCastStudio)
+  const studioWire = useCreatorStore(s => studio && s.wireframe)
   const [grid,showGrid] = useState(true)
   const [wire,showWire] = useState(false)
   const orbit = React.useRef<React.ElementRef<typeof OrbitControls>>(null)
+  const stage = React.useRef<HTMLDivElement>(null)
+  useStudioWheel(stage, orbit, true)
   const [category,choose] = useState(categories[0]!)
   function edit(next:Look){
     setPast([...past.slice(-49),look])
@@ -196,15 +246,24 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
     if(part) edit({...look,tint:{...look.tint,[part.name]:color}})
   }
   useEffect(()=>{
-    parts.forEach(p=>{p.material.wireframe=wire})
-  },[parts,wire])
+    parts.forEach(p=>{p.material.wireframe=studio ? studioWire : wire})
+  },[parts,wire,studio,studioWire])
   useEffect(()=>{
     let active = true
     if (root.animations.length) {
       setClips(root.animations)
       return
     }
-    clonePreviewClips().then(data=>{ if(active) setClips(fitMotion(root,data)) })
+    clonePreviewClips().then(data=>{ if(!active)return
+      let sprint:T.AnimationClip|undefined
+      try { sprint=ninjaSprint(data,root) } catch { /* Non-humanoid cast keeps the original library. */ }
+      const library=fitMotion(root,data.map(c=>c.clone()))
+      const available=sprint?[...library,sprint]:library
+      if(sprint) {
+        try { available.push(ninjaJump(data,root)) } catch { console.warn('Jump rig incompatible') }
+      }
+      try {available.push(...idles.map(id=>ninjaIdle(root,id)))} catch(error){console.warn('Idle rig incompatible',error)}
+      setClips(available) })
       .catch(e=>{if(active){console.error(e);setFailed(true)}})
     return ()=>{active=false}
   },[root])
@@ -228,7 +287,7 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
         <item.icon size={17}/><span>{item.title}</span>
       </button>)}
     </div>
-    <div className="cast-stage">
+    <div className="cast-stage" ref={stage}>
       <div className="cast-viewport-tools">
         <button title="Undo" aria-label="Undo" disabled={!past.length} onClick={()=>{
           setFuture([...future,look]);apply(past.at(-1)!);setPast(past.slice(0,-1))
@@ -236,10 +295,15 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
         <button title="Redo" aria-label="Redo" disabled={!future.length} onClick={()=>{
           setPast([...past,look]);apply(future.at(-1)!);setFuture(future.slice(0,-1))
         }}><Redo2 size={16}/></button>
+        {!studio && <>
         <button title="Grid" aria-label="Grid" aria-pressed={grid} onClick={()=>showGrid(!grid)}><Grid3X3 size={16}/></button>
         <button title="Wireframe" aria-label="Wireframe" aria-pressed={wire} onClick={()=>showWire(!wire)}><Box size={16}/></button>
-        <button title="Reset view" aria-label="Reset view" onClick={()=>orbit.current?.reset()}><Scan size={16}/></button>
+        <button title="Reset view" aria-label="Reset view" onClick={()=>orbit.current?.reset()}><Scan size={16}/></button></>}
       </div>
+      {studio ? <Viewport3D cast={{root, height:1.82, content:<>
+        <Actor root={root} clip={animation} speed={playing?speed:0}/>
+        <StudioEffects root={root} enabled={!studioWire}/>
+      </>}}/> : <>
       <Canvas shadows camera={{position:[0,1.38,4],fov:34,near:0.01}} dpr={[1,1.5]}>
         <StudioLights />
         <Actor root={root} clip={animation} speed={playing?speed:0}/>
@@ -247,7 +311,8 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
         <StudioGround grid={grid}/>
         <OrbitControls ref={orbit} makeDefault target={[0,.91,0]} minDistance={.4} maxDistance={8}/>
       </Canvas>
-      <footer>Drag to rotate · Scroll or pinch to zoom</footer>
+      <footer>Drag to rotate · Two-finger slide to pan · Pinch or Ctrl + scroll to zoom</footer>
+        </>}
     </div>
     <aside key={category.title}>
       <h2>{characterLabel(name)}</h2>

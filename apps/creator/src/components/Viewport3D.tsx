@@ -1,9 +1,10 @@
+import { updateMovingHair } from '@character-studio/character-exporter';
 import { ATTACK } from '../aniguard/attack';
-import { NINJA_IDLE } from '../aniguard/ninja';
+import { useStudioWheel } from './useStudioWheel';
 import {createHeadView} from '../runtime/headView';
 import { Appearance } from './StudioTheme';
 import { HairPanel } from './HairPanel';
-import { previewMotion, useMotion, tapAttack } from '../runtime/alexMotion';
+import { sprintSpeed, previewMotion, useMotion, tapAttack } from '../runtime/alexMotion';
 import { illustrate, inspectionModes, type FaceMode } from '../runtime/anime';
 import { tintHairInk } from '../runtime/hairInk';
 import { realize } from '../runtime/realistic';
@@ -50,20 +51,21 @@ import { RealisticStage } from './RealisticStage';
 function computeCameraTargetAndPosition(
   preset: CameraViewPreset,
   instance: CharacterInstance | null,
+  castHeight?: number,
 ): { position: THREE.Vector3; target: THREE.Vector3 } {
-  const height = instance?.config.body.height ?? 1.75;
+  const height = castHeight ?? instance?.config.body.height ?? 1.75;
   const centerY = height * 0.52;
 
   if (preset === 'face') {
     const headBone = instance?.boneMap.Head;
-    const headPos = new THREE.Vector3(0, height * 0.89, 0);
+    const headPos = new THREE.Vector3(0, height * (castHeight ? 0.875 : 0.89), 0);
     if (headBone) {
       headBone.getWorldPosition(headPos);
       headPos.y += 0.06;
     }
     return {
       target: headPos.clone(),
-      position: new THREE.Vector3(headPos.x, headPos.y + 0.02, headPos.z + 0.56),
+      position: new THREE.Vector3(headPos.x, headPos.y + 0.02, headPos.z + (castHeight ? height * 0.41 : 0.56)),
     };
   }
 
@@ -71,7 +73,7 @@ function computeCameraTargetAndPosition(
     const target = new THREE.Vector3(0, height * 0.72, 0);
     return {
       target,
-      position: new THREE.Vector3(0, height * 0.74, 1.35),
+      position: new THREE.Vector3(0, height * 0.74, castHeight ? height * 0.98 : 1.35),
     };
   }
 
@@ -106,7 +108,15 @@ function computeCameraTargetAndPosition(
   }
 }
 
+interface CastSubject {
+  root: THREE.Group;
+  height: number;
+  content: React.ReactNode;
+  dense?: boolean;
+}
+
 interface CharacterSceneProps {
+  cast?: CastSubject;
   faceMode: FaceMode;
   instanceRef: React.MutableRefObject<CharacterInstance | null>;
   controlsRef: React.MutableRefObject<React.ComponentRef<typeof OrbitControls> | null>;
@@ -145,6 +155,8 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
   } = props;
   const DevAnatomyController = import.meta.env.DEV ? props.devAnatomyController : null;
   const { gl, camera, scene } = useThree();
+  const castRoot = props.cast?.root;
+  const castHeight = props.cast?.height;
   const getThree = useThree((state) => state.get);
   const characterMountRef = useRef<THREE.Group>(null);
   const skeletonHelperRef = useRef<THREE.SkeletonHelper | null>(null);
@@ -211,6 +223,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
   const loadedBodyKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (castRoot) return;
     let cancelled = false;
 
     async function syncCharacter() {
@@ -327,7 +340,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     return () => {
       cancelled = true;
     };
-  }, [config, instanceRef, setCapabilities, setErrorMessage, setLoadingState, setRenderStats]);
+  }, [castRoot, config, instanceRef, setCapabilities, setErrorMessage, setLoadingState, setRenderStats]);
 
   // Wireframe toggle
   useEffect(() => {
@@ -343,26 +356,28 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       skeletonHelperRef.current.dispose();
       skeletonHelperRef.current = null;
     }
-    if (showSkeleton && inst && mount && inst.allBones.length > 0) {
-      const helper = new THREE.SkeletonHelper(inst.object3D);
+    const skeletonRoot = castRoot ?? (inst?.allBones.length ? inst.object3D : null);
+    if (showSkeleton && skeletonRoot && mount) {
+      const helper = new THREE.SkeletonHelper(skeletonRoot);
       helper.name = 'EditorSkeletonHelper';
       mount.add(helper);
       skeletonHelperRef.current = helper;
     }
-  }, [showSkeleton, config.gender, config.body.assetId, instanceRef]);
+  }, [castRoot, showSkeleton, config.gender, config.body.assetId, instanceRef]);
 
   // Trigger camera transitions on preset button click
   useEffect(() => {
     const { position, target } = computeCameraTargetAndPosition(
       cameraRequest.preset,
       instanceRef.current,
+      castHeight,
     );
     transitionRef.current = {
       active: true,
       desiredPos: position,
       desiredTarget: target,
     };
-  }, [cameraRequest, instanceRef]);
+  }, [cameraRequest, instanceRef, castHeight]);
 
   const sparring = useMotion(s => s.clip === ATTACK);
   useEffect(() => {
@@ -380,7 +395,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
   }, [sparring, camera, controlsRef]);
 
   // FPS & draw call telemetry accumulator (throttled to ~2.5Hz)
-  const resting = useRef<CharacterInstance | null>(null);
+
   const perfRef = useRef({ frames: 0, elapsed: 0 });
 
   useFrame((_, delta) => {
@@ -388,22 +403,8 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     if (!devSculptEnabled) {
       motion.current?.update(delta);
       const instance = instanceRef.current;
-      if (instance && useMotion.getState().clip === NINJA_IDLE) {
-        if (resting.current !== instance) {
-          // Finish a blink already in progress without clearing user expressions.
-          const face = instance.face;
-          const suppressed = face.suppressed;
-          face.suppressed = true;
-          face.update(Math.max(0.02, face.duration));
-          face.suppressed = suppressed;
-          instance.hair.reset();
-          resting.current = instance;
-        }
-      } else {
-        resting.current = null;
-        instance?.face.update(delta);
-        instance?.hair.update(delta, _.camera.position.length());
-      }
+      instance?.face.update(delta);
+      if (instance) updateMovingHair(instance.hair, instance.object3D, delta, _.camera.position.length(), sprintSpeed(instance.object3D));
     } else if (useMotion.getState().clip) {
       motion.current?.update(delta);
     }
@@ -508,7 +509,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       )}
 
       {/* Character Mount Root */}
-      <group ref={characterMountRef} name="CharacterViewportMount" />
+      <group ref={characterMountRef} name="CharacterViewportMount">{props.cast?.content}</group>
 
       {/* Developer-only Anatomy View 3D Controller */}
       {import.meta.env.DEV && devAnatomyEnabled && !devSculptEnabled && DevAnatomyController && (
@@ -539,6 +540,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
 };
 
 interface Viewport3DProps {
+  cast?: CastSubject;
   onQuickSave?: () => void;
   onQuickExport?: () => void;
   devAnatomyEnabled?: boolean;
@@ -551,6 +553,7 @@ interface Viewport3DProps {
 }
 
 export const Viewport3D: React.FC<Viewport3DProps> = ({
+  cast,
   onQuickSave,
   onQuickExport,
   devAnatomyEnabled,
@@ -663,67 +666,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
-  // Trackpad & wheel ergonomics:
-  // - Two-finger slide (wheel without ctrlKey) pans camera & target without zooming
-  // - Pinch-to-zoom (wheel with ctrlKey on macOS trackpads) zooms smoothly toward target
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const applyZoom = (factor: number) => {
-      const ctrl = controlsRef.current;
-      if (!ctrl) return;
-      const cam = ctrl.object;
-      if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) {
-        const offset = cam.position.clone().sub(ctrl.target);
-        const dist = offset.length();
-        const nextDist = Math.min(12, Math.max(0.18, dist * factor));
-        offset.setLength(nextDist);
-        cam.position.copy(ctrl.target).add(offset);
-      } else {
-        const ortho = cam as THREE.OrthographicCamera;
-        ortho.zoom = Math.min(2000, Math.max(40, ortho.zoom / factor));
-        ortho.updateProjectionMatrix();
-      }
-      ctrl.update();
-    };
-
-    const onWheel = (e: WheelEvent) => {
-      // Compact tool rows scroll independently of the model camera.
-      if (e.target instanceof Element && e.target.closest('.studio-view-tools')) return;
-      e.preventDefault();
-      const ctrl = controlsRef.current;
-      if (!ctrl) return;
-
-      if (e.ctrlKey || e.metaKey) {
-        // Pinch-to-zoom (or Ctrl/Cmd + wheel)
-        const zoomFactor = Math.exp(e.deltaY * 0.008);
-        applyZoom(zoomFactor);
-      } else {
-        // Two-finger slide -> Pan without zooming
-        const cam = ctrl.object;
-        const dist = cam.position.distanceTo(ctrl.target);
-        const panScale = Math.max(0.0008, dist * 0.0014);
-
-        const right = new THREE.Vector3();
-        const up = new THREE.Vector3();
-        cam.updateMatrixWorld();
-        right.setFromMatrixColumn(cam.matrixWorld, 0);
-        up.setFromMatrixColumn(cam.matrixWorld, 1);
-
-        const panOffset = new THREE.Vector3()
-          .addScaledVector(right, e.deltaX * panScale)
-          .addScaledVector(up, -e.deltaY * panScale);
-
-        cam.position.add(panOffset);
-        ctrl.target.add(panOffset);
-        ctrl.update();
-      }
-    };
-
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, []);
+  useStudioWheel(containerRef, controlsRef);
 
   const stepZoom = (factor: number) => {
     const ctrl = controlsRef.current;
@@ -793,11 +736,12 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
             if (attacking && down?.id === e.pointerId && Math.hypot(e.clientX-down.x,e.clientY-down.y)<6) tapAttack();
           }}
           shadows
-          dpr={dpr}
+          dpr={cast?.dense ? Math.min(1, dpr) : dpr}
           gl={{ antialias: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping }}
         >
           <color attach="background" args={[viewportBackground]} />
           <CharacterScene
+            cast={cast}
             faceMode={faceMode}
             background={viewportBackground}
             instanceRef={instanceRef}
@@ -940,7 +884,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
 
               <span className="h-3.5 w-px bg-[#2A2638] mx-0.5" />
 
-              {import.meta.env.DEV && look === 'anime' && isIllustratedBody(bodyId) && (
+              {!cast && import.meta.env.DEV && look === 'anime' && isIllustratedBody(bodyId) && (
                 <select aria-label={inspectionLabel} title={inspectionLabel} value={faceMode}
                   onChange={e=>setFaceMode(e.target.value as FaceMode)}
                   className="max-w-28 bg-[#17141F] text-[11px] text-[#F5F3FB] border border-[#2A2638] rounded px-1 py-0.5">
@@ -1123,7 +1067,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         )}
 
         {/* Loading Indicator */}
-        {isLoadingCharacter && (
+        {!cast && isLoadingCharacter && (
           <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded border border-[#2A2638] bg-[#110F18]/95 px-3 py-1.5 text-xs text-[#F5F3FB]">
             <span className="h-2 w-2 rounded-full bg-[#7C5CFF] animate-pulse" />
             Loading character assets...
@@ -1131,7 +1075,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         )}
 
         {/* Error Alert Banner */}
-        {errorMessage && (
+        {!cast && errorMessage && (
           <div
             data-testid="viewport-error"
             className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 rounded border border-red-500/50 bg-[#1A1724]/95 px-3 py-2 text-xs text-red-200"

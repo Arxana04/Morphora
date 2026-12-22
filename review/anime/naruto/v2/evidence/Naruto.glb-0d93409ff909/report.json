@@ -1,0 +1,1197 @@
+{
+  "assetId": "Naruto",
+  "assetVersion": "2.1.0",
+  "assetHash": "0d93409ff90945b3e4925feadd3d29043cef1b08e7827e7484efb8372c5511be",
+  "metadataHash": "b793158264f3d0a0972177567bfea98bc44a72f25858a183cf2aa8ccc197f5f9",
+  "category": "body",
+  "standardVersion": "1.0.0",
+  "profile": {
+    "id": "morphora_anime_v1",
+    "version": "1.0.0",
+    "sha256": "0736ea8fd64c6ba09a7a0a3837490aac7a5ba99d12de09a43bd270afd1ac9621"
+  },
+  "validatorVersion": "0.7.0",
+  "ruleVersions": {
+    "anatomy": "2.1.0",
+    "file": "1.0.0",
+    "metadata": "1.0.0",
+    "geometry": "1.0.0",
+    "material": "1.0.0",
+    "rig": "1.0.0",
+    "compatibility": "2.1.0",
+    "physics": "3.1.0",
+    "visual": "4.0.0",
+    "face.blink": "1.0.0",
+    "hair.animation": "1.0.0",
+    "export.integrity": "1.0.0"
+  },
+  "references": {
+    "male_lean": {
+      "version": "2.0.0",
+      "sha256": "a433c7d4cc1d44f71d264cf131f8cecba9540049bfbb067839ab0ca76808481a"
+    }
+  },
+  "technicalOutcome": "PASS_TECHNICAL",
+  "outcome": "REVIEW_REQUIRED",
+  "maintainerReview": "pending",
+  "checks": [
+    {
+      "ruleId": "metadata.schema",
+      "category": "metadata",
+      "status": "pass",
+      "message": "Version 1 metadata.",
+      "suggestedFix": "Supply the matching .json sidecar using schemaVersion 1.",
+      "severity": "info"
+    },
+    {
+      "ruleId": "metadata.category",
+      "category": "metadata",
+      "status": "pass",
+      "message": "Declared category and material profile",
+      "measuredValue": [
+        "body",
+        "mixed"
+      ],
+      "expectedValue": [
+        "body",
+        [
+          "skin",
+          "mixed"
+        ]
+      ],
+      "suggestedFix": "Match the category and its permitted profiles.",
+      "severity": "info"
+    },
+    {
+      "ruleId": "file.container",
+      "category": "file",
+      "status": "pass",
+      "message": "Bounded self-contained binary.",
+      "measuredValue": 7996612,
+      "severity": "info"
+    },
+    {
+      "ruleId": "file.khronos",
+      "category": "file",
+      "status": "pass",
+      "message": "Khronos glTF Validator",
+      "measuredValue": {
+        "errors": 0,
+        "truncated": false
+      },
+      "expectedValue": 0,
+      "suggestedFix": "Repair the errors in the attached Khronos evidence.",
+      "severity": "info"
+    },
+    {
+      "ruleId": "geometry.metrics",
+      "category": "geometry",
+      "status": "pass",
+      "message": "Default scene • indexed vertices per draw",
+      "measuredValue": {
+        "vertices": 55774,
+        "triangles": 100827,
+        "meshes": 11,
+        "primitives": 11,
+        "draws": 11,
+        "materials": 11,
+        "components": 709,
+        "coincidentPositions": 3277,
+        "degenerate": 0,
+        "bounds": {
+          "min": [
+            -0.2846490442752838,
+            -0.0002661831967998296,
+            -0.2099374383687973
+          ],
+          "max": [
+            0.28464779257774353,
+            1.6555954217910767,
+            0.19320353865623474
+          ],
+          "dimensions": [
+            0.5692968368530273,
+            1.6558616049878765,
+            0.40314097702503204
+          ]
+        },
+        "uv": false,
+        "normals": true,
+        "skinned": 11,
+        "morphTargets": [
+          "bodyMass",
+          "muscularity",
+          "shoulderWidth",
+          "chestWidth",
+          "waistWidth",
+          "hipWidth",
+          "neckThickness"
+        ]
+      },
+      "severity": "info"
+    },
+    {
+      "ruleId": "geometry.triangle-budget",
+      "category": "geometry",
+      "status": "fail",
+      "message": "Provisional triangle budget",
+      "measuredValue": 100827,
+      "expectedValue": 20000,
+      "suggestedFix": "Remove hidden surfaces and simplify low-curvature regions.",
+      "severity": "warning",
+      "instruction": "instructions/body.md"
+    },
+    {
+      "ruleId": "geometry.topology",
+      "category": "geometry",
+      "status": "pass",
+      "message": "Surface quality and split positions",
+      "measuredValue": {
+        "degenerate": 0,
+        "duplicates": 3277,
+        "components": 709,
+        "normals": true
+      },
+      "suggestedFix": "Check zero-area faces and missing normals. Preserve intentional seams and disconnected parts.",
+      "severity": "info"
+    },
+    {
+      "ruleId": "geometry.morphs",
+      "category": "geometry",
+      "status": "pass",
+      "message": "Required position morphs",
+      "measuredValue": [],
+      "expectedValue": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ],
+      "suggestedFix": "Export the declared named morph targets.",
+      "severity": "info"
+    },
+    {
+      "ruleId": "material.resources",
+      "category": "material",
+      "status": "pass",
+      "message": "Material and texture budgets",
+      "measuredValue": {
+        "textures": 1,
+        "sizes": [
+          [
+            1024,
+            1024
+          ]
+        ],
+        "count": 11
+      },
+      "expectedValue": {
+        "textures": 8,
+        "materials": 12,
+        "maxSize": 2048
+      },
+      "suggestedFix": "Atlas related maps and reduce texture resolution.",
+      "severity": "info"
+    },
+    {
+      "ruleId": "material.profile",
+      "category": "material",
+      "status": "pass",
+      "message": "Material within profile",
+      "measuredValue": {
+        "profile": "skin",
+        "metal": 0,
+        "rough": 0.8,
+        "alpha": "OPAQUE",
+        "emission": [
+          0,
+          0,
+          0
+        ],
+        "extensions": [],
+        "normal": false,
+        "toon": false
+      },
+      "expectedValue": [
+        0,
+        0.5
+      ],
+      "severity": "info",
+      "affectedObject": "mat_body_skin"
+    },
+    {
+      "ruleId": "material.profile",
+      "category": "material",
+      "status": "pass",
+      "message": "Material within profile",
+      "measuredValue": {
+        "profile": "hair",
+        "metal": 0,
+        "rough": 0.88,
+        "alpha": "OPAQUE",
+        "emission": [
+          0,
+          0,
+          0
+        ],
+        "extensions": [],
+        "normal": false,
+        "toon": false
+      },
+      "expectedValue": [
+        0.12,
+        0.38
+      ],
+      "severity": "info",
+      "affectedObject": "Naruto_hair"
+    },
+    {
+      "ruleId": "material.toon",
+      "category": "material",
+      "status": "fail",
+      "message": "Hair uses ordinary PBR.",
+      "suggestedFix": "Verify shading in the production preview or supply MToon.",
+      "severity": "warning",
+      "affectedObject": "Naruto_hair",
+      "instruction": "instructions/materials.md"
+    },
+    {
+      "ruleId": "material.profile",
+      "category": "material",
+      "status": "pass",
+      "message": "Material within profile",
+      "measuredValue": {
+        "profile": "fabric",
+        "metal": 0,
+        "rough": 0.88,
+        "alpha": "OPAQUE",
+        "emission": [
+          0,
+          0,
+          0
+        ],
+        "extensions": [],
+        "normal": false,
+        "toon": false
+      },
+      "expectedValue": [
+        0.1,
+        0.5
+      ],
+      "severity": "info",
+      "affectedObject": "Naruto_upper"
+    },
+    {
+      "ruleId": "material.profile",
+      "category": "material",
+      "status": "pass",
+      "message": "Material within profile",
+      "measuredValue": {
+        "profile": "fabric",
+        "metal": 0,
+        "rough": 0.88,
+        "alpha": "OPAQUE",
+        "emission": [
+          0,
+          0,
+          0
+        ],
+        "extensions": [],
+        "normal": false,
+        "toon": false
+      },
+      "expectedValue": [
+        0.1,
+        0.5
+      ],
+      "severity": "info",
+      "affectedObject": "Naruto_lower"
+    },
+    {
+      "ruleId": "material.profile",
+      "category": "material",
+      "status": "pass",
+      "message": "Material within profile",
+      "measuredValue": {
+        "profile": "leather",
+        "metal": 0,
+        "rough": 0.88,
+        "alpha": "OPAQUE",
+        "emission": [
+          0,
+          0,
+          0
+        ],
+        "extensions": [],
+        "normal": false,
+        "toon": false
+      },
+      "expectedValue": [
+        0.2,
+        0.28
+      ],
+      "severity": "info",
+      "affectedObject": "Naruto_shoes"
+    },
+    {
+      "ruleId": "material.profile",
+      "category": "material",
+      "status": "pass",
+      "message": "Material within profile",
+      "measuredValue": {
+        "profile": "fabric",
+        "metal": 0,
+        "rough": 0.88,
+        "alpha": "OPAQUE",
+        "emission": [
+          0,
+          0,
+          0
+        ],
+        "extensions": [],
+        "normal": false,
+        "toon": false
+      },
+      "expectedValue": [
+        0.1,
+        0.5
+      ],
+      "severity": "info",
+      "affectedObject": "Naruto_protector"
+    },
+    {
+      "ruleId": "material.profile",
+      "category": "material",
+      "status": "pass",
+      "message": "Material within profile",
+      "measuredValue": {
+        "profile": "fabric",
+        "metal": 0,
+        "rough": 0.88,
+        "alpha": "OPAQUE",
+        "emission": [
+          0,
+          0,
+          0
+        ],
+        "extensions": [],
+        "normal": false,
+        "toon": false
+      },
+      "expectedValue": [
+        0.1,
+        0.5
+      ],
+      "severity": "info",
+      "affectedObject": "Naruto_patches"
+    },
+    {
+      "ruleId": "material.profile",
+      "category": "material",
+      "status": "pass",
+      "message": "Material within profile",
+      "measuredValue": {
+        "profile": "fabric",
+        "metal": 0,
+        "rough": 0.88,
+        "alpha": "OPAQUE",
+        "emission": [
+          0,
+          0,
+          0
+        ],
+        "extensions": [],
+        "normal": false,
+        "toon": false
+      },
+      "expectedValue": [
+        0.1,
+        0.5
+      ],
+      "severity": "info",
+      "affectedObject": "Naruto_wraps"
+    },
+    {
+      "ruleId": "material.profile",
+      "category": "material",
+      "status": "pass",
+      "message": "Material within profile",
+      "measuredValue": {
+        "profile": "leather",
+        "metal": 0,
+        "rough": 0.88,
+        "alpha": "OPAQUE",
+        "emission": [
+          0,
+          0,
+          0
+        ],
+        "extensions": [],
+        "normal": false,
+        "toon": false
+      },
+      "expectedValue": [
+        0.2,
+        0.28
+      ],
+      "severity": "info",
+      "affectedObject": "Naruto_pouch"
+    },
+    {
+      "ruleId": "material.profile",
+      "category": "material",
+      "status": "pass",
+      "message": "Material within profile",
+      "measuredValue": {
+        "profile": "fabric",
+        "metal": 0,
+        "rough": 0.88,
+        "alpha": "OPAQUE",
+        "emission": [
+          0,
+          0,
+          0
+        ],
+        "extensions": [],
+        "normal": false,
+        "toon": false
+      },
+      "expectedValue": [
+        0.1,
+        0.5
+      ],
+      "severity": "info",
+      "affectedObject": "Naruto_bracers"
+    },
+    {
+      "ruleId": "material.profile",
+      "category": "material",
+      "status": "pass",
+      "message": "Material within profile",
+      "measuredValue": {
+        "profile": "fabric",
+        "metal": 0,
+        "rough": 0.88,
+        "alpha": "OPAQUE",
+        "emission": [
+          0,
+          0,
+          0
+        ],
+        "extensions": [],
+        "normal": false,
+        "toon": false
+      },
+      "expectedValue": [
+        0.1,
+        0.5
+      ],
+      "severity": "info",
+      "affectedObject": "Naruto_shinWraps"
+    },
+    {
+      "ruleId": "material.color-space",
+      "category": "material",
+      "status": "pass",
+      "message": "Texture usage by image index",
+      "measuredValue": {
+        "0": [
+          "sRGB"
+        ]
+      },
+      "suggestedFix": "Separate color textures from linear data maps.",
+      "severity": "info"
+    },
+    {
+      "ruleId": "rig.attachment",
+      "category": "rig",
+      "status": "pass",
+      "message": "Attachment contract",
+      "measuredValue": {
+        "rigid": false,
+        "sockets": []
+      },
+      "expectedValue": {
+        "skinned": true,
+        "sockets": []
+      },
+      "suggestedFix": "Bind required geometry or specify one supported rigid socket.",
+      "severity": "info"
+    },
+    {
+      "ruleId": "rig.skin",
+      "category": "rig",
+      "status": "pass",
+      "message": "Humanoid skin bindings",
+      "measuredValue": {
+        "errors": [],
+        "joints": [
+          62,
+          62,
+          62,
+          62,
+          62,
+          62,
+          62,
+          62,
+          62,
+          62,
+          62
+        ],
+        "vertices": 55810,
+        "maxInfluences": 4
+      },
+      "expectedValue": "humanoid_v1",
+      "suggestedFix": "Restore the canonical hierarchy, valid bind matrices and normalized weights.",
+      "severity": "info"
+    },
+    {
+      "ruleId": "compatibility.reference",
+      "category": "compatibility",
+      "status": "pass",
+      "message": "Pinned body loaded.",
+      "measuredValue": "male_lean",
+      "severity": "info",
+      "affectedObject": "male_lean"
+    },
+    {
+      "ruleId": "compatibility.bind",
+      "category": "compatibility",
+      "status": "pass",
+      "message": "Rest matrices and inverse binds",
+      "measuredValue": {
+        "preset": "male_lean",
+        "different": []
+      },
+      "expectedValue": "within 0.001",
+      "suggestedFix": "Rebind to the reference skeleton.",
+      "severity": "info",
+      "affectedObject": "male_lean"
+    },
+    {
+      "ruleId": "anatomy.landmarks",
+      "category": "anatomy",
+      "status": "pass",
+      "message": "Coarse landmark distances in bind-space metres",
+      "measuredValue": {
+        "preset": "male_lean",
+        "gaps": {
+          "Hips": 0,
+          "Head": 0
+        }
+      },
+      "expectedValue": 0.15,
+      "suggestedFix": "Check origin, scale and placement in the reference view.",
+      "severity": "info",
+      "affectedObject": "male_lean"
+    },
+    {
+      "ruleId": "anatomy.reference",
+      "category": "anatomy",
+      "status": "pass",
+      "message": "Preset measurements in bind-space millimetres",
+      "measuredValue": {
+        "preset": "male_lean",
+        "shoulders": [
+          {
+            "side": "Left",
+            "spanMm": 120.4,
+            "hits": 9,
+            "expectedProbes": 9,
+            "stations": [
+              {
+                "originMm": [
+                  85.7,
+                  1279.8,
+                  0
+                ],
+                "frontMm": 19.9,
+                "backMm": 30.3,
+                "topMm": 14.5
+              },
+              {
+                "originMm": [
+                  114.5,
+                  1270.8,
+                  0
+                ],
+                "frontMm": 17,
+                "backMm": 27.5,
+                "topMm": 14.2
+              },
+              {
+                "originMm": [
+                  143.2,
+                  1261.9,
+                  0
+                ],
+                "frontMm": 19.2,
+                "backMm": 26.9,
+                "topMm": 16.1
+              }
+            ]
+          },
+          {
+            "side": "Right",
+            "spanMm": 120.4,
+            "hits": 9,
+            "expectedProbes": 9,
+            "stations": [
+              {
+                "originMm": [
+                  -85.7,
+                  1279.8,
+                  0
+                ],
+                "frontMm": 19.9,
+                "backMm": 30.4,
+                "topMm": 14.4
+              },
+              {
+                "originMm": [
+                  -114.5,
+                  1270.8,
+                  0
+                ],
+                "frontMm": 17,
+                "backMm": 27.5,
+                "topMm": 14.2
+              },
+              {
+                "originMm": [
+                  -143.2,
+                  1261.9,
+                  0
+                ],
+                "frontMm": 18.5,
+                "backMm": 27.5,
+                "topMm": 15.8
+              }
+            ]
+          }
+        ],
+        "height": 1638.3,
+        "shoulderSpan": 344,
+        "hipJointSpan": 152,
+        "headSize": [
+          175.3,
+          207.6,
+          209.3
+        ],
+        "eyeSpacing": 68.1,
+        "ground": 0,
+        "head": [
+          0,
+          1368.5,
+          0
+        ],
+        "hips": [
+          0,
+          870.7,
+          0
+        ],
+        "neck": [
+          0,
+          1345.7,
+          0
+        ],
+        "chest": [
+          0,
+          1136.7,
+          0
+        ],
+        "eyeSurface": [
+          [
+            34,
+            1448.3,
+            94.1
+          ],
+          [
+            -34,
+            1448.3,
+            94.2
+          ]
+        ],
+        "availableSkin": {
+          "shoulders": true,
+          "torso": true,
+          "pelvis": true,
+          "feet": true
+        }
+      },
+      "severity": "info",
+      "affectedObject": "male_lean"
+    },
+    {
+      "ruleId": "anatomy.proportions",
+      "category": "anatomy",
+      "status": "pass",
+      "message": "Anatomical dimensions against the selected preset",
+      "measuredValue": {
+        "preset": "male_lean",
+        "actual": {
+          "height": 1655.9,
+          "shoulders": 344,
+          "hips": 152,
+          "torso": 475,
+          "eyeSpacing": 68.1
+        },
+        "deviations": []
+      },
+      "expectedValue": {
+        "height": 1638.3,
+        "shoulders": 344,
+        "hips": 152,
+        "torso": 475,
+        "eyeSpacing": 68.1
+      },
+      "suggestedFix": "Check the scale and review intentional differences in proportions.",
+      "severity": "info",
+      "affectedObject": "male_lean"
+    },
+    {
+      "ruleId": "compatibility.surface",
+      "category": "compatibility",
+      "status": "skipped",
+      "message": "Replacement bodies are not layered over a base.",
+      "measuredValue": "male_lean",
+      "severity": "info"
+    },
+    {
+      "ruleId": "physics.dressedCoverage",
+      "category": "physics",
+      "status": "review_required",
+      "message": "Verify each equipped layer on the posed character. Static rig checks cannot certify clearance.",
+      "measuredValue": [
+        "upperClothing",
+        "lowerClothing"
+      ],
+      "suggestedFix": "Run the dressed AniGuard sweep and inspect the visible skin and attachments.",
+      "severity": "warning",
+      "instruction": "instructions/physics.md"
+    },
+    {
+      "ruleId": "physics.metadata",
+      "category": "physics",
+      "status": "pass",
+      "message": "Spring profile, chains, colliders and parameter ranges",
+      "measuredValue": {
+        "springs": 0,
+        "colliders": 0
+      },
+      "expectedValue": "none",
+      "suggestedFix": "Check profile, spring hierarchy, references, collider shapes and numeric ranges.",
+      "severity": "info"
+    },
+    {
+      "ruleId": "physics.motion",
+      "category": "physics",
+      "status": "skipped",
+      "message": "Motion safety budget exceeded.",
+      "severity": "info"
+    },
+    {
+      "ruleId": "physics.coverage",
+      "category": "physics",
+      "status": "review_required",
+      "message": "Motion safety budget exceeded.",
+      "measuredValue": {
+        "triangles": 100827,
+        "joints": 0
+      },
+      "expectedValue": {
+        "version": "3.1.0",
+        "clipSamples": 12,
+        "poseSamples": 9,
+        "hairSamples": 256,
+        "maxTriangles": 75000,
+        "maxSpringJoints": 128,
+        "minEdgeMm": 1,
+        "stretchRatio": 1.65,
+        "collapseRatio": 0.2,
+        "anchorDriftMm": 45,
+        "hairDisplacementMm": 180,
+        "maxSpringAngleDeg": 55,
+        "maxStepSeconds": 0.016666666666666666
+      },
+      "suggestedFix": "Split the submission into smaller modules.",
+      "severity": "warning",
+      "instruction": "instructions/physics.md"
+    },
+    {
+      "ruleId": "visual.anime-style",
+      "category": "visual",
+      "status": "review_required",
+      "message": "Maintainer review of production and neutral views required.",
+      "expectedValue": [
+        "Readable silhouette and coherent anatomy",
+        "Simplified surfaces and controlled detail",
+        "Consistent toon shading without unintended shine",
+        "Stylized proportions and smooth skin"
+      ],
+      "suggestedFix": "Compare only with reviewed examples in the same category.",
+      "severity": "info",
+      "instruction": "instructions/body.md"
+    },
+    {
+      "ruleId": "visual.features",
+      "category": "visual",
+      "status": "skipped",
+      "message": "Run style analysis to inspect the isolated asset.",
+      "severity": "info"
+    },
+    {
+      "ruleId": "visual.classifier",
+      "category": "visual",
+      "status": "skipped",
+      "message": "A category model requires human-reviewed examples.",
+      "severity": "info"
+    },
+    {
+      "ruleId": "face.blink.morphIntegrity",
+      "category": "face",
+      "status": "pass",
+      "message": "Provide paired blinkLeft and blinkRight position targets or a supported painted portrait.",
+      "measuredValue": {
+        "targets": [],
+        "painted": true,
+        "errors": []
+      },
+      "suggestedFix": "Repair the blink targets or declare a compatible blinkAtlas on the skin mesh.",
+      "severity": "info"
+    },
+    {
+      "ruleId": "face.blink.shaderConsistency",
+      "category": "face",
+      "status": "review_required",
+      "message": "Check the open atlas against the original and verify moving eyelid masks under opposite lighting.",
+      "severity": "error",
+      "instruction": "instructions/blink.md"
+    },
+    {
+      "ruleId": "face.blink.eyelidClosure",
+      "category": "face",
+      "status": "review_required",
+      "message": "Compare open, half and full closure. No iris or highlight may remain at full closure.",
+      "severity": "error",
+      "instruction": "instructions/blink.md"
+    },
+    {
+      "ruleId": "face.blink.eyePenetration",
+      "category": "face",
+      "status": "review_required",
+      "message": "Inspect both profiles and three-quarter views for gaps and penetration.",
+      "severity": "error",
+      "instruction": "instructions/blink.md"
+    },
+    {
+      "ruleId": "face.blink.cornerStability",
+      "category": "face",
+      "status": "review_required",
+      "message": "Check both canthi, brows and cheek landmarks against the open frame.",
+      "severity": "error",
+      "instruction": "instructions/blink.md"
+    },
+    {
+      "ruleId": "face.blink.eyelashAttachment",
+      "category": "face",
+      "status": "review_required",
+      "message": "Follow the lash roots through closing and reopening.",
+      "severity": "error",
+      "instruction": "instructions/blink.md"
+    },
+    {
+      "ruleId": "face.blink.outlineConsistency",
+      "category": "face",
+      "status": "review_required",
+      "message": "Check the silhouette pass and closed contour at near and far distances.",
+      "severity": "error",
+      "instruction": "instructions/blink.md"
+    },
+    {
+      "ruleId": "face.blink.animationBlending",
+      "category": "face",
+      "status": "review_required",
+      "message": "Play independent winks and automatic blinks during locomotion and head turns.",
+      "severity": "error",
+      "instruction": "instructions/blink.md"
+    },
+    {
+      "ruleId": "face.blink.exportCompatibility",
+      "category": "face",
+      "status": "review_required",
+      "message": "Reload the GLB independently and operate both targets or rebind the atlas driver.",
+      "severity": "error",
+      "instruction": "instructions/blink.md"
+    },
+    {
+      "ruleId": "hair.animation.inputs",
+      "category": "hair",
+      "status": "pass",
+      "message": "Hair attachment, profile, topology and flexibility streams",
+      "measuredValue": {
+        "evidence": [
+          {
+            "mesh": "",
+            "profile": "short",
+            "count": 7696,
+            "roots": 5367,
+            "tips": 39,
+            "attached": true,
+            "indexed": true,
+            "normals": 7696
+          },
+          {
+            "mesh": "",
+            "profile": "decorative",
+            "count": 5531,
+            "roots": 5363,
+            "tips": 17,
+            "attached": true,
+            "indexed": true,
+            "normals": 5531
+          }
+        ],
+        "errors": []
+      },
+      "suggestedFix": "Bind hair to Head, supply indexed normals and declare a supported profile with a scalar _HAIRFLEX stream.",
+      "severity": "info"
+    },
+    {
+      "ruleId": "hair.animation.rootStability",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Track scalp, hairline and tie positions relative to the animated head.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.restShapePreservation",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Compare the settled mesh with its authored rest shape.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.segmentLength",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Measure maximum length error along each constrained chain.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.angularLimits",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Measure the largest segment angle under a strong gust.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.windResponse",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Capture stillness, build-up, sustained breeze, decay and recovery.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.windDirection",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Reverse world wind and compare signed tip displacement.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.inertia",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Capture acceleration, stopping, turning, jumping and landing.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.damping",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Measure the decreasing amplitude after a gust.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.settling",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Record residual tip velocity after recovery.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.frameRateIndependence",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Compare seeded motion at 30, 60 and 120 FPS and after a tab pause.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.faceCollision",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Inspect face, ear and eye clearance through the head-turn range.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.clothingCollision",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Record supported collar and hood proxies and unsupported combinations.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.selfCollision",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Inspect independent tails and adjacent locks during turns.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.outlineSynchronization",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Compare silhouette and hull in front, three-quarter, side and rear views.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.normalConsistency",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Check cel bands and highlights under moving lights.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.cameraOrbitStability",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Orbit a still character in zero wind and compare local vertex positions.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.performance",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Record CPU time and draw cost with multiple avatars at near and far distances.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "hair.animation.exportCompatibility",
+      "category": "hair",
+      "status": "review_required",
+      "message": "Reimport the neutral GLB, inspect skin weights and reattach a compatible wind provider.",
+      "severity": "error",
+      "instruction": "instructions/hair.md"
+    },
+    {
+      "ruleId": "export.integrity",
+      "category": "export",
+      "status": "pass",
+      "message": "Exact source hashes and component slots",
+      "severity": "info"
+    },
+    {
+      "ruleId": "export.rig",
+      "category": "export",
+      "status": "pass",
+      "message": "Declared joints must be bound",
+      "severity": "info"
+    },
+    {
+      "ruleId": "export.animation",
+      "category": "export",
+      "status": "pass",
+      "message": "Declared clip list",
+      "measuredValue": [],
+      "expectedValue": [],
+      "severity": "info"
+    },
+    {
+      "ruleId": "export.visual",
+      "category": "export",
+      "status": "review_required",
+      "message": "Review the original and imported appearance under matched rendering profiles.",
+      "severity": "error",
+      "instruction": "instructions/body.md"
+    },
+    {
+      "ruleId": "render.views",
+      "category": "render",
+      "status": "skipped",
+      "message": "Standardized previews have not been generated.",
+      "expectedValue": 12,
+      "severity": "info"
+    }
+  ],
+  "renders": [],
+  "khronos": {
+    "mimeType": "model/gltf-binary",
+    "validatorVersion": "2.0.0-dev.3.10",
+    "issues": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 0,
+      "numHints": 0,
+      "messages": [],
+      "truncated": false
+    },
+    "info": {
+      "version": "2.0",
+      "generator": "THREE.GLTFExporter r187",
+      "resources": [
+        {
+          "pointer": "/buffers/0",
+          "mimeType": "application/gltf-buffer",
+          "storage": "glb",
+          "byteLength": 7938484
+        },
+        {
+          "pointer": "/images/0",
+          "mimeType": "image/png",
+          "storage": "buffer-view",
+          "image": {
+            "width": 1024,
+            "height": 1024,
+            "format": "rgba",
+            "primaries": "srgb",
+            "transfer": "srgb",
+            "bits": 8
+          }
+        }
+      ],
+      "animationCount": 0,
+      "materialCount": 11,
+      "hasMorphTargets": true,
+      "hasSkins": true,
+      "hasTextures": true,
+      "hasDefaultScene": true,
+      "drawCallCount": 11,
+      "totalVertexCount": 55810,
+      "totalTriangleCount": 100827,
+      "maxUVs": 1,
+      "maxInfluences": 4,
+      "maxAttributes": 7
+    }
+  }
+}

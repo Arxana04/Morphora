@@ -8,7 +8,7 @@ import {
 
 type Bytes = ArrayBuffer | Uint8Array;
 export type CharacterSource =
-  Bytes | Blob | { url: string; sha256: string } | { manifest: unknown; glb: Bytes };
+  Bytes | Blob | { url: string; sha256: string; signal?: AbortSignal } | { manifest: unknown; glb: Bytes };
 const max = SECURITY_LIMITS.maxGlbBytes;
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw Error(message);
@@ -46,13 +46,14 @@ export function boundedJSON(value: unknown, depth = 0): void {
     boundedJSON(child, depth + 1);
   }
 }
-async function download(source: { url: string; sha256: string }) {
+async function download(source: { url: string; sha256: string; signal?: AbortSignal }) {
   const url = new URL(source.url);
   check(
     url.protocol === 'https:' && !url.username && !url.password && /^[a-f0-9]{64}$/.test(source.sha256),
     'Expected a host-approved HTTPS URL and SHA-256',
   );
   const response = await fetch(url, {
+    signal: source.signal,
     redirect: 'error',
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
@@ -246,7 +247,7 @@ export async function readCharacter(source: CharacterSource) {
       digest,
       integrity: remote ? 'host-pinned' : external ? 'self-declared' : 'unverified',
       issues,
-      warnings: ['Standard glTF materials only. Anime rendering and live fitting are unavailable.'],
+      warnings: ['Standalone GLB viewers use glTF materials. Morphora Engine applies Studio shading. Live fitting is unavailable.'],
     },
   };
 }

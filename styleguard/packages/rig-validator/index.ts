@@ -1,3 +1,4 @@
+import { shoulderChecks } from '../anatomy-validator/shoulders.ts'
 import { Matrix4 } from 'three'
 import { rule, issue, rig } from '../shared-types/index.ts'
 export const skeleton = rule(
@@ -100,6 +101,7 @@ export const skeleton = rule(
         'Restore the canonical hierarchy, valid bind matrices and normalized weights.',
       ),
     )
+    out.push(...shoulderChecks(nodes,root.listAnimations()))
     return out
   },
 )

@@ -500,6 +500,37 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  packages/engine:
+    dependencies:
+      fast-png:
+        specifier: 7.0.1
+        version: 7.0.1
+      gltf-validator:
+        specifier: 2.0.0-dev.3.10
+        version: 2.0.0-dev.3.10
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+    devDependencies:
+      '@character-studio/character-runtime':
+        specifier: workspace:1.0.0
+        version: link:../character-runtime
+      '@character-studio/material-system':
+        specifier: workspace:1.0.0
+        version: link:../material-system
+      '@types/three':
+        specifier: ^0.187.0
+        version: 0.187.0
+      three:
+        specifier: ^0.187.0
+        version: 0.187.0
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.3
+        version: 8.4.3(@types/node@24.19.5)(jiti@2.7.0)
+
   packages/generators: {}
 
   packages/hair-design:

@@ -1,11 +1,23 @@
-import { AnimationClip, Euler, MathUtils, Object3D, Quaternion, QuaternionKeyframeTrack, VectorKeyframeTrack } from 'three';
+import { idles, isIdle, ninjaIdle } from './idle';
+export { ninjaIdle } from './idle';
+import {
+  AnimationMixer,
+  Vector3,
+  AnimationClip,
+  Euler,
+  MathUtils,
+  Object3D,
+  Quaternion,
+  QuaternionKeyframeTrack,
+  VectorKeyframeTrack,
+} from 'three';
 import { checkClip } from './motion';
 
 export const NINJA_SPRINT = 'Ninja_Sprint';
 
 // Use Alex's pinned sprint contacts and airborne intervals unchanged. Replace
 // the upright counter-swing with a forward drive and trailing arm recovery.
-export function ninjaSprint(library: AnimationClip[], rig: Object3D) {
+export function ninjaSprintV1(library: AnimationClip[], rig: Object3D) {
   const source = library.find((c) => c.name === 'Sprint_Forward');
   if (!source) throw Error('AniGuard: missing Alex sprint cycle');
   const clip = source.clone();
@@ -17,16 +29,7 @@ export function ninjaSprint(library: AnimationClip[], rig: Object3D) {
     const side = joint.startsWith('Left') ? 1 : -1;
     const part = joint.replace(/^(Left|Right)/, '');
     if (
-      ![
-        'Spine',
-        'Chest',
-        'Neck',
-        'Head',
-        'Shoulder',
-        'UpperArm',
-        'LowerArm',
-        'Hand',
-      ].includes(part)
+      !['Spine', 'Chest', 'Neck', 'Head', 'Shoulder', 'UpperArm', 'LowerArm', 'Hand'].includes(part)
     )
       continue;
     for (let i = 0; i < track.times.length; i++) {
@@ -78,12 +81,7 @@ export function ninjaSprint(library: AnimationClip[], rig: Object3D) {
           z = -side * 5;
           break;
       }
-      angles.set(
-        MathUtils.degToRad(x),
-        MathUtils.degToRad(y),
-        MathUtils.degToRad(z),
-        'XYZ',
-      );
+      angles.set(MathUtils.degToRad(x), MathUtils.degToRad(y), MathUtils.degToRad(z), 'XYZ');
       rotation
         .setFromEuler(angles)
         .normalize()
@@ -94,9 +92,232 @@ export function ninjaSprint(library: AnimationClip[], rig: Object3D) {
   return clip;
 }
 
+export const SPRINT_START = 'Ninja_Sprint_Start';
+export const SPRINT_STOP = 'Ninja_Sprint_Stop';
+export const isSprint = (id: string) => [NINJA_SPRINT, SPRINT_START, SPRINT_STOP].includes(id);
+
+// 511SKLmyFqk, 5.20–5.50 s. solveVideo estimated the occluded arm and
+// flagged sliding. Use the visible elbow envelope, never its foot positions.
+// The solver caps spine pitch at 0.55 rad; distribute the additional lean.
+const referenceElbow = [24, 21, 16, 15, 11, 8, 5, 10, 11, 13];
+const rad = MathUtils.degToRad;
+const rot = (x: number, y = 0, z = 0) =>
+  new Quaternion().setFromEuler(new Euler(rad(x), rad(y), rad(z), 'YXZ'));
+const smooth = MathUtils.smoothstep;
+
+export function ninjaSprint(
+  library: AnimationClip[],
+  rig: Object3D,
+  id = NINJA_SPRINT,
+  rootMotion = false,
+  stopPhase = 0,
+) {
+  const source = library.find((c) => c.name === 'Sprint_Forward');
+  if (!source || !isSprint(id)) throw Error('AniGuard: missing sprint or invalid phase');
+  const joint = (name: string) => {
+    const b = rig.getObjectByName(name);
+    if (!b) throw Error('AniGuard: missing ' + name);
+    return b;
+  };
+  const hips = joint('Hips');
+  // The IK effector and forward axis assume the humanoid_v1 Y-up bind.
+  // Reject rotated roots instead of reusing Alex tracks in another frame.
+  if (hips.quaternion.angleTo(new Quaternion()) > 0.01 || hips.position.y <= 0)
+    throw Error('AniGuard: incompatible pelvis bind');
+  const binds = new Map<string, Quaternion>();
+  for (const name of [
+    'Spine',
+    'Chest',
+    'UpperChest',
+    'Neck',
+    'Head',
+    ...['Left', 'Right'].flatMap((s) =>
+      ['Shoulder', 'UpperArm', 'LowerArm', 'Hand'].map((n) => s + n),
+    ),
+  ])
+    binds.set(name, joint(name).quaternion.clone());
+  const cycle = 0.72,
+    loop = id === NINJA_SPRINT,
+    start = id === SPRINT_START;
+  const duration = loop ? cycle : start ? 0.46 : 0.54;
+  const count = loop ? 96 : 48;
+  const times = Array.from({ length: count + 1 }, (_, i) => (duration * i) / count);
+  const leg = joint('LeftLowerLeg').position.length() + joint('LeftFoot').position.length();
+  const scale = leg / 0.827,
+    speed = (3.9 * scale) / cycle;
+  // Sample the original FK on disposable nodes. Neither the library nor
+  // the live skeleton is posed while authoring the target tracks.
+  const proxy = new Object3D();
+  const bones = new Map<string, Object3D>();
+  for (const track of source.tracks) {
+    const name = track.name.split('.')[0]!;
+    if (!bones.has(name)) {
+      const node = new Object3D();
+      node.name = name;
+      proxy.add(node);
+      bones.set(name, node);
+    }
+  }
+  const mixer = new AnimationMixer(proxy);
+  mixer.clipAction(source).play();
+  const sides = ['Left', 'Right'] as const;
+  const legs = sides.map((side) => {
+    const thigh = joint(side + 'LowerLeg').position,
+      shin = joint(side + 'Foot').position;
+    const toe = joint(side + 'Toes').position;
+    const a = thigh.length(),
+      b = shin.length();
+    if (
+      !(a > 0 && b > 0 && toe.z > 0 && thigh.y < 0 && shin.y < 0) ||
+      joint(side + 'LowerLeg').parent !== joint(side + 'UpperLeg') ||
+      joint(side + 'Foot').parent !== joint(side + 'LowerLeg') ||
+      joint(side + 'UpperLeg').parent !== hips
+    )
+      throw Error('AniGuard: incompatible humanoid_v1 leg chain');
+    const down = new Vector3(0, -1, 0);
+    return {
+      side,
+      a,
+      b,
+      toe,
+      upper: joint(side + 'UpperLeg').position,
+      thighFrame: new Quaternion().setFromUnitVectors(thigh.clone().normalize(), down),
+      shinFrame: new Quaternion().setFromUnitVectors(shin.clone().normalize(), down),
+    };
+  });
+  const values = new Map<string, number[]>(),
+    positions: number[] = [];
+  const idle = loop ? undefined : ninjaIdle(rig);
+  const rest = new Map(idle?.tracks.map((t) => [t.name, t.values]));
+  const ankleHeight = hips.position.y - leg;
+  const sourceQ = (n: string) => bones.get(n)!.quaternion;
+  for (const time of times) {
+    const u = time / duration,
+      weight = loop ? 1 : start ? smooth(u, 0, 1) : 1 - smooth(u, 0, 1);
+    const phase =
+      (((loop ? u : (time - (start ? duration : 0)) / cycle + (start ? 0 : stopPhase)) % 1) + 1) %
+      1;
+    mixer.setTime(phase * source.duration);
+    const t = phase * 2 * Math.PI,
+      twist = Math.cos(t - 0.25),
+      pulse = Math.sin(2 * t - 0.45);
+    const put = (name: string, q: Quaternion) => {
+      const channel = name + '.quaternion',
+        v = values.get(channel) ?? [];
+      const base = rest.get(channel);
+      if (!loop) q.slerp(base ? new Quaternion().fromArray(base) : new Quaternion(), 1 - weight);
+      const bind = binds.get(name);
+      if (bind) q.premultiply(bind);
+      v.push(...q.normalize().toArray());
+      values.set(channel, v);
+    };
+    const pelvis = rot(18 + 1.3 * pulse, -5 * twist);
+    const h = bones.get('Hips')!.position;
+    const y = ankleHeight + (h.y - 0.09) * scale + 0.012 * scale * pulse;
+    const travel = rootMotion
+      ? speed *
+        (loop ? time : duration * (start ? u ** 3 - 0.5 * u ** 4 : u - u ** 3 + 0.5 * u ** 4))
+      : 0;
+    positions.push(
+      hips.position.x + weight * h.x * scale,
+      MathUtils.lerp(rest.get('Hips.position')?.[1] ?? y, y, weight),
+      hips.position.z + travel,
+    );
+    put('Hips', pelvis.clone());
+    put('Spine', rot(18 + 0.7 * pulse, 5 * twist, -1.5 * twist));
+    put('Chest', rot(8, 4 * twist));
+    put('UpperChest', rot(4, 2 * twist));
+    put('Neck', rot(-21 - pulse, -3 * twist, twist));
+    put('Head', rot(-20 - pulse, -3 * twist, 0.5 * twist));
+    for (const { side, a, b, toe, upper, thighFrame, shinFrame } of legs) {
+      const sign = side === 'Left' ? 1 : -1;
+      const p = (phase + (sign === 1 ? 0 : 0.5)) % 1;
+      const lag = (delay: number) => sign * Math.sin(t - delay);
+      put(side + 'Shoulder', rot(3 + lag(0.2), sign * 4, sign * 1.5));
+      const offset = joint(side + 'LowerArm').position;
+      const spread = 12 - MathUtils.radToDeg(Math.atan2(Math.abs(offset.x), -offset.y));
+      put(side + 'UpperArm', rot(43 + 4 * lag(0.45), sign * 2, sign * (spread + lag(0.6))));
+      const bend = MathUtils.lerp(
+        Math.min(...referenceElbow),
+        Math.max(...referenceElbow),
+        0.48 + 0.25 * lag(0.8),
+      );
+      put(side + 'LowerArm', rot(-bend, -sign * 4));
+      put(side + 'Hand', rot(5 + 3 * lag(1.1), 0, -sign * 3));
+      for (const digit of ['Index', 'Middle', 'Ring', 'Little']) {
+        const finger = side.charAt(0) + digit + '0';
+        if (rig.getObjectByName(finger)) put(finger, rot(0, 0, -sign * (6 + lag(1.3))));
+      }
+      const fk = sourceQ('Hips')
+        .clone()
+        .multiply(sourceQ(side + 'UpperLeg'));
+      const ankle = new Vector3(0, -a, 0).applyQuaternion(fk);
+      fk.multiply(sourceQ(side + 'LowerLeg'));
+      ankle.add(new Vector3(0, -b, 0).applyQuaternion(fk));
+      const foot = fk.multiply(sourceQ(side + 'Foot'));
+      const flight = smooth(p, 0.15625, 0.32) * (1 - smooth(p, 0.86, 1));
+      const recovery = Math.sin(Math.PI * smooth(p, 0.23, 0.88)) ** 2;
+      const push = smooth(p, 0.085, 0.2) * (1 - smooth(p, 0.2, 0.35));
+      const pitch = rot(35 * push).slerp(foot, flight);
+      const toeShift = toe.clone().sub(toe.clone().applyQuaternion(pitch));
+      const contactZ = (0.27 - 3.9 * (p > 0.8 ? p - 1 : p)) * scale;
+      const approach = 1 - smooth(p, 0.91, 1);
+      const strideZ = MathUtils.lerp(
+        contactZ + toeShift.z,
+        ankle.z + 0.035 * scale * recovery,
+        smooth(p, 0.15625, 0.32) * approach,
+      );
+      // Round off forward recovery before touchdown without forcing the
+      // knee past full extension on shorter legs.
+      const z = strideZ - 0.038 * scale * Math.sin(Math.PI * smooth(p, 0.875, 1)) ** 2;
+      const clearance = Math.max(0.0, (h.y - 0.09) * scale + ankle.y) + 0.105 * scale * recovery;
+      const height = ankleHeight + toeShift.y + flight * Math.max(0.0, clearance - toeShift.y);
+      // Solve the ankle in the sagittal plane, compensating pelvic yaw
+      // and lateral translation. The foot rolls about the planted toe.
+      const hip = upper.clone().applyQuaternion(pelvis);
+      const dx = upper.x - hip.x - h.x * scale,
+        dy = y + hip.y - height,
+        dz = z - hip.z;
+      const d = Math.hypot(dx, dy, dz);
+      const knee = Math.acos(MathUtils.clamp((d * d - a * a - b * b) / (2 * a * b), -1, 1));
+      const lift =
+        -Math.atan2(dz, Math.hypot(dx, dy)) -
+        Math.atan2(b * Math.sin(knee), a + b * Math.cos(knee));
+      const thigh = new Quaternion().setFromEuler(new Euler(lift, 0, Math.atan2(dx, dy), 'ZXY'));
+      const shin = thigh.clone().multiply(rot(MathUtils.radToDeg(knee)));
+      thigh.multiply(thighFrame);
+      shin.multiply(shinFrame);
+      put(side + 'UpperLeg', pelvis.clone().invert().multiply(thigh));
+      put(side + 'LowerLeg', thigh.invert().multiply(shin));
+      put(side + 'Foot', shin.invert().multiply(pitch));
+      put(side + 'Toes', pitch.clone().invert().slerp(new Quaternion(), flight));
+    }
+  }
+  mixer.uncacheRoot(proxy);
+  const clip = new AnimationClip(id, duration, [
+    new VectorKeyframeTrack('Hips.position', times, positions),
+    ...Array.from(values, ([name, v]) => new QuaternionKeyframeTrack(name, times, v)),
+  ]);
+  clip.userData.sprint = {
+    id,
+    revision: 2,
+    rig: 'humanoid_v1',
+    duration,
+    loop,
+    speed,
+    rootMotion: rootMotion ? 'forward' : 'in-place',
+    contacts: loop
+      ? sides.map((side, i) => ({ side, start: (i * cycle) / 2, end: (i / 2 + 0.15625) * cycle }))
+      : [],
+    correctives: ['shoulder', 'elbow', 'hip', 'knee'],
+  };
+  checkClip(clip, rig);
+  return clip;
+}
+
 export const NINJA_JUMP = 'Ninja_Jump_Landing';
-export const NINJA_IDLE = 'Ninja_Idle';
-export const isNinja = (id: string) => id === NINJA_IDLE || id === NINJA_SPRINT || id === NINJA_JUMP;
+export const NINJA_IDLE = idles[0];
+export const isNinja = (id: string) => isIdle(id) || isSprint(id) || id === NINJA_JUMP;
 
 // Seconds, torso pitch, twist, left/right shoulder swing, elbow bends and arm spread.
 // Positive pitch sweeps the upper arm behind Alex. Negative elbow angles flex it.
@@ -153,18 +374,13 @@ export function ninjaJump(library: AnimationClip[], rig: Object3D) {
       if (t < 0.31) h = mix(rest, reach - 0.267, smooth(t / 0.31));
       else if (t < launch) {
         const u = (t - 0.31) / (launch - 0.31);
-        h =
-          mix(reach - 0.267, extended, smooth(u)) +
-          speed * (launch - 0.31) * u * u * (u - 1);
+        h = mix(reach - 0.267, extended, smooth(u)) + speed * (launch - 0.31) * u * u * (u - 1);
       } else if (t <= touchdown) {
         h = extended + speed * (t - launch) - 4.905 * (t - launch) ** 2;
       } else if (t < 1.22) {
         const u = (t - touchdown) / (1.22 - touchdown);
-        h =
-          mix(extended, reach - 0.34, smooth(u)) -
-          speed * (1.22 - touchdown) * u * (1 - u) ** 2;
-      } else if (t < 1.85)
-        h = mix(reach - 0.34, rest, smooth((t - 1.22) / 0.63));
+        h = mix(extended, reach - 0.34, smooth(u)) - speed * (1.22 - touchdown) * u * (1 - u) ** 2;
+      } else if (t < 1.85) h = mix(reach - 0.34, rest, smooth((t - 1.22) / 0.63));
       if (track.name === 'Hips.position') {
         track.values.set([0, h + 0.09, 0], i * 3);
         continue;
@@ -175,31 +391,17 @@ export function ninjaJump(library: AnimationClip[], rig: Object3D) {
         // knee forward and fold the other heel back during flight.
         const d = Math.hypot(Math.min(h, extended), 0.074);
         const knee = Math.acos(
-          MathUtils.clamp(
-            (d * d - thigh * thigh - shin * shin) / (2 * thigh * shin),
-            -1,
-            1,
-          ),
+          MathUtils.clamp((d * d - thigh * thigh - shin * shin) / (2 * thigh * shin), -1, 1),
         );
-        const hip = -Math.atan2(
-          shin * Math.sin(knee),
-          thigh + shin * Math.cos(knee),
-        );
+        const hip = -Math.atan2(shin * Math.sin(knee), thigh + shin * Math.cos(knee));
         const bend = mix(knee, rad(left ? 114 : 126), tuck);
         const lift = mix(hip, rad(left ? -87 : -18), tuck);
         const spread = sign * Math.atan2(0.074, Math.min(h, extended));
-        if (joint.endsWith('UpperLeg'))
-          rotation.setFromEuler(new Euler(lift, 0, spread, 'ZXY'));
-        else if (joint.endsWith('LowerLeg'))
-          rotation.setFromEuler(new Euler(bend, 0, 0));
+        if (joint.endsWith('UpperLeg')) rotation.setFromEuler(new Euler(lift, 0, spread, 'ZXY'));
+        else if (joint.endsWith('LowerLeg')) rotation.setFromEuler(new Euler(bend, 0, 0));
         else
           rotation.setFromEuler(
-            new Euler(
-              -lift - bend + rad(left ? 24 : 60) * tuck,
-              0,
-              -spread,
-              'XYZ',
-            ),
+            new Euler(-lift - bend + rad(left ? 24 : 60) * tuck, 0, -spread, 'XYZ'),
           );
       } else {
         let x = 0,
@@ -248,19 +450,27 @@ export function ninjaJump(library: AnimationClip[], rig: Object3D) {
 }
 
 // Counter-rotate the upper chest to keep the shoulders and head level.
-export function ninjaIdle(rig: Object3D) {
+export function ninjaIdleV1(rig: Object3D) {
   const duration = 4;
   const rad = MathUtils.degToRad;
   const tracks: AnimationClip['tracks'] = [];
   const pose = (joint: string, x: number, z: number) => {
     const q = new Quaternion().setFromEuler(new Euler(rad(x), 0, rad(z)));
-    tracks.push(new QuaternionKeyframeTrack(joint + '.quaternion', [0, duration], [...q.toArray(), ...q.toArray()]));
+    tracks.push(
+      new QuaternionKeyframeTrack(
+        joint + '.quaternion',
+        [0, duration],
+        [...q.toArray(), ...q.toArray()],
+      ),
+    );
   };
   const length = (joint: string) => rig.getObjectByName(joint)!.position.length();
   const leg = length('LeftLowerLeg') + length('LeftFoot');
   const spread = 6;
   const height = rig.getObjectByName('Hips')!.position.y - leg * (1 - Math.cos(rad(spread)));
-  tracks.push(new VectorKeyframeTrack('Hips.position', [0, duration], [0, height, 0, 0, height, 0]));
+  tracks.push(
+    new VectorKeyframeTrack('Hips.position', [0, duration], [0, height, 0, 0, height, 0]),
+  );
   for (const side of ['Left', 'Right']) {
     const sign = side === 'Left' ? 1 : -1;
     pose(side + 'UpperLeg', 0, sign * spread);
@@ -272,7 +482,7 @@ export function ninjaIdle(rig: Object3D) {
   const times = Array.from({ length: 97 }, (_, i) => i / 24);
   const ratio = length('Chest') / length('UpperChest');
   for (const joint of ['Spine', 'Chest', 'UpperChest']) {
-    const values = times.flatMap(t => {
+    const values = times.flatMap((t) => {
       const u = t < 1.6 ? t / 1.6 : (duration - t) / 2.4;
       const lift = rad(0.85) * -Math.cos(Math.PI * u);
       const counter = Math.asin(ratio * Math.sin(lift));
@@ -281,7 +491,7 @@ export function ninjaIdle(rig: Object3D) {
     });
     tracks.push(new QuaternionKeyframeTrack(joint + '.quaternion', times, values));
   }
-  const clip = new AnimationClip(NINJA_IDLE, duration, tracks);
+  const clip = new AnimationClip('Ninja_Idle_v1', duration, tracks);
   checkClip(clip, rig);
   return clip;
 }

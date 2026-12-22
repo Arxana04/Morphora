@@ -1,0 +1,163 @@
+{
+  "cpu": "Apple M3",
+  "platform": "darwin arm64",
+  "files": [
+    "package/LICENSE",
+    "package/dist/index.js",
+    "package/dist/png-DdysEXOi.js",
+    "package/package.json",
+    "package/README.md",
+    "package/dist/index.d.ts"
+  ],
+  "tree": "├─┬ @morphora/engine@0.1.0\n│ ├─┬ fast-png@7.0.1\n│ │ ├── @types/pako@2.0.4\n│ │ ├── iobuffer@6.0.2\n│ │ └── pako@2.2.0\n│ ├── gltf-validator@2.0.0-dev.3.10\n│ ├── three@0.187.0 deduped\n│ └── zod@3.25.76\n└── three@0.187.0\n\n",
+  "packed": 31017,
+  "js": 1110264,
+  "gzip": 308092,
+  "bootstrap": [
+    "/",
+    "/assets/index-B61A3w5w.js",
+    "/assets/three.core-BKuya6oz.js",
+    "/assets/three.module-WSNWxM0I.js",
+    "/assets/preload-helper-DdBB-4Xk.js"
+  ],
+  "browser": "160.0.8195.19",
+  "empty": {
+    "initMs": 0.09999999962747097,
+    "instances": 0,
+    "controllers": 0,
+    "cached": 0,
+    "pending": 0,
+    "references": 0,
+    "sourceBytes": 0
+  },
+  "samples": [
+    {
+      "count": 1,
+      "loadMs": 145,
+      "updateMs": 0.025,
+      "instances": 1,
+      "controllers": 1,
+      "cached": 1,
+      "pending": 0,
+      "references": 1,
+      "sourceBytes": 3048084
+    },
+    {
+      "count": 5,
+      "loadMs": 84.69999999925494,
+      "updateMs": 0.05750000000310441,
+      "instances": 5,
+      "controllers": 5,
+      "cached": 1,
+      "pending": 0,
+      "references": 5,
+      "sourceBytes": 3048084
+    },
+    {
+      "count": 10,
+      "loadMs": 87.69999999925494,
+      "updateMs": 0.1125,
+      "instances": 10,
+      "controllers": 10,
+      "cached": 1,
+      "pending": 0,
+      "references": 10,
+      "sourceBytes": 3048084
+    },
+    {
+      "count": 25,
+      "loadMs": 106.60000000149012,
+      "updateMs": 0.2816666666728755,
+      "instances": 25,
+      "controllers": 25,
+      "cached": 1,
+      "pending": 0,
+      "references": 25,
+      "sourceBytes": 3048084
+    }
+  ],
+  "meanInitMs": 0.0002199999999254942,
+  "after": {
+    "instances": 0,
+    "controllers": 0,
+    "cached": 0,
+    "pending": 0,
+    "references": 0,
+    "sourceBytes": 0
+  },
+  "sha256": "3082dddd04dab553586a37ae29efa31b3c101f204bc1d0c2d5b4627f92c0347d",
+  "visual": {
+    "front": {
+      "meanAbsoluteChannelError": 4.76837158203125e-7,
+      "changedChannels": 2
+    },
+    "back": {
+      "meanAbsoluteChannelError": 0,
+      "changedChannels": 0
+    },
+    "left": {
+      "meanAbsoluteChannelError": 0,
+      "changedChannels": 0
+    },
+    "right": {
+      "meanAbsoluteChannelError": 0.000011920928955078125,
+      "changedChannels": 4
+    },
+    "left34": {
+      "meanAbsoluteChannelError": 0.000009298324584960938,
+      "changedChannels": 11
+    },
+    "right34": {
+      "meanAbsoluteChannelError": 0.000029325485229492188,
+      "changedChannels": 15
+    },
+    "face": {
+      "meanAbsoluteChannelError": 0.00001239776611328125,
+      "changedChannels": 16
+    },
+    "walk0.25": {
+      "meanAbsoluteChannelError": 0.00014138221740722656,
+      "changedChannels": 31
+    },
+    "walk0.75": {
+      "meanAbsoluteChannelError": 0.000004291534423828125,
+      "changedChannels": 3
+    },
+    "reset": {
+      "meanAbsoluteChannelError": 4.76837158203125e-7,
+      "changedChannels": 2
+    }
+  },
+  "anyaSha256": "69ab8cf1b2b8c66245016f0e1acb7c402fca3275b95d0727fe0ba49630a4b59d",
+  "anyaVisual": {
+    "front": {
+      "meanAbsoluteChannelError": 0.000041484832763671875,
+      "changedChannels": 31
+    },
+    "back": {
+      "meanAbsoluteChannelError": 0.00007867813110351562,
+      "changedChannels": 40
+    },
+    "left": {
+      "meanAbsoluteChannelError": 0.000040531158447265625,
+      "changedChannels": 18
+    },
+    "right": {
+      "meanAbsoluteChannelError": 0.000027894973754882812,
+      "changedChannels": 10
+    },
+    "left34": {
+      "meanAbsoluteChannelError": 0.000009059906005859375,
+      "changedChannels": 14
+    },
+    "right34": {
+      "meanAbsoluteChannelError": 0.000022172927856445312,
+      "changedChannels": 17
+    },
+    "face": {
+      "meanAbsoluteChannelError": 0.000040531158447265625,
+      "changedChannels": 106
+    }
+  },
+  "runtimeKiB": 31184
+}

@@ -52,6 +52,8 @@ export async function exportCurrentCharacterGlb(): Promise<GlbExportResult> {
   const body = instance.dependencies().find((a) => a.slot === 'body')!;
   const library = await import('./alexMotion');
   const attachments = propManager.attachedClips();
+  const idleClips=library.selectedIdles(instance.object3D);
+  if(idleClips) return exportCharacterGlb(instance,{mode:'review',idleClips});
   const reviewMotion = library.activeMotion(instance.object3D);
   if (reviewMotion) return exportCharacterGlb(instance, { mode: 'review', reviewMotion, attachments });
   const motion = await library.motionFor(body);

@@ -1,4 +1,4 @@
-export { FacialAnimation, HairAnimation, PreviewWind, hairProfiles, type WindProvider } from '@character-studio/character-assembler';
+export { FacialAnimation, HairAnimation, restHairGeometry, PreviewWind, hairProfiles, type WindProvider } from '@character-studio/character-assembler';
 import { AssetLoader } from '@character-studio/asset-loader';
 import { AssetRegistry } from '@character-studio/asset-registry';
 import {
@@ -95,3 +95,4 @@ export function resetDefaultRuntimeCache(): void {
 }
 export { Morphora, validateClips, type PortableCharacter } from './portable.js';
 export type { CharacterSource } from './importer.js';
+export { loadTemplate } from './portable.js';

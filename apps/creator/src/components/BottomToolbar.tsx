@@ -1,3 +1,4 @@
+import {isIdle} from '../aniguard/idle';
 import { ATTACK } from '../aniguard/attack';
 import { NINJA_SPRINT, NINJA_JUMP, NINJA_IDLE } from '../aniguard/ninja';
 import { useMotion, seekMotion, tapAttack } from '../runtime/alexMotion';
@@ -23,13 +24,14 @@ export function spawnCodeSnippet(configJson: string): string {
 
 function MotionPlayback() {
   const {clip,playing,fraction}=useMotion();
+  const anya = useCreatorStore(s=>s.config.body.assetId==="body_female_anya_v2");
   const alex = useCreatorStore(s => s.config.body.assetId === 'body_male_alex_v2');
   return <div className="flex flex-wrap items-center gap-1.5">
-    {['','Idle','Walk_Forward','Run_Forward','Sprint_Forward','Jump',...(alex ? [NINJA_IDLE,NINJA_SPRINT,NINJA_JUMP,ATTACK] : [])].map(name=>
-      <button key={name} type="button" aria-pressed={clip===name}
+    {['','Idle','Walk_Forward','Run_Forward','Sprint_Forward','Jump',...(alex ? [NINJA_IDLE,NINJA_SPRINT,NINJA_JUMP,ATTACK] : anya ? [NINJA_IDLE,NINJA_SPRINT] : [])].map(name=>
+      <button key={name} type="button" aria-pressed={name===NINJA_IDLE?isIdle(clip):clip===name}
         className="rounded border border-[#2A2638] px-2 py-1 text-[#CCC9DA] hover:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/25 aria-pressed:text-[#cebaff] cursor-pointer"
         onClick={()=>name===ATTACK ? tapAttack() : useMotion.setState({clip:name,playing:!!name,fraction:0,seek:0})}>
-        {name.replace('_Forward','').replace(/_/g,' ')||'Rest'}
+        {name===NINJA_IDLE?'Ninja Idle':name.replace('_Forward','').replace(/_/g,' ')||'Rest'}
       </button>)}
     <button type="button" disabled={!clip} className="w-11 cursor-pointer disabled:opacity-40" onClick={()=>useMotion.setState({playing:!playing})}>{playing?'Pause':'Play'}</button>
     <input type="range" aria-label="Animation timeline" className="w-24 studio-slider" disabled={!clip || clip===ATTACK} min={0} max={1} step={.001} value={fraction} onInput={e=>seekMotion(e.currentTarget.valueAsNumber)}/>
