@@ -1,9 +1,10 @@
 // Reads a character image into plain numbers the studio can use. No DOM, no
 // network. It describes colors and shapes only and never guesses who is pictured.
 import { distance, labToHex, toLab, type Pixels } from './color';
+import { measureDetails, measureUndercut, type Strokes } from './details';
 import { measureFace, measureFlatness, measureHair, measureHairColors, measureIris, type FaceRatios, type HairColors, type HairShape } from './measure';
 import { readOutfit, type OutfitReading } from './outfit';
-import { findFaceByColor, findForeground, findHair, frameFromLandmarks, skinColor, type Evidence, type FaceFrame, type Foreground, type HairRegion } from './regions';
+import { findFaceByColor, findForeground, findHair, frameFromLandmarks, fromHead, skinColor, toHead, type Evidence, type FaceFrame, type Foreground, type HairRegion } from './regions';
 
 export interface Reading<T> {
   value: T;
@@ -25,7 +26,13 @@ export interface PhotoAnalysis {
     /** Lengths in face units, eyes to chin. */
     shape: Reading<HairShape>;
     leaked: boolean;
+    /** Much darker sides under the main hair. */
+    undercut: Reading<string | null>;
   };
+  brows: { color: Reading<string | null> };
+  /** Brow angle and thickness and the bend of the mouth, unscaled. */
+  strokes: Reading<Strokes>;
+  underEye: { side: 'both'; color: string } | null;
   iris: Reading<string | null>;
   /** Null when only pixels were available. */
   ratios: Reading<FaceRatios | null>;
@@ -40,6 +47,8 @@ const round = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 100) / 100
 
 /** The regions behind an analysis, for tests and debugging overlays. */
 export interface PhotoRegions {
+  width: number;
+  height: number;
   foreground: Foreground;
   face: FaceFrame;
   hair: HairRegion;
@@ -86,6 +95,22 @@ export function analyzePhoto(image: Pixels, evidence: Evidence = {}): { analysis
     : measureIris(lab, w, h, face, skin.color, evidence.face);
   const landmarks = near?.face ?? evidence.face;
   const ratios = landmarks ? measureFace(landmarks) : null;
+  // Fine strokes need the larger head picture, whose hair mask is resampled from the figure.
+  let details = null;
+  if (landmarks) {
+    const [dl, dw, dh, df] = near && nearLab && nearFace ? [nearLab, near.pixels.width, near.pixels.height, nearFace] as const : [lab, w, h, face] as const;
+    let mask = hair.mask;
+    if (df !== face) {
+      mask = new Uint8Array(dw * dh);
+      for (let i = 0; i < mask.length; i++) {
+        const p = fromHead(face, ...toHead(df, i % dw, (i / dw) | 0));
+        const x = Math.round(p.x), y = Math.round(p.y);
+        mask[i] = x >= 0 && y >= 0 && x < w && y < h ? hair.mask[y * w + x]! : 0;
+      }
+    }
+    if (df.unit > 45) details = measureDetails(dl, dw, dh, df, landmarks, skin.color, mask);
+  }
+  let undercut = colors ? measureUndercut(lab, foreground.core, w, h, face, skin.color, colors.base) : null;
   const outfit = readOutfit(lab, foreground, hair.mask, w, h, face, skin.color);
 
   // Loose strands over the shoulders are hair, not a second clothing color.
@@ -106,8 +131,10 @@ export function analyzePhoto(image: Pixels, evidence: Evidence = {}): { analysis
   const eyes = ratios?.eyeSize;
   const flat = near && nearLab && nearFace ? measureFlatness(nearLab, near.pixels.width, near.pixels.height, nearFace) : measureFlatness(lab, w, h, face);
   const drawn = eyes === undefined ? 0.7 : Math.min(1, Math.max(0, (eyes - 0.29) * 5 + Math.min(1, flat * 6) * 0.6));
+  // In photographs that is only shadow.
+  if (drawn < 0.5) undercut = null;
   return {
-    regions: { foreground, face, hair },
+    regions: { width: w, height: h, foreground, face, hair },
     analysis: {
       face: { method: face.method, confidence: round(face.confidence), turned: round(face.turn), tiltDegrees: Math.round((face.roll * 180) / Math.PI) },
       outline: { method: foreground.method, confidence: round(foreground.confidence) },
@@ -120,7 +147,11 @@ export function analyzePhoto(image: Pixels, evidence: Evidence = {}): { analysis
         accentShare: colors?.accentShare ?? 0,
         shape: { value: shape, confidence: round(colors ? hairTrust * (0.5 + 0.4 * steady) * (hair.leaked ? 0.6 : 1) : 0) },
         leaked: hair.leaked,
+        undercut: { value: undercut ? labToHex(undercut) : null, confidence: round(undercut ? hairTrust * 0.8 : 0) },
       },
+      brows: { color: { value: details?.browColor ? labToHex(details.browColor) : null, confidence: round(details?.browColor ? 0.7 * steady : 0) } },
+      strokes: { value: details?.strokes ?? { browAngle: null, browThickness: null, mouthCurve: null }, confidence: round(details ? 0.6 * steady : 0) },
+      underEye: details?.underEye ? { side: details.underEye.side, color: labToHex(details.underEye.color) } : null,
       iris: { value: iris ? labToHex(iris.color) : null, confidence: round(iris?.confidence ?? 0) },
       ratios: { value: ratios, confidence: ratios ? round(0.75 * steady) : 0 },
       look: { value: drawn >= 0.5 ? 'anime' : 'realistic', confidence: round(eyes === undefined ? 0.2 : 0.35 + Math.abs(drawn - 0.5)) },
@@ -128,4 +159,11 @@ export function analyzePhoto(image: Pixels, evidence: Evidence = {}): { analysis
       notes,
     },
   };
+}
+
+/** Face, eyes and hair from a close-up, clothing from the full figure. */
+export function combine(body: PhotoAnalysis, face: PhotoAnalysis): PhotoAnalysis {
+  const { outfit } = body.outfit.design.top || body.outfit.design.bottom ? body : face;
+  const notes = face.notes.filter((n) => !/legs/.test(n)).map((n) => `Close-up: ${n}`);
+  return { ...face, outfit, notes: [...body.notes.filter((n) => !/face|head|hair/i.test(n)), ...notes] };
 }

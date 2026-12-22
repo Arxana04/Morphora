@@ -12,7 +12,8 @@ import {
 } from '@character-studio/shared-types';
 import type { PhotoAnalysis } from './analyze';
 import { hexToLab, labToHex } from './color';
-import { faceRatioNames, type FaceRatios, type HairShape } from './measure';
+import { faceDifference, faceMeasureNames } from './compare';
+import type { FaceRatios, HairShape } from './measure';
 import type { OutfitDesign } from './outfit';
 
 /** Every number is -1 to 1, where 0 keeps the authored face. */
@@ -29,12 +30,19 @@ export interface FaceDesign {
   mouthWidth: number;
   lipFullness: number;
   browHeight: number;
+  /** 1: outer ends high. */
+  browAngle: number;
+  browThickness: number;
+  /** 1: corners up. */
+  mouthCurve: number;
   irisColor?: string;
+  browColor?: string;
+  marks?: { kind: 'underEye' | 'scar' | 'mole'; side: 'left' | 'right' | 'both'; color: string }[];
 }
 
 export interface PhotoPatch {
   skinTone: string;
-  hairDesign: HairDesign;
+  hairDesign: HairDesign & { undercutColor?: string };
   faceDesign: FaceDesign;
   look: 'anime' | 'realistic';
   outfitDesign: OutfitDesign;
@@ -57,21 +65,29 @@ const AUTHORED: Record<Gender, FaceRatios> = {
   female: { jawWidth: 0.772, chinLength: 0.358, cheekWidth: 1.4, eyeSize: 0.385, eyeSpacing: 0.265, eyeTilt: 0.155, noseLength: 0.49, noseWidth: 0.25, mouthWidth: 0.29, lipFullness: 0.163, browHeight: 0.236 },
 };
 const PHOTOGRAPH: FaceRatios = { jawWidth: 0.775, chinLength: 0.349, cheekWidth: 1.265, eyeSize: 0.27, eyeSpacing: 0.242, eyeTilt: 0.05, noseLength: 0.448, noseWidth: 0.25, mouthWidth: 0.34, lipFullness: 0.148, browHeight: 0.195 };
-/** Difference that maps to a full slider. A fifth of it is measurement noise and is ignored. */
-const RANGE: FaceRatios = { jawWidth: 0.09, chinLength: 0.08, cheekWidth: 0.35, eyeSize: 0.11, eyeSpacing: 0.06, eyeTilt: 0.16, noseLength: 0.09, noseWidth: 0.08, mouthWidth: 0.14, lipFullness: 0.06, browHeight: 0.07 };
+const AUTHORED_STROKES = { browAngle: 0.053, browThickness: 0.046, mouthCurve: -0.03 };
 
 export function faceDesignFrom(analysis: PhotoAnalysis, body: Gender): FaceDesign {
   const ratios = analysis.ratios.value;
   const rest = analysis.look.value === 'realistic' ? PHOTOGRAPH : AUTHORED[body];
   // A turned head hides one side, so its ratios fade towards the authored face.
   const trust = clamp(1 - 1.3 * analysis.face.turned, 0, 1);
-  const values = Object.fromEntries(faceRatioNames.map((key) => {
-    if (!ratios) return [key, 0];
-    const raw = (ratios[key] - rest[key]) / RANGE[key];
+  const strokes = analysis.strokes.value;
+  const goal = { ...(ratios ?? {}), ...(ratios && analysis.look.value === 'anime' ? strokes : {}) };
+  const differs = faceDifference(goal, { ...rest, ...AUTHORED_STROKES });
+  const values = Object.fromEntries(faceMeasureNames.map((key) => {
+    const raw = differs[key] ?? 0;
+    // A fifth of a slider is measurement noise.
     const clear = Math.sign(raw) * Math.max(0, Math.abs(raw) - 0.2);
     return [key, Math.round(clamp(clear, -1, 1) * trust * 100) / 100 || 0];
-  })) as unknown as FaceRatios;
-  return { version: 1, ...values, ...(analysis.iris.value ? { irisColor: analysis.iris.value } : {}) };
+  })) as Record<(typeof faceMeasureNames)[number], number>;
+  return {
+    version: 1,
+    ...values,
+    ...(analysis.iris.value ? { irisColor: analysis.iris.value } : {}),
+    ...(analysis.brows.color.value ? { browColor: analysis.brows.color.value } : {}),
+    ...(analysis.underEye ? { marks: [{ kind: 'underEye' as const, ...analysis.underEye }] } : {}),
+  };
 }
 
 /** The hair shader lights a color about this much, in linear light. Store the darker color so the render matches. */
@@ -153,7 +169,7 @@ export function hairDesignFrom(analysis: PhotoAnalysis): HairDesign {
 export function patchFrom(analysis: PhotoAnalysis, body: Gender): PhotoPatch {
   return {
     skinTone: analysis.skin.value,
-    hairDesign: hairDesignFrom(analysis),
+    hairDesign: { ...hairDesignFrom(analysis), ...(analysis.hair.undercut.value ? { undercutColor: hairPigment(analysis.hair.undercut.value) } : {}) },
     faceDesign: faceDesignFrom(analysis, body),
     look: analysis.look.value,
     outfitDesign: analysis.outfit.design,
@@ -163,20 +179,67 @@ export function patchFrom(analysis: PhotoAnalysis, body: Gender): PhotoPatch {
 type Appearance = CharacterConfig['appearance'];
 const LABELS = { skinTone: 'Skin tone', hairDesign: 'Hair', faceDesign: 'Face shape and eye color', look: 'Look', outfitDesign: 'Generated outfit' } as const;
 
+interface Schema {
+  safeParse: (value: unknown) => { success: true; data: unknown } | { success: false; data?: undefined; error: { issues: { code?: string; path: PropertyKey[]; keys?: string[] }[] } };
+}
+const appearanceFields = () => CharacterConfigSchema.shape.appearance.shape as Record<string, Schema>;
+export const canApply = (field: keyof typeof LABELS) => field in appearanceFields();
+/** "top.cuffColor" reads as "top cuff color". */
+const plain = (path: string) => path.replace(/[.]/g, ' ').replace(/([A-Z])/g, (c) => ' ' + c.toLowerCase());
+
+/** Fits a value to a schema that may not know every setting yet. Lists what had to go. */
+function accept(schema: Schema, value: object): { data: unknown; dropped: string[] } | null {
+  const data = structuredClone(value) as Record<string, unknown>;
+  const dropped: string[] = [];
+  const parent = (path: PropertyKey[]) => path.reduce<Record<PropertyKey, unknown> | undefined>((o, k) => o?.[k] as Record<PropertyKey, unknown> | undefined, data);
+  for (let round = 0; round < 6; round++) {
+    const parsed = schema.safeParse(data);
+    if (parsed.success) {
+      const compare = (before: object, after: object, path: string) => {
+        for (const [k, v] of Object.entries(before)) {
+          const next = (after as Record<string, unknown>)[k];
+          if (next === undefined) dropped.push(path + k);
+          else if (v && typeof v === 'object' && !Array.isArray(v)) compare(v, next as object, `${path}${k}.`);
+        }
+      };
+      compare(data, parsed.data as object, '');
+      return { data: parsed.data, dropped };
+    }
+    for (const issue of parsed.error.issues) {
+      if (issue.code === 'unrecognized_keys') for (const key of issue.keys ?? []) {
+        delete parent(issue.path)?.[key];
+        dropped.push([...issue.path, key].join('.'));
+      } else if (issue.path.at(-1) === 'closure') {
+        // Older builds have no side fastening. Buttons in front come closest.
+        parent(issue.path.slice(0, -1))!.closure = 'buttons';
+        dropped.push('side fastening');
+      } else return null;
+    }
+  }
+  return null;
+}
+
 /**
  * Fits the patch to the appearance fields this build has. Fields the schema does
  * not know yet are reported instead of being stored where they would do nothing.
  */
 export function connectAppearance(current: Appearance, patch: PhotoPatch): { appearance: Appearance; applied: string[]; unavailable: string[] } {
-  const fields = CharacterConfigSchema.shape.appearance.shape as Record<string, { safeParse: (v: unknown) => { success: boolean; data?: unknown } }>;
+  const fields = appearanceFields();
   const next: Record<string, unknown> = { ...current };
   const applied: string[] = [], unavailable: string[] = [];
   for (const key of Object.keys(LABELS) as (keyof typeof LABELS)[]) {
-    const parsed = fields[key]?.safeParse(patch[key]);
-    if (parsed?.success) {
-      next[key] = parsed.data;
+    const schema = fields[key], value = patch[key];
+    if (!schema) {
+      unavailable.push(LABELS[key]);
+      continue;
+    }
+    const fitted = typeof value === 'string' ? { data: schema.safeParse(value).data, dropped: [] } : accept(schema, value);
+    if (fitted?.data === undefined) unavailable.push(LABELS[key]);
+    else {
+      next[key] = fitted.data;
       applied.push(LABELS[key]);
-    } else unavailable.push(LABELS[key]);
+      unavailable.push(...fitted.dropped.map((path) => `${LABELS[key]}: ${plain(path)}`));
+    }
   }
   return { appearance: next as Appearance, applied, unavailable };
 }

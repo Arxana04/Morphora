@@ -3,8 +3,9 @@
 import { createDefaultCharacterConfig, resolveAssetUrl, type CharacterConfig, type Gender } from '@character-studio/shared-types';
 import { changeGender, listClothing, preferredBody } from '../runtime/studioActions';
 import { useCreatorStore } from '../store/useCreatorStore';
-import { analyzePhoto, type PhotoAnalysis } from './analyze';
+import { analyzePhoto, combine, type PhotoAnalysis } from './analyze';
 import { connectAppearance, hasOutfitDesign, patchFrom, type PhotoPatch } from './character';
+import { fitCharacter, fitGoal, type FitGoal, type FitReport } from './fit';
 import { readPhoto } from './readPhoto';
 import { closestGarment, describeMatch, readGarment, type Garment, type GarmentMatch, type Wanted } from './wardrobe';
 
@@ -13,11 +14,29 @@ type Part = keyof typeof SLOTS;
 /** Null takes the item off. A missing part stays as it is. */
 export type ClothingChoice = Partial<Record<Part, GarmentMatch | null>>;
 
-export async function analyzeBlob(blob: Blob): Promise<PhotoAnalysis> {
-  const { pixels, evidence, modelNote } = await readPhoto(blob);
-  const { analysis } = analyzePhoto(pixels, evidence);
-  if (modelNote) analysis.notes.unshift(modelNote);
-  return analysis;
+export interface PhotoReading {
+  analysis: PhotoAnalysis;
+  /** What the fitted character is compared with. Null without the face models. */
+  goal: FitGoal | null;
+}
+
+/** Reads a picture, and an optional close-up of the same face. */
+export async function analyzeBlob(blob: Blob, closeUp?: Blob | null): Promise<PhotoReading> {
+  const read = async (image: Blob) => {
+    const { pixels, evidence, modelNote } = await readPhoto(image);
+    const result = analyzePhoto(pixels, evidence);
+    if (modelNote) result.analysis.notes.unshift(modelNote);
+    return { ...result, measured: !!evidence.face };
+  };
+  if (!closeUp) {
+    const only = await read(blob);
+    return { analysis: only.analysis, goal: only.measured ? fitGoal(only.analysis, only.regions, only.regions) : null };
+  }
+  const face = await read(closeUp).catch((error) => { throw new Error(`Face close-up: ${error instanceof Error ? error.message : error}`); });
+  // The figure may show a face too small to find. Its clothing still needs one, so say which picture failed.
+  const body = await read(blob).catch((error) => { throw new Error(`Full picture: ${error instanceof Error ? error.message : error}`); });
+  const analysis = combine(body.analysis, face.analysis);
+  return { analysis, goal: face.measured ? fitGoal(analysis, face.regions, body.measured ? body.regions : null) : null };
 }
 
 const read = new Map<string, Promise<Garment | null>>();
@@ -90,11 +109,27 @@ export async function planCharacter(analysis: PhotoAnalysis, body: Gender): Prom
   return { body, patch: patchFrom(analysis, body), clothing, rejected };
 }
 
-/** Applies everything as one undo step. */
-export async function applyCharacter({ body, patch, clothing }: PhotoCharacter): Promise<{ applied: string[]; unavailable: string[] }> {
+const settled = async () => {
+  for (let i = 0; i < 300; i++) {
+    await new Promise((r) => setTimeout(r, 60));
+    if (!useCreatorStore.getState().isLoadingCharacter) return;
+  }
+};
+
+export interface ApplyOptions {
+  /** Compare and refine after the first guess. */
+  goal?: FitGoal | null;
+  seconds?: number;
+  progress?: (text: string) => void;
+}
+export interface ApplyResult { applied: string[]; unavailable: string[]; fit: FitReport | null; patch: PhotoPatch }
+
+/** Applies everything, refines it against the picture, and leaves one undo step. */
+export async function applyCharacter({ body, patch, clothing }: PhotoCharacter, { goal, seconds, progress }: ApplyOptions = {}): Promise<ApplyResult> {
   const store = useCreatorStore.getState;
   const { config: before, undoStack } = store();
   const previous = structuredClone(before);
+  const oneStep = () => useCreatorStore.setState({ undoStack: [...undoStack.slice(-49), previous], redoStack: [], lastActionKey: null });
   if (body !== before.gender) await changeGender(body);
   const { appearance, applied, unavailable } = connectAppearance(store().config.appearance, patch);
   const slots: Partial<CharacterConfig['slots']> = {};
@@ -106,6 +141,29 @@ export async function applyCharacter({ body, patch, clothing }: PhotoCharacter):
     }
   }
   store().patchCharacter('photo:' + Date.now(), { appearance, slots });
-  useCreatorStore.setState({ undoStack: [...undoStack.slice(-49), previous], redoStack: [], lastActionKey: null });
-  return { applied, unavailable };
+  oneStep();
+  if (!goal) return { applied, unavailable, fit: null, patch };
+
+  await settled();
+  if (store().errorMessage) return { applied, unavailable, fit: null, patch };
+  const after = store().config;
+  const { patch: fitted, proportions, report } = await fitCharacter(goal, patch, await (await import('./models')).photoModels(), { seconds, progress });
+  // An edit made meanwhile belongs to the user and stays.
+  if (store().config === after) {
+    store().patchCharacter('photo:' + Date.now(), { appearance: connectAppearance(after.appearance, fitted).appearance, slots: {}, ...(proportions ? { proportions } : {}) });
+    oneStep();
+  }
+  return { applied, unavailable, fit: report, patch: fitted };
+}
+
+/** The report in one or two sentences. */
+export function describeFit(fit: FitReport): string {
+  const percent = (v: number) => `${Math.round(v * 100)}%`;
+  const parts = [
+    fit.hairOverlap && `hair outline overlap ${percent(fit.hairOverlap[0])} → ${percent(fit.hairOverlap[1])}`,
+    fit.face && `face difference ${fit.face[0].toFixed(2)} → ${fit.face[1].toFixed(2)}`,
+    fit.body && `proportions off by ${percent(fit.body[0])} → ${percent(fit.body[1])}`,
+    fit.hairColor && `hair color difference ${fit.hairColor[0].toFixed(0)} → ${fit.hairColor[1].toFixed(0)}`,
+  ].filter(Boolean);
+  return `Compared with the picture ${fit.renders} times in ${fit.seconds} s: ${parts.join(', ') || 'nothing could be compared'}.`;
 }

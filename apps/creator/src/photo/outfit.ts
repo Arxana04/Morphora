@@ -14,9 +14,12 @@ export interface OutfitDesign {
     sleeve: number;
     length: number;
     fit: number;
-    closure: 'hidden' | 'buttons' | 'zip' | 'open';
+    closure: 'hidden' | 'buttons' | 'zip' | 'open' | 'side';
+    collarColor?: string;
+    cuffColor?: string;
+    buttonColor?: string;
   };
-  bottom?: { kind: 'trousers' | 'shorts' | 'skirt'; color: string; length: number; fit: number; flare: number };
+  bottom?: { kind: 'trousers' | 'shorts' | 'skirt'; color: string; length: number; fit: number; flare: number; sockColor?: string };
   shoes?: { kind: 'dress' | 'boots' | 'sneakers'; color: string; soleColor: string };
 }
 
@@ -149,6 +152,59 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
     if (armsSeen) measured.push('top.sleeve');
     if (hem) measured.push('top.length');
     if (open) measured.push('top.closure');
+
+    // A collar in its own color sits between the chin and the chest.
+    // Fold highlights belong to the main cloth, a strongly different second color may be the collar itself.
+    const cloth = topColors.filter((s) => distance(s.color, main, 0.6) < 35);
+    const unlike = (c: Lab) => cloth.every((s) => distance(c, s.color, 0.6) > 16);
+    const collarBand = band(chin.y + 0.1 * u, at(0.075), 0.9 * u).colors;
+    const collarColor = collarBand.length > u * u * 0.15 ? palette(collarBand, 4, 16, 0.4).find((s) => s.share > 0.35 && unlike(s.color)) : undefined;
+    if (formal && collarColor) {
+      design.top.collarColor = labToHex(collarColor.color);
+      const other = topColors.slice(1).find((s) => distance(s.color, collarColor.color, 0.6) > 16);
+      design.top.accentColor = labToHex(other?.color ?? main);
+      measured.push('top.collarColor');
+    }
+
+    // Cuffs: cloth right next to the skin of a hand.
+    const cuffs: Lab[] = [], cuffSides = [0, 0];
+    const reach = Math.max(2, Math.round(0.28 * u));
+    for (let y = Math.round(at(0.02)); y < Math.min(h, at(0.62)); y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (Math.abs(x - chin.x) < 0.13 * body || !fg.core[i] || hair[i]) continue;
+      const c = labAt(lab, i);
+      if (isSkin(c) || couldBeSkin(c) || !unlike(c) || chroma(c) < 20) continue;
+      const hand = [i - reach, i + reach, i + reach * w, i - reach * w].some((j) => j >= 0 && j < w * h && fg.core[j] && isSkin(labAt(lab, j)));
+      const arm = [i - reach, i + reach, i + reach * w, i - reach * w].some((j) => j >= 0 && j < w * h && fg.core[j] && distance(labAt(lab, j), main, 0.5) < 14);
+      if (hand || arm) {
+        cuffs.push(c);
+        cuffSides[x < chin.x ? 0 : 1]!++;
+      }
+    }
+    const cuff = palette(cuffs, 3, 18, 0.4)[0];
+    if (sleeve > 0.6 && cuff && Math.min(...cuffSides) > cuffs.length * 0.15 && cuffs.length * cuff.share > u * u * 0.08) {
+      design.top.cuffColor = labToHex(cuff.color);
+      measured.push('top.cuffColor');
+    }
+
+    // Buttons: a few small warm or pale spots on the chest, in one column.
+    const spots: { c: Lab; x: number; y: number }[] = [];
+    for (let y = Math.round(at(0.05)); y < Math.min(h, at(0.36)); y++) for (let x = Math.round(chin.x - 0.12 * body); x < chin.x + 0.12 * body; x++) {
+      const i = y * w + x;
+      if (x < 0 || x >= w || !fg.core[i] || hair[i]) continue;
+      const c = labAt(lab, i);
+      const H = hue(c);
+      if (unlike(c) && (!collarColor || distance(c, collarColor.color, 0.6) > 22) && c[0] > main[0] + 14 && chroma(c) > 24 && H > 68 && H < 110) spots.push({ c, x, y });
+    }
+    const x0 = [...spots].sort((p, q) => p.x - q.x)[spots.length >> 1]?.x ?? 0;
+    const column = spots.filter((s) => Math.abs(s.x - x0) < 0.35 * u);
+    const rows = [...new Set(column.map((s) => s.y))].sort((a, b) => a - b);
+    const groups = rows.filter((y, k) => k === 0 || y - rows[k - 1]! > 0.2 * u).length;
+    if (spots.length > 6 && spots.length < u * u * 0.5 && groups >= 2 && column.length > spots.length * 0.5) {
+      design.top.buttonColor = labToHex(typicalColor(spots.map((s) => s.c), 0.3, 0.9));
+      design.top.closure = Math.abs(x0 - chin.x) > 0.35 * u ? 'side' : 'buttons';
+      measured.push('top.buttonColor', 'top.closure');
+    }
   }
 
   // Bottom: thighs. Legs below tell trousers from shorts and skirts.
@@ -189,7 +245,34 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
       const color = shoeColors[0]!.color;
       const sole = typicalColor(band(feet - 0.012 * body, feet + 1, 0.35 * body).colors);
       const dark = color[0] < 30 && chroma(color) < 14;
-      design.shoes = { kind: dark ? 'dress' : 'sneakers', color: labToHex(color), soleColor: labToHex(sole) };
+      // How far up the leg the shoe color goes tells boots from low shoes.
+      let shaft = 0;
+      for (let part = 0.02; part < 0.3; part += 0.005) {
+        const here = band(feet - part * body, feet - (part - 0.012) * body, 0.35 * body).colors;
+        // Skip the sole.
+        if (part < 0.05) continue;
+        if (!here.length || distance(typicalColor(here), color, 0.5) > 18) break;
+        shaft = part;
+      }
+      const boots = shaft > 0.075 && (!design.bottom || distance(color, bottomColors[0]!.color, 0.6) > 16);
+
+      // Cropped trousers: the leg narrows between the hem and the shoe.
+      if (design.bottom?.kind === 'trousers' && (boots || shaft > 0.02)) {
+        const leg = (part: number) => row(Math.round(feet - part * body), chin.x - 0.24 * body, chin.x + 0.24 * body).total;
+        const above = leg(shaft + 0.09);
+        let hem = 0;
+        for (let part = shaft + 0.008; part < shaft + 0.09; part += 0.005) if (leg(part) < above * 0.62) hem = part;
+        if (hem) {
+          const sock = band(feet - hem * body, feet - (shaft + 0.006) * body, 0.35 * body).colors;
+          design.bottom.length = unit((1 - hem - 0.42) / 0.52);
+          if (sock.length > 4) {
+            design.bottom.sockColor = labToHex(typicalColor(sock));
+            measured.push('bottom.sockColor');
+          }
+        }
+      }
+      if (boots) measured.push('shoes.kind');
+      design.shoes = { kind: boots ? 'boots' : dark ? 'dress' : 'sneakers', color: labToHex(color), soleColor: labToHex(sole) };
       confidence.shoes = 0.6 * fg.confidence;
       measured.push('shoes.color', 'shoes.soleColor');
     }

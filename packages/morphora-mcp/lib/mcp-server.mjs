@@ -130,12 +130,14 @@ export const TOOLS = [
     name: 'morphora_character_from_image',
     title: 'Make a character from a picture',
     description:
-      'Measure a picture of one person or drawn character and match the current character to it in one undoable step: skin tone, hair design, face, eye color and closest clothing. Returns every measurement with a confidence from 0 to 1, the applied settings, and what this version cannot apply. Works on this computer only.',
+      'Measure a picture of one person or drawn character and match the current character to it in one undoable step: skin tone, hair design, face, eye color and closest clothing. Then render the character from the front, compare it with the picture and keep only changes that lower the difference. Returns every measurement with a confidence from 0 to 1, the applied settings, the difference before and after fitting, and what this version cannot apply. Works on this computer only.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
         path: { type: 'string', description: 'Absolute path to a png, jpg or webp (15 MB or less). Default: the reference photo already in the studio.' },
+        facePath: { type: 'string', description: 'Optional close-up of the same face, looking at the camera. Face, eyes and hair are read from it, clothing and proportions from path.' },
+        fitSeconds: { type: 'number', minimum: 0, maximum: 60, description: 'Time limit for comparing the character with the picture and refining it. Default 20, 0 turns it off.' },
         body: { type: 'string', enum: ['male', 'female'], description: 'Body the user chose. Default: the current body. It is never guessed from the picture.' },
         apply: { type: 'boolean', description: 'false returns the analysis without changing the character. Default true.' },
       },
@@ -333,9 +335,10 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
     async morphora_set_reference_image(args) {
       return [text(await client.command('set_reference_image', await uploadImage(args.path)))];
     },
-    async morphora_character_from_image({ path: file, ...rest }) {
+    async morphora_character_from_image({ path: file, facePath, ...rest }) {
       const image = file === undefined ? {} : await uploadImage(file);
-      return [text(await client.command('character_from_image', { ...rest, ...image }))];
+      const face = facePath === undefined ? {} : { faceBlobId: (await uploadImage(facePath)).blobId };
+      return [text(await client.command('character_from_image', { ...rest, ...image, ...face }))];
     },
     async morphora_get_reference_image() {
       const result = await client.command('get_reference_image');

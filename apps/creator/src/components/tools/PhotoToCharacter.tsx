@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { Loader2, ScanFace, Undo2, UserRoundCheck } from 'lucide-react';
 import { editHairDesign, hairFringes, hairPresets, hairStyles, restyleHair, type Gender, type HairFringeId, type HairStyleId } from '@character-studio/shared-types';
 import type { PhotoAnalysis } from '../../photo/analyze';
+import { hexToLab } from '../../photo/color';
 import { connectAppearance, hasOutfitDesign, patchFrom, type PhotoPatch } from '../../photo/character';
-import { analyzeBlob, applyCharacter, chooseClothing, type ClothingChoice } from '../../photo/photoCharacter';
+import { analyzeBlob, applyCharacter, chooseClothing, describeFit, type ClothingChoice } from '../../photo/photoCharacter';
+import type { FitGoal } from '../../photo/fit';
 import { useCreatorStore } from '../../store/useCreatorStore';
-import { Card } from './ui';
+import { Card, DropZone } from './ui';
 
 const BODIES: { id: Gender; label: string }[] = [
   { id: 'male', label: 'Male · Alex' },
@@ -30,6 +32,7 @@ const select = 'min-w-0 flex-1 bg-[#0A0910] text-[11px] text-[#F5F3FB] border bo
 
 interface Review {
   analysis: PhotoAnalysis;
+  goal: FitGoal | null;
   clothing: ClothingChoice;
   style?: HairStyleId;
   fringe?: HairFringeId;
@@ -52,6 +55,9 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
   const [busy, setBusy] = useState<'reading' | 'applying' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string[] | null>(null);
+  const [closeUp, setCloseUp] = useState<File | null>(null);
+  const [refine, setRefine] = useState(true);
+  const [stage, setStage] = useState('');
   const body = chosen ?? current;
 
   const run = async (step: 'reading' | 'applying', work: () => Promise<void>) => {
@@ -73,8 +79,7 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
     setReview({ ...next, clothing });
   };
   const read = () => run('reading', async () => {
-    const analysis = await analyzeBlob(photo!);
-    await show({ analysis }, body);
+    await show(await analyzeBlob(photo!, closeUp), body);
   });
   const pickBody = (next: Gender) => {
     setChosen(next);
@@ -82,7 +87,11 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
   };
   const apply = () => run('applying', async () => {
     const clothing = Object.fromEntries(Object.entries(review!.clothing).filter(([part]) => !skip.has(part)));
-    setDone((await applyCharacter({ body, patch: patchOf(review!, body), clothing })).applied);
+    const goal = refine && review!.goal ? { ...review!.goal } : null;
+    // Corrected colors are the new target. A chosen haircut keeps its own shape.
+    if (goal) Object.assign(goal, { hair: hexToLab(review!.analysis.hair.base.value), skin: hexToLab(review!.analysis.skin.value) });
+    const result = await applyCharacter({ body, patch: patchOf(review!, body), clothing }, { goal, progress: setStage });
+    setDone([`Applied: ${result.applied.join('; ')}.`, ...(result.fit ? [describeFit(result.fit), ...result.fit.notes] : [])]);
   });
   const correct = (change: (analysis: PhotoAnalysis) => void) => {
     if (!review) return;
@@ -126,6 +135,22 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
             ? 'Works best with one person facing the camera. The photo stays on this device. The first use downloads 4.8 MB of Google face models.'
             : 'Add a photo or drawing of one character above.'}
         </p>
+      )}
+
+      {closeUp ? (
+        <div className="flex items-center gap-2 text-[11px] text-[#A19CB5]">
+          <span className="min-w-0 flex-1 truncate" title={closeUp.name}>Face: {closeUp.name}</span>
+          <button type="button" disabled={!!busy} onClick={() => { setCloseUp(null); setReview(null); }} className="text-[#B4A2FF] hover:underline cursor-pointer">Remove</button>
+        </div>
+      ) : photo && (
+        <DropZone
+          compact
+          testId="photo-face-dropzone"
+          accept="image/png,image/jpeg,image/webp"
+          title="Add a face close-up (optional)"
+          hint="Face, eyes and hair come from it"
+          onFile={(file) => { setCloseUp(file); setReview(null); setDone(null); }}
+        />
       )}
 
       <button
@@ -211,6 +236,12 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
               {missing.length > 0 && <li>Measured, but this version cannot apply it yet: {missing.join(', ').toLowerCase()}.</li>}
             </ul>
           )}
+          {review.goal && (
+            <label className="flex items-start gap-2 text-[11px] text-[#A19CB5]">
+              <input type="checkbox" data-testid="photo-refine" checked={refine} onChange={(e) => setRefine(e.target.checked)} className="mt-0.5 accent-[#7C5CFF]" />
+              Compare with the photo and refine (up to 20 seconds)
+            </label>
+          )}
           <button
             type="button"
             data-testid="photo-character-apply"
@@ -219,14 +250,16 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
             className="w-full flex items-center justify-center gap-1.5 rounded-md bg-[#6433b7] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#7440cc] cursor-pointer disabled:opacity-60"
           >
             {busy === 'applying' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserRoundCheck className="w-3.5 h-3.5" />}
-            Apply to my character
+            {busy === 'applying' ? `${stage || 'Applying'}…` : 'Apply to my character'}
           </button>
         </div>
       )}
 
       {done && (
         <div role="status" data-testid="photo-character-done" className="flex items-start gap-2 text-[10.5px] leading-relaxed text-[#A19CB5]">
-          <span className="flex-1">Applied: {done.join('; ')}. Fine-tune it in Hair, Tops and Bottoms.</span>
+          <div className="flex-1 space-y-1">
+            {done.map((line) => <p key={line}>{line}</p>)}
+          </div>
           <button type="button" onClick={() => { useCreatorStore.getState().undo(); setDone(null); }} className="flex items-center gap-1 text-[#B4A2FF] hover:underline cursor-pointer">
             <Undo2 className="w-3 h-3" /> Undo
           </button>

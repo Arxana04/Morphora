@@ -16,7 +16,7 @@ export interface GarmentMatch {
   id: string;
   version: string;
   name: string;
-  /** 0 is identical. Above 25 only the general idea matches. */
+  /** 0 is identical. Above 20 only the general idea matches. */
   difference: number;
   color: 'close' | 'similar' | 'different';
   /** Known ways this item is unlike the photo, besides color. */
@@ -67,7 +67,7 @@ export function closestGarment({ colors, long, collar, shoes }: Wanted, garments
     if (tall && !fits) differs.push(collar === 'high' ? 'no high collar' : 'no standing collar');
     if (collar && g.collar === 'hood') differs.push('has a hood');
     if (shoes && /sandal/i.test(g.name)) differs.push('open sandals');
-    best = { id: g.id, version: g.version, name: g.name, difference, color: color < 12 ? 'close' : color < 25 ? 'similar' : 'different', differs };
+    best = { id: g.id, version: g.version, name: g.name, difference, color: color < 12 ? 'close' : color < 20 ? 'similar' : 'different', differs };
   }
   return best;
 }

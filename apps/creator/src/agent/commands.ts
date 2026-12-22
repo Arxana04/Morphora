@@ -34,7 +34,7 @@ import { changeBodyPreset, changeGender, enterStudio, listClothing } from '../ru
 import { useCreatorStore, type CameraViewPreset } from '../store/useCreatorStore';
 import { captureViewport, waitForCameraToSettle } from './viewportHandle';
 import { navigate, parseRoute } from '../site/router';
-import { analyzeBlob, applyCharacter, planCharacter } from '../photo/photoCharacter';
+import { analyzeBlob, applyCharacter, describeFit, planCharacter } from '../photo/photoCharacter';
 import { describeMatch } from '../photo/wardrobe';
 
 type Args = Record<string, unknown>;
@@ -367,22 +367,28 @@ export const COMMANDS: Record<string, CommandHandler> = {
     const body = optionalString(args, 'body');
     if (body !== undefined && body !== 'male' && body !== 'female') fail('"body" must be "male" or "female".');
     if (args.apply !== undefined && typeof args.apply !== 'boolean') fail('"apply" must be true or false.');
+    const seconds = optionalNumber(args, 'fitSeconds');
+    if (seconds !== undefined && !(seconds >= 0 && seconds <= 60)) fail('"fitSeconds" must be from 0 to 60.');
     if (args.blobId !== undefined) await COMMANDS.set_reference_image!(args);
+    const closeUp = args.faceBlobId === undefined ? null : await fetchBlob(args.faceBlobId);
     const { reference } = useCreatorStore.getState();
     if (!reference) fail('No reference photo is loaded. Pass a path, or ask the user to drop one into Image → 3D.');
     await ensureStudio(body);
     await waitForStudioIdle();
-    const analysis = await analyzeBlob(reference.blob);
+    const { analysis, goal } = await analyzeBlob(reference.blob, closeUp);
     const plan = await planCharacter(analysis, body ?? useCreatorStore.getState().config.gender);
     const clothing = Object.fromEntries(Object.entries(plan.clothing).map(([part, item]) => [part, item ? { id: item.id, summary: describeMatch(item) } : null]));
     const result = { analysis, patch: plan.patch, clothing, noMatchFor: plan.rejected.map((item) => `closest was ${describeMatch(item)}`) };
     if (args.apply === false) return { ...result, applied: [], hint: 'Nothing was changed. Call again without apply: false to use this.' };
-    const { applied, unavailable } = await applyCharacter(plan);
+    const { applied, unavailable, fit, patch } = await applyCharacter(plan, { goal: seconds === 0 ? null : goal, seconds });
     await waitForStudioIdle();
     const after = useCreatorStore.getState();
     return {
       ...result,
+      patch,
       applied,
+      fit: fit ?? 'Not compared with the picture: fitting was turned off or the face models were unavailable.',
+      fitSummary: fit ? describeFit(fit) : null,
       notInThisVersion: unavailable,
       loadError: after.errorMessage,
       character: characterSummary(after.config),

@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CharacterConfigSchema, hairDesignSchema } from '@character-studio/shared-types';
 import { COMMANDS } from '../../apps/creator/src/agent/commands';
-import { analyzePhoto, type PhotoAnalysis } from '../../apps/creator/src/photo/analyze';
+import { analyzePhoto, combine, type PhotoAnalysis } from '../../apps/creator/src/photo/analyze';
 import { connectAppearance, faceDesignFrom, hairDesignFrom, hairPigment, patchFrom } from '../../apps/creator/src/photo/character';
 import { distance, hexToLab, labToHex } from '../../apps/creator/src/photo/color';
+import { faceDifference, faceError, hairError, hairGrid, measureBody, overlap } from '../../apps/creator/src/photo/compare';
+import { descend } from '../../apps/creator/src/photo/search';
 import { applyCharacter } from '../../apps/creator/src/photo/photoCharacter';
 import { photoProblem, sizeProblem } from '../../apps/creator/src/photo/readPhoto';
 import { faceScore } from '../../apps/creator/src/photo/regions';
@@ -149,6 +151,86 @@ describe('difficult pictures', () => {
   });
 });
 
+describe('details of the clothing and hair', () => {
+  const figure: DrawnFace = { fullBody: true, tPose: true, size: 600, top: '#1A1826', bottom: '#1A1826', shoes: '#A03038', trim: { collar: '#C42F36', buttons: '#C09A38' }, hair: '#E59490', undercut: '#241B18' };
+
+  it('reads collar, cuffs, side buttons and shaved sides', () => {
+    const { outfit, hair } = analyze(figure);
+    near(outfit.design.top!.collarColor!, '#C42F36');
+    near(outfit.design.top!.cuffColor!, '#C42F36');
+    near(outfit.design.top!.buttonColor!, '#C09A38', 12);
+    expect(outfit.design.top!.closure).toBe('side');
+    expect(outfit.measured).toEqual(expect.arrayContaining(['top.collarColor', 'top.cuffColor', 'top.closure']));
+    near(hair.base.value, '#E59490');
+    near(hair.undercut.value, '#241B18', 12);
+  });
+
+  it('invents none of it on plain clothes', () => {
+    const { outfit, hair } = analyze({ ...figure, trim: undefined, undercut: undefined });
+    expect(outfit.design.top).not.toHaveProperty('collarColor');
+    expect(outfit.design.top).not.toHaveProperty('cuffColor');
+    expect(outfit.design.top!.closure).toBe('hidden');
+    expect(hair.undercut.value).toBeNull();
+  });
+
+  it('takes the head from a close-up and the clothing from the full figure', () => {
+    const both = combine(analyze(figure), analyze({ hair: '#3A62B8', skin: '#8A5A3C', iris: '#3FA060' }));
+    near(both.hair.base.value, '#3A62B8');
+    near(both.skin.value, '#8A5A3C');
+    near(both.outfit.design.top!.color, '#1A1826');
+    expect(both.notes.join(' ')).not.toMatch(/legs are not visible/);
+  });
+});
+
+describe('comparing and refining', () => {
+  const view = (options: DrawnFace) => {
+    const { analysis, regions: r } = analyzePhoto(drawFace(options));
+    return { grid: hairGrid(r.hair.mask, r.width, r.height, r.face), shape: analysis.hair.shape.value, frontal: true, regions: r };
+  };
+
+  it('scores the same haircut alike at any size and another one worse', () => {
+    const goal = view({ cut: 'spiky', size: 400 });
+    expect(overlap(goal.grid, goal.grid)).toBe(1);
+    expect(hairError(goal, goal)).toBe(0);
+    const smaller = hairError(goal, view({ cut: 'spiky', size: 250 }));
+    expect(smaller).toBeLessThan(0.3);
+    expect(hairError(goal, view({ cut: 'long', size: 400 }))).toBeGreaterThan(smaller * 2);
+  });
+
+  it('counts hair over eyes that are free in the picture', () => {
+    const goal = view({ size: 400 });
+    const covered = { ...goal, grid: goal.grid.map((v, i) => (Math.floor(i / 100) >= 51 && Math.floor(i / 100) <= 56 && v !== 2 ? 1 : v)) };
+    expect(hairError(goal, covered)).toBeGreaterThan(1);
+  });
+
+  it('measures how a straight figure is built', () => {
+    const { regions: r } = view({ fullBody: true, tPose: true, size: 600 });
+    const body = measureBody(r.foreground.mask, r.width, r.height, r.face)!;
+    expect(body.head).toBeCloseTo(1 / 13, 1);
+    expect(body.legs).toBeGreaterThan(0.45);
+    expect(body.span).toBeCloseTo(13.2 / 13, 1);
+    const { regions: p } = view({});
+    expect(measureBody(p.foreground.mask, p.width, p.height, p.face)).toBeNull();
+  });
+
+  it('only compares what both sides show', () => {
+    expect(faceDifference({ jawWidth: 0.7, browAngle: null }, { jawWidth: 0.61, browAngle: 0.2 })).toEqual({ jawWidth: expect.closeTo(1, 5) });
+    expect(faceError({ browAngle: null }, { browAngle: 0.2 })).toBe(0);
+  });
+
+  it('never ends worse than it started and stops when told', async () => {
+    const knobs = ['a', 'b'].map((key) => ({ key, min: -5, max: 5, step: 1, finest: 0.05 }));
+    const bowl = ({ a, b }: { a: number; b: number }) => (a - 2.3) ** 2 + (b + 1.1) ** 2 + 0.3 * Math.abs(a + b);
+    const found = await descend({ a: 0, b: 0 }, knobs, bowl, { stop: () => false });
+    expect(found.after).toBeLessThan(0.4);
+    expect(found.after).toBeLessThanOrEqual(found.before);
+    let calls = 0;
+    const cut = await descend({ a: 0, b: 0 }, knobs, (v) => { calls++; return bowl(v); }, { stop: () => calls > 4 });
+    expect(calls).toBeLessThan(8);
+    expect(cut.after).toBeLessThanOrEqual(cut.before);
+  });
+});
+
 describe('from measurements to a character', () => {
   const withFace = (turned: number): PhotoAnalysis => {
     const analysis = analyze();
@@ -160,7 +242,7 @@ describe('from measurements to a character', () => {
 
   it('keeps the authored face at zero and clamps the rest', () => {
     const face = faceDesignFrom(withFace(0), 'male');
-    expect(face).toMatchObject({ version: 1, chinLength: 0, noseWidth: 0, eyeSize: 1 });
+    expect(face).toMatchObject({ version: 1, chinLength: 0, noseWidth: 0, eyeSize: 1, browAngle: 0 });
     expect(face.jawWidth).toBeLessThan(-0.5);
     expect(face.irisColor).toMatch(/^#/);
   });
@@ -186,8 +268,17 @@ describe('from measurements to a character', () => {
     expect(appearance.alexEyes).toBe('composed');
     expect(appearance.hairDesign).toBeDefined();
     expect(applied).toEqual(expect.arrayContaining(['Skin tone', 'Hair']));
-    expect(applied.length + unavailable.length).toBe(5);
+    expect(applied.length + unavailable.filter((name) => !name.includes(':')).length).toBe(5);
     expect(CharacterConfigSchema.shape.appearance.parse(appearance)).toEqual(appearance);
+  });
+
+  it('drops only the settings an older build does not know', () => {
+    const patch = { ...patchFrom(analyze(), 'male') };
+    patch.hairDesign = { ...patch.hairDesign, undercutColor: '#201A1A', futureSetting: 3 } as typeof patch.hairDesign;
+    const { appearance, unavailable } = connectAppearance({ skinTone: '#FFFFFF' }, patch);
+    expect(appearance.hairDesign!.baseColor).toBe(patch.hairDesign.baseColor);
+    expect(appearance.hairDesign).not.toHaveProperty('futureSetting');
+    expect(unavailable).toContain('Hair: future setting');
   });
 
   it('picks clothing by color and length and says what is missing', () => {
@@ -232,6 +323,7 @@ describe('applying to the studio', () => {
     await expect(COMMANDS.character_from_image!({})).rejects.toThrow(/No reference photo/);
     await expect(COMMANDS.character_from_image!({ body: 'robot' })).rejects.toThrow(/male/);
     await expect(COMMANDS.character_from_image!({ apply: 'yes' })).rejects.toThrow(/apply/);
+    await expect(COMMANDS.character_from_image!({ fitSeconds: 600 })).rejects.toThrow(/fitSeconds/);
     await expect(COMMANDS.character_from_image!({ blobId: '../x' })).rejects.toThrow(/Invalid upload/);
     expect(useCreatorStore.getState().undoStack).toHaveLength(0);
   });

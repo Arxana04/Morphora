@@ -18,14 +18,20 @@ export interface DrawnFace {
   /** Zoomed-out figure with arms, hands, legs and feet. */
   fullBody?: boolean;
   sleeves?: 'long' | 'short';
+  /** Shaved dark sides above the ears. */
+  undercut?: string;
+  /** Collar and cuffs in their own color, with buttons at the side. */
+  trim?: { collar: string; buttons: string };
+  /** Arms straight out. */
+  tPose?: boolean;
 }
 
 /** Returns RGBA pixels. The eyes-to-chin distance is `unit`. */
 export function drawFace({
   size = 320, skin = '#E8B99A', hair = '#5A3524', tip, iris = '#2F6FC0', top = '#B03030', bottom = '#20304A', shoes = '#181818',
-  background = '#8FB7A8', cut = 'short', fullBody = false, sleeves = 'long',
+  background = '#8FB7A8', cut = 'short', fullBody = false, sleeves = 'long', undercut, trim, tPose = false,
 }: DrawnFace = {}) {
-  const width = size, height = fullBody ? Math.round(size * 1.5) : size;
+  const width = tPose ? Math.round(size * 1.5) : size, height = fullBody ? Math.round(size * 1.5) : size;
   const data = new Uint8ClampedArray(width * height * 4);
   const unit = fullBody ? height / 15.5 : size / 6;
   const cx = width / 2, cy = fullBody ? unit * 1.9 : size * 0.42;
@@ -61,16 +67,25 @@ export function drawFace({
   if (fullBody) {
     paint(bottom, (u, v) => v > 5.5 && v < 12.4 && Math.abs(u) > 0.12 && Math.abs(u) < 1.15);
     paint(shoes, (u, v) => v >= 12.4 && v < 13 && Math.abs(u) > 0.12 && Math.abs(u) < 1.4);
-    paint(sleeves === 'long' ? top : skin, (u, v) => v > 1.9 && v < 6 && Math.abs(u) > 1.6 && Math.abs(u) < 2.3);
-    if (sleeves === 'short') paint(top, (u, v) => v > 1.9 && v < 2.9 && Math.abs(u) > 1.6 && Math.abs(u) < 2.3);
-    paint(skin, (u, v) => ellipse(1.95, 6.3, 0.4, 0.5)(Math.abs(u), v));
+    if (tPose) {
+      paint(top, (u, v) => v > 1.9 && v < 2.7 && Math.abs(u) < 5.4);
+      if (trim) paint(trim.collar, (u, v) => v > 1.9 && v < 2.7 && Math.abs(u) > 5 && Math.abs(u) < 5.4);
+      paint(skin, (u, v) => v > 2 && v < 2.6 && Math.abs(u) >= 5.4 && Math.abs(u) < 6.6);
+    } else paint(sleeves === 'long' ? top : skin, (u, v) => v > 1.9 && v < 6 && Math.abs(u) > 1.6 && Math.abs(u) < 2.3);
+    if (!tPose && sleeves === 'short') paint(top, (u, v) => v > 1.9 && v < 2.9 && Math.abs(u) > 1.6 && Math.abs(u) < 2.3);
+    if (!tPose) paint(skin, (u, v) => ellipse(1.95, 6.3, 0.4, 0.5)(Math.abs(u), v));
     paint(top, box(-1.6, 1.6, 1.6, 6));
+    if (trim) {
+      paint(trim.collar, box(-0.9, 0.95, 0.9, 1.9));
+      for (const v of [2.6, 3.4, 4.2]) paint(trim.buttons, ellipse(0.8, v, 0.13, 0.13));
+    }
   } else paint(top, (u, v) => v > 1.6 && Math.abs(u) < 1.2 + v * 0.35);
   paint(skin, (u, v) => ellipse(0, 0.1, 0.74, 0.92)(u, v) && (v > -0.45 || cut === 'bald'));
   if (cut === 'long') {
     paint(hair, (u, v) => v > 0 && v < (tip ? 1.7 : 3) && Math.abs(u) > 0.72 && Math.abs(u) < 1.0);
     if (tip) paint(tip, (u, v) => v > 1.7 && v < 3 && Math.abs(u) > 0.72 && Math.abs(u) < 1.0);
   }
+  if (undercut) paint(undercut, (u, v) => Math.abs(u) > 0.62 && Math.abs(u) < 0.9 && v > -0.25 && v < 0.15);
   for (const side of [-1, 1]) {
     paint('#FFFFFF', ellipse(side * 0.33, 0, 0.19, 0.13));
     paint(iris, ellipse(side * 0.33, 0, 0.12, 0.13));
