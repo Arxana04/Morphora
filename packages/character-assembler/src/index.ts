@@ -8,6 +8,10 @@ import { buildHair, HairField, hairSurface } from '@character-studio/hair-design
 export { HairAnimation, hairProfiles, restHairGeometry } from './hair.js';
 export { PreviewWind, type WindProvider } from './wind.js';
 import { composedPortrait } from './alexEyes.js';
+import { FaceShaper } from './faceDesign.js';
+import { changesPaint, FacePainter, paintsColor, planFace } from './facePaint.js';
+export { FaceShaper } from './faceDesign.js';
+export { paintFace, planFace } from './facePaint.js';
 import { FacialAnimation } from './blink.js';
 export { FacialAnimation, blinkWeight } from './blink.js';
 import { BodyVisibility, type BodyMask } from './visibility.js';
@@ -47,6 +51,8 @@ import {
   CharacterConfigSchema,
   getPresetById,
   defaultUpperClothing,
+  FaceDesign,
+  faceDesignSchema,
   HairDesign,
   hairDesignSchema,
   RigidTransform,
@@ -100,6 +106,8 @@ export interface CharacterAssembler {
   setHairDesign(design: HairDesign): void;
   /** Fits generated hair again after body or clothing changes. Cheap when nothing changed. */
   refitHair(): void;
+  /** Reshapes the face in place and regrows designed hair on it. Omit the design to restore the authored face. */
+  setFaceDesign(design?: FaceDesign): void;
   setMaterialProperty(slot: AssetSlot, property: string, value: unknown): void;
   getConfiguration(): CharacterConfig;
   getInstance(): CharacterInstance | null;
@@ -184,6 +192,11 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   /** A morph changed since the height was last measured. */
   private shapeChanged = false;
   private designedHair: { mesh: THREE.Mesh; field: HairField; geometry: THREE.BufferGeometry; stale?: boolean } | null = null;
+  /** Hair assets that make room for a wider face, with their authored positions. */
+  private readonly pushedHair = new Map<THREE.Mesh, Float32Array>();
+  private growthRest = new WeakMap<THREE.Mesh, number[]>();
+  private shaper: FaceShaper | null = null;
+  private painter: FacePainter | null = null;
 
   constructor(registry: AssetRegistry, loader: AssetLoader) {
     this.registry = registry;
@@ -312,6 +325,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.bodyInstance = acquiredBody;
       this.reference = this.newReference();
       if (bodyMeta.id === 'body_male_alex_v2') fitAlexArms(acquiredBody.scene, ownedGeometry(acquiredBody));
+      else if (FaceShaper.supports(bodyMeta.id) && !headFit) this.ownSkin(acquiredBody);
       acquiredBody.scene.updateMatrixWorld(true);
       acquiredBody.scene.traverse(node => {
         if (node instanceof THREE.Bone) this.reference.bindWorld.set(node, node.matrixWorld.clone());
@@ -338,6 +352,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         this.attachSlotObject(slotKey, pending.acquired, pending.meta, pending.socket, pending.transform);
       }
 
+      // Shape the head first. Designed hair grows from the finished surface below.
+      if (config.appearance.faceDesign) this.shapeFace(config.appearance.faceDesign);
       this.hair = new HairAnimation(rootGroup);
       const composed = bodyMeta.id === 'body_male_alex_v2' && config.appearance.alexEyes === 'composed';
       if (composed) {
@@ -392,6 +408,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         this.hair.rebind();
       }
       applySkinTone(rootGroup, config.appearance.skinTone);
+      if (config.appearance.faceDesign) this.paintFace(config.appearance.faceDesign);
 
       const instance = this.buildInstanceHandle();
       this.currentInstance = instance;
@@ -530,6 +547,95 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     });
   }
 
+  /** Give this character its own skin geometry, so shaping never reaches the asset cache. */
+  private ownSkin(body: AcquiredAssetInstance): void {
+    const owned = ownedGeometry(body);
+    body.scene.traverse((node) => {
+      if (!(node instanceof THREE.SkinnedMesh) || Array.isArray(node.material) || node.material.name !== 'mat_body_skin') return;
+      node.geometry = node.geometry.clone();
+      owned.push(node.geometry);
+    });
+  }
+
+  /** Returns true if the head surface moved. */
+  private shapeFace(design: FaceDesign | undefined): boolean {
+    const id = this.bodyInstance?.metadata.id;
+    if (!id || !FaceShaper.supports(id)) return false;
+    if (!this.shaper) {
+      const [skin] = this.reference.sources.values();
+      if (!design || !skin) return false;
+      this.shaper = new FaceShaper(skin, id);
+    }
+    const moved = this.shaper.apply(design);
+    if (moved) this.pushHair(design);
+    return moved;
+  }
+
+  /** Moves side locks of hair assets out with the cheeks. Designed hair regrows instead. */
+  private pushHair(design: FaceDesign | undefined): void {
+    const shaper = this.shaper, pivot = this.boneMap.Head && this.reference.bindWorld.get(this.boneMap.Head);
+    const wide = !!design && (design.jawWidth > 0 || design.cheekWidth > 0);
+    if (!shaper || !pivot || this.designedHair || (!wide && !this.pushedHair.size)) return;
+    const meshes: [THREE.Mesh, AcquiredAssetInstance][] = [];
+    const slot = this.slotInstances.get('hair'), body = this.bodyInstance!;
+    slot?.scene.traverse((node) => { if (node instanceof THREE.Mesh) meshes.push([node, slot]); });
+    if (!slot) body.scene.traverse((node) => { if (node instanceof THREE.Mesh && node.name.endsWith('_Hair')) meshes.push([node, body]); });
+    // Rebinding while the hair is detached makes the springs hand back its rest geometry.
+    const parents = meshes.map(([mesh]) => mesh.parent!);
+    for (const [mesh] of meshes) mesh.removeFromParent();
+    this.hair?.rebind();
+    const toRest = pivot.clone(), toLocal = pivot.clone().invert(), p = new THREE.Vector3(), d = new THREE.Vector3();
+    for (const [mesh, owner] of meshes) {
+      let base = this.pushedHair.get(mesh);
+      if (!base) {
+        mesh.geometry = mesh.geometry.clone();
+        ownedGeometry(owner).push(mesh.geometry);
+        base = (mesh.geometry.getAttribute('position').array as Float32Array).slice();
+        this.pushedHair.set(mesh, base);
+      }
+      const position = mesh.geometry.getAttribute('position'), local = !(mesh instanceof THREE.SkinnedMesh);
+      for (let i = 0; i < position.count; i++) {
+        p.fromArray(base, i * 3);
+        if (wide) {
+          if (local) p.applyMatrix4(toRest);
+          p.add(shaper.pushHair(p, design!, d));
+          if (local) p.applyMatrix4(toLocal);
+        }
+        position.setXYZ(i, p.x, p.y, p.z);
+      }
+      position.needsUpdate = true;
+      mesh.geometry.computeBoundingBox();
+      mesh.geometry.computeBoundingSphere();
+    }
+    meshes.forEach(([mesh], i) => parents[i]!.add(mesh));
+    this.hair?.rebind();
+  }
+
+  private paintFace(design: FaceDesign | undefined): void {
+    const body = this.bodyInstance;
+    if (!body || !FaceShaper.supports(body.metadata.id)) return;
+    if (!this.painter) {
+      if (!changesPaint(design)) return;
+      this.painter = new FacePainter(body.scene);
+    }
+    this.painter.apply(design);
+    this.face?.followFace(design && changesPaint(design) ? planFace(design) : null);
+  }
+
+  setFaceDesign(design?: FaceDesign): void {
+    if (!this.config || !this.bodyInstance) throw new Error('Load a character before shaping its face.');
+    const parsed = design && faceDesignSchema.parse(design);
+    if (JSON.stringify(parsed) === JSON.stringify(this.config.appearance.faceDesign)) return;
+    if (parsed) this.config.appearance.faceDesign = parsed;
+    else delete this.config.appearance.faceDesign;
+    const moved = this.shapeFace(parsed);
+    this.paintFace(parsed);
+    if (!moved) return;
+    invalidateSkinnedBounds(this.bodyInstance.scene);
+    this.hairFitChanged();
+    this.refitHair();
+  }
+
   /** Measures the head, body and clothes that generated hair must rest on. */
   private measureHairField(): HairField | null {
     const head = this.boneMap.Head;
@@ -556,7 +662,23 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       }
       return world;
     };
-    return new HairField(hairSurface(meshes, head, rest));
+    // Regrowing during a motion must give the same hair as loading. Body shape comes
+    // from the character; every other influence is a pose corrective, so use its first value.
+    const now = meshes.map((mesh) => mesh.morphTargetInfluences?.slice());
+    for (const mesh of meshes) {
+      const live = mesh.morphTargetInfluences;
+      if (!live) continue;
+      const first = this.growthRest.get(mesh);
+      if (!first) { this.growthRest.set(mesh, live.slice()); continue; }
+      const shape = new Set(Object.entries(mesh.morphTargetDictionary ?? {})
+        .filter(([name]) => name in this.config!.body.morphs).map(([, i]) => i));
+      first.forEach((value, i) => { if (!shape.has(i)) live[i] = value; });
+    }
+    try {
+      return new HairField(hairSurface(meshes, head, rest));
+    } finally {
+      meshes.forEach((mesh, i) => mesh.morphTargetInfluences?.splice(0, now[i]!.length, ...now[i]!));
+    }
   }
 
   /** Grows an editable hair design on the head that is mounted right now. */
@@ -761,6 +883,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.detachAsset(slot);
       this.config.slots[slot] = ref;
       this.attachSlotObject(slot, acquired, meta, ref.socket, ref.transform);
+      if (slot === 'hair') this.pushHair(this.config.appearance.faceDesign);
       if (slot === "hair" || slot === "upperClothing") this.hair?.rebind();
     }
     // Keep shared body-shape morphs in sync on the freshly attached asset.
@@ -881,8 +1004,12 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   setSkinTone(hexColor: string): void {
     if (!this.config || !this.rootGroup) return;
+    const changed = this.config.appearance.skinTone !== hexColor;
     applySkinTone(this.rootGroup, hexColor);
     this.config.appearance.skinTone = hexColor;
+    // Face colours are corrected for the skin tint they are drawn under.
+    const face = this.config.appearance.faceDesign;
+    if (changed && face && paintsColor(face)) this.paintFace(face);
   }
 
   setMaterialProperty(slot: AssetSlot, property: string, value: unknown): void {
@@ -1065,6 +1192,10 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private headFit?: ReturnType<typeof replaceHead>;
 
   private releaseCurrentResources(): void {
+    this.painter?.dispose();
+    this.painter = null;
+    this.shaper = null;
+    this.pushedHair.clear();
     this.eyeMap?.dispose();
     this.eyeMap = undefined;
     this.headFit = undefined;

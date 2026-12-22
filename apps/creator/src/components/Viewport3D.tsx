@@ -212,6 +212,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
           assembler.setProportions(config.body.proportions);
           assembler.setHeight(config.body.height);
           assembler.setSkinTone(config.appearance.skinTone);
+          assembler.setFaceDesign(config.appearance.faceDesign);
           if (config.appearance.hairDesign) {
             assembler.setHairDesign(config.appearance.hairDesign);
             // Measuring the body takes longer than a frame, so wait for a slider to rest.
