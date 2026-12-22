@@ -24,5 +24,6 @@ export const STUDIO_COMMANDS = [
   'update_prop',
   'export_character',
   'design_hair',
+  'design_outfit',
   'play_motion',
 ];

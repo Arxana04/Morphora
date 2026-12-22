@@ -24,6 +24,8 @@ export interface BuiltOutfit {
   pieces: Partial<Record<OutfitPiece, BuiltPiece>>;
   /** Sole thickness in bind-pose metres. The character stands this much higher. */
   lift: number;
+  /** What each piece was made from. */
+  keys: Partial<Record<OutfitPiece, string>>;
 }
 
 export interface OutfitLayers {
@@ -32,9 +34,21 @@ export interface OutfitLayers {
   shoes?: Surface;
 }
 
-/** Tailors the design to a body. Deterministic: the same body and design give the same mesh. */
-export function buildOutfit(design: OutfitDesign, body: BodyForm, worn: OutfitLayers = {}): BuiltOutfit {
+const shape = (piece: object | undefined) => JSON.stringify(piece, (key, value: unknown) => (/^(color|accentColor|soleColor)$/.test(key) ? undefined : value)) ?? '';
+
+/**
+ * Tailors the design to a body. Deterministic: the same body and design give the same mesh.
+ * Pieces of `last`, built for the same body and layers, are returned as they are when nothing about them changed.
+ */
+export function buildOutfit(design: OutfitDesign, body: BodyForm, worn: OutfitLayers = {}, last?: BuiltOutfit): BuiltOutfit {
   const pieces: BuiltOutfit['pieces'] = {};
+  // Shoes shape the trousers above them, and trousers the top. Trousers share the top's highlight color.
+  const keys: BuiltOutfit['keys'] = {
+    shoes: JSON.stringify(design.shoes),
+    bottom: design.bottom && JSON.stringify([design.bottom, shape(design.shoes), design.top?.color, design.top?.accentColor]),
+    top: design.top && JSON.stringify([design.top, shape(design.bottom), shape(design.shoes)]),
+  };
+  const kept = (piece: OutfitPiece) => (last && keys[piece] && last.keys[piece] === keys[piece] ? last.pieces[piece] : undefined);
   let lift = 0;
   let footwear = worn.shoes, legs = worn.bottom;
   const own: Surface[] = [];
@@ -44,7 +58,12 @@ export function buildOutfit(design: OutfitDesign, body: BodyForm, worn: OutfitLa
     return made;
   };
   try {
-    if (design.shoes) {
+    const [oldShoes, oldBottom, oldTop] = [kept('shoes'), kept('bottom'), kept('top')];
+    if (oldShoes) {
+      pieces.shoes = oldShoes;
+      lift = last!.lift;
+      if (design.bottom && !oldBottom) footwear = surface(oldShoes.cloth);
+    } else if (design.shoes) {
       const out = new Garment(body);
       const cut = cutShoes(design.shoes, body, out);
       lift = cut.lift;
@@ -52,7 +71,10 @@ export function buildOutfit(design: OutfitDesign, body: BodyForm, worn: OutfitLa
       pieces.shoes = { cloth, hardware: null, covers: below(body, cut.covered), triangles: out.triangles };
       footwear = surface(cloth);
     }
-    if (design.bottom) {
+    if (oldBottom) {
+      pieces.bottom = oldBottom;
+      if (design.top && !oldTop) legs = surface(oldBottom.cloth);
+    } else if (design.bottom) {
       const cut = cutBottom(design.bottom, body, footwear ?? null);
       const out = new Garment(body);
       out.shell(cut.sheet, {
@@ -71,7 +93,8 @@ export function buildOutfit(design: OutfitDesign, body: BodyForm, worn: OutfitLa
       pieces.bottom = { cloth, hardware: null, triangles: out.triangles, covers: [...covers] };
       legs = surface(cloth);
     }
-    if (design.top) {
+    if (oldTop) pieces.top = oldTop;
+    else if (design.top) {
       const cut = cutTop(design.top, body, legs ?? null);
       const out = new Garment(body);
       const dyes = topDyes(design), thickness = design.top.kind === 'shirt' ? 0.002 : 0.0032, soften = 8;
@@ -102,7 +125,7 @@ export function buildOutfit(design: OutfitDesign, body: BodyForm, worn: OutfitLa
   } finally {
     for (const item of own) item.dispose();
   }
-  return { pieces, lift };
+  return { pieces, lift, keys };
 }
 
 /** Lit and shaded marks for a cloth. `accent` tints the light, kept close to the cloth color. */

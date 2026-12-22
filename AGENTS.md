@@ -14,6 +14,7 @@ It controls the studio the user has open in the browser; see its README for setu
   adjust with `morphora_update_prop`.
 
 - Hair: `morphora_design_hair`, starting from the closest style, then check face, side and back views.
+- Clothing: `morphora_design_outfit`, piece by piece, then check front, side and back views.
 - Motion: `morphora_play_motion` with a prompt, a `.npz` or a clip. Use `at` to inspect single moments.
   If text to motion is not set up, ask the user to run `pnpm motion:setup`.
 

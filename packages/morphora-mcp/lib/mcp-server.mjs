@@ -17,6 +17,8 @@ Image → 3D (img2threejs): when the user wants an object from a photo added to 
 
 Hair: morphora_design_hair grows an editable hairstyle that fits the current head. Start from the closest style, adjust lengths, volume, fringe and colors, then add hand-placed locks for details a preset cannot give (a signature spike, a braid-like strand, an antenna). Check front, side and back screenshots.
 
+Clothing: morphora_design_outfit tailors a top, bottom and shoes to the current body. Match the garment kinds, collar, closure and lengths to the reference first, then colors. Check front, side and back screenshots.
+
 Motion: morphora_play_motion plays a built-in clip, a Kimodo .npz file, or generates motion from a sentence when text to motion is set up on this computer. Pass "at" to pose the character at one moment for a screenshot.
 
 Limits: GLB ≤ 50 MB, ≤ 250k triangles, textures ≤ 4096 px, no external file references. Imported models are session props and are not stored in the saved character file.`;
@@ -35,6 +37,15 @@ const numberMap = (description) => ({
 
 const HAIR_STYLES = ['spiky', 'layered', 'wolf', 'bob', 'hime', 'long', 'ponytail', 'twinTails', 'custom'];
 const hexColor = { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' };
+
+const unit = (description) => ({ type: 'number', minimum: 0, maximum: 1, description });
+/** One designed piece: an object, or null to remove it. */
+const piece = (kinds, properties) => ({
+  type: ['object', 'null'],
+  additionalProperties: false,
+  properties: { kind: { type: 'string', enum: kinds }, color: hexColor, ...properties },
+});
+const optionalColor = (description) => ({ type: ['string', 'null'], pattern: hexColor.pattern, description });
 
 export const TOOLS = [
   {
@@ -194,6 +205,38 @@ export const TOOLS = [
     },
   },
   {
+    name: 'morphora_design_outfit',
+    title: 'Design clothing',
+    description:
+      'Create or edit generated clothing fitted to the current character, in one undoable step. Only the pieces and fields you pass change. A new "kind" starts from its preset and keeps existing colors. A designed piece replaces the wardrobe item in that slot, on screen and in exports, until you remove it. Values outside 0..1 are rejected.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        top: piece(['jacket', 'shirt', 'coat'], {
+          accentColor: { ...hexColor, description: 'Fold highlights, edge trim, zip, and the layer under an open front.' },
+          collar: { type: 'string', enum: ['none', 'crew', 'stand', 'high', 'cowl'], description: '"cowl" is a deep folded collar, like a lowered hood.' },
+          collarHeight: unit('Low to tall.'),
+          sleeve: unit('Sleeveless to wrist.'),
+          length: unit('Hem from the waist to the upper thigh. For a coat: thigh to ankle.'),
+          fit: unit('Slim to oversized.'),
+          closure: { type: 'string', enum: ['hidden', 'buttons', 'zip', 'open', 'side'], description: '"side" fastens beside the chest with buttons.' },
+          collarColor: optionalColor('Defaults to color. null resets it.'),
+          cuffColor: optionalColor('Adds an inner cuff that shows past the sleeve. null removes it.'),
+          buttonColor: optionalColor('Defaults to accentColor. null resets it.'),
+        }),
+        bottom: piece(['trousers', 'shorts', 'skirt'], {
+          length: unit('Shortest cut of that kind to its longest. Trousers: calf to shoe.'),
+          fit: unit('Slim to loose.'),
+          flare: unit('Straight to wide at the hem.'),
+          sockColor: optionalColor('Adds socks up to the calf. null removes them.'),
+        }),
+        shoes: piece(['dress', 'boots', 'sneakers'], { soleColor: hexColor }),
+        remove: { type: 'boolean', description: 'Remove all generated clothing and return to the wardrobe.' },
+      },
+    },
+  },
+  {
     name: 'morphora_play_motion',
     title: 'Play or generate motion',
     description:
@@ -340,6 +383,9 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
     },
     async morphora_design_hair(args) {
       return [text(await client.command('design_hair', args))];
+    },
+    async morphora_design_outfit(args) {
+      return [text(await client.command('design_outfit', args))];
     },
     async morphora_play_motion(args) {
       const { path: file, ...rest } = args;

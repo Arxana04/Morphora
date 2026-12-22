@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { BodyForm, buildOutfit, hasHardware, Surface } from '@character-studio/outfit-design';
+import { BodyForm, buildOutfit, hasHardware, Surface, type BuiltOutfit } from '@character-studio/outfit-design';
 import type { OutfitDesign, OutfitPiece } from '@character-studio/shared-types';
 
 const PIECES = ['top', 'bottom', 'shoes'] as const;
@@ -18,6 +18,7 @@ export class DesignedOutfit {
   /** Body faces hidden by all pieces together. */
   covers: number[] = [];
   lift = 0;
+  private built?: BuiltOutfit;
   private readonly meshes = new Map<string, T.SkinnedMesh>();
 
   constructor(readonly body: T.SkinnedMesh) {
@@ -29,13 +30,14 @@ export class DesignedOutfit {
   tailor(design: OutfitDesign, worn: { bottom?: T.Object3D; shoes?: T.Object3D }) {
     const bottom = design.top && !design.bottom ? this.layer(worn.bottom) : undefined;
     const shoes = design.bottom && !design.shoes ? this.layer(worn.shoes) : undefined;
-    let built;
+    let built: BuiltOutfit;
     try {
-      built = buildOutfit(design, this.form, { bottom, shoes });
+      built = buildOutfit(design, this.form, { bottom, shoes }, this.built);
     } finally {
       bottom?.dispose();
       shoes?.dispose();
     }
+    this.built = built;
     this.lift = built.lift;
     this.covers = [];
     for (const piece of PIECES) {
@@ -54,6 +56,7 @@ export class DesignedOutfit {
 
   private put(name: string, piece: OutfitPiece, geometry: T.BufferGeometry, material: string) {
     const worn = this.meshes.get(name);
+    if (worn?.geometry === geometry) return;
     if (worn) {
       worn.geometry.dispose();
       worn.geometry = geometry;
