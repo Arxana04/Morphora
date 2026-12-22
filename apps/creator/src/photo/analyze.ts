@@ -23,6 +23,8 @@ export interface PhotoAnalysis {
     tip: Reading<string | null>;
     accent: Reading<string | null>;
     accentShare: number;
+    /** The painted shadow color, when the hair is drawn in two tones. */
+    shade: Reading<string | null>;
     /** Lengths in face units, eyes to chin. */
     shape: Reading<HairShape>;
     leaked: boolean;
@@ -145,6 +147,7 @@ export function analyzePhoto(image: Pixels, evidence: Evidence = {}): { analysis
         tip: { value: colors?.tipShare && !hair.leaked ? labToHex(colors.tip) : null, confidence: round(hairTrust * 0.8) },
         accent: { value: colors?.accent ? labToHex(colors.accent) : null, confidence: round(hairTrust * 0.6) },
         accentShare: colors?.accentShare ?? 0,
+        shade: { value: colors?.shade && drawn >= 0.5 ? labToHex(colors.shade) : null, confidence: round(colors?.shade ? hairTrust * 0.7 : 0) },
         shape: { value: shape, confidence: round(colors ? hairTrust * (0.5 + 0.4 * steady) * (hair.leaked ? 0.6 : 1) : 0) },
         leaked: hair.leaked,
         undercut: { value: undercut ? labToHex(undercut) : null, confidence: round(undercut ? hairTrust * 0.8 : 0) },

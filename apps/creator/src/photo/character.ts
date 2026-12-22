@@ -3,7 +3,9 @@
 import {
   CharacterConfigSchema,
   editHairDesign,
+  hairControls,
   hairPreset,
+  hairStyles,
   type CharacterConfig,
   type Gender,
   type HairDesign,
@@ -30,6 +32,7 @@ export interface FaceDesign {
   mouthWidth: number;
   lipFullness: number;
   browHeight: number;
+  irisSize?: number;
   /** 1: outer ends high. */
   browAngle: number;
   browThickness: number;
@@ -84,6 +87,7 @@ export function faceDesignFrom(analysis: PhotoAnalysis, body: Gender): FaceDesig
   return {
     version: 1,
     ...values,
+    ...(ratios ? { irisSize: 0 } : {}),
     ...(analysis.iris.value ? { irisColor: analysis.iris.value } : {}),
     ...(analysis.brows.color.value ? { browColor: analysis.brows.color.value } : {}),
     ...(analysis.underEye ? { marks: [{ kind: 'underEye' as const, ...analysis.underEye }] } : {}),
@@ -92,11 +96,15 @@ export function faceDesignFrom(analysis: PhotoAnalysis, body: Gender): FaceDesig
 
 /** The hair shader lights a color about this much, in linear light. Store the darker color so the render matches. */
 const HAIR_LIGHT = 1.75;
-export function hairPigment(seen: string): string {
+/** Builds with painted shading take the brightening out of the shader again. */
+const SHADED_LIGHT = 1.08;
+/** Settings that came later than the first hair designs. */
+const canShade = 'shade' in hairControls, hasTousled = (hairStyles as readonly string[]).includes('tousled');
+export function hairPigment(seen: string, light = canShade ? SHADED_LIGHT : HAIR_LIGHT): string {
   const n = parseInt(seen.slice(1), 16);
   return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((c) => {
     const s = c / 255;
-    const linear = (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4) / HAIR_LIGHT;
+    const linear = (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4) / light;
     return Math.round(255 * (linear <= 0.0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0');
   }).join('').toUpperCase();
 }
@@ -126,7 +134,7 @@ export function hairStyleFrom(shape: HairShape, fringe: HairFringeId): HairStyle
   const drop = Math.max(...shape.drop);
   if ((shape.tails[0] && shape.tails[1] && drop > 1.4 && shape.jagged < 0.045 && shape.reach > 1.5) || (shape.lowTails && drop > 1.7)) return 'twinTails';
   if (drop > 1.9) return fringe === 'blunt' ? 'hime' : 'long';
-  if (shape.jagged > 0.045) return drop > 1.5 ? 'wolf' : 'spiky';
+  if (shape.jagged > 0.045) return drop > 1.5 ? 'wolf' : hasTousled ? ('tousled' as HairStyleId) : 'spiky';
   if (drop > 1.05) return shape.jagged > 0.025 ? 'wolf' : 'bob';
   return 'layered';
 }
@@ -142,6 +150,11 @@ export function hairDesignFrom(analysis: PhotoAnalysis): HairDesign {
     tipBlend: hair.tip.value ? 0.7 : 0,
     ...(hair.accent.value ? { accentColor: hairPigment(hair.accent.value), accentAmount: clamp(hair.accentShare, 0.05, 0.4) } : { accentColor: base, accentAmount: 0 }),
   };
+  if (canShade && hair.shade.value) {
+    // Shaded hair runs from the lit color into the shadow, so the shadow takes the tip's place.
+    const depth = hexToLab(hair.base.value)[0] - hexToLab(hair.shade.value)[0];
+    Object.assign(colors, { shade: Math.round(clamp(depth / 38, 0.3, 0.9) * 20) / 20, tipColor: hairPigment(hair.shade.value), tipBlend: 0.5 });
+  }
   if (!hair.found) return editHairDesign(hairPreset('layered'), colors).design;
   const shape = hair.shape.value;
   const { fringe, part, length } = fringeFrom(shape);

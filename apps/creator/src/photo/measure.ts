@@ -122,6 +122,9 @@ export interface HairColors {
   tipShare: number;
   accent: Lab | null;
   accentShare: number;
+  /** The painted shadow inside the hair, and how much darker it is. */
+  shade: Lab | null;
+  shadeDepth: number;
 }
 
 export function measureHairColors(lab: Float32Array, mask: Uint8Array, w: number, h: number, face: FaceFrame, shape: HairShape): HairColors | null {
@@ -141,7 +144,10 @@ export function measureHairColors(lab: Float32Array, mask: Uint8Array, w: number
   const differs = distance(base, tip, 0.35) > 16 && chroma(tip) > 10 && far.length > all.length * 0.015;
   const groups = palette(all, 5, 16, 0.3);
   const accent = groups.find((s) => s.share > 0.03 && s.share < 0.4 && chroma(s.color) > 18 && distance(s.color, base, 0.2) > 28 && (!differs || distance(s.color, tip, 0.2) > 20));
-  return { base, tip, tipShare: differs ? 0.55 : 0, accent: accent?.color ?? null, accentShare: accent?.share ?? 0 };
+  // Drawn shadows are a second tone of the same hue, between the lit color and the ink lines.
+  const dark = all.filter((c) => c[0] < base[0] - 10 && c[0] > base[0] - 42 && c[0] > 22 && Math.hypot(c[1] - base[1], c[2] - base[2]) < 24);
+  const shade = dark.length > all.length * 0.06 ? typicalColor(dark, 0.1, 0.6) : null;
+  return { shade, shadeDepth: shade ? base[0] - shade[0] : 0, base, tip, tipShare: differs ? 0.55 : 0, accent: accent?.color ?? null, accentShare: accent?.share ?? 0 };
 }
 
 export const faceRatioNames = ['jawWidth', 'chinLength', 'cheekWidth', 'eyeSize', 'eyeSpacing', 'eyeTilt', 'noseLength', 'noseWidth', 'mouthWidth', 'lipFullness', 'browHeight'] as const;

@@ -26,17 +26,17 @@ export async function analyzeBlob(blob: Blob, closeUp?: Blob | null): Promise<Ph
     const { pixels, evidence, modelNote } = await readPhoto(image);
     const result = analyzePhoto(pixels, evidence);
     if (modelNote) result.analysis.notes.unshift(modelNote);
-    return { ...result, measured: !!evidence.face };
+    return { ...result, near: evidence.face ? evidence.closeUp ?? { pixels, face: evidence.face } : null };
   };
   if (!closeUp) {
     const only = await read(blob);
-    return { analysis: only.analysis, goal: only.measured ? fitGoal(only.analysis, only.regions, only.regions) : null };
+    return { analysis: only.analysis, goal: only.near ? fitGoal(only.analysis, only.regions, only.regions, only.near) : null };
   }
   const face = await read(closeUp).catch((error) => { throw new Error(`Face close-up: ${error instanceof Error ? error.message : error}`); });
   // The figure may show a face too small to find. Its clothing still needs one, so say which picture failed.
   const body = await read(blob).catch((error) => { throw new Error(`Full picture: ${error instanceof Error ? error.message : error}`); });
   const analysis = combine(body.analysis, face.analysis);
-  return { analysis, goal: face.measured ? fitGoal(analysis, face.regions, body.measured ? body.regions : null) : null };
+  return { analysis, goal: face.near ? fitGoal(analysis, face.regions, body.near ? body.regions : null, face.near) : null };
 }
 
 const read = new Map<string, Promise<Garment | null>>();
@@ -147,10 +147,10 @@ export async function applyCharacter({ body, patch, clothing }: PhotoCharacter, 
   await settled();
   if (store().errorMessage) return { applied, unavailable, fit: null, patch };
   const after = store().config;
-  const { patch: fitted, proportions, report } = await fitCharacter(goal, patch, await (await import('./models')).photoModels(), { seconds, progress });
+  const { patch: fitted, shape, report } = await fitCharacter(goal, patch, await (await import('./models')).photoModels(), { seconds, progress });
   // An edit made meanwhile belongs to the user and stays.
   if (store().config === after) {
-    store().patchCharacter('photo:' + Date.now(), { appearance: connectAppearance(after.appearance, fitted).appearance, slots: {}, ...(proportions ? { proportions } : {}) });
+    store().patchCharacter('photo:' + Date.now(), { appearance: connectAppearance(after.appearance, fitted).appearance, slots: {}, ...(shape ? { body: shape } : {}) });
     oneStep();
   }
   return { applied, unavailable, fit: report, patch: fitted };
@@ -161,8 +161,8 @@ export function describeFit(fit: FitReport): string {
   const percent = (v: number) => `${Math.round(v * 100)}%`;
   const parts = [
     fit.hairOverlap && `hair outline overlap ${percent(fit.hairOverlap[0])} → ${percent(fit.hairOverlap[1])}`,
-    fit.face && `face difference ${fit.face[0].toFixed(2)} → ${fit.face[1].toFixed(2)}`,
-    fit.body && `proportions off by ${percent(fit.body[0])} → ${percent(fit.body[1])}`,
+    fit.face && `face lines off by ${fit.face[0].toFixed(1)} → ${fit.face[1].toFixed(1)} mm`,
+    fit.body && `body outline overlap ${percent(fit.body.overlap[1])} → ${percent(fit.body.overlap[2])} in the pose of the picture`,
     fit.hairColor && `hair color difference ${fit.hairColor[0].toFixed(0)} → ${fit.hairColor[1].toFixed(0)}`,
   ].filter(Boolean);
   return `Compared with the picture ${fit.renders} times in ${fit.seconds} s: ${parts.join(', ') || 'nothing could be compared'}.`;

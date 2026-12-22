@@ -19,6 +19,8 @@ export class CharacterStage {
   /** Head with all its hair, and just the face at a higher resolution. */
   readonly head: Window;
   readonly face: Window;
+  /** Where the camera stands, in degrees: around the head to the viewer's left, and up. */
+  turn = { yaw: 0, pitch: 0 };
 
   constructor(private readonly instance: CharacterInstance, tall: number) {
     instance.object3D.updateWorldMatrix(true, true);
@@ -54,7 +56,8 @@ export class CharacterStage {
     // The square in the middle of the viewport shows exactly the window.
     camera.aspect = width / height;
     const distance = (half * (height / side)) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    camera.position.set(x, y, z + distance);
+    const yaw = THREE.MathUtils.degToRad(this.turn.yaw), pitch = THREE.MathUtils.degToRad(this.turn.pitch);
+    camera.position.set(x - distance * Math.sin(yaw) * Math.cos(pitch), y + distance * Math.sin(pitch), z + distance * Math.cos(yaw) * Math.cos(pitch));
     camera.lookAt(x, y, z);
     camera.updateProjectionMatrix();
 
@@ -93,7 +96,7 @@ export class CharacterStage {
   }
 }
 
-function isHair(mesh: THREE.Object3D): boolean {
+export function isHair(mesh: THREE.Object3D): boolean {
   for (let node: THREE.Object3D | null = mesh; node; node = node.parent) if (node.name === 'DesignedHair' || node.userData.morphoraSlot === 'hair') return true;
   return false;
 }
