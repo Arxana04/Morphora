@@ -20,7 +20,11 @@ export interface GrownLock {
   root?: number;
   /** Belongs to the close-cropped sides, which have a color of their own. */
   undercut?: boolean;
+  /** Grows out of one continuous mass. 0 is lit from above, 1 sits in the shadow along the lower edge. */
+  mass?: number;
 }
+
+type LockOptions = Pick<GrownLock, 'blunt' | 'root' | 'full' | 'undercut' | 'mass'> & { accent?: boolean };
 export interface HairTie {
   center: T.Vector3;
   axis: T.Vector3;
@@ -64,13 +68,13 @@ export function hairline(az: number) {
 /** Lower edge of the main mass above an undercut. The forehead keeps its hairline. */
 export function undercutLine(az: number) {
   const a = Math.abs(((az / RAD + 540) % 360) - 180);
-  const stops: [number, number][] = [[50, 26], [66, 21], [100, 17], [140, 2], [180, -8]];
+  const stops: [number, number][] = [[50, 26], [66, 21], [100, 17], [140, -1], [180, -11]];
   if (a <= 50) return hairline(az);
   for (let i = 1; i < stops.length; i++) {
     const [x0, y0] = stops[i - 1]!, [x1, y1] = stops[i]!;
     if (a <= x1) return Math.max(hairline(az), lerp(y0, y1, smoothstep(a, x0, x1)) * RAD);
   }
-  return -8 * RAD;
+  return -11 * RAD;
 }
 
 /** Whorl-centred frame. Hair radiates from here, which is what sells a crown. */
@@ -113,15 +117,20 @@ interface Strand {
   lift: number;
   gravity: number;
   offset: number;
+  /** Height of the root above the scalp, for tufts that leave a thicker mass. */
+  base?: number;
   /** Bend of the free end. Positive flicks away from the head. */
   flick: number;
   /** Sideways pull on the free part. */
   sweep?: T.Vector3;
+  /** Sideways S-bend of the tip, metres. */
+  sway?: T.Vector3;
   front?: boolean;
 }
 
 function grow(field: HairField, s: Strand): { path: T.Vector3[]; anchor: number } {
-  const p = field.scalp(s.root, -0.004);
+  const base = s.base ?? 0;
+  const p = field.scalp(s.root, base || -0.004);
   const path = [p.clone()];
   const step = s.length / (STATIONS - 1);
   const v = s.heading.clone().normalize();
@@ -129,7 +138,7 @@ function grow(field: HairField, s: Strand): { path: T.Vector3[]; anchor: number 
   const settle = (q: T.Vector3, clearance: number) => field.resolve(q, clearance, 0.01 + s.offset * 0.5, s.front);
   for (let i = 1; i < STATIONS; i++) {
     const t = i / (STATIONS - 1);
-    const clearance = s.offset * smoothstep(t, 0, 0.14);
+    const clearance = base + (s.offset - base) * smoothstep(t, 0, 0.14);
     const free = smoothstep(t, s.hug * 0.8, s.hug + 0.12);
     out.subVectors(p, field.center).normalize();
     // Below the jaw "outward" is horizontal, or long hair would flare from the skull centre.
@@ -159,6 +168,11 @@ function grow(field: HairField, s: Strand): { path: T.Vector3[]; anchor: number 
     p.copy(next);
     path.push(p.clone());
   }
+  // The tip first leans against the bend, then hooks into it. Ported from Humanoit's sweepTip (MIT).
+  if (s.sway) path.forEach((q, i) => {
+    const t = clamp((i / (STATIONS - 1) - 0.3) / 0.7, 0, 1);
+    q.addScaledVector(s.sway!, t * t * (1.85 * t - 0.85));
+  });
   return { path, anchor: clamp(s.hug * 0.9, 0.12, 0.75) };
 }
 
@@ -196,7 +210,7 @@ export function growHair(design: HairDesign, field: HairField): Growth {
   const tied = style === 'ponytail' || style === 'twinTails';
   const straight = style === 'hime' || style === 'bob';
 
-  const add = (name: string, s: Strand, width: number, options: { blunt?: boolean; accent?: boolean; root?: number; full?: number; undercut?: boolean } = {}) => {
+  const add = (name: string, s: Strand, width: number, options: LockOptions = {}) => {
     const pick = rnd();
     const noise = rnd() * 2 - 1;
     let { path, anchor } = grow(field, s);
@@ -216,7 +230,7 @@ export function growHair(design: HairDesign, field: HairField): Growth {
     const long = smoothstep(s.length, 0.2, 0.5);
     locks.push({
       name, path, anchor, width: width * (1 + 0.45 * long), blunt: options.blunt, root: options.root, full: options.full ?? lerp(0.35, 0.6, long),
-      ...(options.undercut && { undercut: true }), accent: options.accent ?? pick < design.accentAmount,
+      ...(options.undercut && { undercut: true }), ...(style === 'tousled' && { mass: options.mass ?? 0 }), accent: options.accent ?? pick < design.accentAmount,
     });
   };
 
@@ -325,7 +339,7 @@ export function growHair(design: HairDesign, field: HairField): Growth {
     }
   }
 
-  if (design.undercutColor && style !== 'custom') undercut(rnd, add);
+  if (design.undercutColor && style !== 'custom') undercut(field, rnd, locks);
 
   design.locks.forEach((lock, index) => {
     const points = lock.points.map(([x, y, z]) => new V(x, y, z).multiplyScalar(cm));
@@ -338,7 +352,7 @@ export function growHair(design: HairDesign, field: HairField): Growth {
       for (let i = 1; i < path.length; i++) field.resolve(path[i]!, 0.003 * smoothstep(i, 0, 3), 0.008);
       locks.push({
         name: (lock.name ?? `Lock ${index + 1}`) + (lock.mirror ? (side > 0 ? ' L' : ' R') : ''),
-        path, width: (lock.width * cm) / 2, anchor: 0.15, accent: !!lock.accent,
+        path, width: (lock.width * cm) / 2, anchor: 0.15, accent: !!lock.accent, ...(style === 'tousled' && { mass: 0 }),
       });
     }
   });
@@ -370,72 +384,115 @@ function tail(field: HairField, start: T.Vector3, lead: T.Vector3, spread: T.Vec
   return relax(path, 2);
 }
 
-type Add = (name: string, s: Strand, width: number, options?: { blunt?: boolean; accent?: boolean; root?: number; full?: number; undercut?: boolean }) => void;
+type Add = (name: string, s: Strand, width: number, options?: LockOptions) => void;
 
-/** Short overlapping tufts. Each covers the roots of the next ring instead of hanging to the hairline. */
+/**
+ * Thickness of the continuous mass of a tousled cut. Tufts leave this surface
+ * instead of the scalp, so their roots never show.
+ */
+export function massLift(design: HairDesign, az: number, el: number) {
+  const line = (design.undercutColor ? undercutLine : hairline)(az);
+  return 0.003 + (0.004 + 0.015 * design.volume) * Math.sqrt(smoothstep(el - line, -0.04, 0.62));
+}
+
+/** Curved tufts over the mass. The upper ones form the burst, the lower ones its jagged edge. */
 function tufts(design: HairDesign, field: HairField, crown: Crown, rnd: () => number, jitter: (n?: number) => number, add: Add) {
   const { volume, spike } = design;
-  const rings: { at: number; count: number; under?: boolean }[] = [
-    { at: 0.06, count: 7 }, { at: 0.17, count: 12 }, { at: 0.28, count: 19 }, { at: 0.4, count: 26 },
-    { at: 0.52, count: 30 }, { at: 0.64, count: 28 }, { at: 0.76, count: 30 }, { at: 0.87, count: 30 },
-    // A flat underlayer closes the hairline between the tufts.
-    { at: 0.93, count: 34, under: true },
+  // `reach` is a little shorter on top, which keeps the outline round.
+  const rings: { at: number; count: number; size: number; reach: number; edge?: boolean }[] = [
+    { at: 0.05, count: 4, size: 1.05, reach: 0.92 }, { at: 0.17, count: 8, size: 1.15, reach: 0.92 },
+    { at: 0.3, count: 13, size: 1.2, reach: 0.95 }, { at: 0.43, count: 18, size: 1.15, reach: 0.95 },
+    { at: 0.56, count: 22, size: 1.08, reach: 1.02 }, { at: 0.69, count: 28, size: 0.98, reach: 1.02 },
+    // Without an undercut the mass reaches the nape and needs one more row.
+    ...(design.undercutColor ? [] : [{ at: 0.63, count: 24, size: 1.05, reach: 0.9 }]),
+    { at: 0.81, count: 38, size: 0.8, reach: 0.64 },
+    // The lower edge hangs in the shadow of the ring above it.
+    { at: 0.91, count: 50, size: 0.78, reach: 0.72, edge: true },
   ];
   rings.forEach((ring, r) => {
     const count = Math.round(ring.count * design.density);
     for (let i = 0; i < count; i++) {
-      const theta = ((i + (r % 2) * 0.5 + jitter(0.55)) / count) * 2 * Math.PI;
+      const theta = ((i + (r % 2) * 0.5 + jitter(0.5)) / count) * 2 * Math.PI;
       const edge = crown.edge(theta);
-      const phi = edge * clamp(ring.at + jitter(0.08), 0.03, 0.98);
+      const phi = edge * clamp(ring.at + jitter(0.05), 0.03, 0.98);
       const end = crown.dir(theta, edge);
       const az = Math.abs(Math.atan2(end.x, end.z)) / RAD;
       const front = 1 - smoothstep(az, 44, 64);
       if (front > 0.5 && ring.at > 0.8) continue; // The fringe pass owns the forehead's edge.
       const root = crown.dir(theta, phi);
       const back = smoothstep(az, 78, 118);
-      const nape = back * smoothstep(ring.at, 0.6, 0.95);
+      const low = smoothstep(ring.at, 0.45, 0.88);
       const reach = lerp(design.sideLength, design.backLength, back) * 0.01;
       const wide = rnd();
-      const high = 1 - smoothstep(ring.at, 0.35, 0.85);
-      let length = Math.max(0.022, reach * lerp(1.15 - 0.1 * high, 0.8, nape) * (ring.under ? 0.75 : 0.85 + 0.4 * wide + jitter(0.25)));
+      let length = Math.max(0.02, reach * ring.reach * (0.85 + 0.35 * wide + jitter(0.16)));
+      const temple = 1 - smoothstep(az, 62, 85);
+      length *= 1 + 0.35 * low * temple;
       // Tufts above the forehead end before the fringe does.
       const room = (edge - phi) * field.radius(end) + design.frontLength * 0.006;
       if (front > 0) length = lerp(length, Math.min(length, Math.max(0.022, room)), front);
-      // Lean each tuft off the ring direction, so the outline never reads as a comb.
       const side = new V().crossVectors(root, crown.tangent(theta, phi)).normalize();
       const lean = jitter(1);
+      const base = massLift(design, Math.atan2(root.x, root.z), Math.asin(clamp(root.y, -1, 1)));
+      // Over the temples and the nape the lower tufts hang; beside the ears they still fan out.
+      const hang = low * Math.max(back * smoothstep(az, 115, 155), temple);
+      const stand = spike * (1 - 0.8 * hang);
+      // Every other tuft of the burst stands up. The rest lie over its roots.
+      const up = i % 2 ? 1 - smoothstep(ring.at, 0.5, 0.75) : 0;
       add(`Tuft ${r}-${i}`, {
         root,
-        heading: crown.tangent(theta, phi).addScaledVector(side, lean * 0.8),
+        heading: crown.tangent(theta, phi).addScaledVector(side, lean * 0.7),
         length,
-        hug: ring.under ? 0.5 : lerp(0.42, 0.26, spike),
-        lift: ring.under ? 0.05 : lerp(0.25 + 0.75 * spike, 0.12, nape) * (0.8 + jitter(0.6)),
-        gravity: lerp(0.9, 0.3, spike) * (0.4 + ring.at),
-        offset: 0.004 + (0.015 + 0.007 * high) * volume * (1 - 0.6 * nape) + 0.004 * wide,
-        // Tips curl outward like flames.
-        flick: ring.under ? 0 : (0.2 + 0.55 * spike) * (1 - 0.8 * nape) + jitter(0.3),
-        // The top stands up; the sides fan out.
-        sweep: new V(0, 1.35 * spike * high * (0.75 + jitter(0.6)), 0).addScaledVector(side, -lean * 0.5),
+        base: Math.max(0.001, base - 0.01),
+        hug: lerp(0.45, lerp(0.24, 0.12, up), stand),
+        lift: (0.08 + lerp(0.48, 1, up) * stand) * (1 + jitter(0.35)),
+        gravity: lerp(0.9, 0.15, stand),
+        offset: base - 0.002 + 0.003 * wide,
+        // Tips curl up and away from the head like flames.
+        flick: 0.1 + lerp(0.8, 0.55, up) * stand + jitter(0.2),
+        sweep: new V(0, lerp(0.5, 0.8, up) * stand * (1 + jitter(0.4)), 0).addScaledVector(side, -lean * 0.6),
+        sway: side.clone().multiplyScalar(length * 0.3 * (lean < 0 ? -1 : 1) * (0.5 + 0.5 * wide) * (1 - 0.7 * low)),
         front: az < 88,
-      }, (0.0118 + 0.0065 * wide) * design.lockWidth / Math.sqrt(design.density), ring.under ? { root: 0.8 } : { root: 0.6, full: 0.26 });
+      }, (0.0068 + 0.0032 * wide) * ring.size * design.lockWidth / Math.sqrt(design.density), {
+        mass: ring.edge ? lerp(0.72, 1, smoothstep(az, 80, 120)) : 0.35 * low,
+      });
     }
   });
 }
 
-/** Clipped hair that lies flat between the main mass and the hairline. */
-function undercut(rnd: () => number, add: Add) {
-  const rows = 5, around = 46;
-  for (let r = 0; r < rows; r++) for (let i = 0; i < around; i++) {
-    const az = lerp(58, 302, (i + (r % 2) * 0.5 + rnd() * 0.4) / around) * RAD;
-    const low = hairline(az), high = undercutLine(az);
-    const el = lerp(low, high + 4 * RAD, (r + 0.35) / rows);
-    const root = direction(az, el);
-    // Combed down and back, away from the face.
-    const back = new V(0, 1, 0).cross(root).normalize().multiplyScalar(Math.sin(az) < 0 ? -1 : 1);
-    add(`Undercut ${r}-${i}`, {
-      root, heading: downward(root).addScaledVector(back, 0.35 * Math.abs(Math.sin(az))),
-      length: 0.012 + 0.006 * rnd(), hug: 1, lift: 0, gravity: 0, offset: 0.0022, flick: 0, front: true,
-    }, 0.0052, { undercut: true, accent: false, root: 0.8 });
+/** Lower edge of clipped sides: a sideburn in front of the ear, over the ear, then down to the nape. */
+export function clippedLine(az: number) {
+  const a = Math.abs(((az / RAD + 540) % 360) - 180);
+  const stops: [number, number][] = [[62, 17], [80, 9], [92, -6], [97, -17], [106, -19], [110, -11], [114, -7], [180, -7]];
+  if (a <= 62) return hairline(az);
+  for (let i = 1; i < stops.length; i++) {
+    const [x0, y0] = stops[i - 1]!, [x1, y1] = stops[i]!;
+    if (a <= x1) return lerp(y0, y1, (a - x0) / (x1 - x0)) * RAD;
+  }
+  return -7 * RAD;
+}
+
+/** The same edge behind the ears, as metres from the skull centre: a steep rise, then level across the neck. */
+export function napeLine(az: number) {
+  const a = Math.abs(((az / RAD + 540) % 360) - 180);
+  const stops: [number, number][] = [[114, -0.01], [118, -0.012], [121, -0.045], [128, -0.075], [140, -0.081], [180, -0.077]];
+  for (let i = 1; i < stops.length; i++) {
+    const [x0, y0] = stops[i - 1]!, [x1, y1] = stops[i]!;
+    if (a <= x1) return lerp(y0, y1, clamp((a - x0) / (x1 - x0), 0, 1));
+  }
+  return -0.077;
+}
+
+/** Clipped hair is smooth. Fine strokes break up its lower edge only. */
+function undercut(field: HairField, rnd: () => number, locks: GrownLock[]) {
+  const count = 30;
+  for (let i = 0; i < count; i++) {
+    const az = lerp(122, 238, (i + rnd()) / count) * RAD;
+    const y = field.center.y + napeLine(az);
+    // Combed along the edge toward the middle of the neck, falling a little.
+    const way = (Math.PI - az > 0 ? 1 : -1) * (0.12 + 0.12 * rnd());
+    const fall = 0.003 + 0.007 * rnd();
+    const path = Array.from({ length: 5 }, (_, k) => field.nape(az + way * (k / 4 - 0.3), y + 0.0015 - fall * (k / 4), 0.0016));
+    locks.push({ name: `Undercut ${i}`, path, width: 0.0004 + 0.0003 * rnd(), anchor: 1, accent: false, undercut: true, root: 0.5 });
   }
 }
 
@@ -445,8 +502,9 @@ function fringe(design: HairDesign, field: HairField, crown: Crown, jitter: (n?:
   const scale = design.lockWidth / Math.sqrt(design.density);
   const tousled = design.style === 'tousled';
   const layers = tousled ? [
-    { count: 16, from: 0.86, lift: 0, size: 1 },
-    { count: 13, from: 0.74, lift: 0.8, size: 0.88 },
+    { count: 17, from: 0.88, lift: 0, size: 1 },
+    { count: 15, from: 0.78, lift: 0.5, size: 0.72 },
+    { count: 12, from: 0.66, lift: 1, size: 0.4 },
   ] : [
     { count: 13, from: 0.62, lift: 0.0, size: 0.94 },
     { count: 10, from: 0.2, lift: 1, size: 1 },
@@ -490,18 +548,22 @@ function fringe(design: HairDesign, field: HairField, crown: Crown, jitter: (n?:
         blunt = true;
       }
       const total = travel + Math.max(0.004, length);
+      const root = crown.dir(theta, from);
+      const base = tousled ? massLift(design, Math.atan2(root.x, root.z), Math.asin(clamp(root.y, -1, 1))) : 0;
       add(`Fringe ${l}-${i}`, {
-        root: crown.dir(theta, from),
+        root,
         heading: crown.tangent(theta, from),
         length: total,
         hug: clamp(travel / total, 0.05, 0.95) * 0.92,
         lift: 0.05 + volume * 0.08,
         gravity: 0.75,
-        offset: 0.005 + 0.004 * layer.lift + 0.01 * volume * (0.5 + 0.5 * layer.lift) + (i % 2) * 0.002,
+        offset: tousled ? 0.004 + 0.5 * base : 0.005 + 0.004 * layer.lift + 0.01 * volume * (0.5 + 0.5 * layer.lift) + (i % 2) * 0.002,
+        ...(tousled && { base: Math.max(0.001, base - 0.006) }),
         flick,
+        ...(tousled && !blunt && { sway: left.clone().multiplyScalar(jitter(0.3) * total) }),
         sweep: left.multiplyScalar(sweep),
         front: true,
-      }, (tousled ? 0.0118 : blunt ? 0.0135 : 0.0145) * scale * (1 + jitter(0.18)), { blunt: blunt || kind === 'none' });
+      }, (tousled ? 0.0085 : blunt ? 0.0135 : 0.0145) * scale * (1 + jitter(0.18)), { blunt: blunt || kind === 'none', mass: [0.6, 0.3, 0][l] });
     }
   });
 }

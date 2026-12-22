@@ -6,12 +6,47 @@ under the Apache License, Version 2.0, through the modified copy in **Humanoit**
 Copyright 2026 Avetis Zakharyan. Morphora changed it: it is TypeScript, works in
 metres on one path at a time and always preserves lock length.
 
-The idea of an editable, parameter-driven anime hair studio also comes from
-Humanoit. The scalp field, growth rules, mesh builder and presets in this package
-were written for Morphora. No Humanoit models, textures or character rigs are
-included.
+Two small pieces of lock shaping are ported from Humanoit's own code
+(`src/hair-studio/anime-locks.js`), Copyright (c) 2026 Avetis Zakharyan and
+Humanoit contributors, under the MIT License:
 
-The Apache License 2.0 text follows.
+- the S-bend of a lock's tip (`sweepTip`), in `grow` in `src/grow.ts`. Morphora
+  bends one procedural path sideways and has no strand clusters to follow;
+- the taper of a lock and its narrow root (`bundles`), in `claw` in
+  `src/index.ts`. Morphora uses fixed values where Humanoit reads the length and
+  density of the strands.
+
+The idea of an editable, parameter-driven anime hair studio also comes from
+Humanoit. The scalp field, growth rules, continuous mass, shading, mesh builder
+and presets in this package were written for Morphora. No Humanoit models,
+presets, textures, artwork or character rigs are included.
+
+The MIT License for the Humanoit code and then the Apache License 2.0 for GroomLab
+follow.
+
+---
+
+MIT License
+
+Copyright (c) 2026 Avetis Zakharyan and Humanoit contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ---
 

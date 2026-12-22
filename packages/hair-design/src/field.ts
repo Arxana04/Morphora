@@ -79,6 +79,27 @@ export class HairField {
     return out.copy(this.center).addScaledVector(dir, this.radius(dir) + offset);
   }
 
+  /** Like `scalp`, without the bulge that the ears and jaw add to the measured skull below the temples. */
+  close(az: number, el: number, offset = 0, out = new T.Vector3()): T.Vector3 {
+    let r = this.radius(direction(az, el, out));
+    if (el < -6 * RAD) r = Math.min(r, this.radius(direction(az, -6 * RAD, tmp)) * 1.02);
+    return out.multiplyScalar(r + offset).add(this.center);
+  }
+
+  /** Point on the back of the head or neck at a height, which elevation cannot address below the skull. */
+  nape(az: number, y: number, offset: number, out = new T.Vector3()): T.Vector3 {
+    let low = -Math.PI / 2, high = Math.PI / 2;
+    for (let i = 0; i < 18; i++) {
+      const el = (low + high) / 2;
+      if (this.close(az, el, 0, out).y < y) low = el; else high = el;
+    }
+    this.close(az, low, offset, out);
+    // The skull mesh is open at the bottom. Ease onto the measured neck.
+    const wall = sample(this.torso, TORSO_ROWS, az, Math.max(0, (this.top - y) / TORSO_STEP)) + offset;
+    return out.lerp(tmp.set(Math.sin(az) * wall, y, Math.cos(az) * wall + this.center.z - 0.012),
+      T.MathUtils.smoothstep(this.center.y - y, 0.028, 0.052));
+  }
+
   /** Signed distance above the skull along the ray from its centre. */
   height(point: T.Vector3): number {
     const d = tmp.subVectors(point, this.center);

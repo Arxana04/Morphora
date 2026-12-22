@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type { HairDesign } from '@character-studio/shared-types';
 import { direction, HairField, type HairSurface } from './field.js';
-import { growHair, hairline, undercutLine, type GrownLock, type HairTie } from './grow.js';
+import { clippedLine, growHair, hairline, massLift, napeLine, undercutLine, type GrownLock, type HairTie } from './grow.js';
 
 export { HairField, direction, type HairSurface } from './field.js';
 export { growHair, hairline, undercutLine, type GrownLock, type Growth } from './grow.js';
@@ -11,12 +11,28 @@ const V = T.Vector3;
 const { clamp, lerp, smoothstep } = T.MathUtils;
 const SIDES = 8;
 const CEL_HEADROOM = 0.66;
+/** A mass faces the light as a whole, where the cel shader adds its gloss to the 1.23. This undoes both. */
+const MASS_GAIN = 0.53;
 /** Cool multiply for painted hair shadows, linear. */
 const shadow = new T.Color(0.44, 0.37, 0.6);
 const ring = Array.from({ length: SIDES }, (_, i) => {
   const a = (i / SIDES) * 2 * Math.PI;
   return [Math.cos(a), Math.sin(a)] as const;
 });
+
+/**
+ * Normal of a smooth ball around the head. Tufts that share it are lit as one
+ * mass instead of one by one. Its elevation is squeezed into the range that the
+ * studio's high key light reaches from every side, so the crown is never
+ * darker than the sides. The shade along the lower edge is painted instead.
+ */
+function massNormal(field: HairField, at: T.Vector3, out: T.Vector3) {
+  out.subVectors(at, field.center).normalize();
+  const el = lerp(30, 60, smoothstep(Math.asin(clamp(out.y, -1, 1)), -0.61, 0.7)) * (Math.PI / 180);
+  const flat = Math.hypot(out.x, out.z);
+  if (flat < 1e-6) return out.set(0, 1, 0);
+  return out.set((out.x / flat) * Math.cos(el), Math.sin(el), (out.z / flat) * Math.cos(el));
+}
 
 class Mesher {
   position: number[] = [];
@@ -56,7 +72,7 @@ function sweep(out: Mesher, lock: GrownLock, field: HairField, palette: Palette,
   const path = curve.getSpacedPoints(rows - 1);
   const base = out.count;
   const rail = new V(), tangent = new V(), outward = new V(), wish = new V(), up = new V();
-  const p = new V(), n = new V(), c = new T.Color(), ink = new T.Color(), dim = new T.Color();
+  const p = new V(), n = new V(), own = new V(), face = new V(), c = new T.Color(), ink = new T.Color(), dim = new T.Color();
   const tilt = seed < 0.5 ? -1 : 1;
   const start = lock.undercut ? palette.undercut : lock.accent ? palette.accent : palette.base;
   const plain = lock.accent || lock.undercut;
@@ -87,24 +103,43 @@ function sweep(out: Mesher, lock: GrownLock, field: HairField, palette: Palette,
     const root = lock.root ?? 0.62;
     const swell = root + (1 - root) * smoothstep(t, 0, 0.28);
     const taper = lock.blunt ? lerp(1, 0.6, smoothstep(t, 0.92, 1)) : Math.pow(1 - smoothstep(t, lock.full ?? 0.35, 1.02), 0.8);
-    const half = Math.max(0.0002, lock.width * swell * taper);
-    const depth = Math.max(0.00015, Math.min(half * 0.36, 0.0052));
-    const crescent = half * 0.24;
-    c.copy(start).lerp(palette.tip, plain ? 0 : palette.reach * smoothstep(t, 1 - 0.85 * palette.reach, 1));
-    c.multiplyScalar(lerp(0.8, 1, smoothstep(t, 0, 0.3)) * (0.965 + 0.07 * seed));
+    const { mass } = lock;
+    const ribbon = mass === undefined || lock.blunt;
+    const half = Math.max(0.0002, lock.width * (ribbon ? swell * taper : claw(t)));
+    // Tufts are full in depth too, or the silhouette would show ribbons edge on.
+    const depth = ribbon ? Math.max(0.00015, Math.min(half * 0.36, 0.0052)) : half * lerp(0.3, 0.8, smoothstep(t, 0.05, 0.5));
+    const crescent = ribbon ? half * 0.24 : 0;
     const { shade } = palette;
+    // Painted shade replaces the tip blend on the lit part of a mass.
+    const reach = plain ? 0 : palette.reach * (mass === undefined ? 1 : lerp(1, mass, Math.min(1, 1.5 * shade)));
+    c.copy(start).lerp(palette.tip, reach * smoothstep(t, 1 - 0.85 * palette.reach, 1));
+    c.multiplyScalar(mass === undefined ? lerp(0.8, 1, smoothstep(t, 0, 0.3)) * (0.965 + 0.07 * seed) : 1);
     if (shade) {
-      if (!plain) c.lerp(palette.tip, shade * palette.reach * smoothstep(t, 0.95 - 0.7 * palette.reach, 0.95));
+      if (!plain && mass === undefined) c.lerp(palette.tip, shade * palette.reach * smoothstep(t, 0.95 - 0.7 * palette.reach, 0.95));
       // The cel shader brightens hair by 1.23, which clips pale colors to flat white.
-      c.multiplyScalar(lerp(1, Math.min(1, CEL_HEADROOM / Math.max(c.r, c.g, c.b)), shade));
+      if (mass === undefined) c.multiplyScalar(lerp(1, Math.min(1, CEL_HEADROOM / Math.max(c.r, c.g, c.b)), shade));
+      else c.multiplyScalar(lerp(1, MASS_GAIN, Math.min(1, 1.5 * shade)));
     }
     const flex = lock.anchor >= 1 ? 0 : clamp((t - lock.anchor) / (1 - lock.anchor), 0, 1);
     for (let m = 0; m < SIDES; m++) {
       const [x, y] = ring[m]!;
       p.copy(at).addScaledVector(rail, x * half).addScaledVector(up, y * depth - x * x * crescent);
       n.copy(rail).multiplyScalar(x * lerp(depth / half, 0.8, shade)).addScaledVector(up, y + 0.0001).normalize();
-      // Painted shadow: under neighbouring locks at the root, down one side of each lock, and low on the head.
-      const dark = Math.min(1, 1.5 * shade) * Math.min(1, (1 - smoothstep(t, 0.1, 0.55)) * (0.35 + 0.65 * seed) + 0.85 * smoothstep(x * tilt, 0.1, 0.75)
+      if (mass !== undefined) {
+        // Rose under the lower tufts and on the underside of the ones that stand out.
+        const under = smoothstep(-n.y, 0.3, 0.75) * smoothstep(t, 0.15, 0.45);
+        const fold = seed > 0.45 ? smoothstep(x * tilt, 0.3, 0.8) * smoothstep(t, 0.3, 0.55) : 0;
+        const dark = Math.min(1, 1.5 * shade) * Math.max(smoothstep(mass, 0.5, 1), lerp(0.7, 0.9, mass) * under, 0.85 * fold);
+        ink.copy(c).lerp(massShade(c, palette, dim), plain ? 0 : dark);
+        face.copy(n);
+        n.lerp(massNormal(field, p, own), lerp(1, 0.45, smoothstep(t, 0.3, 0.9))).normalize();
+        // Never past the horizon of the real surface, or faces would read as inside out.
+        n.addScaledVector(face, Math.max(0, 0.4 - n.dot(face))).normalize();
+        out.vertex(p, n, ink, seed + x * 0.09, t, flex);
+        continue;
+      }
+      // Painted shadow: under neighbouring locks at the root except on the lit crown, down one side of each lock, and low on the head.
+      const dark = Math.min(1, 1.5 * shade) * Math.min(1, (1 - smoothstep(t, 0.1, 0.55)) * (0.35 + 0.65 * seed) * (1 - 0.85 * smoothstep(at.y - field.center.y, 0.01, 0.07)) + 0.85 * smoothstep(x * tilt, 0.1, 0.75)
         + 0.45 * smoothstep(field.center.y - at.y, 0, 0.09));
       ink.copy(c).lerp(dim.copy(c).multiply(shadow), dark);
       // Cut decides the highlight streaks in the cel shader from uv.x.
@@ -122,10 +157,69 @@ function sweep(out: Mesher, lock: GrownLock, field: HairField, palette: Palette,
   }
 }
 
-const crownTop = () => Math.PI / 2;
+/**
+ * Half width of a tuft along its length. The taper is Humanoit's (MIT): fuller than a cone, still a fine point.
+ * The narrow root sinks into the mass, so the outline only shows around the free end.
+ */
+function claw(t: number) {
+  const a = 1 - t;
+  return a * (1.44 - 0.44 * a) * lerp(0.4, 1, smoothstep(t, 0, 0.4));
+}
+
+/** Shade of a mass: the tip color as far as the design blends toward it. */
+function massShade(c: T.Color, palette: Palette, out: T.Color) {
+  const own = new T.Color();
+  return out.copy(c).multiply(shadow).lerp(own.copy(palette.tip).multiplyScalar(MASS_GAIN), 0.5 + 0.5 * palette.reach);
+}
+
+/** The body of a tousled cut. It is continuous, so no lock needs a visible root. */
+function body(out: Mesher, field: HairField, design: HairDesign, palette: Palette) {
+  const columns = 64, rows = 18, base = out.count;
+  const p = new V(), n = new V(), c = palette.base.clone(), dim = new T.Color(), ink = new T.Color();
+  c.multiplyScalar(lerp(1, MASS_GAIN, Math.min(1, 1.5 * palette.shade)));
+  massShade(c, palette, dim);
+  const line = design.undercutColor ? undercutLine : hairline;
+  for (let r = 0; r <= rows; r++) for (let a = 0; a <= columns; a++) {
+    const az = (a / columns) * 2 * Math.PI;
+    const el = lerp(Math.PI / 2, line(az), r / rows);
+    field.scalp(direction(az, el, n), r === rows ? -0.002 : massLift(design, az, el), p);
+    ink.copy(c).lerp(dim, Math.max(0.3, Math.min(1, 1.5 * palette.shade)) * smoothstep(r / rows, 0.8, 0.94));
+    // uv.x breaks the cel shader's glint into short strokes. A low uv.y keeps its ink lines off.
+    out.vertex(p, massNormal(field, p, n), ink, (a / columns) * 6, 0.25 * (r / rows), 0);
+  }
+  for (let r = 0; r < rows; r++) for (let a = 0; a < columns; a++) {
+    const i = base + r * (columns + 1) + a, d = i + columns + 1;
+    if (r) out.index.push(i, d, i + 1);
+    out.index.push(i + 1, d, d + 1);
+  }
+}
+
+/** Smooth clipped hair from the main mass down to the nape. */
+function clipped(out: Mesher, field: HairField, color: T.Color) {
+  const columns = 100, rows = 14, base = out.count;
+  const p = new V(), n = new V(), from = new V(), low = new V();
+  for (let r = 0; r <= rows; r++) for (let a = 0; a <= columns; a++) {
+    const az = (a / columns) * 2 * Math.PI;
+    const angle = Math.abs(((az * 180 / Math.PI + 540) % 360) - 180);
+    const lift = r === rows ? 0 : 0.0022;
+    const top = undercutLine(az) + 0.06, v = r / rows;
+    // Elevation cannot address the neck, so the edge behind the ears is a height.
+    field.close(az, lerp(top, clippedLine(az), v), lift, low);
+    if (angle > 110) {
+      field.scalp(direction(az, top, n), 0, from);
+      field.nape(az, lerp(from.y, field.center.y + napeLine(az), v), lift, p);
+      p.lerpVectors(low, p, smoothstep(angle, 110, 116));
+    } else p.copy(low);
+    out.vertex(p, massNormal(field, p, n), color, 0.08, 0.1, 0);
+  }
+  for (let r = 0; r < rows; r++) for (let a = 0; a < columns; a++) {
+    const i = base + r * (columns + 1) + a, d = i + columns + 1;
+    out.index.push(i, d, i + 1, i + 1, d, d + 1);
+  }
+}
 
 /** Thin shell under the locks so parting lines show hair, never bare scalp. */
-function cap(out: Mesher, field: HairField, color: T.Color, shade: number, top: (az: number) => number, lift: number) {
+function cap(out: Mesher, field: HairField, color: T.Color, shade: number, line: (az: number) => number) {
   const columns = 40, rows = 9;
   const base = out.count;
   const p = new V(), n = new V();
@@ -133,14 +227,14 @@ function cap(out: Mesher, field: HairField, color: T.Color, shade: number, top: 
   c.lerp(c.clone().multiply(shadow), shade);
   for (let r = 0; r <= rows; r++) for (let a = 0; a <= columns; a++) {
     const az = (a / columns) * 2 * Math.PI;
-    const el = lerp(top(az), hairline(az), r / rows);
+    const el = lerp(Math.PI / 2, line(az), r / rows);
     direction(az, el, n);
-    field.scalp(n, r === rows ? -0.002 : lift, p);
+    field.scalp(n, r === rows ? -0.002 : 0.0035, p);
     out.vertex(p, n, c, a / columns, r / rows, 0);
   }
   for (let r = 0; r < rows; r++) for (let a = 0; a < columns; a++) {
     const i = base + r * (columns + 1) + a, d = i + columns + 1;
-    if (r || top !== crownTop) out.index.push(i, d, i + 1);
+    if (r) out.index.push(i, d, i + 1);
     out.index.push(i + 1, d, d + 1);
   }
 }
@@ -190,14 +284,14 @@ export function buildHair(design: HairDesign, field: HairField): HairBuild {
     base: new T.Color(design.baseColor),
     tip: new T.Color(design.tipColor),
     accent: new T.Color(design.accentColor),
-    undercut: new T.Color(design.undercutColor ?? design.baseColor),
+    undercut: new T.Color(design.undercutColor ?? design.baseColor).multiplyScalar(MASS_GAIN),
     reach: design.tipBlend,
     shade: design.shade ?? 0,
   };
   const out = new Mesher();
-  if (design.style !== 'custom' || locks.length) cap(out, field, palette.base, palette.shade, crownTop, 0.0035);
-  // Slightly above the main shell, so the clipped sides show their own color.
-  if (design.undercutColor && design.style !== 'custom') cap(out, field, palette.undercut, 0, undercutLine, 0.0045);
+  if (design.style === 'tousled') body(out, field, design, palette);
+  else if (design.style !== 'custom' || locks.length) cap(out, field, palette.base, palette.shade, design.undercutColor ? undercutLine : hairline);
+  if (design.undercutColor && design.style !== 'custom') clipped(out, field, palette.undercut);
   locks.forEach((lock, i) => {
     let length = 0;
     for (let k = 1; k < lock.path.length; k++) length += lock.path[k]!.distanceTo(lock.path[k - 1]!);

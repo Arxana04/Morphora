@@ -124,6 +124,25 @@ describe.each(['male', 'female'] as const)('generated hair on the %s head', (gen
     expect(assembler.getInstance()!.object3D.getObjectByName('DesignedHair')).toBeUndefined();
     assembler.dispose();
   });
+  it('clips the back of the head without a gap, wide at the ears and narrow at the nape', () => {
+    const g = buildHair({ ...hairPreset('tousled'), undercutColor: '#00ff00', shade: undefined }, field).geometry;
+    const ray = new T.Raycaster(), hair = new T.Mesh(g, new T.MeshBasicMaterial({ side: T.DoubleSide })), c = g.attributes.color!;
+    const clipped = (x: number, y: number) => {
+      ray.set(new T.Vector3(x, y, -1), new T.Vector3(0, 0, 1));
+      const hit = ray.intersectObject(hair)[0];
+      return !!hit && hit.point.z < 0 && c.getY(hit.face!.a) > 0.2 && c.getX(hit.face!.a) < 0.01;
+    };
+    const width = (y: number) => {
+      const xs = Array.from({ length: 41 }, (_, i) => (i - 20) * 0.005).filter((x) => clipped(x, y));
+      expect(xs.length).toBeGreaterThan(8);
+      // One piece: no bare skin between its ends.
+      expect(Math.round((xs[xs.length - 1]! - xs[0]!) / 0.005) + 1).toBe(xs.length);
+      return xs[xs.length - 1]! - xs[0]!;
+    };
+    const { y } = field.center;
+    expect(width(y - 0.045)).toBeGreaterThan(width(y - 0.07) * 1.1);
+    expect(clipped(0, y - 0.095)).toBe(false);
+  });
   it('places a mirrored custom lock with its root on the scalp', () => {
     const design = editHairDesign(hairPreset('custom'), { locks: [{ points: [[4, 18, 0], [8, 26, 0], [12, 34, -4]], width: 3, mirror: true }] }).design;
     const { locks, geometry } = buildHair(design, field);
@@ -177,6 +196,41 @@ describe('saved designs', () => {
     expect(restyleHair('wolf', design).undercutColor).toBe('#00ff00');
     expect(editHairDesign(design, { undercutColor: null }).design).toEqual(plain);
     expect(() => editHairDesign(plain, { undercutColor: 'black' })).toThrow('undercutColor');
+  });
+  const lit = (c: T.BufferAttribute | T.InterleavedBufferAttribute, i: number) => c.getX(i) + c.getY(i) + c.getZ(i);
+  it('shades a tousled cut from a light crown down to a dark lower edge', () => {
+    const g = buildHair({ ...hairPreset('tousled'), baseColor: '#e68e8a', tipColor: '#a8505c', shade: 0.6, undercutColor: '#3a2c2f' }, ball()).geometry;
+    const p = g.attributes.position!, n = g.attributes.normal!, c = g.attributes.color!;
+    const mean = (from: number, to: number) => {
+      const all = Array.from({ length: p.count }, (_, i) => i).filter((i) => c.getX(i) > 0.08 && p.getY(i) > from && p.getY(i) < to);
+      expect(all.length).toBeGreaterThan(200);
+      return all.reduce((sum, i) => sum + lit(c, i), 0) / all.length;
+    };
+    expect(mean(0.17, 0.3)).toBeGreaterThan(mean(-0.05, 0.085) * 1.4);
+    // Every normal of the body leans up, so the key light reaches the back too.
+    for (let i = 0; i < 65 * 19; i++) expect(n.getY(i)).toBeGreaterThan(0.45);
+  });
+  it.each(['front', 'side'])('gives a tousled cut a burst of separate points, seen from the %s', (view) => {
+    const p = buildHair({ ...hairPreset('tousled'), spike: 0.9, volume: 0.7 }, ball()).geometry.attributes.position!;
+    const outline = new Array<number>(240).fill(0);
+    for (let i = 0; i < p.count; i++) {
+      const x = view === 'front' ? p.getX(i) : p.getZ(i), y = p.getY(i) - 0.09;
+      const bin = Math.floor((Math.atan2(y, x) / Math.PI + 1) * 120) % 240;
+      outline[bin] = Math.max(outline[bin]!, Math.hypot(x, y));
+    }
+    // Points on the upper three quarters that rise at least 3 mm above the dips beside them.
+    let points = 0, dip = Infinity, peak = 0;
+    for (let bin = 90; bin < 270; bin++) {
+      const r = outline[bin % 240]!;
+      if (r > peak) peak = r;
+      if (r < peak - 0.003) {
+        if (peak - dip > 0.003) points++;
+        dip = r;
+        peak = r;
+      }
+      dip = Math.min(dip, r);
+    }
+    expect(points).toBeGreaterThanOrEqual(20);
   });
   it('keeps pale hair below the level where the cel shader clips to white', () => {
     const design = { ...hairPreset('tousled'), baseColor: '#ffffff', tipColor: '#ffffff' };
