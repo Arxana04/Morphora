@@ -37,7 +37,7 @@ const numberMap = (description) => ({
 
 const HAIR_STYLES = ['spiky', 'layered', 'wolf', 'bob', 'hime', 'long', 'ponytail', 'twinTails', 'custom'];
 const FACE_SETTINGS = {
-  jawWidth: 'narrow to wide', chinLength: 'short to long', cheekWidth: 'slim to full',
+  jawWidth: 'narrow to wide', chinLength: 'short to long', cheekWidth: 'slim to full', earSize: 'small and flat to large and standing out', neckWidth: 'slim to thick',
   eyeSize: 'small to large', eyeSpacing: 'close to wide', eyeTilt: 'droopy to upturned', eyeHeight: 'low to high', lashWeight: 'light and short to heavy upper lash', irisSize: 'small to large, inside the same eye',
   browHeight: 'low to high', browAngle: 'worried to stern, straightening the brow', browThickness: 'thin to thick',
   noseLength: 'short to long', noseWidth: 'narrow to wide', mouthWidth: 'small to wide', mouthCurve: 'stern to smiling', lipFullness: 'thin to full',

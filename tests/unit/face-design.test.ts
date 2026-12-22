@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as T from 'three';
 import { AssetLoader } from '@character-studio/asset-loader';
 import { AssetRegistry } from '@character-studio/asset-registry';
@@ -15,11 +15,19 @@ import packs from '../../packages/character-assembler/src/heads.json';
 import { withAlexPreview } from '../../apps/creator/src/runtime/runtimeBridge';
 import manifest from '../../assets/registry.json';
 
+// Whole characters load here. The default 5 s is too short on a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
+
 const registry = withAlexPreview(new AssetRegistry(manifest));
 const loader = new AssetLoader({
-  fetchImpl: async (input) => new Response(new Uint8Array(readFileSync(String(input)
-    .replace('/assets/alex-preview/', 'review/alex-v2/creator-dev/').replace('creator-dev/upper-r1/', 'upper-r1/models/').replace(/^\//, '')))),
+  fetchImpl: async (input) => new Response(new Uint8Array(readFileSync(locate(String(input))))),
 });
+/** Some wardrobe entries of the catalog have no model file in the repository. */
+function locate(url: string) {
+  const file = url.replace('/assets/alex-preview/', 'review/alex-v2/creator-dev/').replace('creator-dev/upper-r1/', 'upper-r1/models/').replace(/^\//, '');
+  const places = [file, ...['review/wardrobe-v2/', 'submissions/wardrobe-v2/', 'submissions/alex-v2/'].map((folder) => file.replace('assets/wardrobe-v2/', folder))];
+  return places.find(existsSync) ?? file;
+}
 type Gender = 'male' | 'female';
 const bodies = { male: 'body_male_alex_v2', female: 'body_female_anya_v2' } as const;
 const face = (patch: Partial<FaceDesign> = {}): FaceDesign => ({ ...neutralFace(), ...patch });
@@ -41,10 +49,14 @@ async function load(c: CharacterConfig) {
 const copy = (mesh: T.Mesh, key = 'position') => (mesh.geometry.getAttribute(key).array as Float32Array).slice();
 const extremes: [string, FaceDesign][] = faceControlKeys.flatMap((key) =>
   [-1, 1].map((v): [string, FaceDesign] => [`${key} ${v}`, face({ [key]: v })]));
-/** Every combination of the sliders that move geometry. */
-const shaping = ['jawWidth', 'chinLength', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness'] as const;
-const combinations = Array.from({ length: 64 }, (_, n) =>
-  face(Object.fromEntries(shaping.map((key, k) => [key, (n >> k) & 1 ? 1 : -1]))));
+const shaping = ['jawWidth', 'chinLength', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness', 'earSize', 'neckWidth'] as const;
+const every = (keys: readonly (typeof shaping)[number][]) => Array.from({ length: 2 ** keys.length }, (_, n) =>
+  Object.fromEntries(keys.map((key, k) => [key, (n >> k) & 1 ? 1 : -1])) as Partial<FaceDesign>);
+/** Every combination of sliders that move the same part of the head. */
+const combinations = [
+  ...every(['jawWidth', 'chinLength', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness']),
+  ...every(['jawWidth', 'chinLength', 'cheekWidth', 'earSize', 'neckWidth']),
+].map((patch) => face(patch));
 
 /** Decodes the 8-bit PNG portrait inside a body file. */
 function atlas(file: string) {
@@ -106,16 +118,17 @@ describe('face settings', () => {
 describe.each(['male', 'female'] as const)('shaped %s head', (gender) => {
   const pack = packs[bodies[gender]];
   let mesh: T.SkinnedMesh, assembler: ModularCharacterAssembler, basePosition: Float32Array, baseNormal: Float32Array;
-  let headTriangles: number[][];
+  let headTriangles: number[][], upperTriangles: number[][];
   beforeAll(async () => {
     ({ assembler, skin: mesh } = await load(config(gender)));
     basePosition = copy(mesh);
     baseNormal = copy(mesh, 'normal');
     const head = new Set(pack.vertices), index = mesh.geometry.index!;
-    headTriangles = [];
+    headTriangles = []; upperTriangles = [];
     for (let t = 0; t < index.count; t += 3) {
       const tri = [index.getX(t), index.getX(t + 1), index.getX(t + 2)];
       if (tri.some((v) => head.has(v))) headTriangles.push(tri);
+      if (tri.some((v) => basePosition[v * 3 + 1]! > pack.eye - 0.15)) upperTriangles.push(tri);
     }
   });
   const area = (p: Float32Array, [a, b, c]: number[], out: T.Vector3) => {
@@ -149,10 +162,10 @@ describe.each(['male', 'female'] as const)('shaped %s head', (gender) => {
     loaded.assembler.dispose();
   });
 
-  it('keeps the neck seam closed, touches only the head and never inverts a triangle', () => {
+  it('keeps the neck seam closed, touches only head and neck and never inverts a triangle', () => {
     const head = new Set(pack.vertices), before = new T.Vector3(), after = new T.Vector3();
     const twins = new Map<string, number[]>();
-    for (const v of pack.vertices) {
+    for (let v = 0; v < basePosition.length / 3; v++) {
       const key = basePosition.subarray(v * 3, v * 3 + 3).join();
       twins.set(key, [...(twins.get(key) ?? []), v]);
     }
@@ -161,9 +174,13 @@ describe.each(['male', 'female'] as const)('shaped %s head', (gender) => {
       assembler.setFaceDesign(design);
       const p = copy(mesh), n = copy(mesh, 'normal');
       let moved = 0, flipped = 0;
-      for (let i = 0; i < p.length; i++) if (p[i] !== basePosition[i] && !head.has(Math.floor(i / 3))) moved++;
-      for (const v of pack.boundary) for (let k = 0; k < 3; k++) if (p[v * 3 + k] !== basePosition[v * 3 + k]) moved++;
-      for (const tri of headTriangles) {
+      for (let i = 0; i < p.length; i++) if (p[i] !== basePosition[i] && !head.has(Math.floor(i / 3))) {
+        // Below 126 mm under the eyes the body belongs to the collars.
+        const v = Math.floor(i / 3), x = basePosition[v * 3]!, y = basePosition[v * 3 + 1]! - pack.eye;
+        if (!design.neckWidth || y < -0.126 || Math.abs(x) > 0.072) moved++;
+      }
+      if (!design.neckWidth) for (const v of pack.boundary) for (let k = 0; k < 3; k++) if (p[v * 3 + k] !== basePosition[v * 3 + k]) moved++;
+      for (const tri of design.neckWidth ? upperTriangles : headTriangles) {
         area(basePosition, tri, before); area(p, tri, after);
         if (before.length() > 1e-10 && before.dot(after) <= 0) flipped++;
       }
@@ -173,7 +190,7 @@ describe.each(['male', 'female'] as const)('shaped %s head', (gender) => {
       const loose = pack.vertices.filter((v) => !(Math.abs(Math.hypot(n[v * 3]!, n[v * 3 + 1]!, n[v * 3 + 2]!) - 1) < 1e-3));
       expect(loose, name).toEqual([]);
     }
-  }, 30_000);
+  });
 
   it('moves each shape slider visibly, both ways, with normals to match', () => {
     for (const key of shaping) for (const v of [-1, 1]) {
@@ -181,7 +198,7 @@ describe.each(['male', 'female'] as const)('shaped %s head', (gender) => {
       const p = copy(mesh), n = copy(mesh, 'normal');
       const most = Math.max(...pack.vertices.map((i) => Math.hypot(...[0, 1, 2].map((k) => p[i * 3 + k]! - basePosition[i * 3 + k]!))));
       expect(most, key).toBeGreaterThan(0.001);
-      expect(most, key).toBeLessThan(0.014);
+      expect(most, key).toBeLessThan(key === 'earSize' ? 0.022 : 0.014);
       expect(pack.vertices.some((i) => [0, 1, 2].some((k) => Math.abs(n[i * 3 + k]! - baseNormal[i * 3 + k]!) > 0.02)), key).toBe(true);
     }
   });
@@ -276,6 +293,37 @@ describe.each(['male', 'female'] as const)('shaped %s head', (gender) => {
     expect(found).toBe(true);
   });
 
+  it('keeps a thick neck inside every collar', async () => {
+    const collars = registry.listByCategory('upperClothing', gender).filter((a) => a.version === '2.0.0' || a.compatibleBodies?.includes(`${bodies[gender]}@2.0.0`))
+      .filter((a) => existsSync(locate(a.modelUrl)));
+    expect(collars.length).toBeGreaterThan(4);
+    const wide = await load(config(gender, face({ neckWidth: 1 })));
+    const thick = copy(wide.skin);
+    wide.assembler.dispose();
+    // Angle and distance from the neck axis, height from the eyes, in millimetres and degrees.
+    const place = (p: ArrayLike<number>, v: number) => [Math.atan2(p[v * 3]!, p[v * 3 + 2]! + 0.008) * T.MathUtils.RAD2DEG, Math.hypot(p[v * 3]!, p[v * 3 + 2]! + 0.008) * 1000, (p[v * 3 + 1]! - pack.eye) * 1000] as const;
+    const grown = Array.from({ length: thick.length / 3 }, (_, v) => v).filter((v) => [0, 2].some((k) => thick[v * 3 + k] !== basePosition[v * 3 + k]));
+    expect(grown.length).toBeGreaterThan(20);
+    for (const asset of collars) {
+      const worn = await load(config(gender, undefined, (c) => { c.slots.upperClothing = { assetId: asset.id, assetVersion: asset.version }; }));
+      let gap = Infinity;
+      worn.instance.object3D.traverse((o) => {
+        if (!(o instanceof T.SkinnedMesh) || o === worn.skin || /hair/i.test(o.name) || o.geometry === worn.skin.geometry) return;
+        const p = o.geometry.getAttribute('position').array;
+        for (let i = 0; i < p.length / 3; i++) {
+          const [angle, radius, height] = place(p, i);
+          if (height < -126 || radius > 95) continue;
+          for (const v of grown) {
+            const [a, r, h] = place(thick, v);
+            if (Math.abs(h - height) < 8 && Math.abs(((a - angle + 540) % 360) - 180) < 20) gap = Math.min(gap, radius - r);
+          }
+        }
+      });
+      expect(gap, asset.id).toBeGreaterThan(1.5);
+      worn.assembler.dispose();
+    }
+  });
+
   it('releases its geometry with the character', async () => {
     const own = await load(config(gender, face({ jawWidth: 1 })));
     let disposed = 0;
@@ -351,7 +399,7 @@ describe.each([
       }
       expect({ name, outside, even: uneven < 400 }).toEqual({ name, outside: 0, even: true });
     }
-  }, 30_000);
+  });
   it('resizes the mouth and never lets the eyes meet or reach the ears', () => {
     const wide = box(paintFace(source, face({ mouthWidth: 1 }))!, MOUTH), small = box(paintFace(source, face({ mouthWidth: -1 }))!, MOUTH);
     const authored = box(source, MOUTH);

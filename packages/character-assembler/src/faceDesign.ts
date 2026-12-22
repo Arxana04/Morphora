@@ -9,15 +9,15 @@ const SHADING = 0.6;
 const bell = (d: number) => Math.exp(-d * d);
 
 /** Rest-space landmarks in millimetres from the eye line. */
-interface Landmarks { chin: number; jaw: number; cheek: number; mouth: number; nose: number; bridge: number }
+interface Landmarks { chin: number; jaw: number; cheek: number; mouth: number; nose: number; bridge: number; /** Side of the skull, where the ears begin. */ ear: number }
 const landmarks: Record<string, Landmarks> = {
-  body_male_alex_v2: { chin: -102, jaw: -66, cheek: -30, mouth: -63, nose: -40, bridge: -8 },
-  body_female_anya_v2: { chin: -86, jaw: -57, cheek: -26, mouth: -59, nose: -37.5, bridge: -8 },
+  body_male_alex_v2: { chin: -102, jaw: -66, cheek: -30, mouth: -63, nose: -40, bridge: -8, ear: 66 },
+  body_female_anya_v2: { chin: -86, jaw: -57, cheek: -26, mouth: -59, nose: -37.5, bridge: -8, ear: 66 },
 };
 
-type Shape = Pick<FaceDesign, 'jawWidth' | 'chinLength' | 'cheekWidth' | 'noseLength' | 'noseWidth' | 'lipFullness'>;
-export const shapeKeys = ['jawWidth', 'chinLength', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness'] as const;
-export const changesShape = (d: Shape | undefined) => !!d && shapeKeys.some((k) => d[k] !== 0);
+type Shape = Pick<FaceDesign, 'jawWidth' | 'chinLength' | 'cheekWidth' | 'noseLength' | 'noseWidth' | 'lipFullness' | 'earSize'>;
+export const shapeKeys = ['jawWidth', 'chinLength', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness', 'earSize', 'neckWidth'] as const;
+export const changesShape = (d: FaceDesign | undefined) => !!d && shapeKeys.some((k) => d[k]);
 
 /**
  * Smooth displacement in millimetres, a function of position only: coincident
@@ -63,21 +63,94 @@ export function faceOffset(x: number, y: number, z: number, d: Shape, l: Landmar
   const lips = bell(a / 15) * bell((y - l.mouth) / 8) * smoothstep(z, 70, 90);
   dz += 2.4 * d.lipFullness * lips;
   dy += 0.28 * (y - l.mouth) * d.lipFullness * lips;
+
+  // Large ears stand out: they grow away from the skull more than tall, and turn to the front.
+  const size = d.earSize ?? 0;
+  // The field ends before the temple, whose needles run front to back.
+  const temple = size > 0 ? smoothstep(z, -8, 14) : smoothstep(z, 4, 18);
+  const ear = size * smoothstep(a, l.ear - 2, l.ear + 8) * (1 - smoothstep(y, 16, 32)) * (1 - temple);
+  const reach = Math.max(0, a - l.ear);
+  dx += side * (size > 0 ? 0.85 : 0.55) * ear * reach;
+  dy += 0.22 * ear * (y + 15);
+  dz += size > 0 ? 0.4 * ear * reach : 0.3 * ear * (z + 5);
   return out.set(dx, dy, dz);
 }
+
+/**
+ * Widens the neck column in millimetres. It crosses the ring between head and body,
+ * which share it, and is back to zero 126 mm below the eyes, where every collar begins
+ * except the academy shirt's. That one stands 6 to 12 mm clear.
+ */
+export function neckOffset(x: number, y: number, z: number, amount: number, out: T.Vector3): T.Vector3 {
+  const w = amount * smoothstep(-y, 34, 76) * (1 - smoothstep(-y, 108, 126)) * (1 - smoothstep(Math.hypot(x, z + 8), 46, 72))
+    // The underside of the jaw belongs to the face.
+    * (1 - smoothstep(z, 12, 42));
+  return out.set(0.18 * w * x, 0, 0.1 * w * (z + 8));
+}
+
+/** Part of the skin as one surface: vertices split by UV seams share one displacement. */
+class Region {
+  /** Displacement in millimetres of each listed vertex. */
+  private readonly offset: Float64Array;
+  private readonly weld: Uint32Array;
+  /**
+   * The authored mesh has needle triangles whose corners almost share a line, so
+   * even a smooth field can turn one over. Fairing spreads that bend out.
+   */
+  private readonly fairing: DisplacementFairing;
+
+  /** Vertices whose share is 0 hold still. */
+  constructor(private readonly base: ArrayLike<number>, index: T.BufferAttribute, readonly vertices: number[], readonly share: ArrayLike<number>) {
+    const n = vertices.length;
+    this.offset = new Float64Array(n * 3);
+    this.weld = new Uint32Array(n);
+    const rest = vertices.flatMap((v) => [0, 1, 2].map((k) => base[v * 3 + k]! * 1000));
+    const seen = new Map<string, number>(), local = new Map<number, number>(), cells = new Map<string, number>();
+    const at = (i: number) => [rest[i * 3]!, rest[i * 3 + 1]!, rest[i * 3 + 2]!] as const;
+    const cell = (x: number, y: number, z: number) => [x, y, z].map((c) => Math.round(c * 20) || 0).join();
+    vertices.forEach((v, i) => {
+      const key = at(i).join();
+      this.weld[i] = seen.get(key) ?? i;
+      seen.set(key, this.weld[i]!);
+      local.set(v, i);
+      cells.set(cell(...at(i)), this.weld[i]!);
+    });
+    const triangles: number[] = [];
+    for (let t = 0; t < index.count; t += 3) {
+      const tri = [0, 1, 2].map((k) => local.get(index.getX(t + k)));
+      if (tri.every((i) => i !== undefined)) triangles.push(...tri.map((i) => this.weld[i!]!));
+    }
+    const free = vertices.map((_, i) => (this.weld[i] === i ? share[i]! : 0));
+    const mirror = vertices.map((_, i) => { const [x, y, z] = at(i); return cells.get(cell(-x, y, z)) ?? -1; });
+    const twins = mirror.map((m, i) => (m >= 0 && mirror[m] === i && free[i] && free[m] ? m : -1));
+    this.fairing = new DisplacementFairing(rest, triangles, free, twins);
+  }
+
+  /** Adds a displacement field, given in millimetres. Earlier movement is smoothed along with it. */
+  move(position: T.BufferAttribute | T.InterleavedBufferAttribute, field: (v: number, out: T.Vector3) => T.Vector3) {
+    const { base, vertices, share, weld, offset } = this, d = new T.Vector3();
+    vertices.forEach((v, i) => {
+      if (share[i]) field(v, d).multiplyScalar(share[i]!);
+      else d.set(0, 0, 0);
+      for (let k = 0; k < 3; k++) offset[i * 3 + k] = d.getComponent(k) + (position.getComponent(v, k) - base[v * 3 + k]!) * 1000;
+    });
+    this.fairing.fair(offset, 1);
+    vertices.forEach((v, i) => {
+      if (!share[i]) return;
+      for (let k = 0; k < 3; k++) position.setComponent(v, k, base[v * 3 + k]! + offset[weld[i]! * 3 + k]! / 1000);
+    });
+  }
+}
+
+type Field = (x: number, y: number, z: number, out: T.Vector3) => T.Vector3;
 
 /** Edits one head in place. Neutral settings write the authored numbers back. */
 export class FaceShaper {
   private readonly basePosition: ArrayLike<number>;
   private readonly baseNormal: ArrayLike<number>;
-  private readonly fade: Float32Array;
-  private readonly vertices: number[];
-  /**
-   * The authored head has needle triangles whose corners almost share a line, so
-   * even a smooth field can turn one over. Fairing spreads that bend out.
-   */
-  private readonly fairing: DisplacementFairing;
-  private readonly weld: Uint32Array;
+  private readonly head: Region;
+  /** Neck column of head and body, with the still vertices around it. */
+  private readonly neck: Region;
   private readonly landmarks: Landmarks;
   private readonly eye: number;
   private readonly geometry: T.BufferGeometry;
@@ -96,18 +169,13 @@ export class FaceShaper {
       throw new Error('This body has no shapeable head.');
     this.landmarks = landmarks[bodyId]!;
     this.eye = pack.eye;
-    this.vertices = pack.vertices;
     this.basePosition = position.array.slice();
     this.baseNormal = normal.array.slice();
 
     const p = new T.Vector3(), q = new T.Vector3();
     const ring = pack.boundary.map((v) => new T.Vector3().fromBufferAttribute(position, v));
     const segment = new T.Line3();
-    this.fade = new Float32Array(this.vertices.length);
-    this.weld = new Uint32Array(this.vertices.length);
-    const seen = new Map<string, number>();
-    const local = new Map<number, number>();
-    this.vertices.forEach((v, i) => {
+    const fade = pack.vertices.map((v) => {
       p.fromBufferAttribute(position, v);
       // Hold the neck ring still, then release at a steady rate: the needles here run
       // front to back, and an even slope keeps them straight. Anya's ring sits right behind her chin.
@@ -116,36 +184,35 @@ export class FaceShaper {
         segment.set(from, ring[(k + 1) % ring.length]!);
         near = Math.min(near, segment.closestPointToPoint(p, true, q).distanceTo(p));
       });
-      this.fade[i] = Math.min(1, near / (bodyId === 'body_female_anya_v2' ? 0.032 : 0.021));
-      const key = `${p.x},${p.y},${p.z}`;
-      this.weld[i] = seen.get(key) ?? i;
-      if (!seen.has(key)) seen.set(key, i);
-      local.set(v, i);
+      return Math.min(1, near / (bodyId === 'body_female_anya_v2' ? 0.032 : 0.021));
     });
-    // One surface: vertices split by UV seams share the number of the first.
-    const triangles: number[] = [];
+    this.head = new Region(this.basePosition, g.index, pack.vertices, fade);
+
+    const inNeck = (v: number) => (this.at(v, (x, y, z, out) => neckOffset(x, y, z, 1, out), p).lengthSq() ? 1 : 0);
+    const column = new Set<number>();
     for (let t = 0; t < g.index.count; t += 3) {
-      const tri = [0, 1, 2].map((k) => local.get(g.index!.getX(t + k)));
-      if (tri.every((i) => i !== undefined)) triangles.push(...tri.map((i) => this.weld[i!]!));
+      const tri = [0, 1, 2].map((k) => g.index!.getX(t + k));
+      if (tri.some(inNeck)) for (const v of tri) column.add(v);
     }
-    const rest = this.vertices.flatMap((v) => [0, 1, 2].map((k) => this.basePosition[v * 3 + k]! * 1000));
-    const cell = (x: number, y: number, z: number) => `${Math.round(x * 20)},${Math.round(y * 20)},${Math.round(z * 20)}`;
-    const cells = new Map(this.vertices.map((_, i) => [cell(rest[i * 3]!, rest[i * 3 + 1]!, rest[i * 3 + 2]!), this.weld[i]!]));
-    const mirror = this.vertices.map((_, i) => cells.get(cell(-rest[i * 3]!, rest[i * 3 + 1]!, rest[i * 3 + 2]!)) ?? -1);
-const free = this.fade.map((f, i) => (this.weld[i] === i ? f : 0));
-    const twins = mirror.map((m, i) => (m >= 0 && mirror[m] === i && free[i] && free[m] ? m : -1));
-    this.fairing = new DisplacementFairing(rest, triangles, free, twins);
+    const neck = [...column].sort((a, b) => a - b);
+    this.neck = new Region(this.basePosition, g.index, neck, neck.map(inNeck));
+  }
+
+  /** A field at the authored place of a vertex. */
+  private at(v: number, field: Field, out: T.Vector3) {
+    return field(this.basePosition[v * 3]! * 1000, (this.basePosition[v * 3 + 1]! - this.eye) * 1000, this.basePosition[v * 3 + 2]! * 1000, out);
   }
 
   /**
    * Turns the authored normals by the slope of the movement itself. Measuring the
    * coarse triangles instead would speckle the hard edge of the anime shadow.
    */
-  private turnNormals(design: FaceDesign, normal: T.BufferAttribute | T.InterleavedBufferAttribute) {
+  private turnNormals({ vertices, share }: Region, field: Field) {
+    const normal = this.geometry.getAttribute('normal');
     const n = new T.Vector3(), before = new T.Vector3(), after = new T.Vector3(), bend = new T.Matrix3();
     const step = 0.5;
-    this.vertices.forEach((v, i) => {
-      const fade = this.fade[i]!;
+    vertices.forEach((v, i) => {
+      const fade = share[i]!;
       if (!fade) return;
       const at = [this.basePosition[v * 3]! * 1000, (this.basePosition[v * 3 + 1]! - this.eye) * 1000, this.basePosition[v * 3 + 2]! * 1000];
       const e = bend.identity().elements;
@@ -153,15 +220,15 @@ const free = this.fade.map((f, i) => (this.weld[i] === i ? f : 0));
       for (let axis = 0; axis < 3; axis++) {
         const [lo, hi] = [at.slice(), at.slice()] as [number[], number[]];
         lo[axis]! -= step; hi[axis]! += step;
-        faceOffset(lo[0]!, lo[1]!, lo[2]!, design, this.landmarks, before);
-        faceOffset(hi[0]!, hi[1]!, hi[2]!, design, this.landmarks, after).sub(before);
+        field(lo[0]!, lo[1]!, lo[2]!, before);
+        field(hi[0]!, hi[1]!, hi[2]!, after).sub(before);
         if (after.lengthSq() < 1e-18) continue;
         moved = true;
         after.multiplyScalar((SHADING * fade) / (2 * step));
         e[axis * 3]! += after.x; e[axis * 3 + 1]! += after.y; e[axis * 3 + 2]! += after.z;
       }
       if (!moved) return;
-      n.fromArray(this.baseNormal, v * 3).applyMatrix3(bend.invert().transpose()).normalize();
+      n.fromBufferAttribute(normal, v).applyMatrix3(bend.invert().transpose()).normalize();
       normal.setXYZ(v, n.x, n.y, n.z);
     });
   }
@@ -175,22 +242,12 @@ const free = this.fade.map((f, i) => (this.weld[i] === i ? f : 0));
     (position.array as Float32Array).set(this.basePosition);
     (normal.array as Float32Array).set(this.baseNormal);
     if (active) {
-      const p = new T.Vector3(), d = new T.Vector3();
-      const offset = new Float64Array(this.vertices.length * 3);
-      this.vertices.forEach((v, i) => {
-        const fade = this.fade[i]!;
-        if (!fade) return;
-        p.fromArray(this.basePosition, v * 3);
-        faceOffset(p.x * 1000, (p.y - this.eye) * 1000, p.z * 1000, design!, this.landmarks, d);
-        d.multiplyScalar(fade).toArray(offset, i * 3);
-      });
-      this.fairing.fair(offset, 1);
-      this.vertices.forEach((v, i) => {
-        if (!this.fade[i]) return;
-        const at = this.weld[i]! * 3;
-        for (let k = 0; k < 3; k++) position.setComponent(v, k, this.basePosition[v * 3 + k]! + offset[at + k]! / 1000);
-      });
-      this.turnNormals(design!, normal);
+      const shape: Field = (x, y, z, out) => faceOffset(x, y, z, design!, this.landmarks, out);
+      const widen: Field = (x, y, z, out) => neckOffset(x, y, z, design!.neckWidth!, out);
+      for (const [region, field] of [[this.head, shape], ...(design!.neckWidth ? [[this.neck, widen] as const] : [])] as const) {
+        region.move(position, (v, out) => this.at(v, field, out));
+        this.turnNormals(region, field);
+      }
     }
     position.needsUpdate = normal.needsUpdate = true;
     g.computeBoundingBox();
