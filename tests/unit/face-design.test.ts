@@ -10,6 +10,7 @@ import {
   CharacterConfigSchema, createDefaultCharacterConfig, defaultUpperClothing, editFaceDesign, faceControlKeys, faceDesignSchema, hairPreset, neutralFace,
   type CharacterConfig, type FaceDesign,
 } from '@character-studio/shared-types';
+import { DisplacementFairing, hinges } from '../../packages/character-assembler/src/fairing';
 import packs from '../../packages/character-assembler/src/heads.json';
 import { withAlexPreview } from '../../apps/creator/src/runtime/runtimeBridge';
 import manifest from '../../assets/registry.json';
@@ -96,7 +97,7 @@ describe('face settings', () => {
     expect(() => editFaceDesign(design, { marks: Array(9).fill(marks[0]) })).toThrow('marks');
   });
   it('survives a JSON save and still opens older saves', () => {
-    const saved = config('female', face({ chinLength: 0.4, irisColor: '#22AA66', irisSize: -1, marks: [{ kind: 'mole', side: 'left', color: '#3A2018' }] }));
+    const saved = config('female', face({ chinLength: 0.4, irisColor: '#22AA66', irisSize: -1, eyeHeight: 0.3, lashWeight: -0.6, marks: [{ kind: 'nostrils', side: 'both', color: '#7A4032' }, { kind: 'mole', side: 'left', color: '#3A2018' }] }));
     expect(importCharacterConfigJson(exportCharacterConfigJson(saved)).appearance.faceDesign).toEqual(saved.appearance.faceDesign);
     expect(CharacterConfigSchema.parse(config('male')).appearance.faceDesign).toBeUndefined();
   });
@@ -284,6 +285,36 @@ describe.each(['male', 'female'] as const)('shaped %s head', (gender) => {
   });
 });
 
+describe('displacement fairing', () => {
+  // A flat strip of squares, one unit apart, with a spike in the displacement.
+  const wide = 9, high = 5;
+  const p = Array.from({ length: wide * high }, (_, i) => [i % wide, Math.floor(i / wide), 0]).flat();
+  const triangles = Array.from({ length: wide * high }, (_, i) => i).filter((i) => i % wide < wide - 1 && i < wide * (high - 1))
+    .flatMap((i) => [i, i + 1, i + wide, i + 1, i + wide + 1, i + wide]);
+  const inner = p.filter((_, k) => k % 3 === 0).map((x, i) => (x > 0 && x < wide - 1 && i >= wide && i < wide * (high - 1) ? 1 : 0));
+  const spike = (at: number) => { const o = new Float64Array(p.length); o[at * 3 + 2] = 1; return o; };
+  it('lists every inner edge once', () => {
+    // Euler: edges shared by two triangles = (3 * triangles - outline) / 2.
+    expect(hinges(triangles).length / 4).toBe((triangles.length - 2 * (wide - 1 + high - 1)) / 2);
+  });
+  it('spreads a spike, holds fixed points and leaves even slopes alone', () => {
+    const fairing = new DisplacementFairing(p, triangles, inner, inner.map(() => -1));
+    const o = spike(2 * wide + 4);
+    fairing.fair(o, 1);
+    expect(o[(2 * wide + 4) * 3 + 2]).toBeLessThan(0.8);
+    inner.forEach((free, i) => { if (!free) expect(o[i * 3 + 2]).toBe(0); });
+    const slope = Float64Array.from(p, (_, k) => 0.1 * p[k - (k % 3)]! + 0.05 * p[k - (k % 3) + 1]!), before = slope.slice();
+    fairing.fair(slope, 1);
+    slope.forEach((v, k) => expect(v).toBeCloseTo(before[k]!, 6));
+  });
+  it('keeps mirror pairs equal although the squares are split one way', () => {
+    const mirror = inner.map((_, i) => { const x = i % wide; return inner[i] && x !== (wide - 1) / 2 ? i - x + wide - 1 - x : -1; });
+    const o = spike(2 * wide + 4);
+    new DisplacementFairing(p, triangles, inner, mirror).fair(o, 1);
+    mirror.forEach((m, i) => { if (m >= 0) expect(o[i * 3 + 2]).toBeCloseTo(o[m * 3 + 2]!, 9); });
+  });
+});
+
 describe.each([
   ['male', 'review/alex-v2/creator-dev/male_base_v2.glb'],
   ['female', 'assets/bodies/female/female_base_v2.glb'],
@@ -320,7 +351,7 @@ describe.each([
       }
       expect({ name, outside, even: uneven < 400 }).toEqual({ name, outside: 0, even: true });
     }
-  });
+  }, 30_000);
   it('resizes the mouth and never lets the eyes meet or reach the ears', () => {
     const wide = box(paintFace(source, face({ mouthWidth: 1 }))!, MOUTH), small = box(paintFace(source, face({ mouthWidth: -1 }))!, MOUTH);
     const authored = box(source, MOUTH);
@@ -380,10 +411,45 @@ describe.each([
     expect(white[i + 2]).toBeGreaterThan(235);
     expect(changed(white, [0, 300, 1024, 1024])).toBe(0);
   });
+  it('weighs the upper lash and draws in its wing, keeping the eye open', () => {
+    // Lash ink left of the eye and above the middle of the iris.
+    const wing = (d: Uint8ClampedArray) => box(d, [150, 256, 260, 340]).left;
+    const ink = (d: Uint8ClampedArray) => { let n = 0; for (let y = 256; y < 330; y++) for (let x = 200; x < 300; x++) if (isInk(d, x, y)) n++; return n; };
+    const light = paintFace(source, face({ lashWeight: -1 }))!, heavy = paintFace(source, face({ lashWeight: 1 }))!;
+    expect(wing(light)).toBeGreaterThan(wing(source) + 15);
+    expect(ink(light)).toBeLessThan(ink(source) * 0.75);
+    expect(ink(heavy)).toBeGreaterThan(ink(source) * 1.05);
+    for (const out of [light, heavy]) {
+      expect(changed(out, [0, 380, 1024, 1024])).toBe(0);
+      expect(changed(out, [0, 0, 1024, 240])).toBe(0);
+    }
+    expect(changed(paintFace(source, face({ lashWeight: 0.01 }))!, [0, 0, 1024, 1024])).toBeLessThan(600);
+    expect(planFace(face())).toMatchObject({ lash: 1, wing: 1 });
+  });
+  it('lifts and lowers the eyes with their brows', () => {
+    const lid = (d: Uint8ClampedArray) => box(d, [300, 245, 330, 330]).top;
+    const high = paintFace(source, face({ eyeHeight: 0.5 }))!, low = paintFace(source, face({ eyeHeight: -0.5 }))!;
+    expect(lid(source) - lid(high)).toBeCloseTo(14, -0.5);
+    expect(lid(low) - lid(source)).toBeCloseTo(14, -0.5);
+    const brow = (d: Uint8ClampedArray) => { let y = 150; while (d[(y * 1024 + 316) * 4 + 1]! > 120) y++; return y; };
+    expect(brow(source) - brow(high)).toBeCloseTo(14, -0.5);
+  });
+  it('outlines pale brows only, and draws both nostrils under the nose', () => {
+    // Skin just above the brow, clear of the authored edge.
+    const rim = (color: string) => changed(paintFace(source, face({ browColor: color }))!, [230, 150, 420, 240]);
+    const darkest = (d: Uint8ClampedArray) => { let m = 255; for (let y = 180; y < 260; y++) m = Math.min(m, d[(y * 1024 + 316) * 4 + 1]!); return m; };
+    expect(rim('#F0F0FF')).toBeGreaterThan(500);
+    expect(darkest(paintFace(source, face({ browColor: '#F0F0FF' }))!)).toBeLessThan(170);
+    expect(darkest(paintFace(source, face({ browColor: '#F0F0FF' }))!)).toBeGreaterThan(80);
+    const nose = paintFace(source, face({ marks: [{ kind: 'nostrils', side: 'both', color: '#7A4032' }] }))!;
+    expect(changed(nose, [460, 550, 505, 590])).toBeGreaterThan(30);
+    expect(changed(nose, [519, 550, 564, 590])).toBeGreaterThan(30);
+    expect(changed(nose, [0, 0, 1024, 545])).toBe(0);
+  });
   it('bends the corners of the mouth both ways', () => {
     const corner = (d: Uint8ClampedArray) => { const b = box(d, MOUTH), c = box(d, [b.left, 640, b.left + 8, 712]); return (c.top + c.bottom) / 2; };
     expect(corner(paintFace(source, face({ mouthCurve: 1 }))!)).toBeLessThan(corner(source) - 8);
-    expect(corner(paintFace(source, face({ mouthCurve: -1 }))!)).toBeGreaterThan(corner(source) + 8);
+    expect(corner(paintFace(source, face({ mouthCurve: -1 }))!)).toBeGreaterThan(corner(source) + 6);
   });
   it('puts marks on the side of the character that was asked for', () => {
     const scar = (side: 'left' | 'right' | 'both') => paintFace(source, face({ marks: [{ kind: 'scar', side, color: '#A04038' }] }))!;

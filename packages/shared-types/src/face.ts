@@ -8,7 +8,9 @@ export const faceControls = {
   eyeSize: { label: 'Eye size', group: 'Eyes & brows', low: 'Small', high: 'Large' },
   eyeSpacing: { label: 'Eye spacing', group: 'Eyes & brows', low: 'Close', high: 'Wide' },
   eyeTilt: { label: 'Eye tilt', group: 'Eyes & brows', low: 'Droopy', high: 'Upturned' },
+  eyeHeight: { label: 'Eye height', group: 'Eyes & brows', low: 'Low', high: 'High' },
   irisSize: { label: 'Iris size', group: 'Eyes & brows', low: 'Small', high: 'Large' },
+  lashWeight: { label: 'Upper lash', group: 'Eyes & brows', low: 'Light, short', high: 'Heavy' },
   browHeight: { label: 'Brow height', group: 'Eyes & brows', low: 'Low', high: 'High' },
   browAngle: { label: 'Brow angle', group: 'Eyes & brows', low: 'Worried', high: 'Stern' },
   browThickness: { label: 'Brow thickness', group: 'Eyes & brows', low: 'Thin', high: 'Thick' },
@@ -26,7 +28,7 @@ export const faceDesignBodies = ['body_male_alex_v2', 'body_female_anya_v2'] as 
 export const supportsFaceDesign = (bodyAssetId: string) =>
   faceDesignBodies.some((id) => id === bodyAssetId);
 
-export const faceMarkKinds = { underEye: 'Under-eye line', scar: 'Cheek scar', mole: 'Mole' } as const;
+export const faceMarkKinds = { underEye: 'Under-eye line', scar: 'Cheek scar', mole: 'Mole', nostrils: 'Nostrils' } as const;
 export type FaceMarkKind = keyof typeof faceMarkKinds;
 export const faceMarkSides = ['left', 'right', 'both'] as const;
 export const MAX_FACE_MARKS = 8;
@@ -55,6 +57,8 @@ export const faceDesignSchema = z.object({
   lipFullness: amount,
   browHeight: amount,
   irisSize: amount.optional(),
+  eyeHeight: amount.optional(),
+  lashWeight: amount.optional(),
   browAngle: amount.optional(),
   browThickness: amount.optional(),
   mouthCurve: amount.optional(),

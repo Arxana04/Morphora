@@ -18,13 +18,15 @@ export interface FacePlan {
   eye: Placement; brow: Placement; mouth: Placement; nose: Placement;
   /** Share of the brow arch that is straightened, and its thickness factor. */
   browFlat: number; browThick: number;
+  /** Upper lash thickness and outer wing, 1 as authored. */
+  lash: number; wing: number;
 }
 /** Height of the authored brow arch over a straight line between its ends. */
 export const BROW_ARCH = 37;
 
 /** Sliders that move ink. */
 export const paintKeys = [
-  'eyeSize', 'eyeSpacing', 'eyeTilt', 'irisSize', 'browHeight', 'browAngle', 'browThickness', 'mouthWidth', 'mouthCurve', 'lipFullness', 'noseWidth',
+  'eyeSize', 'eyeSpacing', 'eyeTilt', 'eyeHeight', 'irisSize', 'lashWeight', 'browHeight', 'browAngle', 'browThickness', 'mouthWidth', 'mouthCurve', 'lipFullness', 'noseWidth',
 ] as const;
 const movesInk = (d: FaceDesign) => !!d.browColor || paintKeys.some((k) => !!d[k]);
 /** Colors that must be repainted when the skin tone under them changes. */
@@ -45,17 +47,20 @@ const signed = (v: number, up: number, down: number) => v * (v > 0 ? up : down);
 export function planFace(d: FaceDesign): FacePlan {
   const tilt = signed(d.eyeTilt, 0.22, 0.24);
   const tall = 1 + signed(d.eyeSize, 0.32, 0.28);
+  const rise = 28 * (d.eyeHeight ?? 0), lash = d.lashWeight ?? 0;
   // Larger eyes push the brow up, so ink never collides.
   const angle = d.browAngle ?? 0;
   const lift = signed(d.browHeight, 30, 20) + 62 * (tall - 1) * (d.eyeSize > 0 ? 1.1 : 0.45)
     + 10 * Math.max(0, angle) + 8 * Math.max(0, d.browThickness ?? 0);
   return {
-    eye: place([305, 354], [-23 * d.eyeSpacing, 0], 1 + signed(d.eyeSize, 0.13, 0.16), tall, tilt),
-    brow: place([310, 232], [-17 * d.eyeSpacing, -lift], 1 + 0.06 * d.eyeSize, 1, tilt * 0.55 + signed(angle, 0.27, 0.3)),
+    eye: place([305, 354], [-23 * d.eyeSpacing, -rise], 1 + signed(d.eyeSize, 0.13, 0.16), tall, tilt),
+    brow: place([310, 232], [-17 * d.eyeSpacing, -lift - rise], 1 + 0.06 * d.eyeSize, 1, tilt * 0.55 + signed(angle, 0.27, 0.3)),
     mouth: place([512, 684], [0, 0], 1 + signed(d.mouthWidth, 0.8, 0.38), 1 + signed(d.lipFullness, 0.45, 0.35)),
     nose: place([512, 540], [0, 0], 1 + signed(d.noseWidth, 0.3, 0.45), 1 + 0.3 * Math.min(0, d.noseWidth)),
     browFlat: 0.8 * Math.max(0, angle),
     browThick: 1 + signed(d.browThickness ?? 0, 0.8, 0.5),
+    lash: 1 + signed(lash, 0.45, 0.62),
+    wing: 1 + 0.72 * Math.min(0, lash),
   };
 }
 
@@ -135,7 +140,7 @@ function tintIris(data: Uint8ClampedArray, hex: string, tone: T.Color) {
   }
 }
 
-const LID = [97, 57, 57] as const;
+const LID = [97, 57, 57] as const, LASH = [36, 28, 48] as const;
 /** Points along a quadratic or cubic curve, left to right. */
 function curve(...p: [number, number][]): [number, number][] {
   return Array.from({ length: 25 }, (_, n): [number, number] => {
@@ -191,7 +196,7 @@ function resizeIris(source: Uint8ClampedArray, data: Uint8ClampedArray, amount: 
   const lash = (x: number) => along(art.lash, x);
   /** Where the old iris met the lower lid. */
   const floor = (x: number) => Math.min(cy + ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / rx) ** 2)), art.lower ? along(art.lower, x) : Infinity);
-  const white = [255, 250, 247], shade = [197, 191, 197], ink = [31, 21, 44], lashInk = [36, 28, 48];
+  const white = [255, 250, 247], shade = [197, 191, 197], ink = [31, 21, 44];
 
   const color = [0, 0, 0];
   for (const flip of [false, true]) {
@@ -210,7 +215,7 @@ function resizeIris(source: Uint8ClampedArray, data: Uint8ClampedArray, amount: 
       const shaded = 1 - clamp(py - along(art.shade, px) + 0.5, 0, 1);
       for (let k = 0; k < 3; k++) color[k] = lerp(white[k]!, shade[k]!, shaded);
       // Keep a thin lower lid where the old iris rested on it.
-      const lid = 3 * smoothstep(py, cy + ry * 0.6, cy + ry * 0.8);
+      const lid = 3 * smoothstep(py, cy + ry * 0.8, cy + ry * 0.97);
       if (old && lid) {
         const inset = floor(px) - py;
         for (let k = 0; k < 3; k++) color[k] = lerp(color[k]!, LID[k]!, clamp(lid - inset, 0, 1));
@@ -236,16 +241,69 @@ function resizeIris(source: Uint8ClampedArray, data: Uint8ClampedArray, amount: 
         }
       }
       const under = clamp(py - edge + 0.5, 0, 1);
-      for (let k = 0; k < 3; k++) data[i + k] = lerp(from[i + k]!, lerp(lashInk[k]!, color[k]!, under), open);
+      for (let k = 0; k < 3; k++) data[i + k] = lerp(from[i + k]!, lerp(LASH[k]!, color[k]!, under), open);
     }
+  }
+}
+
+/** Outer corner of every portrait: the white ends here and the lash wing begins. */
+const CORNER = [200, 316] as const;
+/**
+ * Trims or builds up the upper lash from its top edge. A light lash also draws in
+ * its outer wing and the spike that dips into the white. The lower edge stays, so
+ * the eye opening keeps its shape.
+ */
+function weighLash(source: Uint8ClampedArray, data: Uint8ClampedArray, plan: FacePlan) {
+  const art = portrait(source), first = art.lash[0]![0]!, wing = plan.wing;
+  const base = (x: number) => (x < first ? lerp(CORNER[1], art.lash[0]![1]!, (x - CORNER[0]) / (first - CORNER[0])) : along(art.lash, x));
+  // Red separates ink best: skin and the white of the eye share it. The shade over the white stays under a quarter.
+  const at = (x: number, y: number) => (y < browLine(x) + 2 || y > 365 ? 0 : clamp((190 - source[(y * SIZE + x) * 4]!) / (190 - LASH[0]), 0, 1));
+  const ink = (x: number, y: number) => {
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    return lerp(lerp(at(x0, y0), at(x0 + 1, y0), x - x0), lerp(at(x0, y0 + 1), at(x0 + 1, y0 + 1), x - x0), y - y0);
+  };
+  const paint = (x: number, y: number, ground: readonly number[], cover: number) => {
+    for (const flip of [false, true]) {
+      const i = (y * SIZE + (flip ? SIZE - 1 - x : x)) * 4;
+      for (let k = 0; k < 3; k++) data[i + k] = lerp(ground[k]!, LASH[k]!, cover);
+    }
+  };
+  const drawn = (x: number, y: number) => at(x, y) || at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1);
+  if (wing < 1) {
+    for (let x = 150; x < CORNER[0]; x++) for (let y = Math.ceil(browLine(x)) + 2; y < 324; y++) {
+      const cover = ink(CORNER[0] + (x - CORNER[0]) / wing, CORNER[1] + (y - CORNER[1]) / wing);
+      if (cover || drawn(x, y)) paint(x, y, SKIN, cover);
+    }
+    for (let y = CORNER[1] - 14; y < 366; y++) {
+      // Shade or white, as drawn on the inner side of the spike.
+      const g = (Math.max(y, Math.ceil(along(art.lash, first + 10)) + 3) * SIZE + Math.ceil(first) + 10) * 4;
+      const ground = [source[g]!, source[g + 1]!, source[g + 2]!];
+      for (let x = CORNER[0]; x < first + 8; x++) {
+        const floor = base(x);
+        if (y < floor || !drawn(x, y)) continue;
+        paint(x, y, ground, ink(x, floor + (y - floor) / wing));
+      }
+    }
+  }
+  for (let x = CORNER[0]; x < 462; x++) {
+    const bottom = base(x);
+    let y = Math.ceil(browLine(x)) + 2;
+    // The crease is lighter than half ink.
+    while (y < bottom && at(x, y) < 0.8) y++;
+    if (y >= bottom) continue;
+    const top = y - at(x, y - 1);
+    const grow = lerp(wing, plan.lash, smoothstep(x, CORNER[0], CORNER[0] + 70));
+    const edge = bottom - (bottom - top) * grow;
+    for (let v = Math.floor(Math.min(top, edge)) - 2; v <= Math.max(top, edge); v++) if (v + 1 < bottom) paint(x, v, SKIN, clamp(v + 1 - edge, 0, 1));
   }
 }
 
 /** Marks are drawn for the left half of the atlas as tapered strokes: x0,y0, bend, x1,y1, half width. */
 const strokes: Record<FaceMark['kind'], [number, number, number, number, number, number, number][]> = {
   // Below the lids' reach, so a blink never wipes it.
-  underEye: [[168, 414, 180, 464, 270, 474, 8]],
+  underEye: [[168, 402, 180, 452, 270, 462, 8]],
   scar: [[208, 528, 262, 552, 330, 606, 5], [252, 574, 260, 562, 276, 540, 3.5], [288, 594, 296, 582, 310, 562, 3.5]],
+  nostrils: [[470, 577, 478, 559, 494, 571, 2.6]],
   mole: [[342, 494, 342, 494, 342, 494, 7]],
 };
 
@@ -307,15 +365,20 @@ export function paintFace(source: Uint8ClampedArray, design: FaceDesign | undefi
   for (const { kind, side } of design.marks ?? []) if (kind === 'underEye') clearDashes(out, side, portrait(source) === irisArt.anya ? 458 : 420);
   if (design.irisSize) resizeIris(source, out, design.irisSize);
   const plan = planFace(design);
+  if (design.lashWeight) weighLash(source, out, plan);
   if (movesInk(design)) moveInk(out, source, design, plan, tone);
   if (design.marks) drawMarks(out, design.marks, plan.eye, tone);
   return out;
 }
 
+const RING = Array.from({ length: 12 }, (_, n) => [Math.round(3 * Math.cos((n * Math.PI) / 6)), Math.round(3 * Math.sin((n * Math.PI) / 6))] as const);
+
 function moveInk(out: Uint8ClampedArray, source: Uint8ClampedArray, design: FaceDesign, plan: FacePlan, tone: T.Color) {
   const ink = out.slice();
   const all = layers(plan, source, design);
   const brow = design.browColor ? atlasColor(design.browColor, tone).map((c, k) => c / SKIN[k]!) : null;
+  // Pale brows vanish on light skin. Drawn hair of that color carries a fine darker outline.
+  const outline = brow && 0.3 * brow[0]! * SKIN[0] + 0.59 * brow[1]! * SKIN[1] + 0.11 * brow[2]! * SKIN[2] > 165 ? new Float32Array(SIZE * 400) : null;
   let deepest = SKIN[1] - 1;
   if (brow) for (let y = 185; y < 240; y++) for (let x = 250; x < 400; x++) deepest = Math.min(deepest, source[(y * SIZE + x) * 4 + 1]!);
   const each = (layer: Layer, box: [number, number, number, number], visit: (i: number, x: number, y: number, flip: boolean) => void) => {
@@ -363,9 +426,19 @@ function moveInk(out: Uint8ClampedArray, source: Uint8ClampedArray, design: Face
       if (brow && layer === all[0]) {
         const cover = clamp((1 - sum[1]!) / (1 - deepest / SKIN[1]), 0, 1);
         for (let k = 0; k < 3; k++) sum[k] = lerp(1, brow[k]!, cover);
+        if (outline && y < 400) outline[i / 4] = cover;
       }
       for (let k = 0; k < 3; k++) out[i + k] = Math.round(out[i + k]! * sum[k]!);
     });
+  }
+
+  if (outline && brow) for (let y = 60; y < 396; y++) for (let x = 100; x < SIZE - 100; x++) {
+    const own = outline[y * SIZE + x]!;
+    let near = own;
+    for (const [dx, dy] of RING) near = Math.max(near, outline[(y + dy) * SIZE + x + dx]!);
+    if (near - own < 0.02) continue;
+    const i = (y * SIZE + x) * 4;
+    for (let k = 0; k < 3; k++) out[i + k] = lerp(out[i + k]!, SKIN[k]! * brow[k]! * [0.56, 0.5, 0.62][k]!, near - own);
   }
 
   if (design.noseWidth > 0) {

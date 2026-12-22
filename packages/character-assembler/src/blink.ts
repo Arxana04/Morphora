@@ -39,9 +39,10 @@ function lids(profile: Atlas, composed: boolean) {
     float x=min(vMapUv.x,1.-vMapUv.x)*1024.;
     float y=vMapUv.y*${profile === 'anyaTall' ? '2048.' : '1024.'};
     // A shaped face moves the painted eye. Animate the lids where it was drawn.
-    float browClear=1.;
+    float browClear=1.,lashSize=1.,wingEnd=164.;
     if(faceShift>0.) {
       vec2 p=vec2(x,y);
+      lashSize=faceLash.x; wingEnd=mix(212.,164.,faceLash.y);
       vec2 b=faceBrowAt.xy+vec2(dot(faceBrow.xy,p-faceBrowAt.zw),dot(faceBrow.zw,p-faceBrowAt.zw));
       // A straightened or thicker brow reaches lower. Stay tight to it: it may sit right on the lid.
       b.y-=faceBrowReach.x*max(0.,1.-pow((b.x-318.)/136.,2.))+(faceBrowReach.y${wide ? '-13.' : ''})*smoothstep(200.,280.,b.x);
@@ -73,7 +74,7 @@ function lids(profile: Atlas, composed: boolean) {
       float endY=${wide ? 'min(454.,max(404.,470.-.006*pow(abs(x-316.),2.)))' : 'min(433.,max(394.,442.-.005*pow(abs(x-320.),2.)))'};
       float region=smoothstep(startY-6.,startY,y)*(1.-smoothstep(endY,endY+6.,y));
       float taper=smoothstep(188.,224.,x)*(1.-smoothstep(380.,449.,x));
-      float width=mix(${wide ? '12.' : '10.'},6.,closure)*taper;
+      float width=mix(${wide ? '12.' : '10.'}*lashSize,6.*mix(1.,lashSize,.5),closure)*taper;
       float lash=1.-smoothstep(width-aa,width+aa,abs(y-upper+width*.45));
       lash*=smoothstep(189.,218.,x)*(1.-smoothstep(437.,447.,x));
       // Outer lashes hinge on the outer canthus.
@@ -89,7 +90,7 @@ function lids(profile: Atlas, composed: boolean) {
       `
           : ''
       }
-      lash=max(lash,tip*smoothstep(164.,179.,x)*(1.-smoothstep(221.,240.,x)));
+      lash=max(lash,tip*smoothstep(wingEnd,wingEnd+15.,x)*(1.-smoothstep(221.,240.,x)));
       float rim=(1.-smoothstep(2.-aa,2.+aa,abs(y-lower)))*arch*(1.-closure);
       vec3 skin=diffuse*vec3(1.,.638,.468);
       if(y>401. && x<278. && diffuseColor.b>.29*diffuse.b && diffuseColor.b<.51*diffuse.b && diffuseColor.g<.67*diffuse.g && diffuseColor.r>.84*diffuse.r) skin=diffuseColor.rgb;
@@ -143,6 +144,7 @@ export class FacialAnimation {
     faceBrow: { value: new THREE.Vector4() },
     faceBrowAt: { value: new THREE.Vector4() },
     faceBrowReach: { value: new THREE.Vector2() },
+    faceLash: { value: new THREE.Vector2(1, 1) },
   };
   /** Keeps painted lids and gaze on eyes a face design has moved. */
   followFace(plan: FacePlan | null) {
@@ -152,6 +154,7 @@ export class FacialAnimation {
     this.shift.faceEyeAt.value.set(...plan.eye.source, ...plan.eye.target);
     this.shift.faceBrow.value.fromArray(plan.brow.inverse);
     this.shift.faceBrowAt.value.set(...plan.brow.source, ...plan.brow.target);
+    this.shift.faceLash.value.set(plan.lash, plan.wing);
     this.shift.faceBrowReach.value.set(BROW_ARCH * plan.browFlat, 13 * Math.max(0, plan.browThick - 1) - 17 * plan.browFlat);
   }
   private bindings: ((left: number, right: number) => void)[] = [];
@@ -224,7 +227,7 @@ export class FacialAnimation {
         shader.uniforms.eyeLook = { value: this.gaze };
         Object.assign(shader.uniforms, this.shift);
         shader.fragmentShader =
-          'uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt; uniform vec2 faceBrowReach;\n' +
+          'uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt; uniform vec2 faceBrowReach,faceLash;\n' +
           shader.fragmentShader.replace(
             '#include <map_fragment>',
             lids(profile, this.composed),

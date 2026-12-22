@@ -38,7 +38,7 @@ const numberMap = (description) => ({
 const HAIR_STYLES = ['spiky', 'layered', 'wolf', 'bob', 'hime', 'long', 'ponytail', 'twinTails', 'custom'];
 const FACE_SETTINGS = {
   jawWidth: 'narrow to wide', chinLength: 'short to long', cheekWidth: 'slim to full',
-  eyeSize: 'small to large', eyeSpacing: 'close to wide', eyeTilt: 'droopy to upturned', irisSize: 'small to large, inside the same eye',
+  eyeSize: 'small to large', eyeSpacing: 'close to wide', eyeTilt: 'droopy to upturned', eyeHeight: 'low to high', lashWeight: 'light and short to heavy upper lash', irisSize: 'small to large, inside the same eye',
   browHeight: 'low to high', browAngle: 'worried to stern, straightening the brow', browThickness: 'thin to thick',
   noseLength: 'short to long', noseWidth: 'narrow to wide', mouthWidth: 'small to wide', mouthCurve: 'stern to smiling', lipFullness: 'thin to full',
 };
@@ -224,7 +224,7 @@ export const TOOLS = [
           items: {
             type: 'object', additionalProperties: false, required: ['kind', 'side', 'color'],
             properties: {
-              kind: { type: 'string', enum: ['underEye', 'scar', 'mole'] },
+              kind: { type: 'string', enum: ['underEye', 'scar', 'mole', 'nostrils'] },
               side: { type: 'string', enum: ['left', 'right', 'both'] },
               color: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
             },

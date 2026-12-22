@@ -55,6 +55,8 @@ for (const gender of ['male', 'female'] as const) {
     await id('face-irisColor').fill('#3060e0');
     await id('face-slider-irisSize').fill('-0.6');
     await id('face-slider-browAngle').fill('0.8');
+    await id('face-slider-lashWeight').fill('-0.7');
+    await id('face-slider-eyeHeight').fill('0.5');
     await id('face-mark-underEye').click();
     await expect(id('face-mark')).toHaveCount(1);
     const painted = await exportFace(page);
@@ -64,6 +66,7 @@ for (const gender of ['male', 'female'] as const) {
     await page.keyboard.press('ControlOrMeta+z');
     await expect(id('face-mark')).toHaveCount(0);
     await expect(id('face-slider-browAngle')).toHaveValue('0.8');
+    await expect(id('face-slider-lashWeight')).toHaveValue('-0.7');
     await page.keyboard.press('ControlOrMeta+Shift+z');
     await expect(id('face-mark')).toHaveCount(1);
 

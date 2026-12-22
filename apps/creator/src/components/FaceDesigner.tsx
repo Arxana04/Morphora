@@ -100,7 +100,7 @@ export const FaceDesigner: React.FC = () => {
         <div className="mt-2 flex flex-wrap gap-1.5">
           {(Object.keys(faceMarkKinds) as FaceMarkKind[]).map((kind) => (
             <button key={kind} type="button" data-testid={'face-mark-' + kind} disabled={marks.length >= MAX_FACE_MARKS}
-              onClick={() => edit({ marks: [...marks, { kind, side: kind === 'underEye' ? 'both' : 'left', color: '#5A2E24' }] }, 'marks:add:' + Date.now())}
+              onClick={() => edit({ marks: [...marks, { kind, side: kind === 'underEye' || kind === 'nostrils' ? 'both' : 'left', color: '#5A2E24' }] }, 'marks:add:' + Date.now())}
               className={button + ' flex items-center gap-1 disabled:opacity-40'}>
               <Plus className="size-3" /> {faceMarkKinds[kind]}
             </button>

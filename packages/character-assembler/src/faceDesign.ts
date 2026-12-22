@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { FaceDesign } from '@character-studio/shared-types';
+import { DisplacementFairing } from './fairing.js';
 import { headBinding } from './head.js';
 
 const { smoothstep } = T.MathUtils;
@@ -71,8 +72,11 @@ export class FaceShaper {
   private readonly baseNormal: ArrayLike<number>;
   private readonly fade: Float32Array;
   private readonly vertices: number[];
-  /** Head triangles as local vertex numbers, welded across UV seams. */
-  private readonly triangles: Uint32Array;
+  /**
+   * The authored head has needle triangles whose corners almost share a line, so
+   * even a smooth field can turn one over. Fairing spreads that bend out.
+   */
+  private readonly fairing: DisplacementFairing;
   private readonly weld: Uint32Array;
   private readonly landmarks: Landmarks;
   private readonly eye: number;
@@ -118,65 +122,19 @@ export class FaceShaper {
       if (!seen.has(key)) seen.set(key, i);
       local.set(v, i);
     });
+    // One surface: vertices split by UV seams share the number of the first.
     const triangles: number[] = [];
     for (let t = 0; t < g.index.count; t += 3) {
       const tri = [0, 1, 2].map((k) => local.get(g.index!.getX(t + k)));
-      if (tri.every((i) => i !== undefined)) triangles.push(...(tri as number[]));
+      if (tri.every((i) => i !== undefined)) triangles.push(...tri.map((i) => this.weld[i!]!));
     }
-    this.triangles = Uint32Array.from(triangles);
-  }
-
-  /**
-   * The authored head has needle triangles whose corners almost share a line, so
-   * even a smooth bend can turn one over. Those few stiffen instead.
-   */
-  private settle(offset: Float64Array) {
-    const base = this.basePosition;
-    const at = (corner: number, moved: boolean, out: T.Vector3) => {
-      const v = this.vertices[corner]! * 3, w = this.weld[corner]! * 3;
-      return moved
-        ? out.set(Math.fround(base[v]! + offset[w]!), Math.fround(base[v + 1]! + offset[w + 1]!), Math.fround(base[v + 2]! + offset[w + 2]!))
-        : out.fromArray(base, v);
-    };
-    const [a, b, c, rest, now] = Array.from({ length: 5 }, () => new T.Vector3()) as [T.Vector3, T.Vector3, T.Vector3, T.Vector3, T.Vector3];
-    const area = (t: number, moved: boolean, out: T.Vector3) => {
-      at(this.triangles[t]!, moved, a);
-      at(this.triangles[t + 1]!, moved, b).sub(a);
-      at(this.triangles[t + 2]!, moved, c).sub(a);
-      return out.crossVectors(b, c);
-    };
-    // Corners of a turned needle join one piece, which moves by its average.
-    // Pieces only grow, so this ends. The neck ring never joins.
-    const piece = Array.from(this.weld);
-    const find = (i: number): number => (piece[i] === i ? i : (piece[i] = find(piece[i]!)));
-    const members = new Map<number, number[]>();
-    const loose = offset.slice();
-    for (let round = 0; round < 40; round++) {
-      const grown = new Set<number>();
-      for (let t = 0; t < this.triangles.length; t += 3) {
-        const size = area(t, false, rest).length();
-        // Below a few square microns single precision decides the winding.
-        if (size < 1e-10 || area(t, true, now).dot(rest) > 0.05 * size * now.length()) continue;
-        const free = [0, 1, 2].map((k) => find(this.triangles[t + k]!)).filter((i) => this.fade[i]);
-        const root = free[0]!;
-        for (const other of free.slice(1)) {
-          if (find(other) === root) continue;
-          piece[other] = root;
-          members.set(root, [...(members.get(root) ?? [root]), ...(members.get(other) ?? [other])]);
-          members.delete(other);
-          grown.add(root);
-        }
-      }
-      if (!grown.size) return;
-      for (const root of grown) {
-        const list = members.get(root);
-        if (!list) continue;
-        for (let k = 0; k < 3; k++) {
-          const mean = list.reduce((sum, i) => sum + loose[i * 3 + k]!, 0) / list.length;
-          for (const i of list) offset[i * 3 + k] = mean;
-        }
-      }
-    }
+    const rest = this.vertices.flatMap((v) => [0, 1, 2].map((k) => this.basePosition[v * 3 + k]! * 1000));
+    const cell = (x: number, y: number, z: number) => `${Math.round(x * 20)},${Math.round(y * 20)},${Math.round(z * 20)}`;
+    const cells = new Map(this.vertices.map((_, i) => [cell(rest[i * 3]!, rest[i * 3 + 1]!, rest[i * 3 + 2]!), this.weld[i]!]));
+    const mirror = this.vertices.map((_, i) => cells.get(cell(-rest[i * 3]!, rest[i * 3 + 1]!, rest[i * 3 + 2]!)) ?? -1);
+const free = this.fade.map((f, i) => (this.weld[i] === i ? f : 0));
+    const twins = mirror.map((m, i) => (m >= 0 && mirror[m] === i && free[i] && free[m] ? m : -1));
+    this.fairing = new DisplacementFairing(rest, triangles, free, twins);
   }
 
   /**
@@ -224,13 +182,13 @@ export class FaceShaper {
         if (!fade) return;
         p.fromArray(this.basePosition, v * 3);
         faceOffset(p.x * 1000, (p.y - this.eye) * 1000, p.z * 1000, design!, this.landmarks, d);
-        d.multiplyScalar(fade / 1000).toArray(offset, i * 3);
+        d.multiplyScalar(fade).toArray(offset, i * 3);
       });
-      this.settle(offset);
+      this.fairing.fair(offset, 1);
       this.vertices.forEach((v, i) => {
         if (!this.fade[i]) return;
         const at = this.weld[i]! * 3;
-        for (let k = 0; k < 3; k++) position.setComponent(v, k, this.basePosition[v * 3 + k]! + offset[at + k]!);
+        for (let k = 0; k < 3; k++) position.setComponent(v, k, this.basePosition[v * 3 + k]! + offset[at + k]! / 1000);
       });
       this.turnNormals(design!, normal);
     }
