@@ -18,6 +18,7 @@ import {
 } from '@react-three/drei';
 import * as THREE from 'three';
 import type { CharacterInstance } from '@character-studio/character-assembler';
+import { outfitSignature } from '@character-studio/character-assembler';
 import {
   CameraViewPreset,
   LightingPreset,
@@ -196,7 +197,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     let cancelled = false;
 
     async function syncCharacter() {
-      const bodyKey = `${config.gender}:${config.body.assetId}@${config.body.assetVersion}:${config.appearance.alexEyes ?? 'original'}:${config.appearance.hairDesign ? 'designed' : 'asset'}:${JSON.stringify(config.slots)}`;
+      const bodyKey = `${config.gender}:${config.body.assetId}@${config.body.assetVersion}:${config.appearance.alexEyes ?? 'original'}:${config.appearance.hairDesign ? 'designed' : 'asset'}:${outfitSignature(config.appearance.outfitDesign)}:${JSON.stringify(config.slots)}`;
       try {
         const assembler = await getCreatorAssembler();
         if (cancelled) return;
@@ -210,6 +211,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
           assembler.setProportions(config.body.proportions);
           assembler.setHeight(config.body.height);
           assembler.setSkinTone(config.appearance.skinTone);
+          if (config.appearance.outfitDesign) assembler.setOutfitDesign(config.appearance.outfitDesign);
           if (config.appearance.hairDesign) assembler.setHairDesign(config.appearance.hairDesign);
           existing.setWireframe(useCreatorStore.getState().wireframe);
 
