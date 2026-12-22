@@ -16,6 +16,8 @@ import {
   migrateMaleBodyV1ToV2,
   Gender,
   getPresetById,
+  HairDesign,
+  hairDesignSchema,
   HexColorSchema,
   SavedCharacterRecord,
   sanitizeDisplayText,
@@ -75,6 +77,9 @@ export type StudioSection = AssetCategory | StudioTool | 'outfits';
 
 export type PropPlacement = 'ground' | 'hand_r' | 'hand_l' | 'back' | 'head_top' | 'hips_l' | 'hips_r';
 
+/** Accessories an outfit owns. Switching outfits replaces them together. */
+export const OUTFIT_LAYERS = ['alex_anbu_vest', 'anya_anbu_vest', 'alex_gloves', 'anya_gloves'];
+
 export interface PropSummary {
   id: string;
   name: string;
@@ -82,6 +87,9 @@ export interface PropSummary {
   size: number;
   triangles: number;
   source: 'upload' | 'agent';
+  /** The model has its own animation, for example a Video → 4D result. */
+  animated: boolean;
+  playing: boolean;
 }
 
 export interface ReferenceImage {
@@ -173,6 +181,8 @@ interface CreatorState {
   setOuterLayer: (previousId: string | undefined, item: { id: string; version: string } | null) => void;
   setFootwear: (item: {id:string; version:string} | null) => void;
   setHair: (item: { id: string; version: string } | null) => void;
+  /** Sets or removes generated hair. `key` groups a slider drag into one undo step. */
+  setHairDesign: (design: HairDesign | null, key?: string) => void;
   setPants: (item: { id: string; version: string } | null) => void;
   setTwinTails: (enabled: boolean) => void;
   setSweptHair: (enabled: boolean) => void;
@@ -410,7 +420,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       const outfit = structuredClone(selected.slots);
       // Replace the jacket and gloves together, retaining unrelated accessories.
       const extras = prev.slots.accessories.filter(ref =>
-        !['alex_anbu_vest','anya_anbu_vest','alex_gloves','anya_gloves'].includes(ref.assetId));
+        !OUTFIT_LAYERS.includes(ref.assetId));
       return {
         ...prev,
         slots: { ...prev.slots, ...outfit, accessories: [...extras, ...outfit.accessories] },
@@ -429,10 +439,20 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     ...prev, slots: {...prev.slots, footwear: item ? {assetId:item.id,assetVersion:item.version} : null},
   }))),
 
+  setHairDesign: (design, key = 'set') =>
+    set((state) => {
+      if (!design && !state.config.appearance.hairDesign) return {};
+      return applyWithHistory(state, 'hairDesign:' + key, (prev) => {
+        const { hairDesign: _previous, ...appearance } = prev.appearance;
+        return { ...prev, appearance: design ? { ...appearance, hairDesign: hairDesignSchema.parse(design) } : appearance };
+      });
+    }),
+
   setHair: (item) =>
     set((state) =>
-      applyWithHistory(state, 'hair:' + (item?.id ?? 'default'), (prev) => ({
+      applyWithHistory(state, 'hair:' + (item?.id ?? 'default'), ({ appearance: { hairDesign: _replaced, ...appearance }, ...prev }) => ({
         ...prev,
+        appearance,
         slots: { ...prev.slots, hair: item ? { assetId: item.id, assetVersion: item.version } : null },
       })),
     ),

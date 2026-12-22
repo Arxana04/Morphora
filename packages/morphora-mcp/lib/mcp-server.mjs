@@ -15,6 +15,10 @@ Typical loop: morphora_get_character → morphora_update_character → morphora_
 
 Image → 3D (img2threejs): when the user wants an object from a photo added to their character, call morphora_get_reference_image (it returns the photo and saves it to a local path), build a self-contained GLB from it — for example with the img2threejs skill (https://github.com/img2threejs/img2threejs) or its img2glb plugin — then call morphora_import_model with the .glb path and a placement such as hand_r, back or ground. Compare morphora_screenshot with the reference and iterate.
 
+Hair: morphora_design_hair grows an editable hairstyle that fits the current head. Start from the closest style, adjust lengths, volume, fringe and colors, then add hand-placed locks for details a preset cannot give (a signature spike, a braid-like strand, an antenna). Check front, side and back screenshots.
+
+Motion: morphora_play_motion plays a built-in clip, a Kimodo .npz file, or generates motion from a sentence when text to motion is set up on this computer. Pass "at" to pose the character at one moment for a screenshot.
+
 Limits: GLB ≤ 50 MB, ≤ 250k triangles, textures ≤ 4096 px, no external file references. Imported models are session props and are not stored in the saved character file.`;
 
 const VIEWS = ['front', 'left', 'right', 'back', 'threeQuarterLeft', 'threeQuarterRight', 'top', 'face', 'upperBody', 'fullBody'];
@@ -28,6 +32,9 @@ const numberMap = (description) => ({
   description,
   additionalProperties: { type: 'number' },
 });
+
+const HAIR_STYLES = ['spiky', 'layered', 'wolf', 'bob', 'hime', 'long', 'ponytail', 'twinTails', 'custom'];
+const hexColor = { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' };
 
 export const TOOLS = [
   {
@@ -150,6 +157,63 @@ export const TOOLS = [
     },
   },
   {
+    name: 'morphora_design_hair',
+    title: 'Design hair',
+    description:
+      'Create or edit generated hair on the current character in one undoable step. Only the fields you pass change; "style" starts from that preset and keeps existing colors and locks. Numbers outside their range are clamped and reported. Ranges are in morphora_list_assets.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        style: { type: 'string', enum: HAIR_STYLES, description: '"custom" draws only the locks you list.' },
+        fringe: { type: 'string', enum: ['none', 'spikes', 'swept', 'curtain', 'blunt'] },
+        baseColor: hexColor, tipColor: hexColor, accentColor: hexColor,
+        settings: numberMap(
+          'frontLength, sideLength, backLength (cm); volume, spike, variation, tieHeight, tipBlend, accentAmount, curlStart (0..1); part (-1..1); lockWidth, density (multipliers); ahoge (0..4 loose top strands); curlRadius, curlPitch (mm); seed (integer).',
+        ),
+        locks: {
+          type: 'array',
+          maxItems: 96,
+          description:
+            'Replaces all hand-placed locks. Points run root to tip in centimeters from the head joint at the base of the skull: +x is the character\'s left, +y up, +z forward. The crown is near y 19, the forehead near z 11, the ears near x ±8, y 6. The first point snaps to the scalp.',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['points'],
+            properties: {
+              name: { type: 'string', maxLength: 40 },
+              points: { type: 'array', minItems: 2, maxItems: 16, items: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'number' } } },
+              width: { type: 'number', minimum: 0.2, maximum: 8, description: 'Full width in cm. Default 2.2.' },
+              accent: { type: 'boolean', description: 'Use accentColor.' },
+              mirror: { type: 'boolean', description: 'Add a copy on the other side.' },
+            },
+          },
+        },
+        remove: { type: 'boolean', description: 'Remove generated hair and restore the previous hairstyle.' },
+      },
+    },
+  },
+  {
+    name: 'morphora_play_motion',
+    title: 'Play or generate motion',
+    description:
+      'Animate the character. Pass exactly one of prompt (generate locally; can take a minute or more), path (a Kimodo .npz) or clip. With none of them, inPlace, loop and at change the current motion. The motion is included in GLB export.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        prompt: { type: 'string', minLength: 3, maxLength: 400, description: 'One sentence such as "A person bows, then draws a sword."' },
+        seconds: { type: 'number', minimum: 1, maximum: 10, description: 'Length to generate. Default 5.' },
+        seed: { type: 'integer', minimum: 0, maximum: 99999, description: 'Another number gives another take.' },
+        path: { type: 'string', description: 'Absolute path to a .npz motion.' },
+        clip: { type: 'string', enum: ['Rest', 'Idle', 'Walk_Forward', 'Run_Forward', 'Sprint_Forward', 'Jump'] },
+        inPlace: { type: 'boolean', description: 'Keep the character on the spot. Default true.' },
+        loop: { type: 'boolean', description: 'Blend the end into the start.' },
+        at: { type: 'number', minimum: 0, maximum: 1, description: 'Pause at this fraction of the motion.' },
+      },
+    },
+  },
+  {
     name: 'morphora_export_character',
     title: 'Export character',
     description: 'Export the character as validated JSON (returned inline) or as a rigged .glb written to outputPath.',
@@ -200,6 +264,7 @@ export function sniffType(data) {
   if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
   if (b.length >= 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
   if (b.length >= 12 && b.readUInt32LE(0) === 0x46546c67) return 'model/gltf-binary';
+  if (b.length >= 22 && b.readUInt32LE(0) === 0x04034b50) return 'application/x-npz';
   return null;
 }
 
@@ -272,6 +337,19 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
     },
     async morphora_update_prop(args) {
       return [text(await client.command('update_prop', args))];
+    },
+    async morphora_design_hair(args) {
+      return [text(await client.command('design_hair', args))];
+    },
+    async morphora_play_motion(args) {
+      const { path: file, ...rest } = args;
+      if ([file, args.prompt, args.clip].filter((v) => v !== undefined).length > 1) throw new Error('Pass only one of prompt, path or clip.');
+      if (file === undefined) return [text(await client.command('play_motion', rest))];
+      const { data } = readLocalFile(file, ['.npz'], MAX_MODEL_BYTES, 'Motion');
+      if (sniffType(data) !== 'application/x-npz') throw new Error(`${file} is not a .npz motion file.`);
+      const name = path.basename(file, '.npz').slice(0, 80);
+      const blobId = await client.upload(data, 'application/x-npz', name);
+      return [text(await client.command('play_motion', { ...rest, blobId, name }))];
     },
     async morphora_export_character(args) {
       if (args.format === 'json') {

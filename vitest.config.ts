@@ -8,6 +8,8 @@ const packages = [
   'shared-types',
   'rigging',
   'cloth-engine',
+  'hair-design',
+  'motion-retarget',
   'asset-registry',
   'asset-loader',
   'material-system',

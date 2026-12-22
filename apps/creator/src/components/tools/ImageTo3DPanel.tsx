@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { BotMessageSquare, Box, ExternalLink, Image as ImageIcon, Loader2, Trash2, ScanLine } from 'lucide-react';
+import { BotMessageSquare, Box, ExternalLink, Image as ImageIcon, Loader2, Pause, Play, Trash2, ScanLine } from 'lucide-react';
 import { MAX_PROP_SIZE, MIN_PROP_SIZE, PROP_PLACEMENTS, propManager } from '../../runtime/props';
 import { useCreatorStore, type PropPlacement } from '../../store/useCreatorStore';
+import { VideoTo4D } from './VideoTo4D';
 import { Card, CopyBlock, DropZone, PanelHeader, StatusDot } from './ui';
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -177,7 +178,9 @@ export const ImageTo3DPanel: React.FC = () => {
           </div>
         </Card>
 
-        <Card step={3} title="Models in scene" aside={<span className="text-[10px] text-[#7E7994]">{props.length} / 8</span>}>
+        <VideoTo4D placement={placement} />
+
+        <Card title="Models in scene" aside={<span className="text-[10px] text-[#7E7994]">{props.length} / 8</span>}>
           {props.length === 0 ? (
             <p className="text-[11px] text-[#7E7994] flex items-center gap-1.5">
               <ImageIcon className="w-3.5 h-3.5" /> Nothing imported yet.
@@ -194,6 +197,16 @@ export const ImageTo3DPanel: React.FC = () => {
                       <span className="text-[9px] px-1 rounded bg-[#7C5CFF]/20 text-[var(--accent)]">AI</span>
                     )}
                     <span className="text-[10px] text-[#7E7994]">{prop.triangles.toLocaleString()} tris</span>
+                    {prop.animated && (
+                      <button
+                        type="button"
+                        aria-label={`${prop.playing ? 'Pause' : 'Play'} ${prop.name}`}
+                        onClick={() => propManager.update(prop.id, { playing: !prop.playing })}
+                        className="p-0.5 rounded text-[#B4A2FF] hover:text-white cursor-pointer"
+                      >
+                        {prop.playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                      </button>
+                    )}
                     <button
                       type="button"
                       aria-label={`Remove ${prop.name}`}

@@ -10,7 +10,7 @@ export function createHeadView(root: T.Object3D, parent: T.Object3D) {
     if (!(node instanceof T.Mesh)) return;
     layers.set(node, node.layers.mask);
     if (node instanceof T.SkinnedMesh && node.userData.head) skin = node;
-    if (node.name.endsWith('_Hair')) hair.add(node);
+    if (node.name.endsWith('_Hair') || node.userData.morphoraSlot === 'hair') hair.add(node);
     node.traverseAncestors((p) => {
       if (p.userData.morphoraSlot === 'hair') hair.add(node);
     });

@@ -67,5 +67,6 @@
 - `morphs` values are finite numbers clamped to `[0.0, 1.0]`.
 - `proportions` multipliers are finite numbers clamped to `[0.75, 1.30]`.
 - `skinTone` must match `#RRGGBB`.
+- `appearance.hairDesign` is optional generated hair, validated by `hairDesignSchema`. While it is set, it replaces `slots.hair` on screen and in exports; the slot keeps its value.
 - Missing or incompatible `assetId` / `assetVersion` triggers an explicit reconstruction error rather than silent substitution.
 - Schema migrations use `migrateCharacterConfig(raw)` keyed by `schemaVersion`.

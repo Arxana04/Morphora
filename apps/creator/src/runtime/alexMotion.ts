@@ -4,11 +4,21 @@ import { bakeCloth } from '../aniguard/cloth';
 import { solveVideo, VIDEO, type Frame } from '../aniguard/motion';
 import { resolveAssetUrl, sha256, type Dependency } from '@character-studio/shared-types';
 import { upperFitDrivers } from './upperFit';
+import { retargetSoma, type SomaMotion } from '@character-studio/motion-retarget';
 import { create } from 'zustand';
 import { AnimationMixer, AnimationClip, Object3D, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+export const GENERATED = 'Generated_Motion';
+export interface GeneratedMotion {
+  motion: SomaMotion;
+  label: string;
+  inPlace: boolean;
+  loop: boolean;
+}
+
 export const useMotion = create<{
+  generated: GeneratedMotion | null;
   taps: number;
   phase: Phase;
   hits: number;
@@ -19,7 +29,7 @@ export const useMotion = create<{
   fraction: number;
   seek: number | null;
   speed: number;
-}>(() => ({ taps: 0, phase: 'Ready', hits: 0, frames: null, review: '', clip: '', playing: false, fraction: 0, seek: null, speed: 1 }));
+}>(() => ({ generated: null, taps: 0, phase: 'Ready', hits: 0, frames: null, review: '', clip: '', playing: false, fraction: 0, seek: null, speed: 1 }));
 
 export function tapAttack() {
   useMotion.setState(s => ({clip: ATTACK, taps: s.taps + 1, playing:true, fraction:0, seek:null}));
@@ -100,7 +110,7 @@ export function anyaPreviewClips(source: AnimationClip[]) {
 }
 
 const ninja = new WeakMap<Object3D, AnimationClip>();
-const baked = new WeakMap<Object3D, { clip: AnimationClip; frames: Frame[] }>();
+const baked = new WeakMap<Object3D, { clip: AnimationClip; from: Frame[] | GeneratedMotion }>();
 export function activeMotion(root: Object3D) {
   const state = useMotion.getState();
   if (isNinja(state.clip)) {
@@ -108,10 +118,10 @@ export function activeMotion(root: Object3D) {
     if (ready?.name !== state.clip) throw Error('Wait for ninja motion to finish loading.');
     return ready;
   }
-  if (state.clip !== VIDEO) return;
+  if (state.clip !== VIDEO && state.clip !== GENERATED) return;
   const ready = baked.get(root);
-  if (!ready || ready.frames !== state.frames)
-    throw Error('Wait for video motion to finish processing.');
+  if (!ready || ready.from !== (state.clip === VIDEO ? state.frames : state.generated))
+    throw Error('Wait for the motion to finish processing.');
   return ready.clip;
 }
 export function previewMotion(root: Object3D, fail: (error: string) => void) {
@@ -130,7 +140,7 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
     attack = undefined;
     useMotion.setState({phase:'Ready',hits:0,taps:0});
   }
-  let source: Frame[] | null = null;
+  let source: Frame[] | GeneratedMotion | null = null;
   let custom: AnimationClip | undefined;
   let customId = '';
   let release: (() => void) | undefined;
@@ -141,8 +151,9 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
     elapsed = 0;
   return {
     update(dt: number) {
-      const { clip, playing, seek, speed, frames } = useMotion.getState();
-      if (source !== frames || (custom && clip !== customId)) {
+      const { clip, playing, seek, speed, frames, generated } = useMotion.getState();
+      const wanted = clip === GENERATED ? generated : frames;
+      if (source !== wanted || (custom && clip !== customId)) {
         if (custom) {
           mixer.stopAllAction();
           release?.();
@@ -152,9 +163,9 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
           current = '';
         }
         if (custom) mixer.uncacheClip(custom);
-        source = frames;
+        source = wanted;
         custom = undefined;
-        if (clip === VIDEO) current = '';
+        if (clip === VIDEO || clip === GENERATED) current = '';
       }
       if (clip === ATTACK) {
         if (!root.getObjectByName('AlexBody')) {
@@ -183,7 +194,7 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
         fit();
         return;
       }
-      if (!available && clip !== VIDEO) {
+      if (!available && clip !== VIDEO && clip !== GENERATED) {
         if (!pending) {
           pending = true;
           (clips ??= loadClips())
@@ -234,7 +245,7 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
           release = bakeCloth(root, solved.clip);
           customId = clip;
           custom = solved.clip;
-          baked.set(root, { clip: custom, frames });
+          baked.set(root, { clip: custom, from: frames });
           useMotion.setState({
             review: [
               'AniGuard · In-place motion.',
@@ -248,7 +259,22 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
           return;
         }
       }
-      const anim = clip === VIDEO || isNinja(clip) ? custom : available?.find((c) => c.name === clip);
+      if (clip === GENERATED && generated && !custom) {
+        mixer.stopAllAction();
+        try {
+          const made = retargetSoma(root, generated.motion, { name: GENERATED, inPlace: generated.inPlace, loop: generated.loop });
+          release = bakeCloth(root, made);
+          customId = clip;
+          custom = made;
+          baked.set(root, { clip: made, from: generated });
+        } catch (error) {
+          current = '';
+          useMotion.setState({ generated: null, clip: '', playing: false });
+          fail(String(error));
+          return;
+        }
+      }
+      const anim = clip === VIDEO || clip === GENERATED || isNinja(clip) ? custom : available?.find((c) => c.name === clip);
       if (current !== clip) {
         mixer.stopAllAction();
         current = clip;

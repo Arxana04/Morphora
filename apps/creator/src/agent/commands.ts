@@ -10,15 +10,25 @@ import {
   HexColorSchema,
   SECURITY_LIMITS,
   SKIN_TONE_SWATCHES,
+  editHairDesign,
   getPresetById,
+  hairControls,
+  hairFringes,
+  hairPreset,
+  hairPresets,
+  hairStyles,
+  restyleHair,
   type BodyMorphKey,
   type BodyPresetId,
   type BodyProportionKey,
   type CharacterConfig,
   type Gender,
+  type HairStyleId,
 } from '@character-studio/shared-types';
 import { exportCharacterConfigJson } from '@character-studio/character-exporter';
 import { exportCurrentCharacterGlb } from '../runtime/runtimeBridge';
+import { GENERATED, seekMotion, useMotion } from '../runtime/alexMotion';
+import { generate, generatorStatus, playSomaMotion } from '../runtime/generators';
 import { PROP_PLACEMENTS, isPropPlacement, propManager } from '../runtime/props';
 import { changeBodyPreset, changeGender, enterStudio, listClothing } from '../runtime/studioActions';
 import { useCreatorStore, type CameraViewPreset } from '../store/useCreatorStore';
@@ -64,6 +74,8 @@ function numberRecord(args: Args, key: string): Record<string, number> | undefin
   return value as Record<string, number>;
 }
 
+const CLIPS = ['Rest', 'Idle', 'Walk_Forward', 'Run_Forward', 'Sprint_Forward', 'Jump'];
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Waits until the viewport has finished (re)loading the character. */
@@ -73,6 +85,13 @@ export async function waitForStudioIdle(timeoutMs = 30_000): Promise<void> {
   while (useCreatorStore.getState().isLoadingCharacter && Date.now() - started < timeoutMs) {
     await sleep(60);
   }
+}
+
+/** The viewport picks up motion changes on its next frames. */
+async function waitForMotion(): Promise<void> {
+  const started = Date.now();
+  do await sleep(80);
+  while (useMotion.getState().seek !== null && Date.now() - started < 15_000);
 }
 
 async function ensureStudio(gender?: Gender): Promise<void> {
@@ -100,6 +119,8 @@ function characterSummary(config: CharacterConfig) {
     skinTone: config.appearance.skinTone,
     upperClothing: config.slots.upperClothing?.assetId ?? null,
     lowerClothing: config.slots.lowerClothing?.assetId ?? null,
+    hair: config.appearance.hairDesign ? 'designed' : (config.slots.hair?.assetId ?? 'default'),
+    hairDesign: config.appearance.hairDesign ?? null,
   };
 }
 
@@ -173,6 +194,11 @@ export const COMMANDS: Record<string, CommandHandler> = {
       proportions: BODY_PROPORTION_DEFINITIONS.map((p) => ({ key: p.key, label: p.label, min: p.min, max: p.max, default: p.defaultValue })),
       heightMeters: { min: SECURITY_LIMITS.minHeightMeters, max: SECURITY_LIMITS.maxHeightMeters },
       skinToneSwatches: SKIN_TONE_SWATCHES,
+      hair: {
+        styles: hairStyles.map((id) => ({ id, label: hairPresets[id].label })),
+        fringes: hairFringes,
+        settings: Object.entries(hairControls).map(([key, { label, min, max, unit }]) => ({ key, label, min, max, unit })),
+      },
       views: VIEWS,
       propPlacements: PROP_PLACEMENTS.map(({ id, label, defaultSize }) => ({ id, label, defaultSizeMeters: defaultSize })),
     };
@@ -366,6 +392,62 @@ export const COMMANDS: Record<string, CommandHandler> = {
     return { updated: propManager.update(id, { placement, size: optionalNumber(args, 'size') }) };
   },
 
+  async design_hair(args) {
+    const { settings, remove, style, ...rest } = args;
+    const patch: Args = { ...rest, ...numberRecord(args, 'settings') };
+    await ensureStudio();
+    const store = useCreatorStore.getState();
+    const current = store.config.appearance.hairDesign;
+    if (remove === true) {
+      store.setHairDesign(null, 'agent:remove');
+      await waitForStudioIdle();
+      return { removed: !!current, character: characterSummary(useCreatorStore.getState().config) };
+    }
+    if (style !== undefined && !hairStyles.includes(style as HairStyleId)) fail(`Unknown hair style "${String(style)}".`);
+    const { design, warnings } = editHairDesign(
+      style !== undefined ? restyleHair(style as HairStyleId, current) : (current ?? hairPreset('layered')),
+      patch,
+    );
+    store.setHairDesign(design, `agent:${Date.now()}`);
+    await waitForStudioIdle();
+    const after = useCreatorStore.getState();
+    return { hairDesign: after.config.appearance.hairDesign, warnings, loadError: after.errorMessage, hint: 'Call morphora_screenshot with face, left and back views.' };
+  },
+
+  async play_motion(args) {
+    await ensureStudio();
+    await waitForStudioIdle();
+    const at = optionalNumber(args, 'at');
+    if (at !== undefined && (at < 0 || at > 1)) fail('"at" must be between 0 and 1.');
+    const prompt = optionalString(args, 'prompt');
+    const clip = optionalString(args, 'clip');
+    const flags = { inPlace: args.inPlace !== false, loop: args.loop === true };
+    let bytes: ArrayBuffer | undefined;
+    if (prompt !== undefined) {
+      const status = await generatorStatus();
+      if (!status?.motion.ready) fail('Text to motion is not set up on this computer. Ask the user to run "pnpm motion:setup" once (about 6 GB), then retry.');
+      bytes = await generate('motion', { prompt, seconds: optionalNumber(args, 'seconds'), seed: optionalNumber(args, 'seed') });
+    } else if (args.blobId !== undefined) bytes = await (await fetchBlob(args.blobId)).arrayBuffer();
+    if (bytes) await playSomaMotion(bytes, prompt ?? (typeof args.name === 'string' ? decodeURIComponent(args.name) : 'Motion'), flags);
+    else if (clip !== undefined) {
+      if (!CLIPS.includes(clip)) fail(`Unknown clip "${clip}".`);
+      const id = clip === 'Rest' ? '' : clip;
+      useMotion.setState({ clip: id, playing: !!id, fraction: 0, seek: 0 });
+    } else {
+      const { generated } = useMotion.getState();
+      if (generated) useMotion.setState({ generated: { ...generated,
+        inPlace: args.inPlace === undefined ? generated.inPlace : flags.inPlace, loop: args.loop === undefined ? generated.loop : flags.loop } });
+      else if (args.inPlace !== undefined || args.loop !== undefined) fail('Generate or load a motion first.');
+    }
+    if (at !== undefined) seekMotion(at);
+    await waitForMotion();
+    const { clip: active, generated, playing, fraction } = useMotion.getState();
+    const { errorMessage } = useCreatorStore.getState();
+    if ((bytes || clip) && errorMessage) fail(errorMessage);
+    return { motion: active === GENERATED ? generated?.label : active || 'Rest', seconds: active === GENERATED && generated ? (generated.motion.frames - 1) / generated.motion.fps : undefined,
+      inPlace: generated?.inPlace, loop: generated?.loop, playing, at: fraction, hint: 'Pass "at" (0..1) and call morphora_screenshot to inspect a moment.' };
+  },
+
   async export_character(args) {
     const { config } = useCreatorStore.getState();
     if (args.format === 'json') return { json: exportCharacterConfigJson(config) };
@@ -397,6 +479,10 @@ export function describeCommand(command: string, args: Args): string {
       return args.remove ? 'Removed a prop' : 'Adjusted a prop';
     case 'export_character':
       return `Exported ${String(args.format ?? '').toUpperCase()}`;
+    case 'design_hair':
+      return args.remove ? 'Removed designed hair' : 'Designed hair';
+    case 'play_motion':
+      return typeof args.prompt === 'string' ? 'Generated motion' : 'Changed motion';
     case 'save':
       return 'Saved character';
     case 'list_assets':

@@ -119,6 +119,22 @@ test('Image → 3D import and AI assistant bridge drive the live studio', async 
   const undone = await agent.command('get_state');
   expect(undone.character.name).not.toBe('Agent Hero');
 
+  // Hair design: one call is one undo step, and bad values are explained.
+  const hair = await agent.command('design_hair', { style: 'spiky', baseColor: '#E8C84A', settings: { volume: 5 }, locks: [{ points: [[0, 19, 2], [0, 27, 6]], width: 3 }] });
+  expect(hair.hairDesign).toMatchObject({ style: 'spiky', baseColor: '#E8C84A', volume: 1 });
+  expect(hair.warnings).toEqual(['volume adjusted to 1']);
+  expect(hair.loadError).toBeNull();
+  await expect(agent.command('design_hair', { baseColor: 'gold' })).rejects.toThrow(/baseColor/);
+  await agent.command('history', { action: 'undo' });
+  expect((await agent.command('get_state')).character.hairDesign).toBeNull();
+
+  // Motion from a file, posed at one moment.
+  const motionId = await agent.upload(fs.readFileSync('tests/fixtures/kimodo-wave.npz'), 'application/x-npz', 'wave');
+  const motion = await agent.command('play_motion', { blobId: motionId, name: 'wave', at: 0.4 });
+  expect(motion).toMatchObject({ motion: 'wave', inPlace: true, playing: false, at: 0.4 });
+  await expect(agent.command('play_motion', { clip: 'Moonwalk' })).rejects.toThrow(/Unknown clip/);
+  expect(await agent.command('play_motion', { clip: 'Rest' })).toMatchObject({ motion: 'Rest' });
+
   await expect(agent.command('update_character', { height: 'tall' })).rejects.toThrow(/finite number/);
   expect(fs.existsSync(STATE_FILE)).toBe(true);
   expect(errors).toEqual([]);

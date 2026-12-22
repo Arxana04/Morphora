@@ -101,6 +101,7 @@ Open <http://localhost:5173>. The landing page is at `#/` and the studio at `#/s
 | `pnpm build` | Production builds of every package and both apps |
 | `MORPHORA_BASE=/Morphora/ pnpm --filter @character-studio/creator build` | Build the site for a sub-path such as GitHub Pages |
 | `pnpm check` | Typecheck everything and run the unit tests |
+| `pnpm motion:setup` | Install [text to motion](docs/GENERATORS.md) on this computer (about 6 GB) |
 | `pnpm test:e2e` | Playwright end-to-end tests against the built apps (`pnpm build` first) |
 
 </details>
@@ -125,6 +126,8 @@ Codex, Antigravity and other MCP clients use the same command; the studio's **AI
 | `morphora_screenshot` | Capture the viewport from any camera view so the AI can check its work |
 | `morphora_set_reference_image`, `morphora_get_reference_image` | Share a reference photo between you and the AI |
 | `morphora_import_model`, `morphora_update_prop` | Attach a self-contained GLB and position it |
+| `morphora_design_hair` | Grow and edit hair that fits the head, including hand-placed locks |
+| `morphora_play_motion` | Play a clip, load a Kimodo `.npz`, or generate motion from a sentence |
 | `morphora_history`, `morphora_save`, `morphora_export_character` | Undo/redo, save to the browser library, export GLB or JSON |
 
 ```mermaid
@@ -163,6 +166,9 @@ A typed pnpm monorepo on Three.js, React 19 and Vite.
 | [`character-assembler`](packages/character-assembler) | Builds a rigged character from a config |
 | [`character-exporter`](packages/character-exporter) | GLB and JSON export |
 | [`character-runtime`](packages/character-runtime) | One-call spawning for games |
+| [`hair-design`](packages/hair-design) | Grows editable anime hair on any `humanoid_v1` head |
+| [`motion-retarget`](packages/motion-retarget) | Reads Kimodo motion and fits it to a character |
+| [`generators`](packages/generators) | Optional local AI: text to motion, video to animated model |
 | [`morphora-mcp`](packages/morphora-mcp) | MCP server and local studio bridge |
 
 Read more in [Architecture](docs/ARCHITECTURE.md), [Character schema](docs/CHARACTER_SCHEMA.md), [Skeleton spec](docs/SKELETON_SPEC.md) and [Asset compatibility](docs/ASSET_COMPATIBILITY.md).
@@ -184,6 +190,7 @@ Every push and pull request runs typechecking, unit tests (Vitest), production b
 | Asset IDs, versions and runtime paths | [assets/registry.json](assets/registry.json) |
 | Asset builders and packaging | [scripts](scripts) |
 | Animation checks and local video motion | [AniGuard](docs/ANIGUARD.md) |
+| Hair design, text to motion and video to 3D | [Generators](docs/GENERATORS.md) |
 | Fitting, validation and signed publication | [styleguard](styleguard) |
 | Candidate geometry and evidence | [Alex V2](review/alex-v2/README.md) and [Anya V2](review/anya-v2/VALIDATION_REPORT.md) |
 | Unit and browser tests | [tests](tests) |
@@ -202,8 +209,9 @@ Check the body ID and revision before fitting a garment. Development previews ma
 - [x] V2 bodies with hair motion, blinking and fitted garments
 - [x] Developer Anatomy View, Mesh Sculpt and ClothEngine body analysis
 - [x] Live website on GitHub Pages, with the studio home menu and intro
-- [ ] More hair styles, faces and eyes in production
-- [ ] Animation library beyond the preview clip
+- [x] Editable generated hair with eight cuts and hand-placed locks
+- [x] Text to motion on your own computer, imported motion clips and animated models
+- [ ] More faces and eyes in production
 - [ ] Accessories and material editing
 
 ## 🤝 Contributing

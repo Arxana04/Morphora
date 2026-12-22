@@ -18,6 +18,7 @@
     "@character-studio/character-runtime": "workspace:*",
     "@character-studio/cloth-engine": "workspace:*",
     "@character-studio/material-system": "workspace:*",
+    "@character-studio/motion-retarget": "workspace:*",
     "@character-studio/rigging": "workspace:*",
     "@character-studio/shared-types": "workspace:*",
     "@fontsource-variable/geist": "^5.3.1",
