@@ -1,3 +1,4 @@
+import { MorphoraEngine } from '../../packages/engine/src/index';
 import { expect, it, vi } from 'vitest';
 import * as T from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
@@ -98,4 +99,72 @@ it('checks clip binding and keeps profile parameters in sync with the protected 
   expect(animeRamps).toEqual(ramps);
   const track = new T.QuaternionKeyframeTrack('Missing.quaternion', [0, 1], [0, 0, 0, 1, 0, 0, 0, 1]);
   expect(() => validateClips(new T.Group(), [new T.AnimationClip('x', 1, [track])])).toThrow(/binding/);
+});
+
+it('keeps loads explicit, retries after failure and releases late results', async () => {
+  const scene = new T.Scene();
+  const source = await fixture();
+  const sha = await sha256(source);
+  const mock = vi
+    .spyOn(globalThis, 'fetch')
+    .mockRejectedValueOnce(Error('offline'))
+    .mockImplementation(async () => new Response(source));
+  try {
+    const engine = new MorphoraEngine({ scene, assetBaseUrl: 'https://game.invalid/models/' });
+    const options = { id: 'hero', version: '1.0.0' };
+    await expect(engine.loadCharacter(options)).rejects.toMatchObject({ code: 'UNAVAILABLE' });
+    await expect(
+      engine.loadCharacter({ ...options, source: '../escape.glb', sha256: sha }),
+    ).rejects.toMatchObject({ code: 'INVALID' });
+    await expect(engine.loadCharacter({ ...options, source: new Uint8Array(5) })).rejects.toMatchObject({
+      code: 'LOAD',
+    });
+    engine.register({ ...options, type: 'character', source: 'player.glb', sha256: sha });
+    expect(mock).not.toHaveBeenCalled();
+    await expect(engine.loadCharacter(options)).rejects.toThrow(/offline/);
+    const [a, b] = await Promise.all([engine.loadCharacter(options), engine.loadCharacter(options)]);
+    expect(mock).toHaveBeenCalledTimes(2);
+    expect(a.getBone('Pivot')).not.toBe(b.getBone('Pivot'));
+    const ink = a.object3D.getObjectByName('Studio ink')!;
+    expect(ink.children.length).toBe(2);
+    expect(ink).not.toBe(b.object3D.getObjectByName('Studio ink'));
+    const mesh = a.object3D.getObjectByName('Column') as T.SkinnedMesh;
+    expect(mesh.material).toBeInstanceOf(T.MeshStandardMaterial);
+    expect((mesh.material as T.Material).customProgramCacheKey()).toContain('morphora-anime');
+    const outline = ink.getObjectByName('Column') as T.SkinnedMesh;
+    expect(outline.skeleton).toBe(mesh.skeleton);
+    const releaseInk = vi.fn();
+    (outline.material as T.Material).addEventListener('dispose', releaseInk);
+    expect(() => a.blink()).toThrow(/eyelid/);
+    expect(() => a.playAnimation('Unknown')).toThrow(/Unknown/);
+    a.playAnimation('Nod');
+    a.setAnimationSpeed(2);
+    engine.update(0.25);
+    expect(a.getBone('Pivot')!.position.y).toBeCloseTo(0.05);
+    expect(b.getBone('Pivot')!.position.y).toBe(0);
+    engine.update(0.5);
+    expect(a.getBone('Pivot')!.position.y).toBeCloseTo(0.05);
+    a.dispose();
+    expect(releaseInk).toHaveBeenCalledTimes(1);
+    expect(ink.parent).toBeNull();
+    expect(b.object3D.getObjectByName('Studio ink')).toBeDefined();
+    b.dispose();
+    const pending = engine.loadCharacter(options);
+    engine.dispose();
+    await expect(pending).rejects.toMatchObject({ code: 'DISPOSED' });
+    expect(scene.children).toHaveLength(0);
+    expect(Object.values(engine.diagnostics()).every((n) => n === 0)).toBe(true);
+  } finally {
+    mock.mockRestore();
+  }
+});
+
+it('rejects invalid morph widths and duplicate tracks', () => {
+  const mesh = new T.Mesh();
+  mesh.name = 'Face';
+  mesh.morphTargetInfluences = [0, 0];
+  const track = new T.NumberKeyframeTrack('Face.morphTargetInfluences', [0, 1], [0, 1]);
+  expect(() => validateClips(mesh, [new T.AnimationClip('bad', 1, [track])])).toThrow(/target/);
+  const valid = new T.NumberKeyframeTrack('Face.morphTargetInfluences', [0, 1], [0, 1, 1, 0]);
+  expect(() => validateClips(mesh, [new T.AnimationClip('bad', 1, [valid, valid])])).toThrow(/binding/);
 });

@@ -1,3 +1,5 @@
+import { newStudioConfig } from './newStudioConfig';
+
 import outfits from './outfits.json';
 import { create } from 'zustand';
 import type { FoundView } from '../photo/photoCharacter';
@@ -13,7 +15,6 @@ import {
   CharacterConfig,
   CharacterLook,
   CharacterRenderStats,
-  createDefaultCharacterConfig,
   createCharacterId,
   defaultUpperClothing,
   migrateMaleBodyV1ToV2,
@@ -41,14 +42,6 @@ import {
 } from '../storage/characterDb';
 
 const violetTwins = () => ({ assetId: 'anya_low_twins', assetVersion: '1.0.0' });
-
-function newStudioConfig(gender: Gender) {
-  const fresh = createDefaultCharacterConfig(gender);
-  if (gender !== 'male') return fresh;
-  const alex = migrateMaleBodyV1ToV2(fresh).config;
-  alex.appearance.alexEyes = 'composed';
-  return alex;
-}
 
 function openAlexCopy(source: CharacterConfig) {
   const { config, migrated, warnings } = migrateMaleBodyV1ToV2(source);

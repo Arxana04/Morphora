@@ -13,13 +13,19 @@ try {
     if (['error', 'warning'].includes(m.type())) console.log(m.text().slice(0, 350));
   });
   await page.goto(server.resolvedUrls.local[0] + 'assets/registry.json');
+  // Exercise sculpt separately so the portable demo uses the unchanged Studio preset.
+  await page.evaluate(async () => {
+    await (await import('/tests/roundtrip.ts')).run('male');
+  });
   const reports = [];
   for (const gender of ['male', 'female']) {
-    const { dataUrl, manifest, ...r } = await page.evaluate(
-      async (gender) => (await import('/tests/roundtrip.ts')).run(gender),
+    const { dataUrl, manifest, frames, ...r } = await page.evaluate(
+      async (gender) => (await import('/tests/roundtrip.ts')).run(gender, true),
       gender,
     );
     const glb = Buffer.from(dataUrl.split(',')[1], 'base64');
+    if (gender === 'male' && !glb.subarray(20, 20 + glb.readUInt32LE(12)).includes('AlexComposedEyes'))
+      throw Error('Current Studio portrait missing from export');
     const actor = await Morphora.load({ glb, manifest });
     if (!actor.materials.some((m) => m.map?.isDataTexture)) throw Error('No headless texture');
     actor.dispose();
@@ -27,6 +33,8 @@ try {
     mkdirSync(dest, { recursive: true });
     writeFileSync(new URL('character.glb', dest), glb);
     writeFileSync(new URL('manifest.json', dest), JSON.stringify(manifest, null, 2));
+    for (const [name, png] of Object.entries(frames ?? {}))
+      writeFileSync(new URL(name + '.png', dest), Buffer.from(png.split(',')[1], 'base64'));
     r.headless = true;
     console.log(
       gender,

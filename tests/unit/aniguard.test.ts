@@ -150,7 +150,7 @@ it('bakes relative cloth offsets on both garment slots and restores shared geome
   clothing.forEach((m, i) => expect(m.geometry).toBe(before[i]));
 });
 
-it('loops Ninja Sprint with the original Alex footwork, low torso and both wrists behind the hips', async () => {
+it('loops Ninja Sprint with planted toes, flight intervals, low torso and both wrists behind the hips', async () => {
   const { ninjaSprint } = await import('../../apps/creator/src/aniguard/ninja');
   const { AnimationMixer, Vector3 } = await import('three');
   const library = await parseMotionClips(bytes);
@@ -159,29 +159,52 @@ it('loops Ninja Sprint with the original Alex footwork, low torso and both wrist
   const clip = ninjaSprint(library, rig);
   expect(clip.name).toBe('Ninja_Sprint');
   checkClip(clip, rig);
-  for (const [i, track] of clip.tracks.entries()) {
-    expect(sprint.tracks[i]!.values).toEqual(original.tracks[i]!.values);
-    if (/Hips|Leg|Foot|Toes/.test(track.name))
-      expect(track.values).toEqual(original.tracks[i]!.values);
+  expect(sprint.tracks.map((t) => t.values)).toEqual(original.tracks.map((t) => t.values));
+  expect(clip.duration).toBeGreaterThanOrEqual(0.65);
+  expect(clip.duration).toBeLessThanOrEqual(0.85);
+  for (const track of clip.tracks) {
     const size = track.getValueSize();
     for (let j = 0; j < size; j++)
-      expect(track.values[j]).toBeCloseTo(
-        track.values[track.values.length - size + j]!,
-        4,
-      );
+      expect(track.values[j]).toBeCloseTo(track.values[track.values.length - size + j]!, 4);
   }
   const mixer = new AnimationMixer(rig);
   mixer.clipAction(clip).play();
-  const at = (id: string) =>
-    rig.getObjectByName(id)!.getWorldPosition(new Vector3());
+  const at = (id: string) => rig.getObjectByName(id)!.getWorldPosition(new Vector3());
   try {
-    for (let i = 0; i < 24; i++) {
-      mixer.setTime((i * clip.duration) / 24);
+    const floor = at('LeftToes').y;
+    const scale = rig.getObjectByName('Hips')!.getWorldScale(new Vector3()).z;
+    const speed = (clip.userData.sprint as { speed: number }).speed * scale;
+    let air = 0;
+    const contact = [0, 0];
+    for (let i = 0; i < 192; i++) {
+      mixer.setTime((i * clip.duration) / 192);
+      const neck = at('Neck').sub(at('Hips'));
+      expect((Math.atan2(neck.z, neck.y) * 180) / Math.PI).toBeGreaterThan(34);
       expect(at('Head').z - at('Hips').z).toBeGreaterThan(0.19);
-      for (const side of ['Left', 'Right']) {
+      if (['Left', 'Right'].every((side) => at(side + 'Toes').y > floor + 0.015)) air++;
+      for (const [index, side] of ['Left', 'Right'].entries()) {
         expect(at(side + 'Hand').z - at('Hips').z).toBeLessThan(-0.1);
+        for (const [parent, child] of [
+          ['UpperLeg', 'LowerLeg'],
+          ['LowerLeg', 'Foot'],
+          ['UpperArm', 'LowerArm'],
+          ['LowerArm', 'Hand'],
+        ] as const) {
+          const length = rig.getObjectByName(side + child)!.position.length();
+          const world = rig.getObjectByName(side + parent)!.getWorldScale(new Vector3());
+          expect(at(side + parent).distanceTo(at(side + child))).toBeCloseTo(length * world.y, 2);
+        }
+        const toe = at(side + 'Toes');
+        expect(toe.y).toBeGreaterThanOrEqual(floor - 0.002);
+        const p = (i / 192 + index * 0.5) % 1;
+        if (!p) contact[index] = toe.z;
+        if (p <= 0.15625) {
+          expect(Math.abs(toe.y - floor)).toBeLessThan(0.002);
+          expect(Math.abs(toe.z + speed * p * clip.duration - contact[index]!)).toBeLessThan(0.003);
+        }
       }
     }
+    expect(air).toBeGreaterThan(40);
   } finally {
     mixer.stopAllAction();
     mixer.uncacheRoot(rig);
@@ -198,21 +221,17 @@ it('keeps Alex planted on both sides of the ninja jump and absorbs the landing',
   for (const track of clip.tracks) {
     const width = track.getValueSize();
     for (let j = 0; j < width; j++)
-      expect(track.values[j]).toBeCloseTo(
-        track.values[track.values.length - width + j]!,
-        5,
-      );
+      expect(track.values[j]).toBeCloseTo(track.values[track.values.length - width + j]!, 5);
   }
   const mixer = new AnimationMixer(rig);
   mixer.clipAction(clip).play();
-  const at = (name: string) =>
-    rig.getObjectByName(name)!.getWorldPosition(new Vector3());
+  const at = (name: string) => rig.getObjectByName(name)!.getWorldPosition(new Vector3());
   try {
     const feet = ['LeftFoot', 'RightFoot'];
     mixer.setTime(0);
     const start = feet.map(at);
     const standing = at('Hips').y;
-    const arms = ['Left', 'Right'].map(side => ({
+    const arms = ['Left', 'Right'].map((side) => ({
       side,
       upper: at(side + 'UpperArm').distanceTo(at(side + 'LowerArm')),
       lower: at(side + 'LowerArm').distanceTo(at(side + 'Hand')),
@@ -231,14 +250,10 @@ it('keeps Alex planted on both sides of the ninja jump and absorbs the landing',
           expect(shoulder.distanceTo(wrist)).toBeLessThan(0.96 * (upper + lower));
       }
       if (t <= 0.5 || t >= 1.04)
-        feet.forEach((name, j) =>
-          expect(at(name).distanceTo(start[j]!)).toBeLessThan(0.001),
-        );
+        feet.forEach((name, j) => expect(at(name).distanceTo(start[j]!)).toBeLessThan(0.001));
       if (i === 18) {
         expect(at('Hips').y).toBeGreaterThan(standing + 0.32);
-        expect(at('LeftLowerLeg').y).toBeGreaterThan(
-          at('RightLowerLeg').y + 0.2,
-        );
+        expect(at('LeftLowerLeg').y).toBeGreaterThan(at('RightLowerLeg').y + 0.2);
       }
       if (i === 30) expect(at('Hips').y).toBeLessThan(standing - 0.28);
     }
@@ -250,8 +265,7 @@ it('keeps Alex planted on both sides of the ninja jump and absorbs the landing',
 
 it('checks both Alex elbow contours during idle and strain during the ninja jump', async () => {
   const { AnimationMixer, SkinnedMesh, Vector3 } = await import('three');
-  const { fitAlexArms } =
-    await import('../../packages/character-assembler/src/alexArms');
+  const { fitAlexArms } = await import('../../packages/character-assembler/src/alexArms');
   const { ninjaJump } = await import('../../apps/creator/src/aniguard/ninja');
   const loader = new GLTFLoader();
   loader.register((parser) => ({
@@ -267,7 +281,8 @@ it('checks both Alex elbow contours during idle and strain during the ninja jump
   if (!(mesh instanceof SkinnedMesh)) throw Error('Missing Alex skin');
   const original = mesh.geometry;
   fitAlexArms(scene);
-  const {bindPoseCorrectives,applyPoseCorrectives}=await import('../../packages/character-assembler/src/upperFit');
+  const { bindPoseCorrectives, applyPoseCorrectives } =
+    await import('../../packages/character-assembler/src/upperFit');
   bindPoseCorrectives(scene);
   expect(mesh.geometry).not.toBe(original);
   scene.updateMatrixWorld(true);
@@ -277,9 +292,7 @@ it('checks both Alex elbow contours during idle and strain during the ninja jump
   const mixer = new AnimationMixer(scene);
   const clip = ninjaJump(await parseMotionClips(bytes), scene);
   const probes = ['Left', 'Right'].map((side) => {
-    const center = scene
-      .getObjectByName(side + 'LowerArm')!
-      .getWorldPosition(new Vector3());
+    const center = scene.getObjectByName(side + 'LowerArm')!.getWorldPosition(new Vector3());
     const points = new Map<number, InstanceType<typeof Vector3>>();
     for (let i = 0; i < mesh.geometry.attributes.position!.count; i++) {
       const v = vertex(i);
@@ -304,7 +317,8 @@ it('checks both Alex elbow contours during idle and strain during the ninja jump
     mixer.setTime(time);
     scene.updateMatrixWorld(true);
     for (const { side, points, edges } of probes) {
-      const joint = (name: string) => scene.getObjectByName(side + name)!.getWorldPosition(new Vector3());
+      const joint = (name: string) =>
+        scene.getObjectByName(side + name)!.getWorldPosition(new Vector3());
       const center = joint('LowerArm');
       const length = center.distanceTo(joint('Hand'));
       const axis = joint('Hand').sub(joint('UpperArm')).normalize();
@@ -313,8 +327,10 @@ it('checks both Alex elbow contours during idle and strain during the ninja jump
       const profile = (offset: number) => {
         let depth = -Infinity;
         for (const [a, b] of edges) {
-          const p = points.get(a)!, q = points.get(b)!;
-          const start = p.dot(axis), span = q.dot(axis) - start;
+          const p = points.get(a)!,
+            q = points.get(b)!;
+          const start = p.dot(axis),
+            span = q.dot(axis) - start;
           if (Math.abs(span) < 1e-8) continue;
           const t = (offset - start) / span;
           if (t >= 0 && t <= 1) depth = Math.max(depth, p.clone().lerp(q, t).dot(front));
@@ -327,24 +343,27 @@ it('checks both Alex elbow contours during idle and strain during the ninja jump
     }
   }
   mixer.stopAllAction();
-  mixer.clipAction(clip).play();
-  for (let frame = 0; frame < 48; frame++) {
-    mixer.setTime(frame / 24);
-    applyPoseCorrectives(mesh);
-    scene.updateMatrixWorld(true);
-    for (const { points, edges } of probes) {
-      for (const i of points.keys()) points.set(i, vertex(i));
-      const strain = edges.map(
-        ([a, b, d]) => points.get(a)!.distanceTo(points.get(b)!) / d,
-      );
-      expect(Math.max(...strain)).toBeLessThan(1.5);
-      expect(Math.min(...strain)).toBeGreaterThan(0.35);
+  const { ninjaSprint } = await import('../../apps/creator/src/aniguard/ninja');
+  const stride = ninjaSprint(await parseMotionClips(bytes), scene);
+  for (const motion of [clip, stride]) {
+    mixer.clipAction(motion).play();
+    for (let frame = 0; frame < 48; frame++) {
+      mixer.setTime(motion === clip ? frame / 24 : (motion.duration * frame) / 48);
+      applyPoseCorrectives(mesh);
+      scene.updateMatrixWorld(true);
+      for (const { points, edges } of probes) {
+        for (const i of points.keys()) points.set(i, vertex(i));
+        const strain = edges.map(([a, b, d]) => points.get(a)!.distanceTo(points.get(b)!) / d);
+        expect(Math.max(...strain)).toBeLessThan(1.5);
+        expect(Math.min(...strain)).toBeGreaterThan(0.35);
+      }
     }
+    mixer.stopAllAction();
   }
 });
 
-it('loops Ninja Idle with only ribcage motion and planted feet', async () => {
-  const { ninjaIdle } = await import('../../apps/creator/src/aniguard/ninja');
+it('preserves legacy Ninja Idle with only ribcage motion and planted feet', async () => {
+  const { ninjaIdleV1: ninjaIdle } = await import('../../apps/creator/src/aniguard/ninja');
   const { AnimationMixer, Vector3 } = await import('three');
   const ankleHeight = rig.getObjectByName('LeftFoot')!.getWorldPosition(new Vector3()).y;
   const clip = ninjaIdle(rig);
@@ -372,5 +391,238 @@ it('loops Ninja Idle with only ribcage motion and planted feet', async () => {
   } finally {
     mixer.stopAllAction();
     mixer.uncacheRoot(rig);
+  }
+});
+
+it('matches sprint transition endpoints and retains the V1 fallback', async () => {
+  const { ninjaSprint, ninjaSprintV1, SPRINT_START, SPRINT_STOP } =
+    await import('../../apps/creator/src/aniguard/ninja');
+  const library = await parseMotionClips(bytes);
+  const loop = ninjaSprint(library, rig);
+  expect(ninjaSprintV1(library, rig).duration).toBe(library[3]!.duration);
+  for (const id of [SPRINT_START, SPRINT_STOP]) {
+    const transition = ninjaSprint(library, rig, id);
+    expect(transition.duration).not.toBe(loop.duration);
+    transition.tracks.forEach((track, i) => {
+      const n = track.getValueSize();
+      const offset = id === SPRINT_START ? track.values.length - n : 0;
+      for (let j = 0; j < n; j++)
+        expect(track.values[offset + j]).toBeCloseTo(loop.tracks[i]!.values[j]!, 5);
+    });
+  }
+  const moving = ninjaSprint(library, rig, loop.name, true);
+  expect(moving.tracks[0]!.values.at(-1)).toBeCloseTo(3.9, 2);
+});
+
+it.each(['sprint', 'idles'])(
+  'checks %s garment clearance against estimated limb cores',
+  async (mode) => {
+    const { ninjaSprint } = await import('../../apps/creator/src/aniguard/ninja');
+    const { bakeCloth } = await import('../../apps/creator/src/aniguard/cloth');
+    const { SkinnedMesh, AnimationMixer, Vector3, Line3 } = await import('three');
+    const { idles, ninjaIdle } = await import('../../apps/creator/src/aniguard/idle');
+    const clips =
+      mode === 'sprint'
+        ? [ninjaSprint(await parseMotionClips(bytes), rig)]
+        : idles.map((id) => ninjaIdle(rig, id));
+    const garments: InstanceType<typeof SkinnedMesh>[] = [];
+    rig.traverse((o) => {
+      if (o instanceof SkinnedMesh && /tee|short/i.test(o.name)) {
+        o.userData.morphoraSlot = /tee/i.test(o.name) ? 'upperClothing' : 'lowerClothing';
+        garments.push(o);
+      }
+    });
+    expect(garments).toHaveLength(2);
+    const release = bakeCloth(rig, clips[0]!, clips.slice(1));
+    const mixer = new AnimationMixer(rig);
+    const at = (name: string) => rig.getObjectByName(name)!.getWorldPosition(new Vector3());
+    const point = new Vector3(),
+      nearest = new Vector3();
+    try {
+      for (const clip of clips) {
+        mixer.clipAction(clip).play();
+        for (let frame = 0; frame < 36; frame++) {
+          mixer.setTime((clip.duration * frame) / 36);
+          rig.updateMatrixWorld(true);
+          for (const mesh of garments) {
+            const shirt = /tee/i.test(mesh.name);
+            const axes = ['Left', 'Right'].map(
+              (side) =>
+                new Line3(
+                  at(side + (shirt ? 'UpperArm' : 'UpperLeg')),
+                  at(side + (shirt ? 'LowerArm' : 'LowerLeg')),
+                ),
+            );
+            let clearance = Infinity;
+            for (let i = 0; i < mesh.geometry.attributes.position!.count; i += 3) {
+              mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld);
+              for (const axis of axes) {
+                axis.closestPointToPoint(point, true, nearest);
+                clearance = Math.min(clearance, point.distanceTo(nearest));
+              }
+            }
+            expect(clearance, mesh.name + ' frame ' + frame).toBeGreaterThan(shirt ? 0.035 : 0.055);
+          }
+        }
+        mixer.stopAllAction();
+      }
+    } finally {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(rig);
+      release();
+      garments.forEach((o) => delete o.userData.morphoraSlot);
+    }
+  },
+);
+
+it('grounds each Shinobi stance through the full cycle and replants one foot at a time', async () => {
+  const { capturePose, idles, idleTransition, ninjaIdle } =
+    await import('../../apps/creator/src/aniguard/idle');
+  const { AnimationMixer, Vector3, Quaternion, LoopOnce } = await import('three');
+  const mixer = new AnimationMixer(rig);
+  const at = (name: string) => rig.getObjectByName(name)!.getWorldPosition(new Vector3());
+  const feet = ['LeftFoot', 'RightFoot', 'LeftToes', 'RightToes'];
+  const floor = feet.map((n) => at(n).y);
+  const poses = [];
+  const widths = [];
+  for (const id of idles) {
+    const clip = ninjaIdle(rig, id);
+    checkClip(clip, rig);
+    for (const track of clip.tracks) {
+      const n = track.getValueSize();
+      for (let j = 0; j < n; j++) expect(track.values[j]).toBeCloseTo(track.values.at(j - n)!, 5);
+      if (n === 4) {
+        let max = 0;
+        for (let i = n; i < track.values.length; i += n)
+          max = Math.max(
+            max,
+            new Quaternion()
+              .fromArray(track.values, i - n)
+              .angleTo(new Quaternion().fromArray(track.values, i)),
+          );
+        expect(max).toBeLessThan(0.06);
+      }
+    }
+    mixer.clipAction(clip).play();
+    mixer.setTime(0);
+    poses.push(capturePose(rig));
+    const planted = feet.map(at);
+    widths.push(planted[0]!.distanceTo(planted[1]!));
+    const hip = at('Hips'),
+      head = at('Head');
+    let shift = 0,
+      look = 0,
+      drift = 0;
+    for (let i = 0; i < clip.duration * 48; i++) {
+      mixer.setTime(i / 48);
+      shift = Math.max(shift, hip.distanceTo(at('Hips')));
+      look = Math.max(look, head.distanceTo(at('Head')));
+      for (const [j, name] of feet.entries()) {
+        drift = Math.max(drift, at(name).distanceTo(planted[j]!), Math.abs(at(name).y - floor[j]!));
+      }
+    }
+    expect(drift).toBeLessThan(0.0005);
+    expect(shift).toBeGreaterThan(0.002);
+    expect(look).toBeGreaterThan(0.002);
+    mixer.stopAllAction();
+  }
+  expect(widths[2]).toBeGreaterThan(widths[1]!);
+  expect(widths[1]).toBeGreaterThan(widths[0]!);
+  for (const [a, b] of [
+    [0, 1],
+    [1, 2],
+    [2, 0],
+    [0, 3],
+    [3, 0],
+  ] as const) {
+    const step = idleTransition(rig, poses[a]!, poses[b]!);
+    const action = mixer.clipAction(step).setLoop(LoopOnce, 1).play();
+    action.clampWhenFinished = true;
+    let previous: ReturnType<typeof at>[] = [];
+    for (let i = 0; i <= 60; i++) {
+      mixer.setTime((i * step.duration) / 60);
+      const points = feet.slice(0, 2).map(at);
+      const support = i <= 30 ? 1 : 0;
+      if (i !== 0 && i !== 31)
+        expect(points[support]!.distanceTo(previous[support]!)).toBeLessThan(0.001);
+      for (const [j, v] of points.entries()) expect(v.y).toBeGreaterThan(floor[j]! - 0.001);
+      previous = points;
+    }
+    mixer.stopAllAction();
+  }
+});
+it('retargets Shinobi idles on available Naruto collection bind poses', async () => {
+  const { idles, ninjaIdle } = await import('../../apps/creator/src/aniguard/idle');
+  const { AnimationMixer, Vector3 } = await import('three');
+  const loader = new GLTFLoader();
+  loader.register((parser) => ({
+    name: 'RigOnly',
+    beforeRoot() {
+      parser.json.materials = parser.json.materials.map(() => ({}));
+      return Promise.resolve();
+    },
+  }));
+  for (const name of ['Naruto', 'Sakura', 'Kakashi', 'Itachi']) {
+    const { scene } = await loader.parseAsync(
+      Uint8Array.from(readFileSync('review/studio-cast/' + name + '.glb')).buffer,
+      '',
+    );
+    const mixer = new AnimationMixer(scene);
+    for (const id of idles) {
+      const clip = ninjaIdle(scene, id);
+      mixer.clipAction(clip).play();
+      mixer.setTime(0);
+      const foot = scene.getObjectByName('RightFoot')!;
+      const start = foot.getWorldPosition(new Vector3());
+      for (let i = 1; i < 24; i++) {
+        mixer.setTime((clip.duration * i) / 24);
+        const chest = scene.getObjectByName('UpperChest')!;
+        for (const side of ['Left', 'Right']) {
+          const joint = (part: string) =>
+            chest.worldToLocal(scene.getObjectByName(side + part)!.getWorldPosition(new Vector3()));
+          const axis = joint('LowerArm').sub(joint('UpperArm')).normalize();
+          const spread = (Math.asin(Math.abs(axis.x)) * 180) / Math.PI;
+          const target = id === idles[3] && side === 'Left' ? 17 : [7, 13, 21, 7][idles.indexOf(id)]!;
+          expect(Math.abs(spread - target), name + ' ' + id + ' ' + side).toBeLessThan(3);
+        }
+        expect(foot.getWorldPosition(new Vector3()).distanceTo(start)).toBeLessThan(0.001);
+      }
+      mixer.stopAllAction();
+    }
+  }
+});
+
+it('uses a reachable pocket wrist anchor only on equipped lower clothing', async () => {
+  const { ninjaIdle, idles } = await import('../../apps/creator/src/aniguard/idle');
+  const { Object3D, AnimationMixer, Vector3 } = await import('three');
+  const hips = rig.getObjectByName('Hips')!,
+    wrist = rig.getObjectByName('LeftHand')!;
+  const socket = new Object3D(),
+    garment = new Object3D();
+  socket.userData.idlePocketWrist = 'LeftHand';
+  socket.position.set(0.186, -0.028, 0.084);
+  hips.add(garment);
+  garment.add(socket);
+  const mixer = new AnimationMixer(rig);
+  try {
+    for (const enabled of [false, true]) {
+      garment.userData.morphoraSlot = enabled ? 'lowerClothing' : 'upperClothing';
+      const clip = ninjaIdle(rig, idles[3]);
+      mixer.clipAction(clip).play();
+      let error = 0;
+      for (let i = 0; i < 24; i++) {
+        mixer.setTime((i * clip.duration) / 24);
+        error = Math.max(
+          error,
+          wrist.getWorldPosition(new Vector3()).distanceTo(socket.getWorldPosition(new Vector3())),
+        );
+      }
+      if (enabled) expect(error).toBeLessThan(0.001);
+      else expect(error).toBeGreaterThan(0.004);
+      mixer.stopAllAction();
+    }
+  } finally {
+    mixer.stopAllAction();
+    hips.remove(garment);
   }
 });

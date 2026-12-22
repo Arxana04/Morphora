@@ -1,3 +1,4 @@
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { disposeObjectMaterialsAndGeometries } from '@character-studio/asset-loader';
@@ -24,7 +25,13 @@ export function validateClips(root: T.Object3D, clips: T.AnimationClip[]) {
   const names = new Set<string>(),
     rootMotion: string[] = [];
   for (const clip of clips) {
-    if (!clip.name || names.has(clip.name) || !Number.isFinite(clip.duration) || clip.duration <= 0)
+    if (
+      !clip.tracks.length ||
+      !clip.name ||
+      names.has(clip.name) ||
+      !Number.isFinite(clip.duration) ||
+      clip.duration <= 0
+    )
       throw Error('Invalid or duplicate clip ' + clip.name);
     names.add(clip.name);
     const tracks = new Set<string>();
@@ -40,9 +47,17 @@ export function validateClips(root: T.Object3D, clips: T.AnimationClip[]) {
         throw Error('Invalid animation binding ' + track.name);
       tracks.add(track.name);
       const step = track.getValueSize();
+      const width =
+        path.propertyName === 'morphTargetInfluences'
+          ? (target as T.Mesh).morphTargetInfluences?.length
+          : path.propertyName === 'quaternion'
+            ? 4
+            : ['position', 'scale'].includes(path.propertyName)
+              ? 3
+              : undefined;
+      if (step !== width || path.objectName || path.propertyIndex !== undefined)
+        throw Error('Unsupported animation target ' + track.name);
       if (path.propertyName === 'position' && !(target.parent instanceof T.Bone)) rootMotion.push(clip.name);
-      if (path.propertyName === 'quaternion' && step !== 4)
-        throw Error('Unsupported quaternion interpolation');
       for (let i = 0; i < track.times.length; i++) {
         const time = track.times[i]!;
         if (!Number.isFinite(time) || time < 0 || time > clip.duration || (i && time <= track.times[i - 1]!))
@@ -64,7 +79,7 @@ export function validateClips(root: T.Object3D, clips: T.AnimationClip[]) {
   return rootMotion;
 }
 
-function reconstruct(object3D: T.Group, animations: T.AnimationClip[], data: Loaded) {
+function reconstruct(object3D: T.Group, animations: T.AnimationClip[], data: Loaded, shared = false) {
   const { metadata, report } = data;
   const meshes: T.Mesh[] = [],
     materials = new Set<T.Material>(),
@@ -244,33 +259,73 @@ function reconstruct(object3D: T.Group, animations: T.AnimationClip[], data: Loa
       if (disposed) return;
       stop();
       mixer.uncacheRoot(object3D);
-      release(object3D);
+      if (shared) {
+        object3D.removeFromParent();
+        for (const mesh of meshes) if (mesh instanceof T.SkinnedMesh) mesh.skeleton.dispose();
+        for (const material of materials) material.dispose();
+      } else release(object3D);
       disposed = true;
     },
   };
 }
 export type PortableCharacter = ReturnType<typeof reconstruct>;
+async function parse(source: CharacterSource) {
+  const data = await readCharacter(source);
+  const manager = new T.LoadingManager().setURLModifier((url) => {
+    if (!url.startsWith('blob:')) throw Error('External resources prohibited');
+    return url;
+  });
+  let missing = false;
+  manager.onError = () => {
+    missing = true;
+  };
+  const loader = new GLTFLoader(manager);
+  if (typeof document === 'undefined' && typeof createImageBitmap === 'undefined')
+    loader.register((await import('./png.js')).headlessTextures);
+  const gltf = await loader.parseAsync(data.buffer, '');
+  try {
+    if (missing) throw Error('Texture decoding failed');
+    const actor = reconstruct(gltf.scene, gltf.animations, data);
+    return { actor, data };
+  } catch (error) {
+    release(gltf.scene);
+    throw error;
+  }
+}
 export const Morphora = {
   async load(source: CharacterSource): Promise<PortableCharacter> {
-    const data = await readCharacter(source);
-    const manager = new T.LoadingManager().setURLModifier((url) => {
-      if (!url.startsWith('blob:')) throw Error('External resources prohibited');
-      return url;
-    });
-    let missing = false;
-    manager.onError = () => {
-      missing = true;
-    };
-    const loader = new GLTFLoader(manager);
-    if (typeof document === 'undefined' && typeof createImageBitmap === 'undefined')
-      loader.register((await import('./png.js')).headlessTextures);
-    const gltf = await loader.parseAsync(data.buffer, '');
-    try {
-      if (missing) throw Error('Texture decoding failed');
-      return reconstruct(gltf.scene, gltf.animations, data);
-    } catch (error) {
-      release(gltf.scene);
-      throw error;
-    }
+    return (await parse(source)).actor;
   },
 };
+
+/** Keep the template unposed. Caller must release all clones before the template. */
+export async function loadTemplate(source: CharacterSource) {
+  const { actor, data } = await parse(source);
+  const bytes = data.buffer.byteLength;
+  for (const clip of actor.animations) {
+    if (
+      clip.tracks.some((track) => track.name.endsWith('.scale') && track.values.some((value) => value !== 1))
+    ) {
+      actor.dispose();
+      throw Error('Animated scale unsupported in ' + clip.name);
+    }
+  }
+  data.buffer = new ArrayBuffer(0);
+  return {
+    bytes,
+    dispose: actor.dispose,
+    create() {
+      const root = clone(actor.object3D) as T.Group;
+      const materials = new Map<T.Material, T.Material>();
+      function copy(material: T.Material) {
+        if (!materials.has(material)) materials.set(material, material.clone());
+        return materials.get(material)!;
+      }
+      root.traverse((node) => {
+        if (node instanceof T.Mesh)
+          node.material = Array.isArray(node.material) ? node.material.map(copy) : copy(node.material);
+      });
+      return reconstruct(root, actor.animations, { ...data, report: { ...data.report, warnings: [] } }, true);
+    },
+  };
+}

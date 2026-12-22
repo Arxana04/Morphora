@@ -82,11 +82,24 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
 
   return {
     name: 'serve-shared-assets',
+    config(_, { command }) {
+      if (command !== 'serve') return
+      const manifest = path.join(MONOREPO_ROOT, 'review/anime/naruto/v2/Naruto.manifest.json')
+      if (!fs.existsSync(manifest)) return
+      const revision = JSON.parse(fs.readFileSync(manifest, 'utf8')).files['character.glb']
+      return { define: { 'import.meta.env.NARUTO_REVIEW_SHA': JSON.stringify(revision) } }
+    },
     configureServer(server) {
       const readPreview = previewReader(MONOREPO_ROOT)
       server.middlewares.use((req, res, next) => {
         const url = (req.url ?? '').split('?')[0] ?? ''
         const local = url.startsWith(base) ? '/' + url.slice(base.length) : url
+        if (local === '/assets/anime/naruto/v2/Naruto.glb' && fs.existsSync(path.join(MONOREPO_ROOT, 'review/anime/naruto/v2/Naruto.glb'))) {
+          res.setHeader('Content-Type', 'model/gltf-binary')
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(fs.readFileSync(path.join(MONOREPO_ROOT, 'review', local.slice('/assets/'.length))))
+          return
+        }
         if (local.startsWith('/assets/wardrobe-v2/') || local.startsWith('/assets/studio-cast/') || local.startsWith('/assets/anime/')) {
           const bytes = readPreview(local)
           if (!bytes) return next()

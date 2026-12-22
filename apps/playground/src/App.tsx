@@ -11,7 +11,7 @@ import {
   spawnCharacter,
   type SpawnedCharacter,
 } from '@character-studio/character-runtime';
-import { setWireframeMode } from '@character-studio/material-system';
+import { mountStudioEffects, setWireframeMode } from '@character-studio/material-system';
 import { SECURITY_LIMITS, type CharacterConfig } from '@character-studio/shared-types';
 import { Box, CheckCircle2, FileUp, RefreshCw, RotateCw, Skull } from 'lucide-react';
 
@@ -106,20 +106,7 @@ const PlaygroundScene: React.FC<PlaygroundSceneProps> = ({
   const leftGroupRef = useRef<THREE.Group>(null);
   const exportedHair = useRef<HairAnimation | null>(null);
   const exportedFace = useRef<FacialAnimation | null>(null);
-  useEffect(() => {
-    if (!exportedScene || !effects) return;
-    const face = new FacialAnimation(exportedScene);
-    exportedFace.current = face;
-    const hair = new HairAnimation(exportedScene);
-    exportedHair.current = hair;
-    return () => {
-      exportedFace.current = null;
-      face.dispose();
-      hair.dispose();
-      exportedHair.current = null;
-      exportedFace.current = null;
-    };
-  }, [exportedScene, effects]);
+  const shading = useRef<ReturnType<typeof mountStudioEffects>[]>([]);
   const rightGroupRef = useRef<THREE.Group>(null);
 
   useEffect(() => {
@@ -157,6 +144,29 @@ const PlaygroundScene: React.FC<PlaygroundSceneProps> = ({
   }, [exportedScene, showSkeleton]);
 
   useEffect(() => {
+    const left = leftGroupRef.current;
+    const right = rightGroupRef.current;
+    if (!left || !right) return;
+    if (exportedScene && effects) {
+      exportedFace.current = new FacialAnimation(exportedScene, '', Math.random,
+        actor?.meshes.some(mesh => mesh.userData.blinkComposed === true));
+      exportedHair.current = new HairAnimation(exportedScene);
+    }
+    if (!wireframe) {
+      if (runtimeChar) shading.current.push(mountStudioEffects(runtimeChar.object3D, left));
+      if (exportedScene) shading.current.push(mountStudioEffects(exportedScene, right));
+    }
+    return () => {
+      for (const effect of shading.current) effect.dispose();
+      shading.current = [];
+      exportedFace.current?.dispose();
+      exportedHair.current?.dispose();
+      exportedFace.current = null;
+      exportedHair.current = null;
+    };
+  }, [runtimeChar, exportedScene, actor, effects, wireframe, showSkeleton]);
+
+  useEffect(() => {
     if (runtimeChar) runtimeChar.setWireframe(wireframe);
     if (exportedScene) setWireframeMode(exportedScene, wireframe);
   }, [wireframe, runtimeChar, exportedScene]);
@@ -177,6 +187,7 @@ const PlaygroundScene: React.FC<PlaygroundSceneProps> = ({
     exportedFace.current?.update(delta);
     if (effects) runtimeChar?.hair.update(delta);
     exportedHair.current?.update(delta);
+    for (const effect of shading.current) effect.update(delta);
     if (!turntable) return;
     if (leftGroupRef.current) leftGroupRef.current.rotation.y += delta * 0.65;
     if (rightGroupRef.current) rightGroupRef.current.rotation.y += delta * 0.65;

@@ -105,6 +105,16 @@ function lids(profile: Atlas, composed: boolean) {
 }
 
 export class FacialAnimation {
+  static supportsBlink(mesh: THREE.Mesh) {
+    const dict = mesh.morphTargetDictionary;
+    if (dict && mesh.morphTargetInfluences && (dict.blinkLeft !== undefined || dict.blinkRight !== undefined))
+      return true;
+    const atlas = mesh.userData.blinkAtlas ?? mesh.parent?.userData.blinkAtlas;
+    return ['anya', 'anyaTall', 'alex'].includes(atlas) && [mesh.material].flat().some(
+      mat => mat.name === 'mat_body_skin' && !!(mat as THREE.MeshStandardMaterial).map,
+    );
+  }
+
   automatic = true;
   suppressed = false;
   duration = 0.2;
@@ -203,6 +213,7 @@ export class FacialAnimation {
         )
           continue;
         mesh.userData.blinkAtlas = profile;
+        if (this.composed) mesh.userData.blinkComposed = true;
         this.paints.set(mat, profile);
       }
     });

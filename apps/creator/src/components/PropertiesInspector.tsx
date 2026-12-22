@@ -1,5 +1,6 @@
+import {idleLabel,idles,isIdle} from '../aniguard/idle';
 import { ATTACK } from '../aniguard/attack';
-import { NINJA_SPRINT, NINJA_JUMP, NINJA_IDLE } from '../aniguard/ninja';
+import { SPRINT_START, SPRINT_STOP, NINJA_SPRINT, NINJA_JUMP, NINJA_IDLE } from '../aniguard/ninja';
 import { VideoMotion } from '../aniguard/VideoMotion';
 import { HeadPanel } from './HeadPanel';
 import { OutfitsPanel } from './OutfitsPanel';
@@ -235,7 +236,8 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
 }
 
 const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
-  const { clip, playing, fraction } = useMotion();
+  const { clip, playing, fraction, rootMotion, idleExports } = useMotion();
+  const anya=useCreatorStore(s=>s.config.body.assetId==="body_female_anya_v2");
   const alex = useCreatorStore(s => s.config.body.assetId === 'body_male_alex_v2');
   const clips = [
     ['', 'Rest', 'Bind / relaxed idle neutral stance'],
@@ -266,9 +268,9 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
       </div>
 
       <div className="space-y-1.5">
-        {alex && <section aria-label="Ninja Animations" className="mb-3 space-y-1.5">
+        {(alex || anya) && <section aria-label="Ninja Animations" className="mb-3 space-y-1.5">
           <h3 className="text-xs font-semibold text-[#C4B5FD]">Ninja Animations</h3>
-          <button type="button" data-testid="anim-clip-ninja-attack-1" aria-pressed={clip === ATTACK}
+          {alex && <><button type="button" data-testid="anim-clip-ninja-attack-1" aria-pressed={clip === ATTACK}
             className="block w-full rounded-lg border border-[#2A2638] bg-[#17141F] px-3 py-2 text-left hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
             onClick={() => {
               tapAttack();
@@ -276,25 +278,48 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
             <div className="text-xs font-medium text-[#F5F3FB]">Basic Ninja Attack 1</div>
             <div className="text-[10px] text-[#A19CB5]">Tap to strike · 10s defensive guard</div>
           </button>
-          <button type="button" data-testid="anim-clip-ninja-idle" aria-pressed={clip === NINJA_IDLE}
+          </>}
+          <button type="button" data-testid="anim-clip-ninja-idle" aria-pressed={isIdle(clip)}
             className="block w-full rounded-lg border border-[#2A2638] bg-[#17141F] px-3 py-2 text-left hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
-            onClick={() => useMotion.setState({clip:NINJA_IDLE,playing:true,fraction:0,seek:0})}>
+            onClick={() => useMotion.setState({clip:NINJA_IDLE,idleExports:undefined,playing:true,fraction:0,seek:0})}>
             <div className="text-xs font-medium text-[#F5F3FB]">Ninja Idle</div>
-            <div className="text-[10px] text-[#A19CB5]">Neutral stance · breathing only</div>
+            <div className="text-[10px] text-[#A19CB5]">Four grounded stances</div>
           </button>
 
+          {isIdle(clip) && <div className="space-y-2 rounded-lg border border-[#373247] p-2 text-xs">
+            <div className="grid grid-cols-2 gap-1">
+              {idles.map(id=><button type="button" key={id} aria-pressed={clip===id}
+                className="cursor-pointer rounded-md bg-[#211e2c] py-2 aria-pressed:bg-[#53359a] aria-pressed:text-white"
+                onClick={()=>useMotion.setState({clip:id,playing:true,seek:0,fraction:0,idleExports:undefined})}>{idleLabel(id)}</button>)}
+            </div>
+            <details><summary className="cursor-pointer text-[#c4b5fd]">Export clips ({idleExports?.length||1})</summary>
+            <div className="mt-2 grid grid-cols-2 gap-2">{idles.map(id=>{
+              const chosen=idleExports?.length?idleExports:[clip];
+              return <label key={id} className="flex items-center gap-2"><input type="checkbox" checked={chosen.includes(id)}
+                disabled={chosen.length===1&&chosen.includes(id)}
+                onChange={e=>useMotion.setState({idleExports:e.target.checked?[...chosen,id]:chosen.filter(x=>x!==id)})}/>{idleLabel(id)}</label>
+            })}</div></details>
+          </div>}
           <button type="button" data-testid="anim-clip-ninja-sprint" aria-pressed={clip === NINJA_SPRINT}
             className="block w-full rounded-lg border border-[#2A2638] bg-[#17141F] px-3 py-2 text-left hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
             onClick={() => useMotion.setState({clip:NINJA_SPRINT,playing:true,fraction:0,seek:0})}>
             <div className="text-xs font-medium text-[#F5F3FB]">Ninja Sprint</div>
-            <div className="text-[10px] text-[#A19CB5]">Low forward lean · arms swept back</div>
+            <div className="text-[10px] text-[#A19CB5]">V2 · trailing arms and toe push-off</div>
           </button>
-          <button type="button" data-testid="anim-clip-ninja-jump" aria-pressed={clip === NINJA_JUMP}
+          {alex && <div className="flex gap-2 text-xs">
+            {[[SPRINT_START,'Start sprint'],[SPRINT_STOP,'Stop sprint']].map(([id,label])=>
+              <button key={id} type="button" className="flex-1 rounded border border-[#373247] py-2" aria-pressed={clip===id}
+                onClick={()=>useMotion.setState({clip:id!,playing:true,seek:0,fraction:0})}>{label}</button>)}
+          </div>}
+          {clip===NINJA_SPRINT && <label className="flex items-center gap-2 text-xs py-2">
+            <input type="checkbox" checked={!!rootMotion} onChange={e=>useMotion.setState({rootMotion:e.target.checked})}/> Export with root motion
+          </label>}
+          {alex && <button type="button" data-testid="anim-clip-ninja-jump" aria-pressed={clip === NINJA_JUMP}
             className="block w-full rounded-lg border border-[#2A2638] bg-[#17141F] px-3 py-2 text-left hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
             onClick={() => useMotion.setState({clip:NINJA_JUMP,playing:true,fraction:0,seek:0})}>
             <div className="text-xs font-medium text-[#F5F3FB]">Ninja Jump &amp; Landing</div>
             <div className="text-[10px] text-[#A19CB5]">Knee tuck · low landing · recovery</div>
-          </button>
+          </button>}
         </section>}
         <TextMotion />
         <VideoMotion />

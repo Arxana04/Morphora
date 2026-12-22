@@ -1,3 +1,4 @@
+import { bakeSprintHair } from './sprintHair.js';
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -5,6 +6,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import {
   blinkWeight,
   elbowWeights,
+  bindPoseCorrectives, applyPoseCorrectives, upperFitDrivers,
   restHairGeometry,
   type CharacterInstance,
 } from '@character-studio/character-assembler';
@@ -86,10 +88,58 @@ export interface SnapshotOptions {
   reviewMotion?: THREE.AnimationClip;
   /** Animations of imported models attached to the character. */
   attachments?: THREE.AnimationClip[];
+  idleClips?: THREE.AnimationClip[];
   motion?: { clips: THREE.AnimationClip[]; asset: Dependency };
   mode?: 'review' | 'production';
   /** Host-side lookup in its verified StyleGuard publication catalog. Never read from a package. */
   approved?: (asset: Readonly<Dependency>) => boolean;
+}
+
+// Evaluate the same pose drivers as Studio on the disposable export copy.
+// Garments already have a combined cloth/fit track and must not get a second one.
+function bakePoseCorrectives(root: THREE.Object3D, clip: THREE.AnimationClip) {
+  const rows = new Map<THREE.SkinnedMesh, number[]>();
+  root.traverseVisible(mesh => {
+    if (!(mesh instanceof THREE.SkinnedMesh) || !mesh.morphTargetInfluences) return;
+    if (!Object.keys(mesh.morphTargetDictionary ?? {}).some(name =>
+      /^(elbow|bend|raise|hipBreak|armhole|sleeveFold|blink)(Left|Right)/.test(name))) return;
+    if (clip.tracks.some(t => t.name === mesh.name + '.morphTargetInfluences')) return;
+    rows.set(mesh, []);
+  });
+  if (!rows.size) return;
+  bindPoseCorrectives(root);
+  const fit = upperFitDrivers(root);
+  const mixer = new THREE.AnimationMixer(root);
+  const action = mixer.clipAction(clip).setLoop(THREE.LoopOnce, 1).play();
+  action.clampWhenFinished = true;
+  const times = clip.tracks.find(t => t.name === 'Hips.position')!.times;
+  const rest = new Map([...rows.keys()].map(mesh => [mesh, mesh.morphTargetInfluences!.slice()]));
+  try {
+    for (const time of times) {
+      mixer.setTime(time);
+      fit();
+      for (const [mesh, values] of rows) {
+        applyPoseCorrectives(mesh);
+        const row = mesh.morphTargetInfluences!.slice();
+        if (clip.userData.idle) {
+          const lids = ['blinkLeft','blinkRight'];
+          const blink = Math.max(...[.19,.64,.91].map(offset =>
+            blinkWeight((time - offset * clip.duration) / .2)));
+          for (const key of lids) {
+            const index = mesh.morphTargetDictionary?.[key];
+            if (index !== undefined) row[index] = blink;
+          }
+        }
+        values.push(...row);
+      }
+    }
+  } finally {
+    mixer.stopAllAction();
+    mixer.uncacheRoot(root);
+    for (const [mesh, weights] of rest) mesh.morphTargetInfluences = weights;
+  }
+  for (const [mesh, values] of rows)
+    clip.tracks.push(new THREE.NumberKeyframeTrack(mesh.uuid + '.morphTargetInfluences', times, values));
 }
 
 function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
@@ -97,7 +147,7 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
   if (options.motion) assets.push(options.motion.asset);
   const mode = options.mode ?? 'review';
   if (mode === 'production') {
-    if (options.reviewMotion || options.attachments?.length) throw Error('Custom animation requires review mode');
+    if (options.reviewMotion || options.idleClips?.length || options.attachments?.length) throw Error('Custom animation requires review mode');
     if (
       options.sculpt ||
       assets.some((a) => a.approval === 'review' || options.approved?.(Object.freeze({ ...a })) !== true)
@@ -168,6 +218,7 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
   });
   for (const node of excluded) node.removeFromParent();
   const animations = [
+    ...(options.idleClips ?? []),
     ...(options.reviewMotion ? [options.reviewMotion] : []),
     ...instance.animations,
     ...(options.motion?.clips ?? []),
@@ -207,6 +258,7 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
       for (const key of ['elbowLeft90','elbowLeft120','elbowRight90','elbowRight120'])
         weights[dict[key]!] = 0;
       for (const clip of animations) {
+        if (clip.userData.sprint || clip.userData.idle) continue;
         const arms = ['Left','Right'].map(side => ({
           side, track: clip.tracks.find(t => t.name === side + 'LowerArm.quaternion'),
         }));
@@ -238,6 +290,16 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
     );
     tracks.push(new THREE.NumberKeyframeTrack(node.uuid + '.morphTargetInfluences', times, values));
   });
+  for(const animation of animations){
+    const sprint=animation.userData.sprint as {speed:number;loop:boolean}|undefined;
+    if (animation.userData.idle) {
+      bakePoseCorrectives(root, animation);
+      bakeSprintHair(root, animation, 0, true, animations);
+    } else if (sprint) {
+      bakePoseCorrectives(root, animation);
+      bakeSprintHair(root, animation, sprint.speed, sprint.loop);
+    }
+  }
   if (tracks.length && !animations.some((c) => c.name === 'Blink'))
     animations.push(new THREE.AnimationClip('Blink', 0.2, tracks));
   root.traverse((node) => {
@@ -331,6 +393,8 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
   // glTF evaluates skins in joint space. Keep the fitted transform on the
   // skeleton only. Each skin must be a scene root for portable playback.
   const scene = new THREE.Scene();
+  if(options.idleClips?.length) scene.userData.motions=options.idleClips.map(c=>c.userData.idle);
+  if(options.reviewMotion?.userData.sprint) scene.userData.motion=options.reviewMotion.userData.sprint;
   scene.add(root);
   const skins: THREE.SkinnedMesh[] = [];
   root.traverseVisible((node) => {

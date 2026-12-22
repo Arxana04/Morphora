@@ -1,3 +1,4 @@
+import {idleLabel,idles} from './aniguard/idle';
 import { ATTACK } from './aniguard/attack';
 import { NINJA_SPRINT, NINJA_JUMP, NINJA_IDLE } from './aniguard/ninja';
 import { getCreatorRuntime } from './runtime/runtimeBridge';
@@ -33,11 +34,15 @@ const Studio: React.FC = () => {
   const [leftWidth, setLeftWidth] = useState(210);
   const [rightWidth, setRightWidth] = useState(320);
   const [modal, setModal] = useState<'library' | 'import' | 'export' | null>(null);
-  const [entryView, setEntryView] = useState<'home' | 'create' | 'anime' | 'motion'>('home');
+  const [entryView, setEntryView] = useState<'home' | 'create' | 'anime' | 'motion'>(() =>
+    import.meta.env.DEV && new URLSearchParams(location.search).get('model') === 'naruto-v2' ? 'anime' : 'home',
+  );
   const [directNinja] = useState(() => {
     if (useCreatorStore.getState().hasEnteredStudio) return '';
     const id = new URLSearchParams(location.search).get('motion');
-    return id === 'ninja-attack-1' ? ATTACK : id === 'ninja-idle' ? NINJA_IDLE : id === 'ninja-jump' ? NINJA_JUMP : id === 'ninja-sprint' ? NINJA_SPRINT : '';
+    const idle=idles.find(name=>id==='ninja-idle-'+idleLabel(name).toLowerCase());
+    if(idle)return idle;
+    return id === 'ninja-attack-1'  ? ATTACK : id === 'ninja-idle' ? NINJA_IDLE : id === 'ninja-jump' ? NINJA_JUMP : id === 'ninja-sprint' ? NINJA_SPRINT : '';
   });
   useEffect(() => {
     if (!directNinja) return;

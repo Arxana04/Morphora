@@ -45,7 +45,7 @@ function proxies(root: Object3D) {
   ];
 }
 
-function garment(mesh: SkinnedMesh) {
+function garment(mesh: SkinnedMesh, tether: number) {
   const geo = mesh.geometry;
   const count = geo.attributes.position!.count;
   const target = Array.from({ length: count }, () => new Vector3());
@@ -68,7 +68,7 @@ function garment(mesh: SkinnedMesh) {
     direction = new Vector3();
   const joints = geo.attributes.skinIndex!,
     influence = geo.attributes.skinWeight!;
-  function sample(dt: number, caps: Capsule[]) {
+  function sample(dt: number, caps: Capsule[], drag: Vector3) {
     applyPoseCorrectives(mesh);
     rows.push(weights.slice());
     for (let i = 0; i < count; i++) {
@@ -83,6 +83,7 @@ function garment(mesh: SkinnedMesh) {
       direction.subVectors(p, old);
       old.copy(p);
       p.addScaledVector(direction, 0.78);
+      p.addScaledVector(drag, dt * dt);
       p.y -= 9.81 * dt * dt;
       p.lerp(goal, 0.84);
     }
@@ -100,7 +101,7 @@ function garment(mesh: SkinnedMesh) {
       }
       particles.forEach((p, i) => {
         for (const cap of caps) projectContact(p, cap);
-        direction.subVectors(p, target[i]!).clampLength(0, 0.024);
+        direction.subVectors(p, target[i]!).clampLength(0, tether);
         p.copy(target[i]!).add(direction);
       });
     }
@@ -133,7 +134,7 @@ function garment(mesh: SkinnedMesh) {
     });
     offsets.push(new BufferAttribute(data, 3));
   }
-  function install(times: number[], clip: AnimationClip) {
+  function install(times: number[], clips: AnimationClip[]) {
     const copy = geo.clone(),
       dict = mesh.morphTargetDictionary,
       prior = mesh.morphTargetInfluences;
@@ -149,11 +150,21 @@ function garment(mesh: SkinnedMesh) {
       mesh.morphTargetDictionary![attr.name] = weights.length;
       weights.push(0);
       attrs.position!.push(attr);
-      if (attrs.normal?.length) attrs.normal.push(new BufferAttribute(new Float32Array(count * 3), 3));
+      if (attrs.normal?.length)
+        attrs.normal.push(new BufferAttribute(new Float32Array(count * 3), 3));
     });
     mesh.geometry = copy;
-    const values = rows.flatMap((row, i) => row.concat(times.map((_, j) => Number(i === j))));
-    clip.tracks.push(new NumberKeyframeTrack(mesh.name + '.morphTargetInfluences', times, values));
+    // Every clip on a mesh shares one morph layout. Give each stance its
+    // own slice and repeat the first sample at its loop boundary.
+    const width = times.length;
+    clips.forEach((clip, index) => {
+      const values = times.flatMap((_, i) => {
+        const frame = index * width + (clip.userData.idle && i === width - 1 ? 0 : i);
+        return rows[frame]!.concat(offsets.map((_, j) => Number(frame === j)));
+      });
+      const keys = times.map((t) => (t * clip.duration) / clips[0]!.duration);
+      clip.tracks.push(new NumberKeyframeTrack(mesh.name + '.morphTargetInfluences', keys, values));
+    });
     return () => {
       mesh.geometry = geo;
       mesh.morphTargetDictionary = dict;
@@ -165,7 +176,8 @@ function garment(mesh: SkinnedMesh) {
   return { sample, install, restore: () => original.forEach((v, i) => (weights[i] = v)) };
 }
 
-export function bakeCloth(root: Object3D, clip: AnimationClip) {
+export function bakeCloth(root: Object3D, clip: AnimationClip, siblings: AnimationClip[] = []) {
+  const clips = [clip, ...siblings];
   const groups: ReturnType<typeof garment>[] = [];
   root.traverseVisible((node) => {
     if (!(node instanceof SkinnedMesh)) return;
@@ -173,25 +185,45 @@ export function bakeCloth(root: Object3D, clip: AnimationClip) {
       if (['upperClothing', 'lowerClothing'].includes(p.userData.morphoraSlot)) {
         if (!node.name || root.getObjectByName(node.name) !== node)
           throw Error('Garment needs a unique name');
-        groups.push(garment(node));
+        // The recovering thigh crosses the shorts well before the foot
+        // lands. Allow the contact solver room to clear that raised knee.
+        const recovery = clip.userData.sprint && p.userData.morphoraSlot === 'lowerClothing';
+        groups.push(garment(node, recovery ? 0.034 : 0.024));
         break;
       }
     }
   });
+  const sprint = clip.userData.sprint as { speed: number; loop: boolean } | undefined;
+  const drag = new Vector3();
+  let priorSpeed = 0;
   const mixer = new AnimationMixer(root),
     fit = upperFitDrivers(root);
-  const action = mixer.clipAction(clip).setLoop(LoopOnce, 1).play();
-  action.clampWhenFinished = true;
-  const n = Math.min(48, Math.ceil(clip.duration * 24));
+  const n = clip.userData.idle ? 12 : Math.min(48, Math.ceil(clip.duration * 24));
   const times = Array.from({ length: n + 1 }, (_, i) => (i * clip.duration) / n);
   try {
-    times.forEach((time, i) => {
-      mixer.setTime(time);
-      fit();
-      root.updateMatrixWorld(true);
-      const caps = proxies(root);
-      for (const g of groups) g.sample(i ? Math.min(1 / 24, clip.duration / n) : 0, caps);
-    });
+    for (const motion of clips) {
+      const action = mixer.clipAction(motion).setLoop(LoopOnce, 1).play();
+      action.clampWhenFinished = true;
+      times.forEach((time, i) => {
+        mixer.setTime((time * motion.duration) / clip.duration);
+        fit();
+        root.updateMatrixWorld(true);
+        const caps = proxies(root);
+        if (sprint) {
+          const u = i / n;
+          const weight = sprint.loop ? 1 : clip.name.endsWith('_Start') ? u : 1 - u;
+          const speed = weight * sprint.speed;
+          const acceleration = i ? ((speed - priorSpeed) * n) / clip.duration : 0;
+          drag
+            .set(0, 0, -1)
+            .transformDirection(root.matrixWorld)
+            .multiplyScalar(0.38 * speed * speed + 0.25 * acceleration);
+          priorSpeed = speed;
+        }
+        for (const g of groups) g.sample(i ? Math.min(1 / 24, clip.duration / n) : 0, caps, drag);
+      });
+      action.stop();
+    }
   } finally {
     mixer.stopAllAction();
     mixer.uncacheRoot(root);
@@ -201,7 +233,7 @@ export function bakeCloth(root: Object3D, clip: AnimationClip) {
   const undo: (() => void)[] = [];
   const dispose = () => undo.forEach((fn) => fn());
   try {
-    for (const g of groups) undo.push(g.install(times, clip));
+    for (const g of groups) undo.push(g.install(times, clips));
   } catch (e) {
     dispose();
     throw e;

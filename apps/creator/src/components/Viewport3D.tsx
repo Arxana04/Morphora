@@ -1,9 +1,8 @@
 import { ATTACK } from '../aniguard/attack';
-import { NINJA_IDLE } from '../aniguard/ninja';
 import {createHeadView} from '../runtime/headView';
 import { Appearance } from './StudioTheme';
 import { HairPanel } from './HairPanel';
-import { previewMotion, useMotion, tapAttack } from '../runtime/alexMotion';
+import { sprintSpeed, previewMotion, useMotion, tapAttack } from '../runtime/alexMotion';
 import { illustrate, inspectionModes, type FaceMode } from '../runtime/anime';
 import { tintHairInk } from '../runtime/hairInk';
 import { realize } from '../runtime/realistic';
@@ -380,7 +379,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
   }, [sparring, camera, controlsRef]);
 
   // FPS & draw call telemetry accumulator (throttled to ~2.5Hz)
-  const resting = useRef<CharacterInstance | null>(null);
+
   const perfRef = useRef({ frames: 0, elapsed: 0 });
 
   useFrame((_, delta) => {
@@ -388,22 +387,8 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     if (!devSculptEnabled) {
       motion.current?.update(delta);
       const instance = instanceRef.current;
-      if (instance && useMotion.getState().clip === NINJA_IDLE) {
-        if (resting.current !== instance) {
-          // Finish a blink already in progress without clearing user expressions.
-          const face = instance.face;
-          const suppressed = face.suppressed;
-          face.suppressed = true;
-          face.update(Math.max(0.02, face.duration));
-          face.suppressed = suppressed;
-          instance.hair.reset();
-          resting.current = instance;
-        }
-      } else {
-        resting.current = null;
-        instance?.face.update(delta);
-        instance?.hair.update(delta, _.camera.position.length());
-      }
+      instance?.face.update(delta);
+      instance?.hair.update(delta, _.camera.position.length(), sprintSpeed(instance.object3D));
     } else if (useMotion.getState().clip) {
       motion.current?.update(delta);
     }
