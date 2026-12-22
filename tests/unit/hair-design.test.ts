@@ -135,6 +135,93 @@ describe.each(['male', 'female'] as const)('generated hair on the %s head', (gen
   });
 });
 
+describe('saved designs', () => {
+  // [vertices, sum of |position|, sum of |color|] measured before painted shading and undercuts existed.
+  const before: Partial<Record<HairDesign['style'], [number, number, number]>> = {
+    spiky: [6050, 1516.82, 2564.1],
+    layered: [6050, 1378.61, 2577.1],
+    wolf: [7090, 1688.47, 3221.6],
+    bob: [6586, 1421.64, 2556.5],
+    hime: [8642, 2393.88, 3267],
+    long: [9242, 2434.17, 4265.7],
+    ponytail: [8974, 2325.08, 2575.7],
+    twinTails: [9834, 2856.36, 3079],
+  };
+  const ball = () => {
+    const s = new T.SphereGeometry(0.1, 32, 24).translate(0, 0.09, 0);
+    return new HairField({ positions: [...s.attributes.position!.array], indices: [...s.index!.array], head: new Array<number>(s.index!.count / 3).fill(1) });
+  };
+  const sum = (g: T.BufferGeometry, name: string) => Array.from(g.attributes[name]!.array).reduce((a, b) => a + Math.abs(b), 0);
+  it.each(Object.entries(before))('%s renders as it did when it was saved', (style, [count, position, color]) => {
+    const { shade: _, ...saved } = { ...hairPreset(style as HairDesign['style']), tipBlend: 0.4, accentAmount: 0.2 };
+    const g = buildHair(saved, ball()).geometry;
+    expect(g.attributes.position!.count).toBe(count);
+    expect(sum(g, 'position')).toBeCloseTo(position, 1);
+    expect(Math.abs(sum(g, 'color') - color)).toBeLessThan(0.2);
+  });
+  it('adds an undercut in its own color, and removes it again', () => {
+    const field = ball(), plain = hairPreset('tousled');
+    const { design, warnings } = editHairDesign(plain, { undercutColor: '#00ff00' });
+    expect(warnings).toEqual([]);
+    const g = buildHair({ ...design, shade: undefined }, field).geometry, p = g.attributes.position!, c = g.attributes.color!;
+    let green = 0, top = -Infinity, out = 0;
+    for (let i = 0; i < p.count; i++) if (c.getY(i) > 0.3 && c.getX(i) < 0.01) {
+      green++;
+      top = Math.max(top, p.getY(i));
+      out = Math.max(out, Math.hypot(p.getX(i), p.getY(i) - 0.09, p.getZ(i)));
+    }
+    expect(green).toBeGreaterThan(500);
+    // The crown is at 0.19. The clipped part stays near the temples and below.
+    expect(top).toBeLessThan(0.16);
+    expect(out).toBeLessThan(0.112);
+    expect(restyleHair('wolf', design).undercutColor).toBe('#00ff00');
+    expect(editHairDesign(design, { undercutColor: null }).design).toEqual(plain);
+    expect(() => editHairDesign(plain, { undercutColor: 'black' })).toThrow('undercutColor');
+  });
+  it('keeps pale hair below the level where the cel shader clips to white', () => {
+    const design = { ...hairPreset('tousled'), baseColor: '#ffffff', tipColor: '#ffffff' };
+    const brightest = (shade?: number) => Math.max(...buildHair({ ...design, shade }, ball()).geometry.attributes.color!.array);
+    expect(brightest(1) * 1.23).toBeLessThan(0.9);
+    expect(brightest() * 1.23).toBeGreaterThan(1);
+  });
+});
+
+describe('hair on a changed body', () => {
+  const eyes = (root: T.Object3D) => { root.updateMatrixWorld(true); return root.getObjectByName('Head')!.getWorldPosition(new T.Vector3()).y; };
+  it('never shrinks the character, however tall the hair is', async () => {
+    const plain = await new ModularCharacterAssembler(registry, loader).loadCharacter(config('male'));
+    const tall = editHairDesign(hairPreset('custom'), { locks: [{ points: [[0, 19, 0], [0, 55, 0]] }] }).design;
+    for (const design of [{ ...hairPreset('spiky'), ahoge: 4 }, tall]) expect(eyes((await load('male', design)).instance.object3D)).toBeCloseTo(eyes(plain.object3D), 5);
+  });
+  it('fits hair to the current neck, on load and after an edit', async () => {
+    const design = hairPreset('long');
+    const short = { ...config('male').body.proportions, neckProportion: 0.8 };
+    const points = (mesh: T.Mesh) => Array.from(mesh.geometry.attributes.position!.array);
+    const edited = await load('male', design);
+    const before = points(edited.mesh);
+    edited.assembler.setProportions(short);
+    edited.assembler.refitHair();
+    const loaded = new ModularCharacterAssembler(registry, loader);
+    const c = config('male', design);
+    c.body.proportions = short;
+    const fresh = points((await loaded.loadCharacter(c)).object3D.getObjectByName('DesignedHair') as T.Mesh);
+    const now = points(edited.mesh);
+    expect(now).not.toEqual(before);
+    expect(now.length).toBe(fresh.length);
+    expect(now.reduce((m, v, i) => Math.max(m, Math.abs(v - fresh[i]!)), 0)).toBeLessThan(1e-4);
+  });
+  it('leaves an animated pose alone when an edit does not change the shape', async () => {
+    const { assembler, instance } = await load('male', hairPreset('bob'));
+    const arm = instance.object3D.getObjectByName('LeftUpperArm')!;
+    arm.rotation.z += 0.7;
+    const posed = arm.quaternion.clone();
+    const { proportions, height } = config('male').body;
+    assembler.setProportions(proportions);
+    assembler.setHeight(height);
+    expect(arm.quaternion.angleTo(posed)).toBeLessThan(1e-6);
+  });
+});
+
 it('writes designed hair into the exported GLB', async () => {
   const { instance } = await load('female', hairPreset('twinTails'));
   const { buffer } = await exportCharacterGlb(instance, { mode: 'review' });

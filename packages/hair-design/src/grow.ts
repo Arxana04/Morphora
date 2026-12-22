@@ -16,6 +16,10 @@ export interface GrownLock {
   blunt?: boolean;
   /** Fraction of the path that keeps its full width. */
   full?: number;
+  /** Width at the root as a fraction of the widest section. */
+  root?: number;
+  /** Belongs to the close-cropped sides, which have a color of their own. */
+  undercut?: boolean;
 }
 export interface HairTie {
   center: T.Vector3;
@@ -57,12 +61,24 @@ export function hairline(az: number) {
   return -48 * RAD;
 }
 
+/** Lower edge of the main mass above an undercut. The forehead keeps its hairline. */
+export function undercutLine(az: number) {
+  const a = Math.abs(((az / RAD + 540) % 360) - 180);
+  const stops: [number, number][] = [[50, 26], [66, 21], [100, 17], [140, 2], [180, -8]];
+  if (a <= 50) return hairline(az);
+  for (let i = 1; i < stops.length; i++) {
+    const [x0, y0] = stops[i - 1]!, [x1, y1] = stops[i]!;
+    if (a <= x1) return Math.max(hairline(az), lerp(y0, y1, smoothstep(a, x0, x1)) * RAD);
+  }
+  return -8 * RAD;
+}
+
 /** Whorl-centred frame. Hair radiates from here, which is what sells a crown. */
 class Crown {
   readonly axis: T.Vector3;
   readonly front: T.Vector3;
   readonly left: T.Vector3;
-  constructor(part: number) {
+  constructor(part: number, private readonly line = hairline) {
     this.axis = direction((180 - part * 62) * RAD, (72 - Math.abs(part) * 8) * RAD);
     this.front = new V(0, 0, 1).addScaledVector(this.axis, -this.axis.z).normalize();
     this.left = new V().crossVectors(this.axis, this.front);
@@ -81,7 +97,7 @@ class Crown {
   edge(theta: number) {
     for (let phi = 10; phi < 175; phi += 2) {
       const d = this.dir(theta, phi * RAD);
-      if (Math.asin(clamp(d.y, -1, 1)) < hairline(Math.atan2(d.x, d.z))) return phi * RAD;
+      if (Math.asin(clamp(d.y, -1, 1)) < this.line(Math.atan2(d.x, d.z))) return phi * RAD;
     }
     return 130 * RAD;
   }
@@ -172,7 +188,7 @@ function comb(field: HairField, root: T.Vector3, tie: T.Vector3, offset: number)
 export function growHair(design: HairDesign, field: HairField): Growth {
   const rnd = random(design.seed);
   const jitter = (amount = 1) => (rnd() * 2 - 1) * amount * design.variation;
-  const crown = new Crown(design.part);
+  const crown = new Crown(design.part, design.undercutColor ? undercutLine : hairline);
   const locks: GrownLock[] = [];
   const ties: HairTie[] = [];
   const cm = 0.01;
@@ -180,7 +196,7 @@ export function growHair(design: HairDesign, field: HairField): Growth {
   const tied = style === 'ponytail' || style === 'twinTails';
   const straight = style === 'hime' || style === 'bob';
 
-  const add = (name: string, s: Strand, width: number, options: { blunt?: boolean; accent?: boolean } = {}) => {
+  const add = (name: string, s: Strand, width: number, options: { blunt?: boolean; accent?: boolean; root?: number; full?: number; undercut?: boolean } = {}) => {
     const pick = rnd();
     const noise = rnd() * 2 - 1;
     let { path, anchor } = grow(field, s);
@@ -199,8 +215,8 @@ export function growHair(design: HairDesign, field: HairField): Growth {
     // Longer locks carry more hair, and keep it for more of their length.
     const long = smoothstep(s.length, 0.2, 0.5);
     locks.push({
-      name, path, anchor, width: width * (1 + 0.45 * long), blunt: options.blunt, full: lerp(0.35, 0.6, long),
-      accent: options.accent ?? pick < design.accentAmount,
+      name, path, anchor, width: width * (1 + 0.45 * long), blunt: options.blunt, root: options.root, full: options.full ?? lerp(0.35, 0.6, long),
+      ...(options.undercut && { undercut: true }), accent: options.accent ?? pick < design.accentAmount,
     });
   };
 
@@ -212,7 +228,7 @@ export function growHair(design: HairDesign, field: HairField): Growth {
         : [];
 
     // Rings run from the crown to the hairline. Outer rings lie underneath.
-    const rings = tied ? [
+    const rings = style === 'tousled' ? [] : tied ? [
       // Tied hair is combed from the hairline up, and from the crown back, to the tie.
       { at: 0.97, count: 34, layer: 0 },
       { at: 0.5, count: 17, layer: 0.35 },
@@ -261,6 +277,7 @@ export function growHair(design: HairDesign, field: HairField): Growth {
       }
     });
 
+    if (style === 'tousled') tufts(design, field, crown, rnd, jitter, add);
     fringe(design, field, crown, jitter, add);
 
     // Face-framing sidelocks cover the edge between fringe and side hair.
@@ -308,6 +325,8 @@ export function growHair(design: HairDesign, field: HairField): Growth {
     }
   }
 
+  if (design.undercutColor && style !== 'custom') undercut(rnd, add);
+
   design.locks.forEach((lock, index) => {
     const points = lock.points.map(([x, y, z]) => new V(x, y, z).multiplyScalar(cm));
     const sides = lock.mirror ? [1, -1] : [1];
@@ -351,13 +370,84 @@ function tail(field: HairField, start: T.Vector3, lead: T.Vector3, spread: T.Vec
   return relax(path, 2);
 }
 
-type Add = (name: string, s: Strand, width: number, options?: { blunt?: boolean; accent?: boolean }) => void;
+type Add = (name: string, s: Strand, width: number, options?: { blunt?: boolean; accent?: boolean; root?: number; full?: number; undercut?: boolean }) => void;
+
+/** Short overlapping tufts. Each covers the roots of the next ring instead of hanging to the hairline. */
+function tufts(design: HairDesign, field: HairField, crown: Crown, rnd: () => number, jitter: (n?: number) => number, add: Add) {
+  const { volume, spike } = design;
+  const rings: { at: number; count: number; under?: boolean }[] = [
+    { at: 0.06, count: 7 }, { at: 0.17, count: 12 }, { at: 0.28, count: 19 }, { at: 0.4, count: 26 },
+    { at: 0.52, count: 30 }, { at: 0.64, count: 28 }, { at: 0.76, count: 30 }, { at: 0.87, count: 30 },
+    // A flat underlayer closes the hairline between the tufts.
+    { at: 0.93, count: 34, under: true },
+  ];
+  rings.forEach((ring, r) => {
+    const count = Math.round(ring.count * design.density);
+    for (let i = 0; i < count; i++) {
+      const theta = ((i + (r % 2) * 0.5 + jitter(0.55)) / count) * 2 * Math.PI;
+      const edge = crown.edge(theta);
+      const phi = edge * clamp(ring.at + jitter(0.08), 0.03, 0.98);
+      const end = crown.dir(theta, edge);
+      const az = Math.abs(Math.atan2(end.x, end.z)) / RAD;
+      const front = 1 - smoothstep(az, 44, 64);
+      if (front > 0.5 && ring.at > 0.8) continue; // The fringe pass owns the forehead's edge.
+      const root = crown.dir(theta, phi);
+      const back = smoothstep(az, 78, 118);
+      const nape = back * smoothstep(ring.at, 0.6, 0.95);
+      const reach = lerp(design.sideLength, design.backLength, back) * 0.01;
+      const wide = rnd();
+      const high = 1 - smoothstep(ring.at, 0.35, 0.85);
+      let length = Math.max(0.022, reach * lerp(1.15 - 0.1 * high, 0.8, nape) * (ring.under ? 0.75 : 0.85 + 0.4 * wide + jitter(0.25)));
+      // Tufts above the forehead end before the fringe does.
+      const room = (edge - phi) * field.radius(end) + design.frontLength * 0.006;
+      if (front > 0) length = lerp(length, Math.min(length, Math.max(0.022, room)), front);
+      // Lean each tuft off the ring direction, so the outline never reads as a comb.
+      const side = new V().crossVectors(root, crown.tangent(theta, phi)).normalize();
+      const lean = jitter(1);
+      add(`Tuft ${r}-${i}`, {
+        root,
+        heading: crown.tangent(theta, phi).addScaledVector(side, lean * 0.8),
+        length,
+        hug: ring.under ? 0.5 : lerp(0.42, 0.26, spike),
+        lift: ring.under ? 0.05 : lerp(0.25 + 0.75 * spike, 0.12, nape) * (0.8 + jitter(0.6)),
+        gravity: lerp(0.9, 0.3, spike) * (0.4 + ring.at),
+        offset: 0.004 + (0.015 + 0.007 * high) * volume * (1 - 0.6 * nape) + 0.004 * wide,
+        // Tips curl outward like flames.
+        flick: ring.under ? 0 : (0.2 + 0.55 * spike) * (1 - 0.8 * nape) + jitter(0.3),
+        // The top stands up; the sides fan out.
+        sweep: new V(0, 1.35 * spike * high * (0.75 + jitter(0.6)), 0).addScaledVector(side, -lean * 0.5),
+        front: az < 88,
+      }, (0.0118 + 0.0065 * wide) * design.lockWidth / Math.sqrt(design.density), ring.under ? { root: 0.8 } : { root: 0.6, full: 0.26 });
+    }
+  });
+}
+
+/** Clipped hair that lies flat between the main mass and the hairline. */
+function undercut(rnd: () => number, add: Add) {
+  const rows = 5, around = 46;
+  for (let r = 0; r < rows; r++) for (let i = 0; i < around; i++) {
+    const az = lerp(58, 302, (i + (r % 2) * 0.5 + rnd() * 0.4) / around) * RAD;
+    const low = hairline(az), high = undercutLine(az);
+    const el = lerp(low, high + 4 * RAD, (r + 0.35) / rows);
+    const root = direction(az, el);
+    // Combed down and back, away from the face.
+    const back = new V(0, 1, 0).cross(root).normalize().multiplyScalar(Math.sin(az) < 0 ? -1 : 1);
+    add(`Undercut ${r}-${i}`, {
+      root, heading: downward(root).addScaledVector(back, 0.35 * Math.abs(Math.sin(az))),
+      length: 0.012 + 0.006 * rnd(), hug: 1, lift: 0, gravity: 0, offset: 0.0022, flick: 0, front: true,
+    }, 0.0052, { undercut: true, accent: false, root: 0.8 });
+  }
+}
 
 /** Bangs run from the crown over the forehead, so no seam shows at the hairline. */
 function fringe(design: HairDesign, field: HairField, crown: Crown, jitter: (n?: number) => number, add: Add) {
   const { fringe: kind, volume, part, spike } = design;
   const scale = design.lockWidth / Math.sqrt(design.density);
-  const layers = [
+  const tousled = design.style === 'tousled';
+  const layers = tousled ? [
+    { count: 16, from: 0.86, lift: 0, size: 1 },
+    { count: 13, from: 0.74, lift: 0.8, size: 0.88 },
+  ] : [
     { count: 13, from: 0.62, lift: 0.0, size: 0.94 },
     { count: 10, from: 0.2, lift: 1, size: 1 },
   ];
@@ -411,7 +501,7 @@ function fringe(design: HairDesign, field: HairField, crown: Crown, jitter: (n?:
         flick,
         sweep: left.multiplyScalar(sweep),
         front: true,
-      }, (blunt ? 0.0135 : 0.0145) * scale * (1 + jitter(0.18)), { blunt: blunt || kind === 'none' });
+      }, (tousled ? 0.0118 : blunt ? 0.0135 : 0.0145) * scale * (1 + jitter(0.18)), { blunt: blunt || kind === 'none' });
     }
   });
 }

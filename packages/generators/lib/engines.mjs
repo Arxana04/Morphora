@@ -48,6 +48,7 @@ export const engines = {
     command(root, dir, params) {
       const prompt = typeof params.prompt === 'string' ? params.prompt.trim() : '';
       if (prompt.length < 3 || prompt.length > 400) throw invalid('Describe the motion in 3 to 400 characters.');
+      if (/[\0-\x08\x0b-\x1f\x7f]/.test(prompt)) throw invalid('Describe the motion in plain text.');
       const { python, models } = motionPaths(root);
       return {
         file: python,

@@ -33,7 +33,7 @@ const numberMap = (description) => ({
   additionalProperties: { type: 'number' },
 });
 
-const HAIR_STYLES = ['spiky', 'layered', 'wolf', 'bob', 'hime', 'long', 'ponytail', 'twinTails', 'custom'];
+const HAIR_STYLES = ['spiky', 'tousled', 'layered', 'wolf', 'bob', 'hime', 'long', 'ponytail', 'twinTails', 'custom'];
 const hexColor = { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' };
 
 export const TOOLS = [
@@ -168,8 +168,9 @@ export const TOOLS = [
         style: { type: 'string', enum: HAIR_STYLES, description: '"custom" draws only the locks you list.' },
         fringe: { type: 'string', enum: ['none', 'spikes', 'swept', 'curtain', 'blunt'] },
         baseColor: hexColor, tipColor: hexColor, accentColor: hexColor,
+        undercutColor: { ...hexColor, description: 'Adds short, close-lying sides and nape in this color below the main hair.' },
         settings: numberMap(
-          'frontLength, sideLength, backLength (cm); volume, spike, variation, tieHeight, tipBlend, accentAmount, curlStart (0..1); part (-1..1); lockWidth, density (multipliers); ahoge (0..4 loose top strands); curlRadius, curlPitch (mm); seed (integer).',
+          'frontLength, sideLength, backLength (cm); volume, spike, variation, tieHeight, tipBlend, accentAmount, curlStart, shade (0..1); part (-1..1); lockWidth, density (multipliers); ahoge (0..4 loose top strands); curlRadius, curlPitch (mm); seed (integer).',
         ),
         locks: {
           type: 'array',

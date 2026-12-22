@@ -98,6 +98,8 @@ export interface CharacterAssembler {
   setSkinTone(hexColor: string): void;
   /** Reshapes generated hair in place. Adding or removing a design needs loadCharacter. */
   setHairDesign(design: HairDesign): void;
+  /** Fits generated hair again after body or clothing changes. Cheap when nothing changed. */
+  refitHair(): void;
   setMaterialProperty(slot: AssetSlot, property: string, value: unknown): void;
   getConfiguration(): CharacterConfig;
   getInstance(): CharacterInstance | null;
@@ -179,7 +181,9 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private generation = 0;
   private readonly visibility = new BodyVisibility();
   private customShape = false;
-  private designedHair: { mesh: THREE.Mesh; field: HairField; geometry: THREE.BufferGeometry } | null = null;
+  /** A morph changed since the height was last measured. */
+  private shapeChanged = false;
+  private designedHair: { mesh: THREE.Mesh; field: HairField; geometry: THREE.BufferGeometry; stale?: boolean } | null = null;
 
   constructor(registry: AssetRegistry, loader: AssetLoader) {
     this.registry = registry;
@@ -334,7 +338,6 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         this.attachSlotObject(slotKey, pending.acquired, pending.meta, pending.socket, pending.transform);
       }
 
-      if (config.appearance.hairDesign) this.attachDesignedHair(config.appearance.hairDesign);
       this.hair = new HairAnimation(rootGroup);
       const composed = bodyMeta.id === 'body_male_alex_v2' && config.appearance.alexEyes === 'composed';
       if (composed) {
@@ -383,6 +386,11 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         if (!inactive.includes(morphName)) this.applyMorphToScene(morphName, morphValue);
       }
       this.applyProportionsAndHeight();
+      // Hair grows on the finished shape, so it needs the morphs and proportions first.
+      if (config.appearance.hairDesign) {
+        this.attachDesignedHair(config.appearance.hairDesign);
+        this.hair.rebind();
+      }
       applySkinTone(rootGroup, config.appearance.skinTone);
 
       const instance = this.buildInstanceHandle();
@@ -488,6 +496,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.slotInstances.set(slotKey, acquired);
     if (slotKey === 'upperClothing' || meta.wardrobeLayer === 2) this.syncOuterEase();
     if (slotKey === 'hair' || slotKey === 'upperClothing') this.syncHairFit();
+    if (slotKey !== 'hair' && slotKey !== 'weapon') this.hairFitChanged();
   }
 
   // Measure the underlayer in bind space. Ignore sleeves and the hanging hood.
@@ -521,13 +530,11 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     });
   }
 
-  /** Grows an editable hair design on the head that is mounted right now. */
-  private attachDesignedHair(design: HairDesign): void {
+  /** Measures the head, body and clothes that generated hair must rest on. */
+  private measureHairField(): HairField | null {
     const head = this.boneMap.Head;
     const body = this.bodyInstance;
-    if (!head || !body) return;
-    const inverse = this.reference.bindWorld.get(head)?.clone().invert();
-    if (!inverse) return;
+    if (!head || !body) return null;
     const meshes: THREE.SkinnedMesh[] = [];
     // Clothing takes part so long hair rests on a hood or collar. Other hair never does.
     for (const [slot, item] of [['body', body] as const, ...this.slotInstances]) {
@@ -539,7 +546,23 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         meshes.push(node);
       });
     }
-    const field = new HairField(hairSurface(meshes, head, inverse));
+    const known = new Map<THREE.Object3D, THREE.Matrix4>();
+    const rest = (node: THREE.Object3D): THREE.Matrix4 => {
+      let world = known.get(node);
+      if (!world) {
+        world = (this.reference.locals.get(node) ?? node.matrix).clone();
+        if (node.parent && node.parent !== this.rootGroup) world.premultiply(rest(node.parent));
+        known.set(node, world);
+      }
+      return world;
+    };
+    return new HairField(hairSurface(meshes, head, rest));
+  }
+
+  /** Grows an editable hair design on the head that is mounted right now. */
+  private attachDesignedHair(design: HairDesign): void {
+    const field = this.measureHairField();
+    if (!field) return;
     const built = buildHair(design, field);
     const mesh = new THREE.Mesh(built.geometry, new THREE.MeshStandardMaterial({
       name: 'mat_hair_design', vertexColors: true, roughness: 0.62, metalness: 0,
@@ -547,7 +570,11 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     mesh.name = 'DesignedHair';
     mesh.userData.hairAnimation = { profile: built.profile };
     mesh.userData.morphoraSlot = 'hair';
-    head.add(mesh);
+    this.boneMap.Head!.add(mesh);
+    // The hidden original keeps no springs, which would double the cost of every edit.
+    this.bodyInstance!.scene.traverse((node) => {
+      if (node.name.endsWith('_Hair')) node.userData.hairAnimation = { ...node.userData.hairAnimation, enabled: false };
+    });
     this.designedHair = { mesh, field, geometry: built.geometry };
     this.syncHairFit();
   }
@@ -556,20 +583,32 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     const hair = this.designedHair;
     if (!hair || !this.config) throw new Error('Load a character with a hair design before editing it.');
     const parsed = hairDesignSchema.parse(design);
-    if (JSON.stringify(parsed) === JSON.stringify(this.config.appearance.hairDesign)) return;
-    const built = buildHair(parsed, hair.field);
-    // The mesh object survives, so outlines and the scene keep their references.
-    // Rebinding while it is detached makes the hair springs let go of the old geometry.
-    const head = hair.mesh.parent!;
-    hair.mesh.removeFromParent();
-    this.hair?.rebind();
+    if (JSON.stringify(parsed) !== JSON.stringify(this.config.appearance.hairDesign)) this.growDesignedHair(parsed);
+  }
+
+  private growDesignedHair(design: HairDesign): void {
+    const hair = this.designedHair!;
+    if (hair.stale) hair.field = this.measureHairField() ?? hair.field;
+    hair.stale = false;
+    const built = buildHair(design, hair.field);
+    // Refill the geometry the springs restore on rebind. The mesh object survives,
+    // so outlines and the scene keep their references.
     hair.geometry.dispose();
-    hair.geometry = built.geometry;
-    hair.mesh.geometry = built.geometry;
+    hair.geometry.copy(built.geometry);
     hair.mesh.userData.hairAnimation = { profile: built.profile };
-    head.add(hair.mesh);
     this.hair?.rebind();
-    this.config.appearance.hairDesign = parsed;
+    this.config!.appearance.hairDesign = design;
+  }
+
+  /** The body or clothes changed shape. refitHair or the next hair edit measures them again. */
+  private hairFitChanged(): void {
+    if (this.designedHair) this.designedHair.stale = true;
+  }
+
+  /** Regrows generated hair if the body or clothes changed since it was fitted. */
+  refitHair(): void {
+    const design = this.config?.appearance.hairDesign;
+    if (this.designedHair?.stale && design) this.growDesignedHair(design);
   }
 
   private syncHairFit(): void {
@@ -647,11 +686,13 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.visibility.clear();
       this.customShape = false;
       Object.assign(this.config, nextConfig);
+      this.hairFitChanged();
       // Leave animation correctives to their drivers. Body sliders are absolute.
       for (const morph of this.capabilities!.supportedMorphs) {
         this.applyMorphToScene(morph, nextConfig.body.morphs[morph] ?? 0);
       }
       this.applyProportionsAndHeight();
+      this.refitHair();
       return;
     }
 
@@ -717,7 +758,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       const key = `accessories:${this.config.slots.accessories.length - 1}`;
       this.attachSlotObject(key, acquired, meta, ref.socket, ref.transform);
     } else {
-      this.removeAsset(slot);
+      this.detachAsset(slot);
       this.config.slots[slot] = ref;
       this.attachSlotObject(slot, acquired, meta, ref.socket, ref.transform);
       if (slot === "hair" || slot === "upperClothing") this.hair?.rebind();
@@ -726,6 +767,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     for (const [name, value] of Object.entries(this.config.body.morphs)) {
       if (this.capabilities?.supportedMorphs.some((key) => key === name)) this.applyMorphToScene(name, value);
     }
+    this.refitHair();
   }
 
   // Host supplies independently verified hashes for the loaded assets. No
@@ -747,6 +789,11 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   }
 
   removeAsset(slot: AssetSlot): void {
+    this.detachAsset(slot);
+    this.refitHair();
+  }
+
+  private detachAsset(slot: AssetSlot): void {
     this.visibility.remove(slot);
     if (!this.config) return;
     if (slot === 'body') {
@@ -761,6 +808,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         }
       }
       this.config.slots.accessories = [];
+      this.hairFitChanged();
       return;
     }
     const existing = this.slotInstances.get(slot);
@@ -768,6 +816,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       existing.scene.parent?.remove(existing.scene);
       existing.release();
       this.slotInstances.delete(slot);
+      if (slot !== 'hair' && slot !== 'weapon') this.hairFitChanged();
     }
     if (slot === 'hair' || slot === 'upperClothing') this.syncHairFit();
     if (slot === 'lowerClothing') this.showBaseShorts(true);
@@ -786,6 +835,10 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     const clamped = clamp(value, SECURITY_LIMITS.minMorphValue, SECURITY_LIMITS.maxMorphValue);
     this.visibility.clear();
     this.customShape = true;
+    if (this.config.body.morphs[name] !== clamped) {
+      this.shapeChanged = true;
+      this.hairFitChanged();
+    }
     this.config.body.morphs[name] = clamped;
     this.applyMorphToScene(name, clamped);
     if (name === 'shoulderWidth' || name === 'shoulderSlope') this.alignAnyaShoulders();
@@ -810,18 +863,19 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     };
     this.visibility.clear();
     this.customShape = true;
+    // An unrelated edit must not drop an animated character back to its rest pose.
+    if (!this.shapeChanged && (Object.keys(clamped) as BodyProportionKey[]).every((key) => clamped[key] === current[key])) return;
+    this.hairFitChanged();
     this.config.body.proportions = clamped;
     this.applyProportionsAndHeight();
   }
 
   setHeight(heightMeters: number): void {
     if (!this.config || !Number.isFinite(heightMeters)) return;
-    if (this.config.body.height !== heightMeters) this.hair?.reset();
-    this.config.body.height = clamp(
-      heightMeters,
-      SECURITY_LIMITS.minHeightMeters,
-      SECURITY_LIMITS.maxHeightMeters,
-    );
+    const height = clamp(heightMeters, SECURITY_LIMITS.minHeightMeters, SECURITY_LIMITS.maxHeightMeters);
+    if (!this.shapeChanged && this.config.body.height === height) return;
+    this.hair?.reset();
+    this.config.body.height = height;
     this.applyProportionsAndHeight();
   }
 
@@ -888,11 +942,15 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   private applyProportionsAndHeight(): void {
     if (!this.config || !this.rootGroup || !this.bodyInstance) return;
+    this.shapeChanged = false;
 
     applySkeletalProportions(this.boneMap, this.restPoseMap, this.config.body.proportions);
     this.alignAnyaShoulders();
 
     // Establish body scale independently of attached wardrobe and debug overlays.
+    // Generated hair hangs on the head bone: a tall spike must not shrink the character.
+    const hair = this.designedHair?.mesh;
+    hair?.removeFromParent();
     this.rootGroup.scale.setScalar(1);
     this.rootGroup.position.set(0, 0, 0);
     this.rootGroup.updateMatrixWorld(true);
@@ -918,6 +976,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.rootGroup.updateMatrixWorld(true);
     }
     this.reference.locals.set(this.rootGroup,this.rootGroup.matrix.clone());
+    if (hair) this.boneMap.Head?.add(hair);
   }
 
   private buildInstanceHandle(): CharacterInstance {

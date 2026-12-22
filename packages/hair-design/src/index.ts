@@ -1,15 +1,18 @@
 import * as T from 'three';
 import type { HairDesign } from '@character-studio/shared-types';
 import { direction, HairField, type HairSurface } from './field.js';
-import { growHair, hairline, type GrownLock, type HairTie } from './grow.js';
+import { growHair, hairline, undercutLine, type GrownLock, type HairTie } from './grow.js';
 
 export { HairField, direction, type HairSurface } from './field.js';
-export { growHair, hairline, type GrownLock, type Growth } from './grow.js';
+export { growHair, hairline, undercutLine, type GrownLock, type Growth } from './grow.js';
 export { curlPath } from './curl.js';
 
 const V = T.Vector3;
 const { clamp, lerp, smoothstep } = T.MathUtils;
 const SIDES = 8;
+const CEL_HEADROOM = 0.66;
+/** Cool multiply for painted hair shadows, linear. */
+const shadow = new T.Color(0.44, 0.37, 0.6);
 const ring = Array.from({ length: SIDES }, (_, i) => {
   const a = (i / SIDES) * 2 * Math.PI;
   return [Math.cos(a), Math.sin(a)] as const;
@@ -53,8 +56,10 @@ function sweep(out: Mesher, lock: GrownLock, field: HairField, palette: Palette,
   const path = curve.getSpacedPoints(rows - 1);
   const base = out.count;
   const rail = new V(), tangent = new V(), outward = new V(), wish = new V(), up = new V();
-  const p = new V(), n = new V(), c = new T.Color();
-  const start = lock.accent ? palette.accent : palette.base;
+  const p = new V(), n = new V(), c = new T.Color(), ink = new T.Color(), dim = new T.Color();
+  const tilt = seed < 0.5 ? -1 : 1;
+  const start = lock.undercut ? palette.undercut : lock.accent ? palette.accent : palette.base;
+  const plain = lock.accent || lock.undercut;
   for (let j = 0; j < rows; j++) {
     const t = j / (rows - 1);
     const at = path[j]!;
@@ -79,20 +84,31 @@ function sweep(out: Mesher, lock: GrownLock, field: HairField, palette: Palette,
     // rail × tangent keeps one winding for the whole lock and faces away from the head.
     up.crossVectors(rail, tangent).normalize();
 
-    const swell = 0.62 + 0.38 * smoothstep(t, 0, 0.28);
+    const root = lock.root ?? 0.62;
+    const swell = root + (1 - root) * smoothstep(t, 0, 0.28);
     const taper = lock.blunt ? lerp(1, 0.6, smoothstep(t, 0.92, 1)) : Math.pow(1 - smoothstep(t, lock.full ?? 0.35, 1.02), 0.8);
     const half = Math.max(0.0002, lock.width * swell * taper);
     const depth = Math.max(0.00015, Math.min(half * 0.36, 0.0052));
     const crescent = half * 0.24;
-    c.copy(start).lerp(palette.tip, lock.accent ? 0 : palette.reach * smoothstep(t, 1 - 0.85 * palette.reach, 1));
+    c.copy(start).lerp(palette.tip, plain ? 0 : palette.reach * smoothstep(t, 1 - 0.85 * palette.reach, 1));
     c.multiplyScalar(lerp(0.8, 1, smoothstep(t, 0, 0.3)) * (0.965 + 0.07 * seed));
+    const { shade } = palette;
+    if (shade) {
+      if (!plain) c.lerp(palette.tip, shade * palette.reach * smoothstep(t, 0.95 - 0.7 * palette.reach, 0.95));
+      // The cel shader brightens hair by 1.23, which clips pale colors to flat white.
+      c.multiplyScalar(lerp(1, Math.min(1, CEL_HEADROOM / Math.max(c.r, c.g, c.b)), shade));
+    }
     const flex = lock.anchor >= 1 ? 0 : clamp((t - lock.anchor) / (1 - lock.anchor), 0, 1);
     for (let m = 0; m < SIDES; m++) {
       const [x, y] = ring[m]!;
       p.copy(at).addScaledVector(rail, x * half).addScaledVector(up, y * depth - x * x * crescent);
-      n.copy(rail).multiplyScalar((x / half) * depth).addScaledVector(up, y + 0.0001).normalize();
+      n.copy(rail).multiplyScalar(x * lerp(depth / half, 0.8, shade)).addScaledVector(up, y + 0.0001).normalize();
+      // Painted shadow: under neighbouring locks at the root, down one side of each lock, and low on the head.
+      const dark = Math.min(1, 1.5 * shade) * Math.min(1, (1 - smoothstep(t, 0.1, 0.55)) * (0.35 + 0.65 * seed) + 0.85 * smoothstep(x * tilt, 0.1, 0.75)
+        + 0.45 * smoothstep(field.center.y - at.y, 0, 0.09));
+      ink.copy(c).lerp(dim.copy(c).multiply(shadow), dark);
       // Cut decides the highlight streaks in the cel shader from uv.x.
-      out.vertex(p, n, c, seed + x * 0.09, t, flex);
+      out.vertex(p, n, ink, seed + x * 0.09, t, flex);
     }
   }
   for (let j = 0; j < rows - 1; j++) for (let m = 0; m < SIDES; m++) {
@@ -106,22 +122,25 @@ function sweep(out: Mesher, lock: GrownLock, field: HairField, palette: Palette,
   }
 }
 
+const crownTop = () => Math.PI / 2;
+
 /** Thin shell under the locks so parting lines show hair, never bare scalp. */
-function cap(out: Mesher, field: HairField, palette: Palette) {
+function cap(out: Mesher, field: HairField, color: T.Color, shade: number, top: (az: number) => number, lift: number) {
   const columns = 40, rows = 9;
   const base = out.count;
   const p = new V(), n = new V();
-  const c = palette.base.clone().multiplyScalar(0.72);
+  const c = color.clone().multiplyScalar(0.72);
+  c.lerp(c.clone().multiply(shadow), shade);
   for (let r = 0; r <= rows; r++) for (let a = 0; a <= columns; a++) {
     const az = (a / columns) * 2 * Math.PI;
-    const el = lerp(Math.PI / 2, hairline(az), r / rows);
+    const el = lerp(top(az), hairline(az), r / rows);
     direction(az, el, n);
-    field.scalp(n, r === rows ? -0.002 : 0.0035, p);
+    field.scalp(n, r === rows ? -0.002 : lift, p);
     out.vertex(p, n, c, a / columns, r / rows, 0);
   }
   for (let r = 0; r < rows; r++) for (let a = 0; a < columns; a++) {
     const i = base + r * (columns + 1) + a, d = i + columns + 1;
-    if (r) out.index.push(i, d, i + 1);
+    if (r || top !== crownTop) out.index.push(i, d, i + 1);
     out.index.push(i + 1, d, d + 1);
   }
 }
@@ -151,7 +170,9 @@ interface Palette {
   base: T.Color;
   tip: T.Color;
   accent: T.Color;
+  undercut: T.Color;
   reach: number;
+  shade: number;
 }
 
 export interface HairBuild {
@@ -169,10 +190,14 @@ export function buildHair(design: HairDesign, field: HairField): HairBuild {
     base: new T.Color(design.baseColor),
     tip: new T.Color(design.tipColor),
     accent: new T.Color(design.accentColor),
+    undercut: new T.Color(design.undercutColor ?? design.baseColor),
     reach: design.tipBlend,
+    shade: design.shade ?? 0,
   };
   const out = new Mesher();
-  if (design.style !== 'custom' || locks.length) cap(out, field, palette);
+  if (design.style !== 'custom' || locks.length) cap(out, field, palette.base, palette.shade, crownTop, 0.0035);
+  // Slightly above the main shell, so the clipped sides show their own color.
+  if (design.undercutColor && design.style !== 'custom') cap(out, field, palette.undercut, 0, undercutLine, 0.0045);
   locks.forEach((lock, i) => {
     let length = 0;
     for (let k = 1; k < lock.path.length; k++) length += lock.path[k]!.distanceTo(lock.path[k - 1]!);
@@ -185,10 +210,15 @@ export function buildHair(design: HairDesign, field: HairField): HairBuild {
   return { geometry: out.build(), profile, locks: locks.length, triangles: out.index.length / 3 };
 }
 
-/** Reads the surfaces around the head from bind-pose skinned meshes. */
-export function hairSurface(meshes: readonly T.SkinnedMesh[], head: T.Bone, inverseBind: T.Matrix4): HairSurface {
+/**
+ * Reads the surfaces around the head in its rest frame. `rest` gives each bone's
+ * rest-pose matrix with the current proportions, so the result follows body
+ * builds and never depends on the animation frame that happens to be showing.
+ */
+export function hairSurface(meshes: readonly T.SkinnedMesh[], head: T.Object3D, rest: (bone: T.Object3D) => T.Matrix4): HairSurface {
   const positions: number[] = [], indices: number[] = [], mask: number[] = [];
-  const p = new V();
+  const toHead = rest(head).clone().invert();
+  const p = new V(), q = new V(), d = new V();
   const inHead = (bone: T.Object3D | null | undefined): boolean => {
     for (let node = bone; node; node = node.parent ?? null) if (node === head) return true;
     return false;
@@ -198,18 +228,26 @@ export function hairSurface(meshes: readonly T.SkinnedMesh[], head: T.Bone, inve
     const pos = g.getAttribute('position'), skin = g.getAttribute('skinIndex'), weight = g.getAttribute('skinWeight');
     if (!pos || !skin || !weight) continue;
     const own = mesh.skeleton.bones.map(inHead);
+    const joints = mesh.skeleton.bones.map((bone, i) => toHead.clone().multiply(rest(bone))
+      .multiply(mesh.skeleton.boneInverses[i]!).multiply(mesh.bindMatrix));
+    const morphs = g.morphTargetsRelative ? (g.morphAttributes.position ?? [])
+      .map((data, m) => ({ data, f: mesh.morphTargetInfluences?.[m] ?? 0 })).filter(({ f }) => f) : [];
     const base = positions.length / 3;
     const share = new Float32Array(pos.count);
     for (let i = 0; i < pos.count; i++) {
       p.fromBufferAttribute(pos, i);
-      const morphs = g.morphAttributes.position;
-      if (morphs && g.morphTargetsRelative) for (let m = 0; m < morphs.length; m++) {
-        const f = mesh.morphTargetInfluences?.[m];
-        if (f) p.add(new V().fromBufferAttribute(morphs[m]!, i).multiplyScalar(f));
+      for (const { data, f } of morphs) p.addScaledVector(d.fromBufferAttribute(data, i), f);
+      q.setScalar(0);
+      let total = 0;
+      for (let k = 0; k < 4; k++) {
+        const w = weight.getComponent(i, k), j = skin.getComponent(i, k);
+        if (!w || !joints[j]) continue;
+        q.addScaledVector(d.copy(p).applyMatrix4(joints[j]), w);
+        total += w;
+        if (own[j]) share[i]! += w;
       }
-      p.applyMatrix4(mesh.bindMatrix).applyMatrix4(inverseBind);
-      positions.push(p.x, p.y, p.z);
-      for (let k = 0; k < 4; k++) if (own[skin.getComponent(i, k)]) share[i]! += weight.getComponent(i, k);
+      if (total) q.divideScalar(total);
+      positions.push(q.x, q.y, q.z);
     }
     const count = g.index ? g.index.count : pos.count;
     for (let i = 0; i + 2 < count; i += 3) {
