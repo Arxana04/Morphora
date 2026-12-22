@@ -37,8 +37,8 @@ export function bakeSprintHair(
     for (let i = loop ? -n : 0; i <= n; i++) {
       mixer.setTime((i + (loop ? n : 0)) * dt);
       const progress = T.MathUtils.smoothstep(i / n, 0, 1);
-      solver.update(
-        dt,
+      updateMovingHair(
+        solver, root, dt,
         0,
         speed * (loop ? 1 : clip.name.endsWith('_Start') ? progress : 1 - progress),
       );
@@ -94,5 +94,27 @@ export function bakeSprintHair(
     clip.tracks.push(
       new T.NumberKeyframeTrack(mesh.uuid + '.morphTargetInfluences', times, values),
     );
+  }
+}
+
+// Feed character-relative airflow through the same world-space wind interface
+// used by the preview. Restore the caller's provider even on an interrupted frame.
+export function updateMovingHair(
+  solver: HairAnimation, root: T.Object3D, dt: number, distance: number, speed: number,
+) {
+  if (!(speed > 0) || !(dt > 0)) return solver.update(dt, distance);
+  const ambient = solver.wind;
+  if (solver.enabled && ambient === solver.preview) solver.preview.update(dt);
+  solver.wind = {
+    sample(position, out) {
+      ambient?.sample(position, out);
+      const back = new T.Vector3(0, 0, -1).transformDirection(root.matrixWorld);
+      out.addScaledVector(back, Math.min(1, speed / 6));
+    },
+  };
+  try {
+    solver.update(dt, distance);
+  } finally {
+    solver.wind = ambient;
   }
 }

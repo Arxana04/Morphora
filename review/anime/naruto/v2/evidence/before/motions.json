@@ -1,0 +1,121 @@
+{
+  "clips": {
+    "Shinobi_Idle_Relaxed": "pass",
+    "Shinobi_Idle_Alert": "pass",
+    "Shinobi_Idle_Combat": "pass",
+    "Shinobi_Idle_Casual": "pass",
+    "Ninja_Sprint": "pass",
+    "Ninja_Jump_Landing": "pass",
+    "Idle": "pass",
+    "Walk_Forward": "pass",
+    "Run_Forward": "pass",
+    "Sprint_Forward": "pass",
+    "Jump": "pass"
+  },
+  "metrics": {
+    "full": {
+      "draws": 22,
+      "triangles": 201654
+    },
+    "face": {
+      "draws": 16,
+      "triangles": 193608
+    },
+    "uncovered": {
+      "draws": 2,
+      "triangles": 29538
+    },
+    "protector": {
+      "draws": 2,
+      "triangles": 18072
+    },
+    "hair": {
+      "draws": 2,
+      "triangles": 25520
+    },
+    "hairBand": {
+      "draws": 4,
+      "triangles": 43592
+    },
+    "jacket": {
+      "draws": 2,
+      "triangles": 77124
+    },
+    "jacketWorn": {
+      "draws": 20,
+      "triangles": 198182
+    },
+    "pants": {
+      "draws": 2,
+      "triangles": 5760
+    },
+    "pantsWorn": {
+      "draws": 20,
+      "triangles": 179858
+    },
+    "outfit": {
+      "draws": 20,
+      "triangles": 172116
+    },
+    "upper": {
+      "draws": 6,
+      "triangles": 113392
+    },
+    "lower": {
+      "draws": 10,
+      "triangles": 15132
+    },
+    "lighting": {
+      "draws": 16,
+      "triangles": 193608
+    },
+    "Shinobi_Idle_Relaxed": {
+      "draws": 22,
+      "triangles": 201654
+    },
+    "Shinobi_Idle_Alert": {
+      "draws": 22,
+      "triangles": 201654
+    },
+    "Shinobi_Idle_Combat": {
+      "draws": 22,
+      "triangles": 201654
+    },
+    "Shinobi_Idle_Casual": {
+      "draws": 22,
+      "triangles": 201654
+    },
+    "Ninja_Sprint": {
+      "draws": 22,
+      "triangles": 201654
+    },
+    "Ninja_Jump_Landing": {
+      "draws": 22,
+      "triangles": 201654
+    },
+    "Idle": {
+      "draws": 22,
+      "triangles": 201654
+    },
+    "Walk_Forward": {
+      "draws": 22,
+      "triangles": 201654
+    },
+    "Run_Forward": {
+      "draws": 22,
+      "triangles": 201654
+    },
+    "Sprint_Forward": {
+      "draws": 22,
+      "triangles": 201654
+    },
+    "Jump": {
+      "draws": 22,
+      "triangles": 201654
+    },
+    "attack": {
+      "draws": 59,
+      "triangles": 208250
+    }
+  }
+}

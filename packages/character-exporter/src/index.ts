@@ -1,3 +1,4 @@
+export { updateMovingHair } from './sprintHair.js';
 import { bakeSprintHair } from './sprintHair.js';
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';

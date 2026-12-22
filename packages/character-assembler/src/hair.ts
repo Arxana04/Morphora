@@ -400,7 +400,7 @@ export class HairAnimation {
         }
     }
   }
-  update(dt: number, distance = 0, forwardSpeed = 0) {
+  update(dt: number, distance = 0) {
     if (!this.surfaces.length || !(dt > 0)) return;
     this.root.updateWorldMatrix(true, true);
     this.origin.setFromMatrixPosition(this.head.matrixWorld);
@@ -417,8 +417,6 @@ export class HairAnimation {
     if (this.enabled && this.wind === this.preview) this.preview.update(dt);
     this.force.setScalar(0);
     this.wind?.sample(this.origin, this.force);
-    if(forwardSpeed>0) this.force.addScaledVector(
-      a.set(0,0,-1).transformDirection(this.root.matrixWorld), Math.min(1,forwardSpeed/6));
     this.force.clampLength(0, 1);
     if (this.debug.parent) this.debug.matrix.copy(this.debug.parent.matrixWorld).invert();
     this.debug.matrixAutoUpdate = false;

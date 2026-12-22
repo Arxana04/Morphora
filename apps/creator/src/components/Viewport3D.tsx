@@ -1,3 +1,4 @@
+import { updateMovingHair } from '@character-studio/character-exporter';
 import { ATTACK } from '../aniguard/attack';
 import {createHeadView} from '../runtime/headView';
 import { Appearance } from './StudioTheme';
@@ -388,7 +389,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       motion.current?.update(delta);
       const instance = instanceRef.current;
       instance?.face.update(delta);
-      instance?.hair.update(delta, _.camera.position.length(), sprintSpeed(instance.object3D));
+      if (instance) updateMovingHair(instance.hair, instance.object3D, delta, _.camera.position.length(), sprintSpeed(instance.object3D));
     } else if (useMotion.getState().clip) {
       motion.current?.update(delta);
     }

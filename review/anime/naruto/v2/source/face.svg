@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 300 300">
+<defs>
+ <clipPath id="lid"><path d="M63 92 Q94 90 129 108 Q99 132 72 108Z"/></clipPath>
+ <g id="side">
+  <path fill="#da8c68" d="M58 84Q93 81 134 104L128 113Q94 95 58 84"/>
+  <path fill="#603321" d="M49 60Q73 52 132 87L136 93L124 91Q74 60 49 60"/>
+  <path fill="#bf7f23" d="M54 59Q80 56 132 90Q73 61 54 59"/>
+  <g clip-path="url(#lid)">
+   <rect width="150" height="140" fill="#fffaf5"/>
+   <circle cx="101" cy="104" r="14" fill="#14233d"/>
+   <circle cx="101" cy="104" r="12.4" fill="#235289"/>
+   <path d="M90 108Q101 114 112 108Q101 125 90 108" fill="#57baf0"/>
+   <circle cx="101" cy="104" r="5.6" fill="#0e1930"/>
+   <path d="M61 100Q83 94 130 113V80H60Z" fill="#34293f" opacity=".23"/>
+   <circle cx="95" cy="102" r="1.9" fill="white"/>
+  </g>
+  <path fill="#291c27" d="M59 89Q95 86 130 108Q91 92 66 94L74 110Z M76 111Q90 121 113 117Q90 124 76 111 M72 83Q92 79 116 94Q96 83 72 83"/>
+  <path fill="#643828" d="M50 134Q71 133 104 142Q67 138 50 134M53 167Q79 156 104 156Q73 161 53 167M60 199Q78 180 105 174Q78 185 60 199"/>
+ </g>
+</defs>
+<rect width="300" height="300" fill="#ffd1ad"/>
+<use href="#side"/><use href="#side" transform="translate(300) scale(-1 1)"/>
+<path fill="#b3654d" d="M151 132L145 153L151 155L148 151Z M142 158L158 158L150 164Z"/>
+<path fill="#623431" d="M119 201Q135 195 148 196L167 196L181 200Q158 198 148 199Q135 198 119 201"/>
+<path fill="#d98c6d" d="M140 209Q150 211 160 209Q151 215 140 209"/>
+</svg>
