@@ -353,7 +353,9 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
       if (turn < 1) {
         const swing = new T.Quaternion().setFromUnitVectors(shoulder, outwardEnd);
         e.copy(shoulder).applyQuaternion(new T.Quaternion().slerp(swing, turn));
-        const target = pivot.clone().addScaledVector(e, lerp(rooted, level, turn));
+        // A close fit moves the pivot into the open air below the arm; the center must stay inside the shoulder.
+        const above = pivot.clone().setZ(joint.z), roof = skin.reach(above, e, 0.14 * size)?.distance ?? Infinity;
+        const target = above.addScaledVector(e, Math.min(lerp(rooted, level, turn), Math.max(0.02 * size, roof - 0.022 * size)));
         center.copy(target).setZ(joint.z);
       } else {
         const blend = smoothstep(s, begin, begin + 0.06);
