@@ -22,6 +22,8 @@ export class Sheet {
   readonly relief: number[] = [];
   /** Vertices the smoothing pass must leave alone. */
   readonly pinned = new Set<number>();
+  /** Where seam vertices lie on the pattern of the part sewn to them, so marks run up to the seam. */
+  readonly seams = new Map<number, Chart[]>();
   readonly quads: number[] = [];
   /** Palette entry per quad. */
   readonly region: number[] = [];
@@ -335,9 +337,9 @@ export class Garment {
     marks.forEach((mark, k) => byPart.set(mark.fold.part, [...(byPart.get(mark.fold.part) ?? []), k]));
     // Where each vertex lies across each mark. Shared vertices give both faces the same cut.
     const across = sheet.position.map((_, i) => {
-      const found = new Map<number, number>(), chart = sheet.chart[i]!;
+      const found = new Map<number, number>();
       const traced = new Map<Fold, Trace>();
-      for (const k of byPart.get(chart.part) ?? []) {
+      for (const chart of [sheet.chart[i]!, ...(sheet.seams.get(i) ?? [])]) for (const k of byPart.get(chart.part) ?? []) {
         const { fold, offset, half } = marks[k]!;
         let at = traced.get(fold);
         if (!at) traced.set(fold, (at = trace(fold, chart.s, chart.t)));

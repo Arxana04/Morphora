@@ -108,6 +108,8 @@ export function cutBottom(design: BottomDesign, body: BodyForm, shoes: Surface |
         previous = a;
         return a;
       });
+      const across = (m: number) => ((m / M) * 2 * Math.PI > Math.PI * 1.55 ? m / M - 1 : m / M) * 2 * Math.PI * 0.06 * size;
+      loop.forEach((i, m) => sheet.seams.set(i, [...(sheet.seams.get(i) ?? []), { part: name, s: across(m), t: crotch }]));
       const steps = Math.max(8, Math.round((crotch - hem) / (0.0118 * size)));
       const heights = [...Array.from({ length: steps }, (_, r) => lerp(crotch, hem + 0.009, (r + 1) / steps)), hem + 0.0045, hem];
       const found = heights.map((y) => {
@@ -142,7 +144,7 @@ export function cutBottom(design: BottomDesign, body: BodyForm, shoes: Surface |
         // The legs part gradually below the seam and never cross the middle.
         const inner = 0.0022 + 0.02 * smoothstep(crotch - y, 0.02, 0.3) * (1 - design.fit * 0.6);
         if (p.x * side < inner) p.x = side * inner;
-        return sheet.add(p, anchors[m] ?? skin.nearest(p).anchor, dir, { part: name, s: ((m / M) * 2 * Math.PI > Math.PI * 1.55 ? (m / M - 1) : m / M) * 2 * Math.PI * 0.06 * size, t: y }, [m / M, 0.2 + down * 0.8]);
+        return sheet.add(p, anchors[m] ?? skin.nearest(p).anchor, dir, { part: name, s: across(m), t: y }, [m / M, 0.2 + down * 0.8]);
       }))];
       sheet.weave(loops, true, (row) => (row === loops.length - 2 ? LINE : 0));
     }
@@ -200,8 +202,8 @@ function legFolds(design: BottomDesign, { crotch, knee, ankle, hem, size: k }: M
   // A long light plane down the outside, bent at the knee.
   const shin = Math.max(hem, ankle) + 0.06 * k;
   const plane = (part: string, path: [number, number][], width: number, kind: Fold['kind'] = 'rim') => folds.push({ part, kind, full: true, width: width * k, height: 0, path: sweep(path.map(([s, t]) => [s * k, t])) });
-  for (const part of ['Left', 'Right']) plane(part, [[0.149, crotch + 0.02], [0.146, lerp(crotch, knee, 0.5)], [0.152, knee + 0.03 * k], [0.146, knee - 0.02 * k], [0.149, Math.min(shin, knee - 0.05 * k)], [0.149, hem - 0.03]], 0.036);
-  for (const side of [1, -1]) plane('hips', [[side * 0.196, crotch - 0.03], [side * 0.196, crotch + 0.12 * k], [side * 0.196, crotch + 0.3 * k]], 0.036);
+  for (const part of ['Left', 'Right']) plane(part, [[0.149, crotch + 0.02], [0.146, lerp(crotch, knee, 0.5)], [0.152, knee + 0.03 * k], [0.146, knee - 0.02 * k], [0.149, Math.min(shin, knee - 0.05 * k)], [0.149, hem - 0.03]], 0.031);
+  for (const side of [1, -1]) plane('hips', [[side * 0.196, crotch - 0.03], [side * 0.196, crotch + 0.12 * k], [side * 0.196, crotch + 0.3 * k]], 0.031);
   // Fly and center-back seam.
   plane('hips', [[0, crotch + 0.004], [0, crotch + 0.3 * k]], 0.0009, 'shade');
   plane('hips', [[0.3912, crotch + 0.004], [0.3912, crotch + 0.3 * k]], 0.0014, 'shade');

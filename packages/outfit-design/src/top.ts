@@ -187,8 +187,9 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
   const neckRadius = neckHit?.distance ?? 0.045;
   const scoop = { none: [1.75, 0.05], crew: [1.5, 0.026], stand: [1.42, 0.02], high: [1.5, 0.024], cowl: [1.72, 0.034] }[inner ? 'crew' : design.collar] as [number, number];
   const ridge = (x: number) => skin.leave(o.set(x, shoulderJoint.y - 0.03 * size, shoulderJoint.z), up, 0.4)?.point.y ?? shoulderJoint.y;
-  const neckX = neckRadius * scoop[0], neckY = ridge(neckX);
-  const tipX = shoulderJoint.x - 0.01 * size, tipY = ridge(tipX);
+  // A wide neckline still leaves a shoulder on a narrow frame.
+  const tipX = shoulderJoint.x - 0.01 * size, neckX = Math.min(neckRadius * scoop[0], tipX * 0.68), neckY = ridge(neckX);
+  const tipY = ridge(tipX);
   const pad = design.kind === 'shirt' || inner ? 0 : 0.022 * size;
   // A tailored shoulder runs straight from the collar to its tip.
   const level = (x: number) => {
@@ -222,6 +223,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
     const xTop = atNeck ? neckX * Math.sin(bend) : lerp(neckX, tipX, seam);
     const yTop = atNeck ? neckY - (back ? 0.004 : scoop[1]) * size * Math.cos(bend) ** 1.4 : ridge(xTop);
     const raise = atNeck ? 0 : level(xTop);
+    const missed = new Set<number>();
     for (let r = 1; r <= RISE; r++) {
       const t = r / RISE;
       const key = `${side}:${c}`;
@@ -244,7 +246,9 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
       if (!atNeck && r === RISE) aim.set(0, 1, 0);
       origin.x *= side;
       aim.x *= side;
-      const hit = turn > 0.9 && !atNeck ? skin.leave(origin, aim, 0.3) : skin.exit(origin, aim, 0.3);
+      // Beside the armpit a ray can start in open air, below the arm.
+      const hit = atNeck ? skin.exit(origin, aim, 0.3) : skin.leave(origin, aim, 0.3);
+      if (!hit) missed.add(r);
       const base = hit?.point ?? origin.clone().addScaledVector(aim, 0.08);
       const give = ease * lerp(1, 0.42, smoothstep(t, 0.4, 1)) + (atNeck ? 0 : pad * seam ** 2 * t);
       const p = base.clone().addScaledVector(aim, give);
@@ -254,6 +258,22 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
         { part: 'torso', s: side * (back ? arc[HALF]! - x * ratio : x * ratio), t: p.y }, [((back ? HALF - c : c) * side + N) % N / N, (p.y - hem) / 1.2]);
       column.push(index);
       if (r === RISE && !atNeck) shoulderTops.set(key, index);
+    }
+    if (!atNeck) {
+      const at = (r: number) => sheet.position[column[r]!]!;
+      for (const r of missed) {
+        let low = r - 1, high = r + 1;
+        while (missed.has(low)) low--;
+        while (missed.has(high)) high++;
+        const p = at(low).clone().lerp(at(high), (r - low) / (high - low));
+        at(r).copy(p);
+        Object.assign(sheet.anchor[column[r]!]!, skin.nearest(p).anchor);
+      }
+      // An even armhole and shoulder instead of the bumps of the muscles below.
+      for (let pass = 0; pass < 3; pass++) {
+        const even = column.map((_, r) => (r && r < RISE ? at(r).clone().multiplyScalar(2).add(at(r - 1)).add(at(r + 1)).multiplyScalar(0.25) : at(r).clone()));
+        even.forEach((p, r) => at(r).copy(p));
+      }
     }
     if (c <= NECK) neckline.push({ index: column.at(-1)!, angle: side * (back ? Math.PI - bend : bend) });
     return column;
@@ -333,7 +353,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
       if (turn < 1) {
         const swing = new T.Quaternion().setFromUnitVectors(shoulder, outwardEnd);
         e.copy(shoulder).applyQuaternion(new T.Quaternion().slerp(swing, turn));
-        const target = pivot.clone().addScaledVector(e, depth(e));
+        const target = pivot.clone().addScaledVector(e, lerp(rooted, level, turn));
         center.copy(target).setZ(joint.z);
       } else {
         const blend = smoothstep(s, begin, begin + 0.06);
@@ -403,6 +423,9 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
   const collarRows: number[][] = [base], hood: number[][] = [];
   const kind = inner ? 'crew' : design.collar;
   const roots = base.map((i) => sheet.position[i]!.clone());
+  // Collars follow an even line around the neck, not the small steps of the shoulder seams.
+  let even = roots.map((p) => p.y);
+  if (!open) for (let pass = 0; pass < 6; pass++) even = even.map((y, m, l) => (y * 2 + l[(m + 1) % l.length]! + l[(m + l.length - 1) % l.length]!) / 4);
   const pleat = roots.map((p, m) => PLACKET.some((x) => Math.abs(Math.abs(p.x) - x) < 1e-5) && Math.cos(bends[m]!) > 0);
   const chin = chinHeight(body);
   if (kind === 'cowl') {
@@ -416,7 +439,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
         const ripple = 1 + 0.05 * Math.sin(bend * 2 + 0.7) + 0.04 * Math.sin(bend * 5 + 2);
         const rolls = roll * deep * hoodRolls(Math.abs(bend) / Math.PI, t, Math.sign(bend) || 1) * Math.sin(Math.PI * Math.min(1, t * 1.3));
         const p = b.clone().addScaledVector(d, q.x * ripple + rolls);
-        p.y += q.y;
+        p.y += q.y + (even[m]! - b.y) * Math.min(1, t * 3);
         const wall = skin.exit(o.set(0, p.y, zNeck), d, 0.16), own = Math.hypot(p.x, p.z - zNeck);
         if (wall && own < wall.distance + 0.008) p.addScaledVector(d, wall.distance + 0.008 - own);
         return p;
@@ -477,9 +500,9 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
         // Dips under the chin, stands taller at the nape.
         let rise = height * (kind === 'crew' ? 1 : 1 + 0.1 * -facing);
         const limit = chin - 0.002 * size + lerp(-0.004, 0.012, design.collarHeight) * size * Number(kind === 'high');
-        if (facing > -0.2 && kind !== 'crew') rise = Math.min(rise, lerp(limit + 0.02 * size, limit, smoothstep(facing, -0.2, 0.75)) - b.y);
+        if (facing > -0.2 && kind !== 'crew') rise = Math.min(rise, lerp(limit + 0.02 * size, limit, smoothstep(facing, -0.2, 0.75)) - even[m]!);
         rise = Math.max(rise, 0.012);
-        const p = b.clone().addScaledVector(up, rise * t);
+        const p = b.clone().addScaledVector(up, rise * t + (even[m]! - b.y) * t);
         const curve = kind === 'crew' ? flare * rise * t : flare * rise * t ** 1.4 + 0.0035 * Math.sin(Math.PI * t);
         p.addScaledVector(d, curve);
         // Stand clear of the neck so the head can turn inside it.
@@ -619,7 +642,7 @@ function topFolds(design: TopDesign, { hem, waist, pit, size: k, arc, flank, arm
   const seams: Fold[] = [];
   const seam = (part: string, path: [number, number][], width: number, kind: Fold['kind'] = 'rim') => seams.push({ part, path: sweep(path), width: width * k, height: 0, kind, full: true });
   for (const side of [1, -1]) {
-    seam('torso', [[side * flank, pit + 0.01], [side * (flank - 0.004), y(0.5)], [side * (flank + 0.003), y(0.12)], [side * (flank - 0.003), y(-0.1)], [side * flank, low(0.5)], [side * flank, hem - 0.02]], jacket ? 0.033 : 0.012);
+    seam('torso', [[side * flank, pit + 0.01], [side * (flank - 0.004), y(0.5)], [side * (flank + 0.003), y(0.12)], [side * (flank - 0.003), y(-0.1)], [side * flank, low(0.5)], [side * flank, hem - 0.02]], jacket ? 0.029 : 0.012);
     // Light on the top of the shoulders, seen from behind as a yoke.
     if (jacket) seams.push({ part: 'torso', kind: 'rim', width: 0.012 * k, height: 0, path: sweep([0.07, 0.1, 0.125, 0.15].map((x) => [side * (arc - x * k * (arc / (2 * flank)) * 1.02), shoulder(x * k) - 0.004 * k] as [number, number])) });
   }
