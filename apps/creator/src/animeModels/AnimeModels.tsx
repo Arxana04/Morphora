@@ -1,4 +1,5 @@
 import { NINJA_SPRINT } from '../aniguard/ninja'
+import { useStudioWheel } from '../components/useStudioWheel'
 import { StudioLights } from '../components/StudioLights'
 import { StudioEffects } from '../components/StudioEffects'
 import { ThemeToggle } from '../components/StudioTheme'
@@ -256,6 +257,9 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
   const [radius, setRadius] = useState(45)
   const [strength, setStrength] = useState(4)
   const [color, setColor] = useState('#bc98ff')
+  const orbit = React.useRef<React.ElementRef<typeof OrbitControls>>(null)
+  const stage = React.useRef<HTMLDivElement>(null)
+  useStudioWheel(stage, orbit, true)
   const [view, setView] = useState('Color')
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
@@ -330,7 +334,7 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
   }
   return (
     <section>
-      <div className="cast-stage">
+      <div className="cast-stage" ref={stage}>
         <Canvas
           shadows
           camera={{
@@ -348,13 +352,14 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
           </group>
           {sea && <Playback actor={actor} clip={sea.clip} speed={paused ? 0 : speed} />}
           <OrbitControls
+            ref={orbit}
             makeDefault
             target={[0, framing.height / 2, 0]}
             minDistance={0.15}
             maxDistance={Math.max(7, framing.distance * 2)}
           />
         </Canvas>
-        <footer>Drag to rotate · Scroll to zoom · Right-drag to pan</footer>
+        <footer>Drag to rotate · Two-finger slide to pan · Pinch or Ctrl + scroll to zoom</footer>
       </div>
       <aside>
         <h2>{characterLabel(name, !sea)}</h2>

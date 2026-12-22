@@ -1,6 +1,7 @@
 import { posedClothing } from '../aniguard/clearance'
 import { capturePose, idleTransition, isIdle, idles, ninjaIdle } from '../aniguard/idle'
 import { ninjaSprint, ninjaJump } from '../aniguard/ninja'
+import { useStudioWheel } from '../components/useStudioWheel'
 import { StudioLights } from '../components/StudioLights'
 import { StudioEffects } from '../components/StudioEffects'
 import { HairIcon } from '../components/HairIcon';
@@ -213,6 +214,8 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
   const [grid,showGrid] = useState(true)
   const [wire,showWire] = useState(false)
   const orbit = React.useRef<React.ElementRef<typeof OrbitControls>>(null)
+  const stage = React.useRef<HTMLDivElement>(null)
+  useStudioWheel(stage, orbit, true)
   const [category,choose] = useState(categories[0]!)
   function edit(next:Look){
     setPast([...past.slice(-49),look])
@@ -279,7 +282,7 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
         <item.icon size={17}/><span>{item.title}</span>
       </button>)}
     </div>
-    <div className="cast-stage">
+    <div className="cast-stage" ref={stage}>
       <div className="cast-viewport-tools">
         <button title="Undo" aria-label="Undo" disabled={!past.length} onClick={()=>{
           setFuture([...future,look]);apply(past.at(-1)!);setPast(past.slice(0,-1))
@@ -298,7 +301,7 @@ function Controls({name,root,clip,setClip,storageKey}:Props & {root:T.Group;stor
         <StudioGround grid={grid}/>
         <OrbitControls ref={orbit} makeDefault target={[0,.91,0]} minDistance={.4} maxDistance={8}/>
       </Canvas>
-      <footer>Drag to rotate · Scroll or pinch to zoom</footer>
+      <footer>Drag to rotate · Two-finger slide to pan · Pinch or Ctrl + scroll to zoom</footer>
     </div>
     <aside key={category.title}>
       <h2>{characterLabel(name)}</h2>
