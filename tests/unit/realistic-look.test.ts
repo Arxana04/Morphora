@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bakePortrait, detailImage, detailNormal, portraitMaps, skinAlbedo, surfaceKind, type DetailName } from '@character-studio/material-system';
+import { bakePortrait, detailImage, DIFFUSION_SIZE, diffusionProfile, diffusionTexture, detailNormal, portraitMaps, skinAlbedo, surfaceKind, type DetailName } from '@character-studio/material-system';
 import { bakeRealistic, projectTiles } from '@character-studio/character-exporter';
 import { CharacterConfigSchema, createDefaultCharacterConfig } from '@character-studio/shared-types';
 import { illustrate } from '../../apps/creator/src/runtime/anime';
-import { lightLoop, realize, strandFrame } from '../../apps/creator/src/runtime/realistic';
+import { lightLoop, realize, strandFrame, tissueFrame } from '../../apps/creator/src/runtime/realistic';
 import { COMMANDS } from '../../apps/creator/src/agent/commands';
 import { useCreatorStore } from '../../apps/creator/src/store/useCreatorStore';
 import { TOOLS } from '../../packages/morphora-mcp/lib/mcp-server.mjs';
@@ -57,6 +57,7 @@ describe('look setting', () => {
 
 describe('generated detail', () => {
   const names: DetailName[] = ['skin', 'folds', 'strands', 'jersey', 'twill', 'plain', 'fleece', 'leather'];
+  const single: DetailName[] = ['eye', 'lips'];
   it.each(names)('%s wraps without a visible seam', (name) => {
     const { data, width, height } = detailImage(name);
     const step = (a: number, b: number) => [0, 1, 2, 3].reduce((sum, k) => sum + Math.abs(data[a * 4 + k]! - data[b * 4 + k]!), 0);
@@ -70,25 +71,56 @@ describe('generated detail', () => {
   it('is deterministic', async () => {
     const digest = async (data: Uint8Array) => Buffer.from(await crypto.subtle.digest('SHA-256', Uint8Array.from(data))).toString('hex').slice(0, 16);
     const all: Record<string, string> = {};
-    for (const name of names) all[name] = await digest(detailImage(name).data);
+    for (const name of [...names, ...single]) all[name] = await digest(detailImage(name).data);
     for (const profile of ['alex', 'anya'] as const) all[profile] = await digest(portraitMaps(profile).relief.data);
     expect(all).toMatchSnapshot();
   });
 
-  it('exports unit normals and keeps the painted eyes', () => {
+  it('exports unit normals', () => {
     const normal = detailNormal('jersey', 0.5).data;
     for (let i = 0; i < normal.length; i += 404) {
       const l = Math.hypot(...[0, 1, 2].map((k) => normal[i + k]! / 127.5 - 1));
       expect(Math.abs(l - 1)).toBeLessThan(0.02);
     }
-    const white = { data: new Uint8Array(64 * 64 * 4).fill(255), width: 64, height: 64 };
-    const baked = bakePortrait('anya', white, [0.2, 0.1, 0.05], detailImage('skin'));
+  });
+
+  it('bakes an eye that takes its colour from the painted iris and ignores skin tone', () => {
+    // A white atlas with one flat iris colour under both eyes.
+    const atlas = (rgb: number[]) => {
+      const data = new Uint8Array(256 * 256 * 4).fill(255);
+      for (let y = 66; y < 112; y++) for (const cx of [79, 177]) for (let x = cx - 19; x < cx + 19; x++) data.set(rgb, 4 * (y * 256 + x));
+      return { data, width: 256, height: 256 };
+    };
     const at = (image: { data: Uint8Array }, x: number, y: number) => [...image.data.slice(4 * (y * 1024 + x), 4 * (y * 1024 + x) + 3)];
-    expect(Math.min(...at(baked.color, 316, 356))).toBeGreaterThan(220); // the eye ignores skin tone
-    expect(at(baked.color, 512, 200)[2]).toBeLessThan(120); // the forehead does not
-    expect(at(baked.surface, 316, 356)[0]).toBe(255); // wet
-    expect(at(baked.surface, 512, 200)[0]).toBe(0);
-    expect(at(baked.surface, 316, 356)[2]).toBe(0); // never metal
+    const light = bakePortrait('anya', atlas([30, 90, 220]), [1, 1, 1], detailImage('skin'));
+    const dark = bakePortrait('anya', atlas([30, 90, 220]), [0.2, 0.1, 0.05], detailImage('skin'));
+    const green = bakePortrait('anya', atlas([30, 200, 60]), [1, 1, 1], detailImage('skin'));
+    for (const [x, y] of [[316, 356], [316, 410], [410, 370]] as const) expect(at(dark.color, x, y)).toEqual(at(light.color, x, y));
+    expect(Math.max(...at(light.color, 316, 356))).toBeLessThan(30); // pupil
+    const blue = at(light.color, 316, 410);
+    expect(blue[2]).toBeGreaterThan(blue[0]! + 20);
+    const leaf = at(green.color, 316, 410);
+    expect(leaf[1]).toBeGreaterThan(leaf[2]! + 20);
+    expect(at(dark.color, 512, 200)[2]).toBeLessThan(120); // the forehead does take the tone
+    expect(at(light.surface, 316, 356)[0]).toBe(255); // wet
+    expect(at(light.surface, 512, 200)[0]).toBe(0);
+    expect(at(light.surface, 316, 356)[2]).toBe(0); // never metal
+  }, 30_000);
+
+  it('diffuses skin light by curvature and leaves flat skin alone', () => {
+    const [width, height] = DIFFUSION_SIZE;
+    const data = diffusionProfile();
+    const at = (x: number, y: number) => [...data.slice(4 * (y * width + x), 4 * (y * width + x) + 3)] as [number, number, number];
+    for (let x = 0; x < width; x++) for (const v of at(x, 0)) expect(Math.abs(v)).toBeLessThan(1e-6);
+    // At the terminator of a tight curve light bleeds past it, red furthest.
+    const edge = at(width >> 1, height >> 1);
+    expect(edge[0]).toBeGreaterThan(edge[1]);
+    expect(edge[1]).toBeGreaterThan(edge[2]);
+    expect(edge[2]).toBeGreaterThan(0);
+    expect(data.every(Number.isFinite)).toBe(true);
+    const texture = diffusionTexture();
+    expect(texture.image.data).toHaveLength(width * height * 4);
+    texture.dispose();
   });
 
   it('keeps skin tones in order and in range', () => {
@@ -127,9 +159,25 @@ function compile(material: THREE.Material) {
   return { ...shader, key: material.customProgramCacheKey() };
 }
 
+describe('tissue measurements', () => {
+  it('reads curvature from the bind pose', () => {
+    const { array } = tissueFrame(new THREE.SphereGeometry(0.05, 48, 32)); // 50 mm radius
+    for (let i = 0; i < array.length; i += 2) {
+      expect(array[i]).toBeCloseTo(1 / 50, 3);
+      expect(array[i + 1]).toBe(32); // solid
+    }
+  });
+  it('finds thin parts', () => {
+    const { array } = tissueFrame(new THREE.BoxGeometry(0.06, 0.06, 0.006, 12, 12, 1));
+    const position = new THREE.BoxGeometry(0.06, 0.06, 0.006, 12, 12, 1).getAttribute('position');
+    for (let i = 0; i < position.count; i++)
+      if (Math.hypot(position.getX(i), position.getY(i)) < 0.015) expect(array[i * 2 + 1]).toBeCloseTo(6, 1);
+  });
+});
+
 describe('switching looks', () => {
   it('matches the light loop of the installed three.js', () => {
-    expect(lightLoop()).toContain('rlShade(');
+    expect(lightLoop()).toContain('rlVisible(');
     expect(lightLoop()).not.toMatch(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap/);
   });
 

@@ -77,7 +77,12 @@ uniform float rlClay;
 vec3 rlAxes(){ vec3 w=pow(abs(normalize(rlBindNormal)),vec3(4.)); return w/(w.x+w.y+w.z); }
 // Projects a tile along the three bind axes. The body and most garments have no usable UVs.
 void rlTile(sampler2D tile, vec3 p, vec3 w, out vec3 lean, out vec2 extra){
-  vec4 a=texture2D(tile,p.zy), b=texture2D(tile,p.xz), c=texture2D(tile,p.xy);
+  // Explicit gradients allow skipping the axes that do not contribute.
+  vec3 dx=dFdx(p), dy=dFdy(p);
+  vec4 a=vec4(.5), b=a, c=a;
+  if(w.x>.02) a=textureGrad(tile,p.zy,dx.zy,dy.zy);
+  if(w.y>.02) b=textureGrad(tile,p.xz,dx.xz,dy.xz);
+  if(w.z>.02) c=textureGrad(tile,p.xy,dx.xy,dy.xy);
   lean=2.*(vec3(0.,a.y-.5,a.x-.5)*w.x+vec3(b.x-.5,0.,b.y-.5)*w.y+vec3(c.x-.5,c.y-.5,0.)*w.z);
   extra=a.ba*w.x+b.ba*w.y+c.ba*w.z;
 }
@@ -101,6 +106,7 @@ float rlCavity=1.;
   varying float rlFace;
   uniform sampler2D rlRelief; uniform sampler2D rlPigment; uniform sampler2D rlFibre;
   uniform sampler2D rlGlobe; uniform sampler2D rlLips;
+  vec4 rlPaint=vec4(0.); vec4 rlForm=vec4(.5,.5,1.,0.);
   float rlEye=0.; float rlInk=0.; vec3 rlEyeN=vec3(0.,0.,1.);
   float rlCornea=0.; vec3 rlCap=vec3(0.,0.,1.); vec2 rlIris=vec2(0.); float rlTear=0.; float rlLid=1.; vec4 rlLipForm=vec4(0.);
 #endif
@@ -114,7 +120,6 @@ float rlCavity=1.;
 const portraitMap = (profile: PortraitProfile) => {
   const { mouthY, corner, halfMouth, lipUp, lipLow, lidCorner, lidTop } = portraitLayout[profile];
   return `
-  vec4 rlPaint=vec4(0.);
   {
     vec2 px=vMapUv*1024.;
     // The painted lash line is one solid stroke. Grow tapered lashes out of its upper edge.
@@ -133,7 +138,7 @@ const portraitMap = (profile: PortraitProfile) => {
       vec4 lash=texture2D(map,vMapUv+vec2(0.,spikes*(1.-.55*over)/1024.));
       texel=mix(texel,lash,step(dot(lash.rgb,vec3(1.)),dot(texel.rgb,vec3(1.))));
     }
-    vec4 relief=texture2D(rlRelief,vMapUv);
+    vec4 relief=rlForm=texture2D(rlRelief,vMapUv);
     rlPaint=texture2D(rlPigment,vMapUv);
     vec3 bare=vec3(1.,.638,.468);
     // Line art for the nose, cheeks and chin gives way to modelled light.
@@ -141,14 +146,19 @@ const portraitMap = (profile: PortraitProfile) => {
     texel.rgb=mix(texel.rgb,bare,relief.a*rlFace);
     float dark=1.-smoothstep(.03,.22,dot(texel.rgb,vec3(.3,.59,.11)));
     // Brows: break the solid shape into hairs that thin out toward its edge.
-    float hair=.55*texture2D(rlFibre,vec2(side*.0062+px.y*.0105,px.y*.004)).r+.45*texture2D(rlFibre,vec2(side*.0047+px.y*.0046+.37,px.y*.005)).r;
-    hair=clamp(.5+(hair-.5)*1.5,0.,1.);
-    float soft=1.-smoothstep(.04,.42,dot(texture2D(map,vMapUv,2.5).rgb,vec3(.3,.59,.11)));
     float brow=rlPaint.a*rlFace;
-    // Real brows start sparse near the nose instead of at a cut edge.
-    soft*=mix(1.,smoothstep(52.,100.,abs(px.x-512.)+(hair-.5)*70.),brow);
-    vec3 browInk=mix(texel.rgb*1.4+vec3(.014,.008,.006),bare*.34,smoothstep(.4,.85,hair)*.3);
-    texel.rgb=mix(texel.rgb,mix(bare,browInk,smoothstep(.22,.86,soft*1.12-.85*(hair-.35))),brow);
+    vec2 gx=dFdx(px), gy=dFdy(px);
+    if(brow>.002){
+      vec2 slant=vec2(side*.0062+px.y*.0105,px.y*.004), cross2=vec2(side*.0047+px.y*.0046+.37,px.y*.005);
+      vec2 fx=vec2(gx.x*.0062+gx.y*.0105,gx.y*.004), fy=vec2(gy.x*.0062+gy.y*.0105,gy.y*.004);
+      float hair=.55*textureGrad(rlFibre,slant,fx,fy).r+.45*textureGrad(rlFibre,cross2,fx*.7,fy*.7).r;
+      hair=clamp(.5+(hair-.5)*1.5,0.,1.);
+      float soft=1.-smoothstep(.04,.42,dot(textureLod(map,vMapUv,2.2).rgb,vec3(.3,.59,.11)));
+      // Real brows start sparse near the nose instead of at a cut edge.
+      soft*=mix(1.,smoothstep(52.,100.,abs(px.x-512.)+(hair-.5)*70.),brow);
+      vec3 browInk=mix(texel.rgb*1.4+vec3(.014,.008,.006),bare*.34,smoothstep(.4,.85,hair)*.3);
+      texel.rgb=mix(texel.rgb,mix(bare,browInk,smoothstep(.22,.86,soft*1.12-.85*(hair-.35))),brow);
+    }
     // The mouth line becomes a warm shadow between the lips.
     float mouth=rlFace*smoothstep(650.,660.,px.y)*(1.-smoothstep(712.,722.,px.y));
     texel.rgb=mix(texel.rgb,mix(texel.rgb,vec3(.13,.028,.03),.85),mouth*dark);
@@ -186,10 +196,14 @@ function eyes(profile: PortraitProfile, composed: boolean) {
     top=mix(top,seam,closure); bottom=mix(bottom+${wide ? '2.' : '5.'},seam,closure);
     float aa=clamp(fwidth(y),1.5,8.);
     // The painted iris reaches a little below the lid curve.
-    vec2 ball=(px-vec2(vMapUv.x>.5?${(1024 - iris[0]).toFixed(1)}:${iris[0].toFixed(1)},${iris[1].toFixed(1)})-look)/vec2(${iris[2].toFixed(1)},${iris[3].toFixed(1)});
-    bottom+=10.*(1.-smoothstep(1.02,1.16,length(ball)))*(1.-closure);
+    vec2 ball=(vec2(x,y)-vec2(${iris[0].toFixed(1)},${iris[1].toFixed(1)}))/vec2(${iris[2].toFixed(1)},${iris[3].toFixed(1)});
+    bottom+=${wide ? '4.' : '9.'}*(1.-smoothstep(.45,1.7,abs(ball.x)))*(1.-closure);
     float open=smoothstep(-aa,aa,min(y-top,bottom-y))*smoothstep(0.,2.*aa,bottom-top)*smoothstep(${wide ? '196.,206.' : '196.,208.'},x)*(1.-smoothstep(440.,450.,x));
     rlEye=open*rlFace;
+    // The atlas paints white and the iris ring a little past the lids. Outside the modelled opening it becomes skin.
+    float box=smoothstep(176.,184.,x)*(1.-smoothstep(462.,470.,x))*smoothstep(280.,290.,y)*(1.-smoothstep(466.,476.,y));
+    vec3 paint=diffuseColor.rgb/max(diffuse,vec3(.02));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.638,.468)*diffuse,max(smoothstep(.5,.62,paint.b)*box,(1.-smoothstep(1.14,1.26,length(ball)))*smoothstep(-2.,2.,y-bottom)*(1.-smoothstep(0.,.1,closure)))*rlFace*(1.-rlEye));
     // After the blink overlay, so moving lids carry the same flush as the cheek.
     diffuseColor.rgb*=mix(vec3(1.),vec3(1.02,.76,.74),rlPaint.g*rlFace*(1.-rlInk)*(1.-rlEye));
     if(rlEye>.002){
@@ -229,7 +243,7 @@ function eyes(profile: PortraitProfile, composed: boolean) {
       // Whites keep their own colour whatever the skin tone.
       float vein=rr>1.04?texture2D(rlGlobe,q*${(0.5 / EYE_SPAN).toFixed(5)}+.5).r:0.;
       float rim=smoothstep(.45,1.,abs(u*2.-1.));
-      vec3 white=mix(vec3(.66,.635,.62),vec3(.62,.44,.40),rim*.62);
+      vec3 white=mix(vec3(.56,.535,.52),vec3(.52,.36,.33),rim*.62);
       white*=1.-vein*vec3(.06,.30,.28)*(.35+.65*rim);
       vec3 c=mix(white,iris,1.-smoothstep(.93,1.05,rr));
       // Lids and lashes shade the ball where they touch it. Lengths are in millimetres.
@@ -268,7 +282,7 @@ const skinSurface = (portrait: boolean) => `
     ${
       portrait
         ? `
-      vec4 relief=texture2D(rlRelief,vMapUv);
+      vec4 relief=rlForm;
       form=vec3(relief.x-.5,.5-relief.y,0.)*2.*rlFace*live*(1.-rlEye);
       slope*=1.-max(rlEye,rlInk);
       rlCavity*=mix(1.,relief.b,rlFace*live*(1.-rlEye));
@@ -277,7 +291,7 @@ const skinSurface = (portrait: boolean) => `
       form+=vec3(rlLipForm.xy,0.)*live;
       rlCavity*=mix(1.,.62+.76*rlLipForm.z,rlLipForm.w*live);
       // The modelled nose and lips bend more tightly than the mesh under them.
-      rlCurve=max(rlCurve,min(.6,length(fwidth(form))/max(1e-5,1000.*footprint)*.7)*(1.-rlEye));
+      rlCurve=max(rlCurve,min(.22,length(fwidth(form))/max(1e-5,1000.*footprint)*.7)*(1.-rlEye));
       rlSoft=normalize(rlSoft+rlBasis*form*1.15);
       // The film over the eye is convex; the iris under it is slightly concave.
       vec3 globe=normalize(normalize(normal)+rlBasis*vec3(rlIris*.34,0.));
@@ -369,32 +383,36 @@ const clothSurface = (metal: boolean, hem: boolean) => `
 `;
 
 // More taps than the default five: self-shadowed faces show the pattern of a sparse disk.
-// Strands hide it, and hair covers many layers of pixels, so it gets fewer.
+// Strands hide it, and hair covers many layers of pixels, so it gets fewer. The count is a
+// constant on purpose. With a variable bound Metal cannot unroll the loop, and one tap costs
+// more than eight unrolled ones.
 const shadowTaps = `
 #ifdef RL_HAIR
-  #define RL_KEY_TAPS 5
-  #define RL_SOFT_TAPS 3
+  #define RL_TAPS 8
 #else
-  #ifdef RL_SKIN
-    #define RL_KEY_TAPS 16
-    #define RL_SOFT_TAPS 9
-  #else
-    #define RL_KEY_TAPS 11
-    #define RL_SOFT_TAPS 6
-  #endif
+  #define RL_TAPS 12
 #endif
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
   #if defined( SHADOWMAP_TYPE_PCF )
-    float rlShadowMap(int taps, sampler2DShadow map, vec2 size, float intensity, float bias, float radius, vec4 coord){
+    float rlShadowMap(sampler2DShadow map, vec2 size, float intensity, float bias, float radius, vec4 coord){
       coord.xyz/=coord.w; coord.z+=bias;
       if(any(lessThan(coord.xy,vec2(0.)))||any(greaterThan(coord.xy,vec2(1.)))||coord.z>1.) return 1.;
+      #ifdef RL_HAIR
+      // Four samples decide whether this pixel is in a penumbra at all. Thin shadows can slip
+      // through, which strands hide and smooth skin would not.
+      vec2 rim=.8*radius/size;
+      float probe=texture(map,vec3(coord.xy+rim,coord.z))+texture(map,vec3(coord.xy-rim*.5,coord.z))+texture(map,vec3(coord.xy+vec2(rim.x,-rim.y)*.5,coord.z))+texture(map,vec3(coord.xy+vec2(-rim.x,rim.y),coord.z));
+      if(probe<.001) return 1.-intensity;
+      if(probe>3.999) return 1.;
+      #endif
       float phi=interleavedGradientNoise(gl_FragCoord.xy)*PI2, sum=0.;
-      for(int i=0;i<taps;i++) sum+=texture(map,vec3(coord.xy+vogelDiskSample(i,taps,phi)*radius/size,coord.z));
-      return mix(1.,sum/float(taps),intensity);
+      mat2 turn=mat2(cos(phi),sin(phi),-sin(phi),cos(phi))*radius;
+      for(int i=0;i<RL_TAPS;i++) sum+=texture(map,vec3(coord.xy+turn*vogelDiskSample(i,RL_TAPS,0.)/size,coord.z));
+      return mix(1.,sum/float(RL_TAPS),intensity);
     }
   #else
     #define RL_PLAIN_SHADOWS
-    #define rlShadowMap(taps,map,size,intensity,bias,radius,coord) getShadow(map,size,intensity,bias,radius,coord)
+    #define rlShadowMap(map,size,intensity,bias,radius,coord) getShadow(map,size,intensity,bias,radius,coord)
   #endif
 #endif
 `;
@@ -447,23 +465,24 @@ void rlEyeLight(vec3 L, vec3 V, vec3 power, vec3 albedo, inout ReflectedLight re
 // Per-channel visibility of one light. The studio's shadow boxes are 2.7 m wide and 11.5 m deep.
 vec3 rlVisible(int index, vec3 N, vec3 L, RL_SHADOW_MAP map, vec2 size, float intensity, float bias, float radius, vec4 coord){
   float nl=dot(N,L);
-  int taps=index==0?RL_KEY_TAPS:RL_SOFT_TAPS;
   #ifdef RL_HAIR
     // Light filters through the outer few millimetres of hair.
-    if(rlTail<.001) taps=11; // ties have no strands to hide the sampling pattern
-    float s=rlShadowMap(taps,map,size,intensity,bias-.0004,radius,coord);
+    float s=rlShadowMap(map,size,intensity,bias-.0004,radius,coord);
     if(index==1||index==2){ rlOpen+=mix(1.,s,smoothstep(.02,.45,nl)); rlOpenSum+=1.; }
     rlScreen=1.-sqrt(s);
     return vec3(s);
   #else
-    float s=nl<-.15?0.:rlShadowMap(taps,map,size,intensity,bias,radius,coord);
+    float s=nl<-.15?0.:rlShadowMap(map,size,intensity,bias,radius,coord);
+    #ifdef RL_SKIN
+      if(nl<-.15&&rlOptics.y>30.) return vec3(0.);
+    #endif
     // The two softer lights double as ambient occlusion.
     if(index==1||index==2){ rlOpen+=mix(1.,s,smoothstep(.02,.45,nl)); rlOpenSum+=1.; }
     #ifdef RL_SKIN
       float thin=rlOptics.y;
       if(nl<0.){
         // Behind thin parts, look for the lamp on their far side.
-        float through=thin<30.?rlShadowMap(RL_SOFT_TAPS,map,size,intensity,bias-(thin*.001+.008)/11.5,radius,coord):0.;
+        float through=thin<30.?rlShadowMap(map,size,intensity,bias-(thin*.001+.008)/11.5,radius,coord):0.;
         s=mix(mix(1.,s,smoothstep(-.12,.2,nl)),through,smoothstep(0.,-.12,nl));
         return vec3(s);
       }
@@ -590,7 +609,7 @@ const ambient = `
       #ifdef RL_PORTRAIT
         radiance*=1.-max(rlEye,rlInk*.85);
         float wetFresnel=.035+.6*pow(1.-saturate(dot(rlEyeN,geometryViewDir)),5.);
-        reflectedLight.indirectSpecular+=getIBLRadiance(geometryViewDir,rlEyeN,.07)*wetFresnel*rlEye*rlLid*(1.-rlClay);
+        if(rlEye>.002) reflectedLight.indirectSpecular+=getIBLRadiance(geometryViewDir,rlEyeN,.07)*wetFresnel*rlEye*rlLid*(1.-rlClay);
       #endif
     #elif defined( RL_HAIR )
       iblIrradiance+=getIBLIrradiance(geometryNormal)*rlAmbient;
@@ -621,7 +640,7 @@ export function groundContact(material: T.MeshStandardMaterial) {
           #define RL_SHADOW_MAP sampler2DShadow
         #endif
         vec3 rlVisible(int index, vec3 N, vec3 L, RL_SHADOW_MAP map, vec2 size, float intensity, float bias, float radius, vec4 coord){
-          float s=rlShadowMap(index==0?RL_KEY_TAPS:RL_SOFT_TAPS,map,size,intensity,bias,radius,coord);
+          float s=rlShadowMap(map,size,intensity,bias,radius,coord);
           if(index==2) rlContact=s;
           return vec3(s);
         }
@@ -651,6 +670,7 @@ function weld(position: T.BufferAttribute | T.InterleavedBufferAttribute) {
 }
 
 const SOLID = 32;
+const measured = new WeakMap<object, Float32Array<ArrayBuffer>>();
 /**
  * Per vertex: surface curvature in 1/mm and the distance to the opposite side in mm, capped at 32.
  * Both are measured once on the bind pose, so they stay put while the character moves.
@@ -659,6 +679,8 @@ export function tissueFrame(geometry: T.BufferGeometry) {
   const position = geometry.getAttribute('position'),
     normal = geometry.getAttribute('normal'),
     index = geometry.index;
+  const known = measured.get(position);
+  if (known) return new T.BufferAttribute(known, 2);
   const { count } = position;
   const id = weld(position);
   const p = new Float32Array(count * 3),
@@ -699,22 +721,23 @@ export function tissueFrame(geometry: T.BufferGeometry) {
   for (let i = 0; i < count; i++) if (links[i]) bend[i]! /= links[i]!;
   // Opposite skin: the nearest vertex behind this one that faces the other way.
   const CELL = 12;
-  const cells = new Map<string, number[]>();
+  const cells = new Map<number, number[]>();
   const cell = (i: number, k: number) => Math.floor(p[i * 3 + k]! / CELL);
+  const address = (x: number, y: number, z: number) => ((x + 512) * 1024 + y + 512) * 1024 + z + 512;
   for (let i = 0; i < count; i++) {
     if (id[i] !== i) continue;
-    const key = [0, 1, 2].map((k) => cell(i, k)).join();
+    const key = address(cell(i, 0), cell(i, 1), cell(i, 2));
     const list = cells.get(key);
     if (list) list.push(i);
     else cells.set(key, [i]);
   }
   for (let i = 0; i < count; i++) {
     if (id[i] !== i) continue;
-    const visited = new Set<string>();
+    const visited = new Set<number>();
     for (let step = 0; step <= SOLID; step += CELL / 2) {
       const at = [0, 1, 2].map((k) => Math.floor((p[i * 3 + k]! - n[i * 3 + k]! * step) / CELL)) as [number, number, number];
       for (let c = 0; c < 27; c++) {
-        const key = `${at[0] + (c % 3) - 1},${at[1] + (Math.floor(c / 3) % 3) - 1},${at[2] + Math.floor(c / 9) - 1}`;
+        const key = address(at[0] + (c % 3) - 1, at[1] + (Math.floor(c / 3) % 3) - 1, at[2] + Math.floor(c / 9) - 1);
         if (visited.has(key)) continue;
         visited.add(key);
         for (const j of cells.get(key) ?? []) {
@@ -751,6 +774,7 @@ export function tissueFrame(geometry: T.BufferGeometry) {
     out[i * 2] = bend[id[i]!]!;
     out[i * 2 + 1] = depth[id[i]!]!;
   }
+  measured.set(position, out);
   return new T.BufferAttribute(out, 2);
 }
 

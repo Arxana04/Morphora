@@ -2,7 +2,8 @@
 // (x runs to the character's left, y runs down), so a height field drawn in atlas
 // pixels turns directly into bind-space slopes. Only light and pigment change:
 // geometry, UVs and the painted eyes stay as authored.
-import type { DetailImage } from './detail.js';
+import { detailImage, type DetailImage } from './detail.js';
+import { EYE_SPAN } from './humanoit.js';
 
 export type PortraitProfile = 'alex' | 'anya';
 
@@ -108,7 +109,7 @@ export function portraitMaps(profile: PortraitProfile): PortraitMaps {
       const dx = (at(i + 1, j) - at(i - 1, j)) / (2 * step),
         dy = (at(i, j + 1) - at(i, j - 1)) / (2 * step);
       const mean = (at(i + 5, j) + at(i - 5, j) + at(i, j + 5) + at(i, j - 5)) / 4;
-      const nostril = 0.75 * bump(a - 13, y - 571, 8.5, 5);
+      const nostril = 0.5 * bump(a - 13, y - 571, 8.5, 5);
       const l = lips(profile, a, y);
       const seam = 0.45 * (1 - smooth(0.85, 1.1, a / p.halfMouth)) * Math.exp(-(((y - l.seam) / 5) ** 2));
       const cavity = clamp(1 - 0.17 * Math.max(0, mean - at(i, j)) - nostril - seam);
@@ -123,7 +124,7 @@ export function portraitMaps(profile: PortraitProfile): PortraitMaps {
       relief[k + 3] = Math.round(255 * Math.max(nose, chin, cheek, fold));
       const lip = Math.max(l.up ? 1 - smooth(0.7, 1, l.up01) : 0, l.low ? 1 - smooth(0.62, 1, l.low01) : 0);
       const flush = clamp(
-        (p.blush ? 0.8 * bump(a - 255, y - 482, 96, 46) : 0) + 0.42 * bump(a - 240, y - 490, 110, 70) + 0.5 * bump(a, y - 548, 44, 34) + 0.2 * bump(a, y - 815, 70, 40) + 0.3 * bump(a - 196, y - 440, 110, 26),
+        (p.blush ? 0.8 * bump(a - 255, y - 482, 96, 46) : 0) + 0.42 * bump(a - 240, y - 490, 110, 70) + 0.2 * bump(a, y - 548, 44, 34) + 0.2 * bump(a, y - 815, 70, 40) + 0.3 * bump(a - 196, y - 440, 110, 26),
       );
       const oil = clamp(0.55 * bump(a, y - 500, 40, 90) + 0.35 * bump(a, y - 150, 190, 80) + 0.25 * bump(a, y - 810, 60, 40) + 0.25 * bump(a - 245, y - 440, 80, 36));
       const brow = smooth(p.brow[0] - 8, p.brow[0], y) * (1 - smooth(p.brow[1], p.brow[1] + 6, y)) * smooth(46, 54, a) * (1 - smooth(330, 340, a));
@@ -159,17 +160,67 @@ const toLinear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055
 const toSrgb = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.min(1, v) ** (1 / 2.4) - 0.055);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Open eye area in atlas pixels, the same curves that drive the blink. */
-function eyeOpen(profile: PortraitProfile, composed: boolean, px: number, y: number) {
+/** Lid curves in atlas pixels, the same ones that drive the blink. Undefined outside the eye. */
+function eyeLids(profile: PortraitProfile, composed: boolean, px: number) {
   const p = portraitLayout[profile];
   const calm = composed && profile === 'alex';
   const x = Math.min(px, 1024 - px);
   const u = clamp(calm ? (x - 199) / 251 : (x - 216) / 230),
     arch = 4 * u * (1 - u);
   const corner = mix(calm ? 317 : p.lidCorner, 378, u);
-  const top = corner - arch * (calm ? 19 : p.lidTop),
-    bottom = corner + arch * (calm ? 78 : p.lidBottom);
-  return smooth(-2, 2, Math.min(y - top, bottom - y)) * smooth(196, 207, x) * (1 - smooth(440, 450, x));
+  const reach = (profile === 'anya' ? 6 : 14) - (profile === 'anya' ? 4 : 9) * smooth(0.45, 1.7, Math.abs((x - p.iris[0]) / p.iris[2]));
+  return { x, u, top: corner - arch * (calm ? 19 : p.lidTop), bottom: corner + arch * (calm ? 78 : p.lidBottom) + reach };
+}
+
+/** A function from atlas pixels to the colour of a lit-from-anywhere eye: fibres, pupil, limbus, vessels and lid shadow. Matches the viewport. */
+function eyePainter(profile: PortraitProfile, sample: (x: number, y: number) => number[]) {
+  const p = portraitLayout[profile];
+  const [cx, cy, rx, ry] = p.iris;
+  const { data, width } = detailImage('eye');
+  const wide = profile === 'anya';
+  const dyes = [cx, 1024 - cx].map((centre) => {
+    const sum = [0, 0, 0];
+    let weight = 0;
+    for (let i = 0; i < 6; i++) {
+      const a = -0.1 + i * 0.67;
+      const one = sample(centre + rx * 0.66 * Math.cos(a), cy + ry * 0.66 * Math.sin(a));
+      const strong = Math.max(...one),
+        w = strong * (strong - Math.min(...one)) + 0.002;
+      weight += w;
+      one.forEach((c, k) => (sum[k]! += c * w));
+    }
+    const dye = sum.map((c) => c / weight);
+    const level = Math.max(0.02, 0.2126 * dye[0]! + 0.7152 * dye[1]! + 0.0722 * dye[2]!);
+    const gain = Math.min(1.9, Math.max(0.55, 0.16 / level));
+    return dye.map((c) => Math.max(0.004, mix(level, c, 1.12)) * gain);
+  });
+  const tile = (x: number, y: number) => {
+    const at = (v: number) => Math.min(width - 1, Math.max(0, Math.floor((v * (0.5 / EYE_SPAN) + 0.5) * width)));
+    return 4 * (at(y) * width + at(x));
+  };
+  return (px: number, y: number, lids: ReturnType<typeof eyeLids>): number[] => {
+    const side = px > 512 ? 1 : 0,
+      dye = dyes[side]!;
+    const qx = (px - (side ? 1024 - cx : cx)) / rx,
+      qy = (cy - y) / ry,
+      r = Math.hypot(qx, qy),
+      k = tile(qx, qy);
+    const inner = mix(1, 0.16, smooth(0.7, 0.98, r)),
+      open = wide ? smooth(0.43, 0.49, r) : smooth(0.36, 0.42, r);
+    const structure = (0.28 + (1.5 * data[k]!) / 255) * mix(0.45, 1, data[k + 1]! / 255) * inner;
+    const collar = smooth(0.22, 0.62, data[k + 2]! / 255);
+    const vein = r > 1.04 ? data[k]! / 255 : 0,
+      rim = smooth(0.45, 1, Math.abs(lids.u * 2 - 1));
+    const ball = 1 - smooth(0.93, 1.05, r);
+    const above = (y - lids.top) * 0.171 - (wide ? 1.2 : 2.4),
+      below = (lids.bottom - y) * 0.171;
+    const lid = (0.2 + 0.8 * smooth(-0.6, 5.4, above)) * (0.45 + 0.55 * smooth(-0.13, 1.87, below));
+    return [0, 1, 2].map((c) => {
+      const iris = mix([0.0035, 0.003, 0.003][c]!, mix(dye[c]! * 2.1 + [0.035, 0.022, 0.01][c]!, dye[c]! * 1.15, collar) * structure, open);
+      const white = mix([0.56, 0.535, 0.52][c]!, [0.52, 0.36, 0.33][c]!, rim * 0.62) * (1 - vein * [0.06, 0.3, 0.28][c]! * (0.35 + 0.65 * rim));
+      return mix(white, iris, ball) * lid;
+    });
+  };
 }
 
 /**
@@ -182,16 +233,34 @@ export function bakePortrait(profile: PortraitProfile, pixels: DetailImage, tone
   const color = new Uint8Array(size * size * 4),
     normal = new Uint8Array(size * size * 4),
     surface = new Uint8Array(size * size * 4);
+  // Averaged over a few texels, like the mip the shader reads.
+  const paint = eyePainter(profile, (x, y) => {
+    const sum = [0, 0, 0];
+    for (let j = -1; j <= 1; j++)
+      for (let i = -1; i <= 1; i++) {
+        const at = 4 * (Math.floor(((y + 2 * j) / size) * pixels.height) * pixels.width + Math.floor(((x + 2 * i) / size) * pixels.width));
+        for (let k = 0; k < 3; k++) sum[k]! += toLinear(pixels.data[at + k]! / 255) / 9;
+      }
+    return sum;
+  });
+  const { data: creases, width: across, height: along } = detailImage('lips');
+  const p = portraitLayout[profile];
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
       const i = 4 * (y * size + x),
         half = 4 * ((y >> 1) * 512 + (x >> 1));
       const from = 4 * (Math.floor(((y + 0.5) / size) * pixels.height) * pixels.width + Math.floor(((x + 0.5) / size) * pixels.width));
-      const eye = eyeOpen(profile, composed, x + 0.5, y + 0.5);
+      const lids = eyeLids(profile, composed, x + 0.5);
+      const eye = smooth(-2, 2, Math.min(y - lids.top, lids.bottom - y)) * smooth(196, 207, lids.x) * (1 - smooth(440, 450, lids.x));
       const erase = relief.data[half + 3]! / 255,
         lip = pigment.data[half]! / 255,
         flush = pigment.data[half + 1]! / 255;
-      const raw = [0, 1, 2].map((k) => toLinear(pixels.data[from + k]! / 255));
+      let raw = [0, 1, 2].map((k) => toLinear(pixels.data[from + k]! / 255));
+      // Painted white and iris ring just outside the lids belong to the drawing, not to the eye.
+      const stray = smooth(0.5, 0.62, raw[2]!) * smooth(176, 184, lids.x) * (1 - smooth(462, 470, lids.x)) * smooth(280, 290, y) * (1 - smooth(466, 476, y));
+      const ring = (1 - smooth(1.14, 1.26, Math.hypot((lids.x - p.iris[0]) / p.iris[2], (y - p.iris[1]) / p.iris[3]))) * smooth(-2, 2, y - lids.bottom);
+      raw = raw.map((c, k) => mix(c, PORTRAIT_SKIN[k]!, Math.max(stray, ring)));
+      const ball = eye > 0 ? paint(x + 0.5, y + 0.5, lids) : raw;
       const dark = 1 - smooth(0.03, 0.22, 0.3 * raw[0]! + 0.59 * raw[1]! + 0.11 * raw[2]!);
       const mouth = smooth(650, 660, y) * (1 - smooth(712, 722, y)) * dark;
       const cavity = relief.data[half + 2]! / 255;
@@ -203,12 +272,21 @@ export function bakePortrait(profile: PortraitProfile, pixels: DetailImage, tone
         return c * tone[k]! * mix(1, cavity, 0.35);
       });
       const albedo = skinAlbedo(skin[0]!, skin[1]!, skin[2]!);
-      for (let k = 0; k < 3; k++) color[i + k] = byte(toSrgb(mix(albedo[k]!, raw[k]! * [0.88, 0.86, 0.85][k]!, eye)));
-      // About 0.175 m across the atlas and 0.062 m per pore tile.
-      const pore = 4 * (Math.floor(((y * 2.82) / size) * pores.height) % pores.height * pores.width + (Math.floor(((x * 2.82) / size) * pores.width) % pores.width));
+      for (let k = 0; k < 3; k++) color[i + k] = byte(toSrgb(mix(albedo[k]!, ball[k]!, eye)));
+      // About 0.175 m across the atlas and 0.055 m per pore tile.
+      const pore = 4 * (Math.floor(((y * 3.18) / size) * pores.height) % pores.height * pores.width + (Math.floor(((x * 3.18) / size) * pores.width) % pores.width));
       const flat = (1 - eye) * (1 - 0.8 * dark);
-      const nx = ((relief.data[half]! / 255 - 0.5) * 1.9 * (1 - eye) + (pores.data[pore]! / 255 - 0.5) * 0.24 * flat),
-        ny = ((0.5 - relief.data[half + 1]! / 255) * 1.9 * (1 - eye) - (pores.data[pore + 1]! / 255 - 0.5) * 0.24 * flat);
+      let nx = (relief.data[half]! / 255 - 0.5) * 2.2 * (1 - eye) + (pores.data[pore]! / 255 - 0.5) * 0.8 * flat,
+        ny = (0.5 - relief.data[half + 1]! / 255) * 2.2 * (1 - eye) - (pores.data[pore + 1]! / 255 - 0.5) * 0.8 * flat;
+      if (lip > 0) {
+        const u = (x - 512) / (p.halfMouth + 4),
+          t2 = Math.min(1, u * u),
+          off = y - p.mouthY - p.corner * t2;
+        const v = Math.min(1, Math.max(-1, off / (off < 0 ? p.lipUp * (1 - t2) ** 0.75 + 1 : p.lipLow * (1 - t2) ** 0.9 + 1)));
+        const at = 4 * (Math.min(along - 1, Math.floor((0.5 + 0.5 * v) * along)) * across + Math.min(across - 1, Math.max(0, Math.floor((0.5 + 0.5 * u) * across))));
+        nx += (creases[at]! / 255 - 0.5) * 1.5 * lip;
+        ny += (0.5 - creases[at + 1]! / 255) * 0.6 * lip;
+      }
       const l = 1 / Math.hypot(nx, ny, 1);
       normal[i] = byte(0.5 + 0.5 * nx * l);
       normal[i + 1] = byte(0.5 + 0.5 * ny * l);

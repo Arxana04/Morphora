@@ -16,9 +16,10 @@ import {
 
 /** Everything the realistic viewport does that glTF materials cannot carry. */
 export const REALISTIC_EXPORT_NOTES = [
-  'Skin subsurface scattering and red shadow edges: glTF has no ratified extension for them. Enable your engine\'s skin profile.',
+  'Skin subsurface scattering, red shadow edges and light through thin parts: glTF has no ratified extension for them. Enable your engine\'s skin profile.',
   'Two-lobe strand highlights, light through hair and frayed tips: replaced by KHR_materials_anisotropy and strand textures.',
-  'Eye refraction, iris fibres and the domed cornea: replaced by a clearcoat over the painted eye.',
+  'Eye refraction, the domed cornea, soft-box reflections and the tear line: the iris, pupil and vessels are baked into the face texture under a clearcoat.',
+  'Separate lashes and brow hairs: the painted strokes are exported.',
   'Soft cloth folds and gathering at joints: only the weave is in the normal maps.',
   'Texture-driven blinking and gaze run in the Morphora runtime, not in the materials.',
   'Studio lights, contact shadows, environment and tone mapping belong to the scene, so add your own.',
@@ -205,7 +206,7 @@ export function bakeRealistic(meshes: THREE.Mesh[], options: { alex: boolean; ke
       if (!notes.some((n) => n.startsWith('Skin pores'))) notes.push('Skin pores and cloth weave: left out because sculpt edits require the original vertices.');
       if (!pixels) return base;
     }
-    const pores = () => image('skin_pores_normal', () => detailNormal('skin', 0.2));
+    const pores = () => image('skin_pores_normal', () => detailNormal('skin', 0.42));
     let face: THREE.MeshPhysicalMaterial | null = null;
     if (pixels) {
       const key = `portrait-${profile}-${source.map!.uuid}-${source.color.getHexString()}`;
@@ -245,10 +246,10 @@ export function bakeRealistic(meshes: THREE.Mesh[], options: { alex: boolean; ke
     const material = physical(source);
     material.roughness = 0.62;
     material.metalness = 0;
-    material.specularIntensity = 0.55;
+    material.specularIntensity = 0.35;
     if (!mesh.geometry.getAttribute('uv')) return material;
     // U runs across a lock and V along it, so the highlight stretches across U.
-    material.anisotropy = 0.6;
+    material.anisotropy = 0.45;
     material.anisotropyRotation = Math.PI / 2;
     const repeat = (texture: THREE.Texture) => {
       texture.repeat.set(1.6, 0.9);
