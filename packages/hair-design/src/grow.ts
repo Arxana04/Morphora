@@ -397,7 +397,7 @@ export function massLift(design: HairDesign, az: number, el: number) {
 
 /** Curved tufts over the mass. The upper ones form the burst, the lower ones its jagged edge. */
 function tufts(design: HairDesign, field: HairField, crown: Crown, rnd: () => number, jitter: (n?: number) => number, add: Add) {
-  const { volume, spike } = design;
+  const { spike } = design;
   // `reach` is a little shorter on top, which keeps the outline round.
   const rings: { at: number; count: number; size: number; reach: number; edge?: boolean }[] = [
     { at: 0.05, count: 4, size: 1.05, reach: 0.92 }, { at: 0.17, count: 8, size: 1.15, reach: 0.92 },
