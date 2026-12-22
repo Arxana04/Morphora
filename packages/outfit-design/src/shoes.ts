@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { ShoeDesign } from '@character-studio/shared-types';
 import type { BodyForm } from './body.js';
+import { bootPattern, type BootPattern, type BootRegion } from './humanoit/boots.js';
 import { skinFrom, type Garment, type Skin } from './sheet.js';
 
 const V = T.Vector3;
@@ -24,9 +25,10 @@ interface Last {
   /** Eyelet rows, half width of the throat in columns, and lace radius. */
   laces: { rows: number; half: number; radius: number; bow: boolean } | null;
 }
-const lasts: Record<ShoeDesign['kind'], Last> = {
+/** Skin and socks below this height are inside a boot. */
+const BOOT_TOP = 0.15;
+const lasts: Record<'dress' | 'sneakers', Last> = {
   dress: { toe: 0.02, point: 0.62, width: 0.98, sole: 0.014, arch: 0.009, welt: 0.003, wrap: 0.0, opening: 0.09, box: 0.036, laces: { rows: 3, half: 3, radius: 0.0014, bow: false } },
-  boots: { toe: 0.012, point: 0.18, width: 1.08, sole: 0.036, arch: 0.012, welt: 0.006, wrap: 0.008, opening: 0.17, box: 0.055, laces: { rows: 6, half: 4, radius: 0.0025, bow: true } },
   sneakers: { toe: 0.011, point: 0.12, width: 1.06, sole: 0.027, arch: 0, welt: 0.0035, wrap: 0.009, opening: 0.096, box: 0.047, laces: { rows: 5, half: 4, radius: 0.0024, bow: true } },
 };
 
@@ -130,29 +132,91 @@ const inward = (points: T.Vector3[], amount: number, drop: number) => {
 };
 const flat = (c: T.Color): Paint => () => c;
 
+let pattern: BootPattern | undefined;
+
+/** Fits the shared boot pattern to each foot, along the line from ankle to toes. */
+function cutBoots(design: ShoeDesign, body: BodyForm, out: Garment): ShoeCut {
+  const boot = (pattern ??= bootPattern());
+  const color = new T.Color(design.color), sole = new T.Color(design.soleColor);
+  const shades: Record<BootRegion, T.Color> = { upper: color, facing: tone(color, 0.035), rubber: sole, cords: sole.clone().multiplyScalar(0.7), hardware: tone(sole, 0.3) };
+  const shine = tone(color, 0.13), floor = body.footBottom, size = body.joint('LeftFoot').y / 0.086, k = 0.001 * size;
+  let ground = floor, covered = floor;
+  for (const name of ['Left', 'Right'] as const) {
+    const side = name === 'Left' ? 1 : -1, ankle = body.joint(name + 'Foot'), ball = body.joint(name + 'Toes');
+    const axis = ball.clone().sub(ankle).setY(0).normalize();
+    let toe = 0, heel = 0, outside = 0, inside = 0, calf = 0;
+    const p = new V();
+    for (let i = 0; i < body.count; i++) {
+      p.fromArray(body.position, i * 3);
+      if (p.x * side < 0 || p.y > floor + 0.165 * size) continue;
+      const height = p.y - floor;
+      p.sub(ankle);
+      const x = side * (axis.z * p.x - axis.x * p.z), z = axis.z * p.z + axis.x * p.x;
+      if (height > 0.1 * size) calf = Math.max(calf, x - 0.006 * size, 0.006 * size - x, Math.abs(z) * 0.82);
+      if (height > 0.075 * size) continue;
+      toe = Math.max(toe, z);
+      heel = Math.max(heel, -z);
+      outside = Math.max(outside, x);
+      inside = Math.max(inside, -x);
+    }
+    const width = Math.max(0.8 * k, (outside + inside) / 91), length = [toe / 176, heel / 45] as const;
+    const shin = Math.max(width, (calf + 0.004) / 33);
+    const fitted = boot.position.map(({ x, y, z }) => {
+      const across = side * x * lerp(width, shin, smoothstep(y, 100, 160)), up = smoothstep(y, 100, 185);
+      const along = z * lerp(z > 0 ? length[0] : length[1], shin, smoothstep(y, 100, 160));
+      return new V(ankle.x + across * axis.z + along * axis.x, floor + y * lerp((ankle.y - floor) / 77, k, up), ankle.z + along * axis.z - across * axis.x);
+    });
+    // Seams meet at the same place, so they share one normal.
+    const key = (i: number) => boot.region[i] + boot.position[i]!.toArray().map((v) => Math.round(v * 50)).join();
+    const normals = new Map<string, T.Vector3>(), keys = fitted.map((_, i) => key(i)), u = new V(), v = new V();
+    const { index } = boot;
+    for (let i = 0; i < index.length; i += 3) {
+      const [a, b, c] = [index[i]!, index[i + 1]!, index[i + 2]!];
+      u.subVectors(fitted[b]!, fitted[a]!);
+      v.subVectors(fitted[c]!, fitted[a]!);
+      u.cross(v).multiplyScalar(side);
+      for (const q of [a, b, c]) normals.set(keys[q]!, (normals.get(keys[q]!) ?? new V()).add(u));
+    }
+    for (const n of normals.values()) n.normalize();
+    const paint = new T.Color();
+    const ids = fitted.map((q, i) => {
+      const at = boot.position[i]!, region = boot.region[i]!;
+      paint.copy(shades[region]);
+      // A lacquered patch on the toe and one on the counter.
+      if (region === 'upper' && at.y > 0 && Math.hypot((at.z - 150) / 17, (at.x - 15) / 11) < 1) paint.copy(shine);
+      paint.multiplyScalar(1 - 0.5 * boot.shade[i]!);
+      const n = normals.get(keys[i]!) ?? new V(0, 1, 0);
+      ground = Math.min(ground, q.y);
+      return out.vertex(q, n, paint, boot.uv[i]!, footSkin(body, name, q, ankle, ball));
+    });
+    for (let i = 0; i < index.length; i += 3) {
+      const [a, b, c] = [ids[index[i]!]!, ids[index[i + 1]!]!, ids[index[i + 2]!]!];
+      if (fitted[index[i]!]!.distanceToSquared(fitted[index[i + 1]!]!) < 1e-14) continue;
+      if (side > 0) out.face(a, b, c);
+      else out.face(a, c, b);
+    }
+    covered = floor + BOOT_TOP * size;
+  }
+  return { lift: floor - ground, covered };
+}
+
 /** Lasted shoe: a closed upper on a separate closed sole, with a tongue and laces. */
 export function cutShoes(design: ShoeDesign, body: BodyForm, out: Garment): ShoeCut {
+  if (design.kind === 'boots') return cutBoots(design, body, out);
   const last = lasts[design.kind];
   const color = new T.Color(design.color), sole = new T.Color(design.soleColor);
   const shine = tone(color, design.kind === 'sneakers' ? 0.05 : 0.14), edge = tone(sole, 0.07), dark = color.clone().multiplyScalar(0.45), tongue = color.clone().multiplyScalar(0.72);
   const floor = body.footBottom, size = body.joint('LeftFoot').y / 0.086;
-  const dip = design.kind === 'boots' ? 0 : 0.008;
+  const dip = 0.008;
   for (const name of ['Left', 'Right'] as const) {
     const foot = measureFoot(body, name, last), { side, print, heelZ, length, middle, skin } = foot;
     const seat = floor + 0.002, ground = floor - last.sole * size;
-    const tall = design.kind === 'boots';
-    const collar = shaft(body, foot, floor + (tall ? 0.112 : last.opening) * size, tall ? 0.012 : 0.004);
-    if (!tall) collar.forEach((q, m) => { q.y -= dip * size * Math.sin((m / M) * 2 * Math.PI) ** 2; });
-    const upper = lastSurface(foot, seat, collar, last.box, 16);
-    const shafts = tall ? Array.from({ length: 6 }, (_, r) => {
-      const f = 1 - r / 6;
-      // Leather buckles a little at the ankle and rolls open at the top.
-      return shaft(body, foot, floor + lerp(0.112, last.opening, f) * size, 0.0125 + 0.002 * Math.sin(r * 2.6) * (1 - f) + 0.0045 * smoothstep(f, 0.72, 1));
-    }) : [];
-    const outer = [...shafts, ...upper];
+    const collar = shaft(body, foot, floor + last.opening * size, 0.004);
+    collar.forEach((q, m) => { q.y -= dip * size * Math.sin((m / M) * 2 * Math.PI) ** 2; });
+    const outer = lastSurface(foot, seat, collar, last.box, 16);
     // The throat sits a leather's thickness below the lacing edges.
     const lacing = last.laces;
-    const vamp = lacing ? shafts.length + (tall ? 8 : design.kind === 'dress' ? 5 : 7) : 0;
+    const vamp = lacing ? (design.kind === 'dress' ? 5 : 7) : 0;
     const throat = (r: number, m: number) => !!lacing && r < vamp && Math.abs(m - TOE) < lacing.half * lerp(1, 0.75, r / vamp);
     const normals = rowNormals(outer, side);
     const cut = outer.map((row, r) => row.map((p, m) => (throat(r, m) ? p.clone().addScaledVector(normals[r]![m]!, -0.0028) : p)));
@@ -182,25 +246,25 @@ export function cutShoes(design: ShoeDesign, body: BodyForm, out: Garment): Shoe
     });
     const tread = (amount: number) => grow(amount, ground).map((q) => {
       const f = (q.z - heelZ) / length;
-      q.y += (tall ? 0.007 : 0.004) * size * smoothstep(f, 0.82, 1);
+      q.y += 0.004 * size * smoothstep(f, 0.82, 1);
       q.y += last.arch * size * smoothstep(f, 0.285, 0.3) * (1 - smoothstep(f, 0.4, 0.55));
       return q;
     });
     const top = seat + last.wrap * size, wide = last.welt;
     strip(out, [{ points: grow(-0.006, top + 0.0005), paint: flat(edge) }, { points: grow(wide, top + 0.0005), paint: flat(edge) }], skin, side);
-    const mid = lerp(top, ground, tall ? 0.42 : 0.5);
+    const mid = lerp(top, ground, 0.5);
     strip(out, [
-      { points: grow(wide, top + 0.0005), paint: flat(sole) }, { points: grow(wide + (tall ? 0.0015 : 0.0006), mid), paint: flat(sole) },
+      { points: grow(wide, top + 0.0005), paint: flat(sole) }, { points: grow(wide + 0.0006, mid), paint: flat(sole) },
     ], skin, side);
     strip(out, [
-      { points: grow(wide + (tall ? 0.0015 : 0.0006), mid), paint: flat(edge) }, { points: grow(wide - 0.0012, mid - 0.0022), paint: flat(edge) },
+      { points: grow(wide + 0.0006, mid), paint: flat(edge) }, { points: grow(wide - 0.0012, mid - 0.0022), paint: flat(edge) },
     ], skin, side);
     strip(out, [{ points: grow(wide - 0.0012, mid - 0.0022), paint: flat(sole) }, { points: tread(wide * 0.55), paint: flat(sole) }], skin, side);
     strip(out, [{ points: tread(wide * 0.55), paint: flat(sole) }, { points: tread(-0.014), paint: flat(sole) }], skin, side);
     fan(out, grow(-0.006, top + 0.0005), new V(0, 1, 0), sole, skin, side);
     fan(out, tread(-0.014), new V(0, -1, 0), sole, skin, -side);
 
-    if (lacing) lace(out, outer, normals, lacing, vamp, design.kind === 'dress' ? shine : sole, tall || design.kind === 'sneakers' ? tone(color, 0.03) : null, skin, size, side);
+    if (lacing) lace(out, outer, normals, lacing, vamp, design.kind === 'dress' ? shine : sole, design.kind === 'sneakers' ? tone(color, 0.03) : null, skin, size, side);
   }
   return { lift: last.sole * size, covered: floor + (last.opening - dip) * size - 0.006 };
 }
@@ -213,7 +277,7 @@ export function addSocks(hex: string, body: BodyForm, out: Garment, shoes: ShoeD
   for (const name of ['Left', 'Right'] as const) {
     const foot = measureFoot(body, name, { toe: 0.004, point: 0.4, width: 1.02 }), { size, side, skin } = foot;
     top = floor + 0.27 * size;
-    const low = floor + (shoes ? lasts[shoes].opening - 0.028 : 0.105) * size;
+    const low = floor + (shoes ? (shoes === 'boots' ? BOOT_TOP : lasts[shoes].opening) - 0.028 : 0.105) * size;
     const n = 12;
     const rows: Row[] = Array.from({ length: n + 1 }, (_, r) => {
       const y = lerp(top, low, r / n);

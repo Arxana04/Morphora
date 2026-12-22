@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { BottomDesign } from '@character-studio/shared-types';
 import type { Anchor, BodyForm, Surface } from './body.js';
+import { trouserFolds } from './humanoit/folds.js';
 import { pressFolds, Sheet, sweep, type Fold } from './sheet.js';
 import { LINE } from './top.js';
 import { drapeOutline } from './top.js';
@@ -157,7 +158,11 @@ export function cutBottom(design: BottomDesign, body: BodyForm, shoes: Surface |
       return { part: 'hips', kind: 'rim' as const, width: 0.006 * size, height: 0, path: [[a, hem + 0.012], [a, waist - 0.05]] as [number, number][] };
     })
     : legFolds(design, { crotch, knee: knee.y, ankle, hem, size });
-  pressFolds(sheet, folds);
+  // Pattern height as the ported folds expect it: 332 at the fork, 620 at the knee, 1020 at the ankle.
+  const drop = (y: number) => (y > knee.y ? lerp(332, 620, (crotch - y) / (crotch - knee.y)) : lerp(620, 1020, (knee.y - y) / (knee.y - foot.y)));
+  const deep = 0.001 * size * lerp(0.4, 0.8, design.fit);
+  pressFolds(sheet, folds, skirt ? undefined : ({ part, s, t }) => (part === 'Left' || part === 'Right'
+    ? deep * trouserFolds(s / (0.06 * size) + Math.PI / 2, drop(t), part === 'Left' ? 1 : -1, hem < ankle + 0.03) * smoothstep(t, hem, hem + 0.03) : 0));
   // Waistband.
   sheet.chart.forEach(({ part, t }, i) => {
     if (part === 'hips' && t > waist - 0.034 * size) sheet.relief[i]! += 0.0016;

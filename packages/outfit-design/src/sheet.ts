@@ -547,14 +547,17 @@ function foldMarks(fold: Fold): { fold: Fold; offset: number; half: number; tone
 }
 
 /** Raises tapered ridges with a valley beside them, and steps along panel edges. */
-export function pressFolds(sheet: Sheet, folds: readonly Fold[]) {
+export function pressFolds(sheet: Sheet, folds: readonly Fold[], drape?: (chart: Chart) => number) {
   const byPart = new Map<string, Fold[]>();
   for (const fold of folds) if (fold.kind !== 'rim' && fold.kind !== 'shade') byPart.set(fold.part, [...(byPart.get(fold.part) ?? []), fold]);
   sheet.refine((i) => {
     const { part, s, t } = sheet.chart[i]!;
+    if (drape && Math.abs(drape(sheet.chart[i]!)) > 0.0012) return true;
     return (byPart.get(part) ?? []).some((fold) => trace(fold, s, t).best < (fold.kind === 'edge' ? 0.012 : fold.width * 2.4));
   });
-  sheet.chart.forEach(({ part, s, t }, i) => {
+  sheet.chart.forEach((chart, i) => {
+    const { part, s, t } = chart;
+    if (drape) sheet.relief[i]! += drape(chart);
     for (const fold of byPart.get(part) ?? []) {
       const { best, side, along, beyond } = trace(fold, s, t);
       if (fold.kind === 'edge') {

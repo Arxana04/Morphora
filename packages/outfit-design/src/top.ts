@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { TopDesign } from '@character-studio/shared-types';
 import type { Anchor, BodyForm, Surface } from './body.js';
+import { hoodRolls, sleeveFolds } from './humanoit/folds.js';
 import { pressFolds, Sheet, sweep, type Fold } from './sheet.js';
 
 const V = T.Vector3;
@@ -391,7 +392,8 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
         const slide = 0.0035 * size * Math.sin(bend * 3 + t * 7) * Math.sin(Math.PI * t);
         const room = Math.max(0.6, (chin + lerp(0, 0.016, design.collarHeight) - b.y) / top);
         const lift = facing > 0.1 ? Math.min(1, lerp(1, room, smoothstep(facing, 0.1, 0.8))) : 1;
-        const p = b.clone().addScaledVector(d, profile[r]!.x * full).add(o.set(0, profile[r]!.y * lift + slide, 0));
+        const rolls = 0.00055 * deep * hoodRolls(Math.abs(bend) / Math.PI, t, Math.sign(bend) || 1) * Math.sin(Math.PI * Math.min(1, t * 1.3));
+        const p = b.clone().addScaledVector(d, profile[r]!.x * full + rolls).add(o.set(0, profile[r]!.y * lift + slide, 0));
         const wall = skin.exit(o.set(0, p.y, zNeck), d, 0.16);
         const own = Math.hypot(p.x, p.z - zNeck);
         if (wall && own < wall.distance + 0.008) p.addScaledVector(d, wall.distance + 0.008 - own);
@@ -448,6 +450,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
   sheet.smooth(1, 0.4);
   for (const [i, x] of straight) sheet.position[i]!.x = x;
 
+  const armLength = body.joint('LeftUpperArm').distanceTo(body.joint('LeftLowerArm')) + body.joint('LeftLowerArm').distanceTo(body.joint('LeftHand'));
   const middle = [...ring.map((row) => row[0]!), ...(open ? [] : faces[0]![FRONT]!.slice(1)), ...(kind === 'cowl' ? [] : collarRows.slice(1).map((row) => row[bends.indexOf(0)] ?? row[0]!))];
   const folds: Fold[] = [], buttons: number[] = [];
   if (!inner) {
@@ -481,7 +484,10 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
         else buttons.push(middle.reduce((best, i) => (Math.abs(sheet.position[i]!.y - y) < Math.abs(sheet.position[best]!.y - y) ? i : best), middle[0]!));
       }
     }
-    pressFolds(sheet, folds);
+    // Sleeve compression runs under the drawn creases.
+    const deep = 0.001 * size * lerp(0.32, 0.75, fit) * (jacket ? 1 : 0.8);
+    pressFolds(sheet, folds, ({ part, s, t }) => (part === 'Left' || part === 'Right'
+      ? deep * sleeveFolds(Math.PI - s / (0.05 * size), t / armLength, part === 'Left' ? 1 : -1) : 0));
   }
   sheet.emboss();
   sheet.clear(skin, inner ? 0.0028 : 0.0045, (i) => collar.has(i));
