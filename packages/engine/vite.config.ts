@@ -11,11 +11,9 @@ export default defineConfig({
             for (const chunk of Object.values(bundle)) {
               if (chunk.type !== 'chunk') throw Error('Unexpected engine asset');
               for (const id of Object.keys(chunk.modules)) {
-                if (
-                  /\/apps\/|\/(react|zustand|character-exporter|cloth-engine)\/|\.(glb|png|webp|jpg)$/.test(
-                    id,
-                  )
-                )
+                const path = id.split('?')[0].replaceAll('\\', '/');
+                const forbiddenDirectory = /\/(apps|react|zustand|character-exporter|cloth-engine)\//;
+                if (forbiddenDirectory.test(path) || /\.(glb|png|webp|jpg)$/i.test(path))
                   throw Error('Forbidden engine dependency ' + id);
               }
             }
