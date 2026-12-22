@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { TopDesign } from '@character-studio/shared-types';
-import type { Anchor, BodyForm, Surface } from './body.js';
+import { Surface, type Anchor, type BodyForm } from './body.js';
 import { hoodRolls, sleeveFolds } from './humanoit/folds.js';
 import { pressFolds, Sheet, sweep, type Fold } from './sheet.js';
 
@@ -146,6 +146,17 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
     const above = reachOf[r + 1]![c]!, own = reachOf[r]![c]!;
     if (above > own) reachOf[r]![c] = lerp(own, above, Math.pow(hang, (levels[r + 1]! - levels[r]!) / (0.05 * size)));
   }
+  // Below the waist a tailored skirt falls in one straight line to the hem instead of rounding the hips.
+  if (jacket && !inner && design.kind !== 'coat') {
+    const turn = levels.findIndex((y) => y > waist);
+    for (let c = 0; c < columns; c++) {
+      let slope = -Infinity;
+      for (let r = turn - 1; r >= 0; r--) slope = Math.max(slope, (reachOf[r]![c]! - reachOf[turn]![c]!) / (levels[turn]! - levels[r]!));
+      // The steepest tangent from the waist, eased so the hem does not flare past the hips.
+      const wide = Math.max(...reachOf.slice(0, turn).map((row) => row[c]!));
+      for (let r = 0; r < turn; r++) reachOf[r]![c] = Math.min(wide, reachOf[turn]![c]! + Math.max(0, slope) * (levels[turn]! - levels[r]!));
+    }
+  }
   // Pattern distance from the center front, measured once around the chest.
   const chestRow = levels.length - 1;
   const arc = [0];
@@ -155,7 +166,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
     arc.push(arc[c - 1]! + Math.hypot(x1 - x0, z1 - z0));
   }
   const ring: number[][] = levels.map((y, r) => {
-    const flare = inner ? 0 : (jacket ? 0.008 : 0.004) * smoothstep(waist - y, -0.02, 0.16) + (design.kind === 'coat' ? 0.1 * smoothstep(waist - y, 0.08, 0.8) : 0);
+    const flare = inner ? 0 : 0.004 * smoothstep(waist - y, -0.02, 0.16) + (design.kind === 'coat' ? 0.1 * smoothstep(waist - y, 0.08, 0.8) : 0);
     return Array.from({ length: columns }, (_, c) => {
       const a = flat[r]![c]!, k = Math.abs(signed(c));
       d.set(Math.sin(a), 0, Math.cos(a));
@@ -178,7 +189,12 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
   const ridge = (x: number) => skin.leave(o.set(x, shoulderJoint.y - 0.03 * size, shoulderJoint.z), up, 0.4)?.point.y ?? shoulderJoint.y;
   const neckX = neckRadius * scoop[0], neckY = ridge(neckX);
   const tipX = shoulderJoint.x - 0.01 * size, tipY = ridge(tipX);
-  const pad = design.kind === 'shirt' || inner ? 0 : 0.016 * size;
+  const pad = design.kind === 'shirt' || inner ? 0 : 0.022 * size;
+  // A tailored shoulder runs straight from the collar to its tip.
+  const level = (x: number) => {
+    const seam = clamp((x - neckX) / (tipX - neckX), 0, 1);
+    return design.kind === 'shirt' || inner ? 0 : Math.max(0, lerp(neckY, tipY, seam) - ridge(x) + 0.01 * size * Math.sin((Math.PI / 2) * Math.min(1, seam * 1.4)));
+  };
   const top = ring.at(-1)!;
   const panel = (c: number, side: 1 | -1, back: boolean) => {
     // c counts from the center line outward, on either face.
@@ -205,6 +221,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
     const seam = (c - NECK) / (FRONT - NECK);
     const xTop = atNeck ? neckX * Math.sin(bend) : lerp(neckX, tipX, seam);
     const yTop = atNeck ? neckY - (back ? 0.004 : scoop[1]) * size * Math.cos(bend) ** 1.4 : ridge(xTop);
+    const raise = atNeck ? 0 : level(xTop);
     for (let r = 1; r <= RISE; r++) {
       const t = r / RISE;
       const key = `${side}:${c}`;
@@ -231,6 +248,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
       const base = hit?.point ?? origin.clone().addScaledVector(aim, 0.08);
       const give = ease * lerp(1, 0.42, smoothstep(t, 0.4, 1)) + (atNeck ? 0 : pad * seam ** 2 * t);
       const p = base.clone().addScaledVector(aim, give);
+      p.y += raise * smoothstep(t, 0.45, 1);
       if (c < 4 && !open) p.x = side * PLACKET[c]!;
       const index = sheet.add(p, hit?.anchor ?? skin.nearest(p).anchor, aim,
         { part: 'torso', s: side * (back ? arc[HALF]! - x * ratio : x * ratio), t: p.y }, [((back ? HALF - c : c) * side + N) % N / N, (p.y - hem) / 1.2]);
@@ -259,6 +277,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
   const sleeve: TopCut['sleeve'] = new Map();
   const cuffs = design.cuffColor && design.sleeve >= 0.03 && !inner ? new Sheet() : null;
   const bare = design.sleeve < 0.03;
+  let begun = 0;
   for (const [side, name] of [[1, 'Left'], [-1, 'Right']] as const) {
     const a = armhole[side === 1 ? '1' : '-1'];
     const lower = Array.from({ length: HALF - 2 * FRONT - 1 }, (_, i) => FRONT + 1 + i).map((c) => top[side > 0 ? c : N - c]!);
@@ -274,6 +293,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
       : { p: elbow.clone().lerp(wrist, (s - upper) / fore), t: wrist.clone().sub(elbow).normalize() });
     const first = axis(0).t;
     const begin = Math.max(0.02, pivot.clone().sub(joint).dot(first));
+    begun = begin;
     const end = lerp(begin + 0.03, whole + 0.006, design.sleeve) - (cuffs ? 0.012 : 0);
     const shoulder = sheet.position[loop[0]!]!.clone().sub(pivot).setZ(0).normalize();
     const outwardEnd = new V(0, 0, 1).cross(first).normalize();
@@ -341,18 +361,18 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
     for (let r = fan + 4; r < radii.length; r++) radii[r]!.r = radii[r]!.r.map((own, m) => {
       const mean = radii[r]!.r.reduce((x, y) => x + y, 0) / M;
       const round = lerp(own, mean, 0.35);
-      return Math.max(round, own, lerp(own, radii[r - 1]!.r[m]!, lerp(0.86, 0.985, fit)));
+      return Math.max(round, own, lerp(own, radii[r - 1]!.r[m]!, lerp(jacket ? 0.95 : 0.86, 0.985, fit)));
     });
     radii.forEach(({ center, dirs, r, anchors: held, reach }, row) => {
       const turn = Math.min(1, (row + 1) / fan);
       loops.push(dirs.map((dir, m) => {
         // The inner side stays slim so a hanging arm does not cut into the body panel.
         const inside = smoothstep(-dir.x * side, 0.2, 0.95);
-        const cuff = smoothstep(reach, 0.72, 1) * (1 - fit) * 0.35;
+        const cuff = smoothstep(reach, 0.72, 1) * (1 - fit) * (jacket ? 0.12 : 0.35);
         const give = ease * lerp(0.82, 0.5, inside) * (1 - cuff) + pad * (1 - turn) * Math.max(0, dir.y);
         const p = center.clone().addScaledVector(dir, r[m]! + give);
         const index = sheet.add(p, held[m] ?? skin.nearest(p).anchor, dir,
-          { part: name, s: signedTurn(m / M) * 0.05 * size, t: reach * whole }, [m / M, reach]);
+          { part: name, s: signedTurn(m / M) * 0.05 * size, t: reach * whole - 0.03 * (1 - turn) }, [m / M, reach]);
         sleeve.set(index, { side: name, reach });
         return index;
       }));
@@ -380,36 +400,69 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
   // An open front leaves both collar ends free.
   const front = bends.findIndex((b) => b >= 0);
   if (open) { base = [...base.slice(front), ...base.slice(0, front)]; bends = [...bends.slice(front), ...bends.slice(0, front)]; }
-  const collarRows: number[][] = [base];
+  const collarRows: number[][] = [base], hood: number[][] = [];
   const kind = inner ? 'crew' : design.collar;
   const roots = base.map((i) => sheet.position[i]!.clone());
   const pleat = roots.map((p, m) => PLACKET.some((x) => Math.abs(Math.abs(p.x) - x) < 1e-5) && Math.cos(bends[m]!) > 0);
   const chin = chinHeight(body);
   if (kind === 'cowl') {
     const deep = lerp(0.8, 1.25, design.collarHeight) * size;
-    const profile = new T.SplineCurve(COWL.map(([x, y]) => new T.Vector2(x * deep, y * deep))).getSpacedPoints(24);
-    const top = Math.max(...profile.map((p) => p.y));
-    for (let r = 1; r < profile.length; r++) {
-      const t = r / (profile.length - 1);
-      collarRows.push(roots.map((b, m) => {
-        const bend = bends[m]!, facing = Math.cos(bend);
+    const torso = new Surface(sheet.position.flatMap((p) => [p.x, p.y, p.z]), sheet.triangles());
+    const layer = (points: (facing: number, bend: number) => readonly (readonly [number, number])[], count: number, part: string, gap: (t: number) => number, roll: number) => {
+      const curves = roots.map((_, m) => new T.SplineCurve(points(Math.cos(bends[m]!), bends[m]!).map(([x, y]) => new T.Vector2(x * deep, y * deep))).getSpacedPoints(count));
+      const placed = Array.from({ length: count + 1 }, (_, r) => roots.map((b, m) => {
+        const bend = bends[m]!, t = r / count, q = curves[m]![r]!;
         d.set(Math.sin(bend), 0, Math.cos(bend));
-        // Fuller behind, like cloth folded back from a hood. The folds wander around the neck.
-        const full = 1 + 0.28 * smoothstep(-facing, 0, 1) + 0.07 * Math.sin(bend * 2 + 0.7) + 0.05 * Math.sin(bend * 5 + 2);
-        const slide = 0.0035 * size * Math.sin(bend * 3 + t * 7) * Math.sin(Math.PI * t);
-        const room = Math.max(0.6, (chin + lerp(0, 0.016, design.collarHeight) - b.y) / top);
-        const lift = facing > 0.1 ? Math.min(1, lerp(1, room, smoothstep(facing, 0.1, 0.8))) : 1;
-        const rolls = 0.00055 * deep * hoodRolls(Math.abs(bend) / Math.PI, t, Math.sign(bend) || 1) * Math.sin(Math.PI * Math.min(1, t * 1.3));
-        const p = b.clone().addScaledVector(d, profile[r]!.x * full + rolls).add(o.set(0, profile[r]!.y * lift + slide, 0));
-        const wall = skin.exit(o.set(0, p.y, zNeck), d, 0.16);
-        const own = Math.hypot(p.x, p.z - zNeck);
+        const ripple = 1 + 0.05 * Math.sin(bend * 2 + 0.7) + 0.04 * Math.sin(bend * 5 + 2);
+        const rolls = roll * deep * hoodRolls(Math.abs(bend) / Math.PI, t, Math.sign(bend) || 1) * Math.sin(Math.PI * Math.min(1, t * 1.3));
+        const p = b.clone().addScaledVector(d, q.x * ripple + rolls);
+        p.y += q.y;
+        const wall = skin.exit(o.set(0, p.y, zNeck), d, 0.16), own = Math.hypot(p.x, p.z - zNeck);
         if (wall && own < wall.distance + 0.008) p.addScaledVector(d, wall.distance + 0.008 - own);
-        const out = new V(d.x, 0.2, d.z);
-        const index = sheet.add(p, (t < 0.2 ? sheet.anchor[base[m]!] : wall?.anchor) ?? sheet.anchor[base[m]!]!, out, { part: 'collar', s: bend * neckX, t: t * 0.17 * deep }, [bend / (2 * Math.PI) + 0.5, t]);
-        collar.set(index, Math.min(1, t * 1.4));
+        return p;
+      }));
+      // Rest on the shoulders and the back, then settle.
+      const rest = () => placed.forEach((row, r) => row.forEach((p) => {
+        const hit = torso.nearest(p), away = p.clone().sub(hit.point), want = gap(r / count);
+        const inside = away.dot(hit.normal) < 0;
+        if (hit.distance > 0.05 || (!inside && hit.distance >= want)) return;
+        p.copy(hit.point).addScaledVector(inside || hit.distance < 1e-5 ? hit.normal : away.divideScalar(hit.distance), want);
+      }));
+      if (part === 'hood') for (let pass = 0; pass < 5; pass++) {
+        rest();
+        const now = placed.map((row) => row.map((p) => p.clone())), M = roots.length;
+        for (let r = 1; r < count; r++) for (let m = 0; m < M; m++) {
+          if (open && (m === 0 || m === M - 1)) continue;
+          const mean = now[r]![(m + 1) % M]!.clone().add(now[r]![(m + M - 1) % M]!).add(now[r - 1]![m]!).add(now[r + 1]![m]!).multiplyScalar(0.25);
+          placed[r]![m]!.lerp(mean, 0.3);
+        }
+      }
+      if (part === 'hood') rest();
+      const lengths = curves.map((list) => list.reduce((sum, p, k) => sum + (k ? p.distanceTo(list[k - 1]!) : 0), 0));
+      return placed.map((row, r) => row.map((p, m) => {
+        const t = r / count, bend = bends[m]!;
+        d.set(Math.sin(bend), 0.2, Math.cos(bend));
+        const held = part === 'hood' ? torsoAnchor(sheet, torso, p) : t < 0.2 ? sheet.anchor[base[m]!]! : skin.exit(o.set(0, p.y, zNeck), d.clone().setY(0).normalize(), 0.16)?.anchor ?? sheet.anchor[base[m]!]!;
+        const index = sheet.add(p, held, d, { part, s: bend * neckX, t: t * lengths[m]! }, [bend / (2 * Math.PI) + 0.5, t]);
+        collar.set(index, part === 'hood' ? 0 : Math.min(1, t * 1.4));
         return index;
       }));
-    }
+    };
+    // A tall band stands around the neck and folds back inside. It dips under the chin.
+    const band = layer((facing) => {
+      const front = smoothstep(facing, 0.05, 0.85), rise = Math.min(lerp(0.079, 0.058, front), Math.max(0.036, lerp(1, (chin + lerp(0, 0.016, design.collarHeight) - neckY + 0.034 * size) / deep, front)));
+      return [[0, 0], [0.012, rise * 0.12], [0.017, rise * 0.45], [0.016, rise * 0.8], [0.01, rise], [0.003, rise * 0.96], [0, rise * 0.7], [-0.002, rise * 0.4]];
+    }, 20, 'collar', () => 0, 0.00022);
+    collarRows.push(...band.slice(1));
+    hood.push(...layer((facing, bend) => {
+      // Short in front, over the shoulders at the sides, and a rounded point between the shoulder blades.
+      const behind = smoothstep(-facing, 0.1, 1), long = lerp(lerp(0.009, 0.022, smoothstep(facing, 0.1, 0.8)), 0.058, behind ** 1.2);
+      const w = lerp(lerp(0.042, 0.026, smoothstep(facing, 0, 0.9)), 0.03, behind) + 0.002 * Math.sin(bend * 3);
+      const high = lerp(0.032, 0.013, smoothstep(facing, -0.1, 0.8));
+      return [[0.004, high - 0.008], [0.014, high], [w * 0.8, high * 0.7], [w, 0.002], [w * 1.02, -long * 0.5], [w * 0.92, -long], [w * 0.7, -long - 0.003], [w * 0.55, -long * 0.75], [w * 0.4, -long * 0.3]];
+    }, 24, 'hood', (t) => (t < 0.7 ? 0.0135 : lerp(0.0135, 0.0045, smoothstep(t, 0.7, 0.8))), 0.0004));
+    torso.dispose();
+    sheet.weave(hood, !open, COLLAR);
     sheet.weave(collarRows, !open, COLLAR);
   } else if (kind !== 'none') {
     const height = kind === 'crew' ? lerp(0.012, 0.024, design.collarHeight) * size
@@ -448,7 +501,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
   }
 
   // Let the cloth settle, then restore clearance.
-  for (const row of collarRows.slice(1)) for (const i of row) sheet.pinned.add(i);
+  for (const row of [...collarRows.slice(1), ...hood]) for (const i of row) sheet.pinned.add(i);
   const straight = open || side ? [] : sheet.position.flatMap((p, i) => (sheet.chart[i]!.part !== 'Left' && sheet.chart[i]!.part !== 'Right' && Math.abs(p.x) < 0.0176 && p.z > 0 && PLACKET.some((x) => Math.abs(Math.abs(p.x) - x) < 1e-5) ? [[i, p.x] as const] : []));
   sheet.smooth(inner ? 2 : 5);
   for (const [i, x] of straight) sheet.position[i]!.x = x;
@@ -461,7 +514,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
   const middle = [...ring.map((row) => row[0]!), ...(open ? [] : faces[0]![FRONT]!.slice(1)), ...(kind === 'cowl' ? [] : collarRows.slice(1).map((row) => row[bends.indexOf(0)] ?? row[0]!))];
   const folds: Fold[] = [], buttons: number[] = [];
   if (!inner) {
-    folds.push(...topFolds(design, { hem, waist, pit, size, arc: arc[HALF]!, sleeveEnd: design.sleeve }));
+    folds.push(...topFolds(design, { hem, waist, pit, size, arc: arc[HALF]!, flank: arc[HALF / 2]!, armhole: Math.max(0.02, begun), shoulder: (x) => ridge(x) + level(x), sleeveEnd: design.sleeve }));
     const closest = (part: string, s: number, t: number) => sheet.chart.reduce((best, c, i) => {
       const far = c.part === part ? Math.hypot(c.s - s, c.t - t) : Infinity;
       return far < best.far ? { far, i } : best;
@@ -473,11 +526,19 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
       buttons.push(closest('torso', edge * 0.84, high - 0.012 * k), closest('torso', edge * 0.8, (high - 0.012 * k + low - 0.0) / 2 - 0.018 * k));
     }
     if (kind === 'cowl') {
-      const edge = -0.017 * size, deep = 0.17 * lerp(0.8, 1.25, design.collarHeight) * size;
-      folds.push({ part: 'collar', kind: 'edge', dark: true, width: 0.0014, height: -0.0035, path: [[edge, -0.01], [edge, deep * 0.72]] });
-      buttons.push(closest('collar', 0.003, deep * 0.27), closest('collar', 0.003, deep * 0.56));
-      for (const s of [1, -1]) for (const [a, b, h] of [[0.045, 0.2, 0.3], [0.05, 0.17, 0.52], [0.13, 0.23, 0.17]] as const)
-        folds.push({ part: 'collar', kind: 'shade', width: 0.0042, height: 0, path: sweep([[s * a * size, deep * h], [s * ((a + b) / 2) * size, deep * (h + 0.05)], [s * b * size, deep * (h - 0.02)]]) });
+      // The front flap crosses both layers, one button on each.
+      const edge = -0.017 * size, deep = lerp(0.8, 1.25, design.collarHeight) * size;
+      for (const part of ['collar', 'hood']) folds.push({ part, kind: 'edge', dark: true, width: 0.0014, height: -0.002, path: [[edge, -0.01], [edge, 0.085 * deep]] });
+      buttons.push(closest('collar', 0.003, 0.036 * deep), closest('hood', 0.003, 0.043 * deep));
+      // Cloth gathers under the band and sags toward the point of the hood.
+      const shade = (part: string, side: number, path: [number, number][], width: number) => folds.push({ part, kind: 'shade', width: width * size, height: 0, path: sweep(path.map(([s, t]) => [side * (s / 0.3) * Math.PI * neckX, t * deep])) });
+      shade('hood', 1, [[0.13, 0.03], [0.19, 0.05], [0.262, 0.062]], 0.0088);
+      shade('hood', -1, [[0.12, 0.034], [0.185, 0.058], [0.27, 0.084]], 0.0092);
+      shade('hood', 1, [[0.16, 0.075], [0.205, 0.09], [0.25, 0.112]], 0.006);
+      shade('hood', 1, [[0.05, 0.045], [0.08, 0.036], [0.12, 0.042]], 0.0038);
+      shade('hood', -1, [[0.045, 0.036], [0.075, 0.046], [0.11, 0.04]], 0.0038);
+      shade('collar', 1, [[0.04, 0.05], [0.08, 0.034], [0.13, 0.04]], 0.0036);
+      shade('collar', -1, [[0.15, 0.026], [0.2, 0.04], [0.25, 0.036]], 0.0042);
     }
     if (kind !== 'none' && kind !== 'cowl') for (const i of base) sheet.relief[i]! -= 0.0012;
     // Raised front strip with a step on either side.
@@ -501,8 +562,11 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
   return { sheet, folds, cuffs, buttons, collar, sleeve, front: middle, hem, crotch };
 }
 
-/** Section of a cowl: outward and up from the neckline, over two folds, then back inside. */
-const COWL = [[0, 0], [0.018, -0.002], [0.033, 0.004], [0.038, 0.016], [0.029, 0.026], [0.024, 0.031], [0.031, 0.039], [0.031, 0.051], [0.021, 0.06], [0.011, 0.062], [0.004, 0.055], [0.0, 0.04], [-0.002, 0.024]] as const;
+/** Cloth lying on the jacket moves with the jacket below it. */
+function torsoAnchor(sheet: Sheet, torso: Surface, p: T.Vector3): Anchor {
+  const { v, w } = torso.nearest(p).anchor;
+  return { v: v.flatMap((i) => sheet.anchor[i]!.v), w: v.flatMap((i, k) => sheet.anchor[i]!.w.map((x) => x * w[k]!)) };
+}
 const signedTurn = (f: number) => (f > 0.5 ? f - 1 : f) * 2 * Math.PI;
 
 type V3 = T.Vector3;
@@ -518,10 +582,18 @@ function chinHeight(body: BodyForm): number {
   return Number.isFinite(low) ? low : head.y;
 }
 
-interface Landmarks { hem: number; waist: number; pit: number; size: number; arc: number; sleeveEnd: number }
+interface Landmarks {
+  hem: number; waist: number; pit: number; size: number;
+  /** Pattern distance from center front to center back, and to the side seam. */
+  arc: number; flank: number;
+  /** Where the straight part of the sleeve begins along the arm. */
+  armhole: number;
+  shoulder: (x: number) => number;
+  sleeveEnd: number;
+}
 
-function topFolds(design: TopDesign, { hem, waist, pit, size: k, arc, sleeveEnd }: Landmarks): Fold[] {
-  const loose = lerp(0.8, 1.4, design.fit), folds: Fold[] = [];
+function topFolds(design: TopDesign, { hem, waist, pit, size: k, arc, flank, armhole, shoulder, sleeveEnd }: Landmarks): Fold[] {
+  const loose = lerp(0.8, 1.4, design.fit), jacket = design.kind !== 'shirt', folds: Fold[] = [];
   const add = (part: string, path: [number, number][], width: number, height: number, kind?: Fold['kind']) =>
     folds.push({ part, path: sweep(path), width: width * 0.001 * k, height: height * 0.001 * k * loose, kind });
   const y = (f: number) => lerp(waist, pit, f), low = (f: number) => lerp(waist, hem + 0.014, f);
@@ -544,8 +616,13 @@ function topFolds(design: TopDesign, { hem, waist, pit, size: k, arc, sleeveEnd 
     front(1, [[0.12, low(0.32)], [0.085, low(0.6)], [0.05, low(0.88)]], 6.5, 0, 'shade');
   }
   // A long light plane down each side seam.
-  for (const side of [1, -1]) front(side, [[0.164, y(0.82)], [0.158, y(0.28)], [0.166, y(0.02)]], 8, 0, 'rim');
-  for (const side of [1, -1]) front(side, [[0.164, low(0.05)], [0.16, low(0.5)], [0.166, low(1)]], 8, 0, 'rim');
+  const seams: Fold[] = [];
+  const seam = (part: string, path: [number, number][], width: number, kind: Fold['kind'] = 'rim') => seams.push({ part, path: sweep(path), width: width * k, height: 0, kind, full: true });
+  for (const side of [1, -1]) {
+    seam('torso', [[side * flank, pit + 0.01], [side * (flank - 0.004), y(0.5)], [side * (flank + 0.003), y(0.12)], [side * (flank - 0.003), y(-0.1)], [side * flank, low(0.5)], [side * flank, hem - 0.02]], jacket ? 0.033 : 0.012);
+    // Light on the top of the shoulders, seen from behind as a yoke.
+    if (jacket) seams.push({ part: 'torso', kind: 'rim', width: 0.012 * k, height: 0, path: sweep([0.07, 0.1, 0.125, 0.15].map((x) => [side * (arc - x * k * (arc / (2 * flank)) * 1.02), shoulder(x * k) - 0.004 * k] as [number, number])) });
+  }
   back(1, [[0.128, y(1.0)], [0.08, y(0.82)], [0.018, y(0.74)]], 8.5, 4.5);
   back(-1, [[0.13, y(0.9)], [0.09, y(0.68)], [0.035, y(0.58)]], 8, 4.5);
   back(1, [[0.14, y(0.36)], [0.085, y(0.14)], [0.015, y(0.08)]], 9, 5);
@@ -571,8 +648,8 @@ function topFolds(design: TopDesign, { hem, waist, pit, size: k, arc, sleeveEnd 
     line([[-0.1, elbow - 0.01], [-0.055, elbow - 0.04], [-0.01, elbow - 0.085]], 7.5, 4.5);
     line([[-0.095, elbow + 0.03], [-0.05, elbow + 0.062], [-0.02, elbow + 0.12]], 7.5, 5);
     line([[0.07, 0.462], [0.035, 0.434], [-0.012, 0.424]], 6, 4);
-    line([[0.022, 0.035], [0.024, 0.12], [0.018, 0.225]], 7, 0, 'rim');
-    line([[0.004, 0.285], [0.008, 0.36], [0.0, 0.468]], 6.5, 0, 'rim');
+    seams.push({ part, kind: 'rim', width: (jacket ? 0.021 : 0.01) * k, height: 0, path: sweep([[0.01, armhole - 0.012], [0.008, 0.14 * k], [-0.003, 0.24 * k], [0.005, 0.3 * k], [0, 0.4 * k], [0, 0.66 * k]]) });
+    if (jacket) seam(part, [[-0.15, armhole - 0.022], [0, armhole - 0.022], [0.15, armhole - 0.022]].map(([s, t]) => [s! * k, t!]), 0.0011, 'shade');
   }
-  return folds.filter((f) => f.part !== 'torso' || f.path.every(([, t]) => t > hem + 0.008));
+  return [...folds.filter((f) => f.part !== 'torso' || f.path.every(([, t]) => t > hem + 0.008)), ...seams];
 }

@@ -128,6 +128,16 @@ test('Image → 3D import and AI assistant bridge drive the live studio', async 
   await agent.command('history', { action: 'undo' });
   expect((await agent.command('get_state')).character.hairDesign).toBeNull();
 
+  // Clothing design: pieces merge, one call is one undo step, and values outside 0..1 are refused.
+  const outfit = await agent.command('design_outfit', { top: { kind: 'jacket', collar: 'high', color: '#100F18' }, shoes: { kind: 'dress' } });
+  expect(outfit.outfitDesign).toMatchObject({ top: { kind: 'jacket', collar: 'high', color: '#100F18' }, shoes: { kind: 'dress' } });
+  expect(outfit.loadError).toBeNull();
+  await expect(agent.command('design_outfit', { top: { fit: 3 } })).rejects.toThrow(/top\.fit/);
+  expect((await agent.command('design_outfit', { shoes: null })).outfitDesign).not.toHaveProperty('shoes');
+  await agent.command('history', { action: 'undo' });
+  await agent.command('history', { action: 'undo' });
+  expect((await agent.command('get_state')).character.outfitDesign).toBeNull();
+
   // Motion from a file, posed at one moment.
   const motionId = await agent.upload(fs.readFileSync('tests/fixtures/kimodo-wave.npz'), 'application/x-npz', 'wave');
   const motion = await agent.command('play_motion', { blobId: motionId, name: 'wave', at: 0.4 });

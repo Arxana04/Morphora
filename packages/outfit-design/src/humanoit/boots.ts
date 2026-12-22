@@ -1,11 +1,11 @@
 // Adapted from Humanoit (night/boots.js).
 // Copyright (c) 2026 Avetis Zakharyan and Humanoit contributors. MIT license, see THIRD_PARTY_NOTICES.md.
 // Changes: TypeScript, lower density for real time, ankle height with laces to the top, no straps,
-// stitches or shaders. The caller fits, colors and skins the returned pattern.
+// stitches or shaders, plus a folded cuff and painted creases at the ankle. The caller fits, colors and skins the returned pattern.
 import { CatmullRomCurve3, Vector3 } from 'three';
 import { bell, mix, smooth } from './folds.js';
 
-export type BootRegion = 'upper' | 'facing' | 'rubber' | 'cords' | 'hardware';
+export type BootRegion = 'upper' | 'facing' | 'rubber' | 'cords' | 'hardware' | 'cap' | 'stripe';
 export interface BootPattern {
   /** Millimetres: x outward, y up from the floor of the foot, z toward the toes from the ankle. */
   position: Vector3[];
@@ -41,7 +41,7 @@ function section(h: number): Section {
 }
 
 /** Cuts the boot for the left foot. `top` is the shaft height in millimetres. */
-export function bootPattern(top = 166): BootPattern {
+export function bootPattern(top = 142): BootPattern {
   const out: BootPattern = { position: [], region: [], shade: [], uv: [], index: [] };
   type Sample = (u: number, v: number, i: number, j: number) => Vector3;
   type Shade = (u: number, v: number, p: Vector3, i: number, j: number) => number;
@@ -117,6 +117,11 @@ export function bootPattern(top = 166): BootPattern {
     return surface(t, h).addScaledVector(across.cross(along).normalize(), lift);
   }
 
+  // Leather breaks in two dark lines around the back of the ankle.
+  const crumple = (p: Vector3) => {
+    const h = p.y + 0.42 * p.z + 3 * sin(p.x / 9), behind = smooth((30 - p.z) / 34);
+    return behind * (0.9 * bell((h - 78) / 2.4) * smooth((p.x + 34) / 30) + 0.85 * bell((h - 62 + 0.2 * p.x) / 2) * smooth((26 - p.x) / 34));
+  };
   const rim = (t: number) => top - 3 * sin(t) ** 2 - 5 * bell(t / 0.3);
   const spring = (z: number) => 13.4 * max(0, (z - 109) / 86) ** 2 + 2.7 * smooth((z - 171) / 27);
   const welt = (z: number) => 3.4 + 11.9 * max(0, (z - 109) / 86) ** 1.48 + 19.6 * (1 - smooth((z + 48) / 153));
@@ -263,7 +268,7 @@ export function bootPattern(top = 166): BootPattern {
       return seat(t, y, (d + lip) * smooth((h - 7) / 15));
     };
     grid('facing', 34, 28, (u, v) => edge(u, v), side < 0,
-      (u, v, p) => 0.6 * bell(v / 0.025) + 0.52 * bell((u - 0.07) / 0.042) + 0.6 * (1 - smooth((p.y - welt(p.z)) / 6)));
+      (u, v, p) => 0.6 * bell(v / 0.025) + 0.52 * bell((u - 0.07) / 0.042) + 0.6 * (1 - smooth((p.y - welt(p.z)) / 6)) + crumple(p));
     pipe('facing', (u) => edge(u, 0), 1.45, 40);
     pipe('facing', (v) => edge(0, v), 1.21, 30);
     pipe('facing', (u) => edge(u, 1), 1.9, 34);
@@ -286,7 +291,13 @@ export function bootPattern(top = 166): BootPattern {
     grid('facing', 16, 10, heel, side < 0, (_u, _v, p) => 0.8 * (1 - smooth((p.y - welt(p.z)) / 6)));
     pipe('facing', (u) => heel(u, 1), 0.95, 20, 5);
   }
-  grid('facing', 4, 12, (u, v) => surface(PI + (u - 0.5) * 0.38, mix(66, top - 2, v), 3.7));
+  grid('facing', 4, 12, (u, v) => surface(PI + (u - 0.5) * 0.38, mix(66, top - 2, v), 3.7), false, (_u, _v, p) => crumple(p));
+  // The shaft folds over at the top into a soft cuff, open at the laces.
+  const cuff = [[-9, 0.5, 0.8], [1, 1.5, 0.3], [4, 4.6, 0], [2.6, 8.2, 0], [-5, 10, 0], [-17, 10.6, 0], [-25, 10.4, 0], [-27, 9, 0.5], [-24, 6, 0.9]] as const;
+  grid('upper', 40, cuff.length - 1, (u, _v, _i, j) => {
+    const t = mix(0.98, tau - 0.98, u), [h, lift] = cuff[j]!, end = smooth(min(u, 1 - u) * 14);
+    return surface(t, rim(t) + h * mix(0.72, 1, end) + 1.6 * sin(5 * t), mix(min(lift, 6.4), lift, end));
+  }, true, (_u, _v, _p, _i, j) => cuff[j]![2]);
 
   // Laces follow the bend of the vamp.
   for (const h of stations) for (const s of [-1, 1]) {

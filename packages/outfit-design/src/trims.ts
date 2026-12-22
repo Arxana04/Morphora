@@ -45,7 +45,7 @@ export function addZip(out: Garment, cut: TopCut, skins: readonly Skin[], color:
   const rows = chain.map((i, r) => section.map(([x, h]) => {
     const n = normals[i]!, p = sheet.position[i]!.clone().addScaledVector(n, h);
     p.x += x;
-    return out.vertex(p, n.clone().add(new V(x * 160, 0, 0)).multiplyScalar(h < 0 ? -1 : 1).normalize(), r % 2 ? color : teeth, [x * 100 + 0.5, r / chain.length], skins[i]!);
+    return out.vertex(p, n.clone().multiplyScalar(h < 0 ? -1 : Math.abs(x) > 0.003 ? 0.2 : 1).add(new V(x * 160, 0, 0)).normalize(), r % 2 ? color : teeth, [x * 100 + 0.5, r / chain.length], skins[i]!);
   }));
   const k = section.length;
   for (let r = 0; r + 1 < rows.length; r++) for (let s = 0; s < k; s++) {

@@ -5,6 +5,7 @@ The files in `src/humanoit/` are adapted from [Humanoit](https://github.com/azak
 | File here | Adapted from |
 | --- | --- |
 | `src/humanoit/boots.ts` | `src/clothing/night/boots.js` |
+| `src/humanoit/highTops.ts` | `src/clothing/night/highTops.js` |
 | `src/humanoit/folds.ts` | `src/clothing/sand-finish.js`, `src/clothing/night/motoJacket.js`, `src/clothing/night/cargo-waist.js`, `src/clothing/night/hoodie.js` |
 
 ## Humanoit license

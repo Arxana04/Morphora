@@ -532,6 +532,8 @@ export interface Fold {
   kind?: 'crease' | 'edge' | 'rim' | 'shade';
   /** Draws an edge in the shaded color. */
   dark?: boolean;
+  /** Keeps its full width to both ends, for planes and seams that run into a hem. */
+  full?: boolean;
 }
 
 interface Trace { best: number; side: number; along: number; beyond: boolean }
@@ -557,8 +559,8 @@ function trace({ path }: Fold, x: number, y: number): Trace {
 }
 
 /** Thick where the cloth is caught, thin where the pull fades out. */
-function taper({ kind }: Fold, along: number): number {
-  if (kind === 'edge') return 1;
+function taper({ kind, full }: Fold, along: number): number {
+  if (kind === 'edge' || full) return 1;
   if (kind === 'rim') return Math.pow(Math.sin(Math.PI * clamp(along, 0, 1)), 0.6);
   return along < 0.24 ? smoothstep(along, -0.02, 0.24) : Math.pow((1 - along) / 0.76, 0.85);
 }
