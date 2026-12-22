@@ -92,6 +92,12 @@ export interface PropSummary {
   /** The model has its own animation, for example a Video → 4D result. */
   animated: boolean;
   playing: boolean;
+  /** Degrees around X, Y and Z of the joint it hangs on. */
+  rotation: [number, number, number];
+  /** Meters from the joint's attachment point. */
+  offset: [number, number, number];
+  /** Where the fist holds a long object, from 0 (its lower end) to 1. Null: not held in a fist. */
+  grip: number | null;
 }
 
 export interface ReferencePicture extends Picture {
@@ -437,7 +443,8 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         return {
           ...fresh,
           characterId: prev.characterId,
-          name: prev.name,
+          // A default name follows the body. A chosen one stays.
+          name: /^Protagonist \((Male|Female)\)$/.test(prev.name) ? fresh.name : prev.name,
           appearance: {
             ...fresh.appearance,
             skinTone: prev.appearance.skinTone,

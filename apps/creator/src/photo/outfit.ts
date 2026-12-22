@@ -15,12 +15,15 @@ export interface OutfitDesign {
     length: number;
     fit: number;
     closure: 'hidden' | 'buttons' | 'zip' | 'open' | 'side';
+    /** Width of an open front. */
+    opening?: number;
+    sashColor?: string;
     collarColor?: string;
     cuffColor?: string;
     buttonColor?: string;
   };
-  bottom?: { kind: 'trousers' | 'shorts' | 'skirt'; color: string; length: number; fit: number; flare: number; sockColor?: string };
-  shoes?: { kind: 'dress' | 'boots' | 'sneakers'; color: string; soleColor: string };
+  bottom?: { kind: 'trousers' | 'shorts' | 'skirt'; color: string; length: number; fit: number; flare: number; sockColor?: string; sockHeight?: number };
+  shoes?: { kind: 'dress' | 'boots' | 'sneakers'; color: string; soleColor: string; height?: number };
 }
 
 export interface OutfitReading {
@@ -35,12 +38,15 @@ export interface OutfitReading {
   barefoot: boolean;
 }
 
+const clampTo = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 const unit = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 100) / 100;
 
 /** Where the generated hems lie at length 0 and 1, as parts of the body height above the soles. */
 const HEMS = { trousers: [0.19, 0.039], shorts: [0.424, 0.26], skirt: [0.459, 0.056] } as const;
 const hemLength = (kind: keyof typeof HEMS, height: number) => {
   const [short, long] = HEMS[kind];
+  // Measured from the chin down, while the hems count from the crown.
+  height *= 0.864;
   return Math.round(Math.min(1, Math.max(0, (short - height) / (short - long))) * 100) / 100;
 };
 
@@ -74,7 +80,7 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
   const body = whole ? feet - chin.y : 13 * u;
   const at = (part: number) => chin.y + part * body;
 
-  const band = (from: number, to: number, half: number, keep: (c: Lab, i: number) => boolean = () => true) => {
+  const band = (from: number, to: number, half: number, keep: (c: Lab, i: number) => boolean = () => true, asSkin = isSkin) => {
     const colors: Lab[] = [];
     let skinned = 0, total = 0;
     for (let y = Math.max(0, Math.round(from)); y < Math.min(h, to); y++) for (let x = Math.max(0, Math.round(chin.x - half)); x < Math.min(w, chin.x + half); x++) {
@@ -82,7 +88,7 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
       if (!fg.core[i] || hair[i]) continue;
       const c = labAt(lab, i);
       total++;
-      if (isSkin(c)) skinned++;
+      if (asSkin(c)) skinned++;
       else if (keep(c, i)) colors.push(c);
     }
     return { colors, skin: total ? skinned / total : 0, total, seen: Math.max(0, Math.min(h, to) - Math.max(0, from)) / Math.max(1, to - from) };
@@ -103,10 +109,11 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
     // Neck skin between the chin and the first cloth.
     // Shaded neck skin keeps its hue, so compare hue here instead of the lit color.
     const neckSkin = (c: Lab) => isSkin(c) || (couldBeSkin(c) && Math.abs(hue(c) - hue(skin)) < 28);
-    let bare = 0, covered = 0;
-    for (let y = Math.round(chin.y + 0.06 * u); y < Math.min(h, chin.y + 1.6 * u); y++) {
+    const bareNeck = (half: number) => {
+     let bare = 0, covered = 0;
+     for (let y = Math.round(chin.y + 0.06 * u); y < Math.min(h, chin.y + 1.6 * u); y++) {
       let on = 0, off = 0;
-      for (let x = Math.max(0, Math.round(chin.x - 0.3 * u)); x < Math.min(w, chin.x + 0.3 * u); x++) {
+      for (let x = Math.max(0, Math.round(chin.x - half * u)); x < Math.min(w, chin.x + half * u); x++) {
         const i = y * w + x;
         if (fg.mask[i] && !hair[i]) neckSkin(labAt(lab, i)) ? on++ : off++;
       }
@@ -114,9 +121,12 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
       covered = off > on * 1.2 ? covered + 1 : 0;
       if (covered > 0.14 * u) break;
       bare++;
-    }
-    bare = Math.max(0, bare - covered);
-    const neck = bare / u;
+     }
+     return Math.max(0, bare - covered) / u;
+    };
+    // A stand collar rises beside the neck but leaves a notch in front. A high one closes all around.
+    const sides = bareNeck(0.3), front = bareNeck(0.07);
+    const neck = sides < 0.3 && front > sides + 0.2 ? clampTo(front, 0.4, 0.51) : sides;
     const collar = neck < 0.3 ? 'high' : neck < 0.52 ? 'stand' : neck < 1.15 ? 'crew' : 'none';
 
     // Arms hang or reach outside the torso. Bare arms show skin there well above the hands.
@@ -142,8 +152,8 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
         break;
       }
     }
-    const middle = band(at(0.1), at(0.28), 0.022 * body).colors, sides = band(at(0.1), at(0.28), 0.1 * body, (_, i) => Math.abs((i % w) - chin.x) > 0.05 * body).colors;
-    const open = middle.length > 12 && sides.length > 12 && distance(typicalColor(middle), typicalColor(sides), 0.8) > 28;
+    const middle = band(at(0.1), at(0.28), 0.022 * body).colors, flanks = band(at(0.1), at(0.28), 0.1 * body, (_, i) => Math.abs((i % w) - chin.x) > 0.05 * body).colors;
+    const open = middle.length > 12 && flanks.length > 12 && distance(typicalColor(middle), typicalColor(flanks), 0.8) > 28;
     const length = hem ? unit((hem - 0.3) / 0.45) : 0.35;
     design.top = {
       kind: length > 0.75 ? 'coat' : open || (sleeve > 0.75 && formal) ? 'jacket' : 'shirt',
@@ -222,8 +232,30 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
   if (bottomColors.length) {
     const main = bottomColors[0]!.color;
     confidence.bottom = fg.confidence * (whole ? 0.9 : 0.6) * (0.6 + 0.4 * bottomColors[0]!.share);
+    // Pale cloth can pass for skin, so a pixel is skin only when it is closer to the skin than to the cloth.
+    const bareLeg = (c: Lab) => isSkin(c) && distance(c, skin, 0.3) < bottomColors.reduce((least, s) => Math.min(least, distance(c, s.color, 0.3)), Infinity);
+    const legs = (part: number) => {
+      const { colors } = band(at(part), at(part + 0.03), 0.24 * body, () => true, () => false);
+      return { colors, bare: colors.length ? colors.filter(bareLeg).length / colors.length : 0 };
+    };
+    // A skirt is one piece from hip to hem, then two much narrower legs come out of it.
+    const across = (part: number) => {
+      const y = Math.min(h - 1, Math.round(at(part))), x = Math.round(chin.x);
+      let from = x, to = x;
+      while (from > 0 && fg.mask[y * w + from - 1]) from--;
+      while (to < w - 1 && fg.mask[y * w + to + 1]) to++;
+      return fg.mask[y * w + x] ? to - from + 1 : 0;
+    };
+    let skirtHem = 0;
+    if (whole && design.top?.kind !== 'coat') for (let part = 0.44; part < 0.9 && !skirtHem; part += 0.01) {
+      const span = across(part);
+      if (span < 0.17 * body) { if (part > 0.5) break; continue; }
+      const below = Math.round(at(part + 0.035)), leg = below < h ? row(below, chin.x - span / 2, chin.x + span / 2).total : span;
+      if (across(part + 0.035) < span * 0.6 && leg < span * 0.68) skirtHem = part + 0.015;
+    }
     let end = 0.96;
-    if (whole) for (let part = 0.5; part < 0.92; part += 0.01) if (band(at(part), at(part + 0.03), 0.24 * body).skin > 0.5) {
+    if (skirtHem) end = skirtHem;
+    else if (whole) for (let part = 0.5; part < 0.92; part += 0.01) if (legs(part).bare > 0.5) {
       end = part;
       break;
     }
@@ -233,17 +265,28 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
     };
     const short = end < 0.85;
     const low = wide(Math.max(0.5, end - 0.04)), high = wide(0.42);
-    const skirt = short && low.fill > 0.93 && low.span > high.span * 1.2;
+    const skirt = !!skirtHem || (short && low.fill > 0.93 && low.span > high.span * 1.2);
     design.bottom = {
       kind: skirt ? 'skirt' : short ? 'shorts' : 'trousers',
       color: labToHex(main),
       length: hemLength(skirt ? 'skirt' : short ? 'shorts' : 'trousers', 1 - end),
       fit: 0.5,
-      flare: skirt ? unit(low.span / high.span - 1) : 0.2,
+      flare: skirtHem ? unit(across(skirtHem - 0.02) / Math.max(1, across(0.34)) - 1) : skirt ? unit(low.span / high.span - 1) : 0.2,
     };
     measured.push('bottom.color');
     if (whole) measured.push('bottom.kind', 'bottom.length');
     if (skirt) measured.push('bottom.flare');
+    // Tights or long socks: cloth of another color right under the hem.
+    if (skirtHem) {
+      const { colors, bare } = legs(skirtHem + 0.03), color = colors.length > 8 ? typicalColor(colors) : null;
+      if (color && bare < 0.3 && distance(color, main, 0.7) > 16) {
+        design.bottom.sockColor = labToHex(color);
+        design.bottom.sockHeight = 1;
+        measured.push('bottom.sockColor', 'bottom.sockHeight');
+      }
+      // No skin between the jacket and the waistband means the two meet.
+      if (design.top && design.top.length < 0.14 && band(at(0.27), at(0.33), 0.08 * body, undefined, bareLeg).skin < 0.15) design.top.length = 0.14;
+    }
   }
 
   if (whole && visible > 8) {
@@ -286,6 +329,11 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
       }
       if (boots) measured.push('shoes.kind');
       design.shoes = { kind: boots ? 'boots' : dark ? 'dress' : 'sneakers', color: labToHex(color), soleColor: labToHex(sole) };
+      // Our plain boots end at about a tenth of the way up. Only clearly taller shafts count.
+      if (boots && shaft > 0.135) {
+        design.shoes.height = unit((shaft - 0.105) / 0.165);
+        measured.push('shoes.height');
+      }
       confidence.shoes = 0.6 * fg.confidence;
       measured.push('shoes.color', 'shoes.soleColor');
     }

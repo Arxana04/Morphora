@@ -32,7 +32,7 @@ export const faceDesignBodies = ['body_male_alex_v2', 'body_female_anya_v2'] as 
 export const supportsFaceDesign = (bodyAssetId: string) =>
   faceDesignBodies.some((id) => id === bodyAssetId);
 
-export const faceMarkKinds = { underEye: 'Under-eye line', scar: 'Cheek scar', mole: 'Mole', nostrils: 'Nostrils' } as const;
+export const faceMarkKinds = { underEye: 'Under-eye line', scar: 'Cheek scar', eyeScar: 'Scar over the eye', mole: 'Mole', nostrils: 'Nostrils' } as const;
 export type FaceMarkKind = keyof typeof faceMarkKinds;
 export const faceMarkSides = ['left', 'right', 'both'] as const;
 export const MAX_FACE_MARKS = 8;
@@ -45,6 +45,8 @@ export const faceMarkSchema = z.object({
   color,
 }).strict();
 export type FaceMark = z.infer<typeof faceMarkSchema>;
+/** Hanging drops, or round studs that sit on the lobe. */
+export const earringSchema = z.object({ side: z.enum(faceMarkSides), color, count: z.number().int().min(1).max(3).optional(), style: z.enum(['drop', 'stud']).optional() }).strict();
 
 const amount = z.number().finite().min(-1).max(1);
 export const faceDesignSchema = z.object({
@@ -73,6 +75,9 @@ export const faceDesignSchema = z.object({
   irisColor: color.optional(),
   browColor: color.optional(),
   marks: z.array(faceMarkSchema).max(MAX_FACE_MARKS).optional(),
+  /** Eyes that stay shut. */
+  eyesClosed: z.enum(faceMarkSides).optional(),
+  earrings: earringSchema.optional(),
 });
 export type FaceDesign = z.infer<typeof faceDesignSchema>;
 
@@ -83,13 +88,13 @@ export function neutralFace(): FaceDesign {
   };
 }
 
-/** Applies a partial edit, clamping sliders to -1..1. Null removes a color or the marks. */
+/** Applies a partial edit, clamping sliders to -1..1. Null removes a color, the marks, earrings or closed eyes. */
 export function editFaceDesign(current: FaceDesign | undefined, patch: Record<string, unknown>) {
   const warnings: string[] = [];
   const next: Record<string, unknown> = { ...(current ?? neutralFace()) };
   for (const [key, value] of Object.entries(patch)) {
     if (key === 'version') continue;
-    if (key === 'irisColor' || key === 'browColor' || key === 'marks') {
+    if (key === 'irisColor' || key === 'browColor' || key === 'marks' || key === 'eyesClosed' || key === 'earrings') {
       if (value === null || value === undefined || (Array.isArray(value) && !value.length)) delete next[key];
       else next[key] = value;
     } else if (!Object.hasOwn(faceControls, key)) {

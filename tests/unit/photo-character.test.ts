@@ -153,6 +153,22 @@ describe('difficult pictures', () => {
   });
 });
 
+describe('skirts', () => {
+  it('reads a pale skirt over tights, which has almost the color of skin', () => {
+    const { outfit } = analyze({ fullBody: true, size: 600, top: '#984433', skirt: { color: '#EEE3CA', tights: '#3D393A' }, shoes: '#64422D' });
+    expect(outfit.design.bottom).toMatchObject({ kind: 'skirt', sockHeight: 1 });
+    near(outfit.design.bottom!.color, '#EEE3CA');
+    near(outfit.design.bottom!.sockColor!, '#3D393A', 10);
+    expect(outfit.measured).toEqual(expect.arrayContaining(['bottom.kind', 'bottom.flare', 'bottom.sockColor']));
+  });
+
+  it('keeps trousers as trousers', () => {
+    const { bottom } = analyze({ fullBody: true, size: 600 }).outfit.design;
+    expect(bottom!.kind).toBe('trousers');
+    expect(bottom).not.toHaveProperty('sockHeight');
+  });
+});
+
 describe('details of the clothing and hair', () => {
   const figure: DrawnFace = { fullBody: true, tPose: true, size: 600, top: '#1A1826', bottom: '#1A1826', shoes: '#A03038', trim: { collar: '#C42F36', buttons: '#C09A38' }, hair: '#E59490', undercut: '#241B18' };
 

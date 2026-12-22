@@ -6,7 +6,7 @@ import { highTopPattern } from './humanoit/highTops.js';
 import { skinFrom, type Garment, type Skin } from './sheet.js';
 
 const V = T.Vector3;
-const { lerp, smoothstep } = T.MathUtils;
+const { clamp, lerp, smoothstep } = T.MathUtils;
 /** Columns around the foot, starting at the heel. The toe is half way. */
 const M = 56, TOE = M / 2;
 
@@ -133,11 +133,26 @@ const inward = (points: T.Vector3[], amount: number, drop: number) => {
 const flat = (c: T.Color): Paint => () => c;
 
 const patterns: Partial<Record<'boots' | 'sneakers', BootPattern>> = {};
+/** The last tall shaft. Dragging a slider passes through many heights. */
+let tallBoot: { shaft: number; pattern: BootPattern } | null = null;
 
-/** Fits the shared boot pattern to each foot, along the line from ankle to toes. */
+/** Shaft height in pattern millimetres. Absent height: the plain ankle boot. */
+function shaftOf(design: ShoeDesign, body: BodyForm): number | null {
+  if (design.kind !== 'boots' || design.height === undefined) return null;
+  const scale = 0.001 * (body.joint('LeftFoot').y / 0.086), knee = (body.joint('LeftLowerLeg').y - body.footBottom) / scale;
+  return Math.round(lerp(150, Math.max(170, knee - 45), design.height));
+}
+/** Height of a tall boot's opening, where trousers tuck in. */
+export function bootTop(design: ShoeDesign, body: BodyForm): number | undefined {
+  const shaft = shaftOf(design, body);
+  return shaft === null ? undefined : body.footBottom + shaft * 0.001 * (body.joint('LeftFoot').y / 0.086);
+}
+
 /** Fits a ported pattern to both feet. */
 function cutPattern(kind: 'boots' | 'sneakers', design: ShoeDesign, body: BodyForm, out: Garment): ShoeCut {
-  const boot = (patterns[kind] ??= kind === 'boots' ? bootPattern() : highTopPattern());
+  const tall = shaftOf(design, body);
+  if (tall && tallBoot?.shaft !== tall) tallBoot = { shaft: tall, pattern: bootPattern(tall) };
+  const boot = tall ? tallBoot!.pattern : (patterns[kind] ??= kind === 'boots' ? bootPattern() : highTopPattern());
   const color = new T.Color(design.color), sole = new T.Color(design.soleColor);
   const shades: Record<BootRegion, T.Color> = kind === 'boots'
     ? { upper: color, facing: tone(color, 0.035), rubber: sole, cords: sole.clone().multiplyScalar(0.7), hardware: tone(sole, 0.3), cap: color, stripe: sole }
@@ -146,7 +161,7 @@ function cutPattern(kind: 'boots' | 'sneakers', design: ShoeDesign, body: BodyFo
   let ground = floor, covered = floor;
   for (const name of ['Left', 'Right'] as const) {
     const side = name === 'Left' ? 1 : -1, ankle = body.joint(name + 'Foot'), ball = body.joint(name + 'Toes');
-    const axis = ball.clone().sub(ankle).setY(0).normalize();
+    const axis = ball.clone().sub(ankle).setY(0).normalize(), knee = body.joint(name + 'LowerLeg');
     let toe = 0, heel = 0, outside = 0, inside = 0, calf = 0;
     const p = new V();
     for (let i = 0; i < body.count; i++) {
@@ -167,7 +182,14 @@ function cutPattern(kind: 'boots' | 'sneakers', design: ShoeDesign, body: BodyFo
     const fitted = boot.position.map(({ x, y, z }) => {
       const across = side * x * lerp(width, shin, smoothstep(y, 100, 160)), up = smoothstep(y, 100, 185);
       const along = z * lerp(z > 0 ? length[0] : length[1], shin, smoothstep(y, 100, 160));
-      return new V(ankle.x + across * axis.z + along * axis.x, floor + y * lerp((ankle.y - floor) / 77, k, up), ankle.z + along * axis.z - across * axis.x);
+      const p = new V(ankle.x + across * axis.z + along * axis.x, floor + y * lerp((ankle.y - floor) / 77, k, up), ankle.z + along * axis.z - across * axis.x);
+      if (!tall || y < 105) return p;
+      // Above the ankle a tall shaft follows the leg. What stands off the pattern's plain wall stands off the leg.
+      const c = ankle.clone().lerp(knee, clamp((p.y - ankle.y) / (knee.y - ankle.y), 0, 1)).setY(p.y);
+      const turn = Math.atan2(x, z + 4), wall = 1 / Math.hypot(Math.sin(turn) / 36.4, Math.cos(turn) / 46), off = Math.hypot(x, z + 4) - wall;
+      const way = new V(side * Math.sin(turn) * axis.z + Math.cos(turn) * axis.x, 0, Math.cos(turn) * axis.z - side * Math.sin(turn) * axis.x).normalize();
+      const leg = body.skin.exit(c, way, 0.14)?.distance ?? 0.05 * size;
+      return p.lerp(c.addScaledVector(way, leg + 0.0085 + Math.max(-4, off) * k), smoothstep(y, 105, 160));
     });
     // Seams meet at the same place, so they share one normal.
     const key = (i: number) => boot.region[i] + boot.position[i]!.toArray().map((v) => Math.round(v * 50)).join();
@@ -198,7 +220,7 @@ function cutPattern(kind: 'boots' | 'sneakers', design: ShoeDesign, body: BodyFo
       if (side > 0) out.face(a, b, c);
       else out.face(a, c, b);
     }
-    covered = floor + TOPS[kind] * size;
+    covered = floor + (tall ? tall * 0.001 - 0.03 : TOPS[kind]) * size;
   }
   return { lift: floor - ground, covered };
 }
@@ -271,25 +293,48 @@ export function cutShoes(design: ShoeDesign, body: BodyForm, out: Garment): Shoe
   return { lift: last.sole * size, covered: floor + (last.opening - dip) * size - 0.006 };
 }
 
-/** Socks reach the calf. Without shoes they cover the foot too. Returns the height they hide skin below. */
-export function addSocks(hex: string, body: BodyForm, out: Garment, shoes: ShoeDesign['kind'] | null): number {
+/** Socks reach the calf, or up to the hip as tights. Without shoes they cover the foot too. Returns the height they hide skin below. */
+export function addSocks(hex: string, body: BodyForm, out: Garment, shoes: ShoeDesign['kind'] | null, height = 0): number {
   const color = new T.Color(hex), dark = color.clone().multiplyScalar(0.6), rib = tone(color, 0.05);
   const floor = body.footBottom;
   let top = 0;
   for (const name of ['Left', 'Right'] as const) {
     const foot = measureFoot(body, name, { toe: 0.004, point: 0.4, width: 1.02 }), { size, side, skin } = foot;
-    top = floor + 0.27 * size;
+    const calf = floor + 0.27 * size, hip = body.joint(name + 'UpperLeg'), knee = body.joint(name + 'LowerLeg');
+    // Tights end where the legs still have a gap between them.
+    const fork = body.skin.exit(new V(0, body.joint('Hips').y, 0), new V(0, -1, 0))?.point.y ?? hip.y - 0.08;
+    const high = lerp(calf, fork - 0.02 * size, height), tall = high > knee.y - 0.03;
+    top = high;
+    const ring = (y: number, ease: number) => {
+      if (y <= knee.y) return shaft(body, foot, y, ease);
+      const c = knee.clone().lerp(hip, (y - knee.y) / (hip.y - knee.y)).setY(y);
+      return Array.from({ length: M }, (_, m) => {
+        const a = (m / M) * 2 * Math.PI, d = new V(Math.sin(a) * side, 0, -Math.cos(a));
+        return c.clone().addScaledVector(d, (body.skin.exit(c, d, 0.2)?.distance ?? 0.07 * size) + ease);
+      });
+    };
+    // Above the calf the cloth bends exactly like the leg under it.
+    const wear: SkinAt = (p) => {
+      if (!tall || p.y < calf) return skin(p);
+      const { v, w } = body.skin.nearest(p).anchor, width = body.bones.length, row = new Float32Array(width), deltas = new Float32Array(body.morphs.length * 3);
+      v.forEach((i, k) => {
+        for (let b = 0; b < width; b++) row[b]! += w[k]! * body.weights[i * width + b]!;
+        body.morphs.forEach(({ delta }, q) => { for (let a = 0; a < 3; a++) deltas[q * 3 + a]! += w[k]! * delta[i * 3 + a]!; });
+      });
+      return skinFrom(row, deltas);
+    };
+    // A little looser at the knee, or the bent joint would poke through.
     const low = floor + (shoes ? TOPS[shoes] - 0.028 : 0.105) * size;
-    const n = 12;
+    const n = Math.max(12, Math.round((top - low) / (0.018 * size)));
     const rows: Row[] = Array.from({ length: n + 1 }, (_, r) => {
       const y = lerp(top, low, r / n);
-      return { points: shaft(body, foot, y, 0.0022 + 0.0008 * Math.sin(r * 2.1)), paint: flat(r < 2 ? rib : color) };
+      return { points: ring(y, 0.0022 + 0.0008 * Math.sin(r * 2.1) + (tall ? 0.003 * Math.exp(-(((y - knee.y) / 0.07) ** 2)) : 0)), paint: flat(r < 2 ? rib : color) };
     });
     if (!shoes) for (const points of lastSurface(foot, floor + 0.0008, rows.at(-1)!.points, 0.034, 14).slice(1)) rows.push({ points, paint: flat(color) });
     const rim = rows[0]!.points, end = rows.at(-1)!.points;
     // Turned over at the top, so the tube has thickness.
-    strip(out, [{ points: inward(rim, 0.0045, -0.012), paint: flat(dark) }, { points: inward(rim, 0.0016, 0), paint: flat(dark) }, ...rows], skin, side);
-    fan(out, inward(rim, 0.0045, -0.012), new V(0, 1, 0), dark, skin, side);
+    strip(out, [{ points: inward(rim, 0.0045, -0.012), paint: flat(dark) }, { points: inward(rim, 0.0016, 0), paint: flat(dark) }, ...rows], wear, side);
+    fan(out, inward(rim, 0.0045, -0.012), new V(0, 1, 0), dark, wear, side);
     fan(out, end, new V(0, -1, 0), color, skin, -side);
   }
   return top - 0.008;

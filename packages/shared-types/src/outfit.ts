@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const topKinds = ['jacket', 'shirt', 'coat'] as const;
 export const topCollars = ['none', 'crew', 'stand', 'high', 'cowl'] as const;
 export const topClosures = ['hidden', 'buttons', 'zip', 'open', 'side'] as const;
+export const topUnderlayers = ['shirt', 'none'] as const;
 export const bottomKinds = ['trousers', 'shorts', 'skirt'] as const;
 export const shoeKinds = ['dress', 'boots', 'sneakers'] as const;
 
@@ -33,6 +34,14 @@ export const topDesignSchema = z.strictObject({
   cuffColor: hex.optional(),
   /** Defaults to `accentColor`. */
   buttonColor: hex.optional(),
+  /** Open closure only: how far the two sides stand apart. Absent: a narrow gap. */
+  opening: unit.optional(),
+  /** Open closure only: what shows in the gap. Absent: a plain layer in `accentColor`. */
+  underlayer: z.enum(topUnderlayers).optional(),
+  /** Coats only: how far the hem swings out. Absent: a straight fall. */
+  flare: unit.optional(),
+  /** Adds a cloth sash around the waist with a hanging tail. */
+  sashColor: hex.optional(),
 });
 export const bottomDesignSchema = z.strictObject({
   kind: z.enum(bottomKinds),
@@ -40,13 +49,17 @@ export const bottomDesignSchema = z.strictObject({
   length: unit,
   fit: unit,
   flare: unit,
-  /** Adds socks up to the calf. */
+  /** Adds socks. */
   sockColor: hex.optional(),
+  /** From calf socks to tights that end under the skirt. Absent: calf socks. */
+  sockHeight: unit.optional(),
 });
 export const shoeDesignSchema = z.strictObject({
   kind: z.enum(shoeKinds),
   color: hex,
   soleColor: hex,
+  /** Boots only: shaft from the ankle to just below the knee. Absent: ankle boots. */
+  height: unit.optional(),
 });
 export const outfitDesignSchema = z.strictObject({
   version: z.literal(1),

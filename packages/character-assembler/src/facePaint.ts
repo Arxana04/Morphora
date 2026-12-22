@@ -326,6 +326,8 @@ const strokes: Record<FaceMark['kind'], [number, number, number, number, number,
   // Below the lids' reach, so a blink never wipes it.
   underEye: [[168, 402, 180, 452, 270, 462, 8]],
   scar: [[208, 528, 262, 552, 330, 606, 5], [252, 574, 260, 562, 276, 540, 3.5], [288, 594, 296, 582, 310, 562, 3.5]],
+  // Above and below the eye. The closed lid draws the part between them.
+  eyeScar: [[324, 206, 321, 252, 318, 302, 6.5], [313, 446, 309, 484, 305, 522, 6.5]],
   nostrils: [[470, 577, 478, 559, 494, 571, 2.6]],
   mole: [[342, 494, 342, 494, 342, 494, 7]],
 };
@@ -355,7 +357,7 @@ function drawMarks(data: Uint8ClampedArray, marks: FaceMark[], eye: Placement, t
       for (const [ax, ay, bx, by, cx, cy, half] of strokes[kind]) {
         const [a, b, c, d] = eye.inverse, det = a * d - b * c;
         const put = (x: number, y: number) => {
-          if (kind !== 'underEye') return [x, y] as const;
+          if (kind !== 'underEye' && kind !== 'eyeScar') return [x, y] as const;
           const u = x - eye.source[0], v = y - eye.source[1];
           return [eye.target[0] + (d * u - b * v) / det, eye.target[1] + (a * v - c * u) / det] as const;
         };

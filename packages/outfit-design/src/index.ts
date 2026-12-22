@@ -3,7 +3,8 @@ import type { OutfitDesign, OutfitPiece, TopDesign } from '@character-studio/sha
 import { BodyForm, Surface } from './body.js';
 import { cutBottom } from './bottom.js';
 import { Garment, type Dye, type Sheet, type Skin } from './sheet.js';
-import { addSocks, cutShoes, tone } from './shoes.js';
+import { cutSash } from './sash.js';
+import { addSocks, bootTop, cutShoes, tone } from './shoes.js';
 import { cutTop, type TopCut } from './top.js';
 import { addButtons, addZip } from './trims.js';
 
@@ -75,7 +76,7 @@ export function buildOutfit(design: OutfitDesign, body: BodyForm, worn: OutfitLa
       pieces.bottom = oldBottom;
       if (design.top && !oldTop) legs = surface(oldBottom.cloth);
     } else if (design.bottom) {
-      const cut = cutBottom(design.bottom, body, footwear ?? null);
+      const cut = cutBottom(design.bottom, body, footwear ?? null, design.shoes && bootTop(design.shoes, body));
       const out = new Garment(body);
       out.shell(cut.sheet, {
         dyes: bottomDyes(design), folds: cut.folds,
@@ -86,7 +87,7 @@ export function buildOutfit(design: OutfitDesign, body: BodyForm, worn: OutfitLa
       });
       const covers = new Set(cover(body, cut.sheet, 0.016, cut.free ? cut.crotch + 0.02 : -1));
       if (design.bottom.sockColor) {
-        const top = addSocks(design.bottom.sockColor, body, out, footwear ? design.shoes?.kind ?? 'dress' : null);
+        const top = addSocks(design.bottom.sockColor, body, out, footwear ? design.shoes?.kind ?? 'dress' : null, design.bottom.sockHeight);
         for (const f of below(body, top)) covers.add(f);
       }
       const cloth = out.build();
@@ -108,12 +109,19 @@ export function buildOutfit(design: OutfitDesign, body: BodyForm, worn: OutfitLa
         out.shell(cut.cuffs, { dyes: [dye(new T.Color(design.top.cuffColor))], folds: [], thickness: 0.0018, soften: 3, weigh: calm() });
         sheets.push(cut.cuffs);
       }
-      if (design.top.closure === 'open') {
+      if (design.top.closure === 'open' && design.top.underlayer !== 'none') {
         // An open front shows a plain layer underneath instead of bare skin.
         const inside = cutTop({ ...design.top, kind: 'shirt', sleeve: 0, fit: 0, collar: 'crew', collarHeight: 0.2, closure: 'hidden', cuffColor: undefined }, body, null, true);
         const plain = dye(new T.Color(design.top.accentColor));
         out.shell(inside.sheet, { dyes: [plain, plain, plain], folds: [], thickness: 0.0014, soften, weigh: calm(), finish: (i, row, bone) => standCollar(inside, i, row, bone) });
         sheets.push(inside.sheet);
+      }
+      if (design.top.sashColor) {
+        const { band, tails } = cutSash(cut, body), dyes = [dye(new T.Color(design.top.sashColor))];
+        const steady = (row: Float32Array, bone: Find) => { calm()(0, row, bone); for (const s of ['Left', 'Right']) { move(row, bone(s + 'UpperArm'), bone('Spine')); move(row, bone(s + 'LowerArm'), bone('Spine')); } };
+        out.shell(band, { dyes, folds: [], thickness: 0.004, soften: 6, weigh: (_i, row, bone) => steady(row, bone) });
+        // Tails follow the hips as one piece instead of splitting between the legs.
+        out.shell(tails, { dyes, folds: [], thickness: 0.0024, soften: 6, weigh: (_i, row, bone) => { const hips = bone('Hips'); for (let b = 0; b < row.length; b++) if (b !== hips) move(row, b, hips); } });
       }
       const hardware = closure(design.top, body, cut, skins);
       const cloth = out.build();

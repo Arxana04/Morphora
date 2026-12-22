@@ -22,6 +22,12 @@ export const MAX_PROPS = 8;
 export const MIN_PROP_SIZE = 0.02;
 export const MAX_PROP_SIZE = 3;
 
+/** Center of the closed right fist, from the wrist. The left one mirrors it. */
+const FIST = new THREE.Vector3(0.026, -0.07, 0);
+/** Turn of each joint around X and Z in a fist, in radians. */
+const FINGER = [[0, 0.95], [0, 1.35], [0, 1.05]] as const;
+const THUMB = [[0.45, 0.75], [0.6, 0.35], [0.5, 0.2]] as const;
+
 interface PropEntry extends PropSummary {
   model: UntrustedModel;
   container: THREE.Group;
@@ -29,6 +35,8 @@ interface PropEntry extends PropSummary {
   rawSize: number;
   mixer: THREE.AnimationMixer | null;
   clips: THREE.AnimationClip[];
+  /** The chosen grip, or undefined to decide by the shape. */
+  hold: number | undefined;
 }
 
 const placementInfo = (placement: PropPlacement) =>
@@ -59,7 +67,7 @@ export class PropManager {
   }
 
   list(): PropSummary[] {
-    return [...this.entries.values()].map(({ id, name, placement, size, triangles, source, animated, playing }) => ({
+    return [...this.entries.values()].map(({ id, name, placement, size, triangles, source, animated, playing, rotation, offset, grip }) => ({
       id,
       name,
       placement,
@@ -68,12 +76,15 @@ export class PropManager {
       source,
       animated,
       playing,
+      rotation: [...rotation],
+      offset: [...offset],
+      grip,
     }));
   }
 
   async add(
     buffer: ArrayBuffer,
-    options: { name: string; placement?: PropPlacement; size?: number; source: PropSummary['source'] },
+    options: { name: string; placement?: PropPlacement; size?: number; rotation?: number[]; offset?: number[]; grip?: number; source: PropSummary['source'] },
   ): Promise<PropSummary> {
     if (this.entries.size >= MAX_PROPS) {
       throw new Error(`You can import up to ${MAX_PROPS} models. Remove one first.`);
@@ -94,6 +105,7 @@ export class PropManager {
     // Remember the centre and base so placement can re-anchor the pivot.
     pivot.userData.center = center;
     pivot.userData.minY = box.min.y;
+    pivot.userData.size = size;
 
     model.scene.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
@@ -130,6 +142,10 @@ export class PropManager {
       clips,
       animated: clips.length > 0,
       playing: clips.length > 0,
+      rotation: turn(options.rotation),
+      offset: shift(options.offset),
+      grip: null,
+      hold: hold(options.grip),
     };
     this.entries.set(id, entry);
     this.place(entry);
@@ -147,7 +163,7 @@ export class PropManager {
     return [...this.entries.values()].flatMap((entry) => (entry.container.parent === this.mount ? [] : entry.clips.slice(0, 1)));
   }
 
-  update(id: string, patch: { placement?: PropPlacement; size?: number; playing?: boolean }): PropSummary {
+  update(id: string, patch: { placement?: PropPlacement; size?: number; playing?: boolean; rotation?: number[]; offset?: number[]; grip?: number }): PropSummary {
     const entry = this.entries.get(id);
     if (!entry) throw new Error(`No imported model with id "${id}".`);
     if (patch.placement !== undefined) {
@@ -158,6 +174,9 @@ export class PropManager {
       if (!Number.isFinite(patch.size)) throw new Error('Size must be a finite number of meters.');
       entry.size = clampSize(patch.size);
     }
+    if (patch.rotation !== undefined) entry.rotation = turn(patch.rotation);
+    if (patch.offset !== undefined) entry.offset = shift(patch.offset);
+    if (patch.grip !== undefined) entry.hold = hold(patch.grip);
     if (patch.playing !== undefined) {
       if (!entry.animated) throw new Error(`"${entry.name}" has no animation.`);
       entry.playing = patch.playing;
@@ -175,6 +194,7 @@ export class PropManager {
     entry.container.removeFromParent();
     entry.model.dispose();
     this.entries.delete(id);
+    this.closeHands();
     for (const other of this.entries.values()) if (other.placement === 'ground') this.place(other);
     this.emit();
     return true;
@@ -195,6 +215,8 @@ export class PropManager {
 
   private place(entry: PropEntry): void {
     entry.container.removeFromParent();
+    entry.grip = null;
+    entry.pivot.quaternion.identity();
     const info = placementInfo(entry.placement);
     const center = entry.pivot.userData.center as THREE.Vector3;
     const minY = entry.pivot.userData.minY as number;
@@ -206,6 +228,9 @@ export class PropManager {
         parent = socket.bone;
         entry.container.position.copy(socket.offset);
         entry.pivot.position.set(-center.x, -center.y, -center.z);
+        const size = entry.pivot.userData.size as THREE.Vector3, lengths = size.toArray().sort((a, b) => b - a);
+        const inHand = entry.placement === 'hand_r' || entry.placement === 'hand_l';
+        if (inHand && (entry.hold !== undefined || lengths[0]! > 2.5 * lengths[1]!)) this.lay(entry, center, size);
       }
     }
     if (!parent) {
@@ -224,6 +249,48 @@ export class PropManager {
     parent.getWorldScale(parentScale);
     const inherited = Math.max(1e-6, Math.abs(parentScale.x));
     entry.container.scale.setScalar(entry.size / (entry.rawSize * inherited));
+    // Applied after the anchor, so 0 keeps the plain placement.
+    entry.container.rotation.set(...(entry.rotation.map(THREE.MathUtils.degToRad) as [number, number, number]));
+    entry.container.position.add(new THREE.Vector3(...entry.offset).divideScalar(inherited));
+    this.closeHands();
+  }
+
+  /** Lays the longest axis through the fist, tip forward. */
+  private lay(entry: PropEntry, center: THREE.Vector3, size: THREE.Vector3): void {
+    const lengths = size.toArray(), long = lengths.indexOf(Math.max(...lengths));
+    // The wider of the other two, such as a blade, lies in the plane of the knuckles.
+    const [wide, thin] = [0, 1, 2].filter((a) => a !== long).sort((a, b) => lengths[b]! - lengths[a]!) as [number, number];
+    const axis = (i: number) => new THREE.Vector3().setComponent(i, 1), rows = [axis(0), axis(0), axis(0)];
+    rows[long] = axis(2);
+    rows[wide] = axis(1);
+    rows[thin] = axis(0);
+    const turned = new THREE.Matrix4().makeBasis(rows[0]!, rows[1]!, rows[2]!);
+    if (turned.determinant() < 0) {
+      rows[thin]!.negate();
+      turned.makeBasis(rows[0]!, rows[1]!, rows[2]!);
+    }
+    entry.grip = entry.hold ?? 0.5;
+    const held = center.clone().setComponent(long, center.getComponent(long) + (entry.grip - 0.5) * lengths[long]!);
+    entry.pivot.quaternion.setFromRotationMatrix(turned);
+    entry.pivot.position.copy(held).applyQuaternion(entry.pivot.quaternion).negate();
+    entry.container.position.set(entry.placement === 'hand_r' ? FIST.x : -FIST.x, FIST.y, FIST.z);
+  }
+
+  /** Curls the fingers of every hand that holds something and opens the others. */
+  private closeHands(): void {
+    for (const [side, placement, bone] of [['R', 'hand_r', 'RightHand'], ['L', 'hand_l', 'LeftHand']] as const) {
+      const closed = [...this.entries.values()].some((e) => e.placement === placement && e.grip !== null), sign = side === 'R' ? 1 : -1;
+      this.boneMap[bone]?.traverse((node) => {
+        const [, finger, joint] = new RegExp(`^${side}(Thumb|Index|Middle|Ring|Little)([012])$`).exec(node.name) ?? [];
+        if (!finger) return;
+        // Clips never move fingers, so the pose set here stays.
+        const rest = (node.userData.openHand ??= node.quaternion.clone()) as THREE.Quaternion;
+        node.quaternion.copy(rest);
+        if (!closed) return;
+        const [x, z] = (finger === 'Thumb' ? THUMB : FINGER)[Number(joint)]!;
+        node.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x, 0, z * sign)));
+      });
+    }
   }
 }
 
@@ -252,6 +319,20 @@ function isolateAnimations(scene: THREE.Object3D, animations: THREE.AnimationCli
     });
     return tracks.length && clip.duration > 0 ? [new THREE.AnimationClip(`${id}_clip${index}`, clip.duration, tracks)] : [];
   });
+}
+
+type Triple = [number, number, number];
+function triple(value: number[] | undefined, name: string): Triple {
+  if (value === undefined) return [0, 0, 0];
+  if (!Array.isArray(value) || value.length !== 3 || !value.every(Number.isFinite)) throw new Error(`"${name}" must be three numbers.`);
+  return [...value] as Triple;
+}
+const turn = (value: number[] | undefined) => triple(value, 'rotation').map((v) => v % 360) as Triple;
+const shift = (value: number[] | undefined) => triple(value, 'offset').map((v) => Math.min(1, Math.max(-1, v))) as Triple;
+
+function hold(value: number | undefined): number | undefined {
+  if (value !== undefined && !(value >= 0 && value <= 1)) throw new Error('"grip" must be from 0 to 1.');
+  return value;
 }
 
 function clampSize(size: number): number {

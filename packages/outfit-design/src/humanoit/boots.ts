@@ -33,6 +33,8 @@ const last = [
 ] as const;
 type Section = [number, number, number, number, number, number];
 function section(h: number): Section {
+  // A tall shaft continues the top section. The curve must not run on past the table.
+  h = min(h, 185);
   const i = Math.max(0, last.findIndex((row) => h < row[0]) - 1);
   const a = last[max(0, i - 1)]!, b = last[i]!, c = last[i + 1]!, d = last[min(last.length - 1, i + 2)]!;
   const t = (h - b[0]) / (c[0] - b[0]);

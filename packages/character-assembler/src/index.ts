@@ -5,6 +5,7 @@ import { bindPoseCorrectives } from './upperFit.js';
 export { elbowWeights, upperFitDrivers, bindPoseCorrectives, applyPoseCorrectives } from './upperFit.js';
 import { HairAnimation } from './hair.js';
 import { buildHair, HairField, hairSurface } from '@character-studio/hair-design';
+import { Earrings } from './earrings.js';
 import { DesignedOutfit, outfitSignature } from './outfit.js';
 export { outfitSignature } from './outfit.js';
 export { HairAnimation, hairProfiles, restHairGeometry } from './hair.js';
@@ -212,6 +213,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private growthRest = new WeakMap<THREE.Mesh, number[]>();
   private shaper: FaceShaper | null = null;
   private painter: FacePainter | null = null;
+  private earrings: Earrings | null = null;
   private outfit: DesignedOutfit | null = null;
 
   constructor(registry: AssetRegistry, loader: AssetLoader) {
@@ -635,9 +637,25 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.hair?.rebind();
   }
 
+  private hangEarrings(design: FaceDesign | undefined): void {
+    const head = this.boneMap.Head, bind = head && this.reference.bindWorld.get(head);
+    if (!design?.earrings || !head || !bind) {
+      this.earrings?.dispose();
+      this.earrings = null;
+      return;
+    }
+    let skin: THREE.SkinnedMesh | undefined;
+    this.bodyInstance!.scene.traverse((node) => {
+      if (node instanceof THREE.SkinnedMesh && [node.material].flat().some((m) => m.name === 'mat_body_skin') && (!skin || node.geometry.attributes.position!.count > skin.geometry.attributes.position!.count)) skin = node;
+    });
+    if (skin) (this.earrings ??= new Earrings()).apply(design.earrings, skin, head, bind);
+  }
+
   private paintFace(design: FaceDesign | undefined): void {
     const body = this.bodyInstance;
     if (!body || !FaceShaper.supports(body.metadata.id)) return;
+    this.face?.wear(design);
+    this.hangEarrings(design);
     if (!this.painter) {
       if (!changesPaint(design)) return;
       this.painter = new FacePainter(body.scene);
@@ -1297,6 +1315,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         (this.designedHair.mesh.material as THREE.Material).dispose();
         this.designedHair = null;
       }
+      this.earrings?.dispose();
+      this.earrings = null;
       this.outfit?.dispose();
       this.outfit = null;
       this.bodyInstance.scene.parent?.remove(this.bodyInstance.scene);
