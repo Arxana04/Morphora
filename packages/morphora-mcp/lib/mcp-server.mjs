@@ -71,6 +71,7 @@ export const TOOLS = [
         preset: { type: 'string', description: 'Body preset id from morphora_list_assets, e.g. male_athletic.' },
         height: { type: 'number', minimum: 1.3, maximum: 2.2, description: 'Meters.' },
         skinTone: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
+        look: { type: 'string', enum: ['anime', 'realistic'], description: 'anime: cel shading with outlines (default). realistic: physically based skin, hair, eyes and cloth without outlines.' },
         morphs: numberMap('Body morph values 0..1 keyed by morph name (bodyMass, muscularity, shoulderWidth, chestWidth, waistWidth, hipWidth, neckThickness).'),
         proportions: numberMap('Skeletal multipliers 0.75..1.3 keyed by torsoProportion, armProportion, legProportion, neckProportion, handSize, footSize.'),
         upperClothing: { type: ['string', 'null'], description: 'Asset id, or null for the default top.' },
@@ -380,7 +381,8 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
       } finally {
         fs.closeSync(fd);
       }
-      return [text(`Wrote ${bytes.length.toLocaleString()} bytes to ${out}`)];
+      const notes = Array.isArray(result.notes) && result.notes.length ? `\nNot in the file:\n- ${result.notes.join('\n- ')}` : '';
+      return [text(`Wrote ${bytes.length.toLocaleString()} bytes to ${out}${notes}`)];
     },
   };
 }

@@ -135,3 +135,6 @@ export function estimateTextureMemoryBytes(root: THREE.Object3D): number {
 
   return totalBytes;
 }
+
+export * from './detail.js';
+export * from './portrait.js';

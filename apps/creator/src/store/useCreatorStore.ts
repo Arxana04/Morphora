@@ -9,6 +9,7 @@ import {
   BodyPresetId,
   BodyProportionKey,
   CharacterConfig,
+  CharacterLook,
   CharacterRenderStats,
   createDefaultCharacterConfig,
   createCharacterId,
@@ -196,6 +197,8 @@ interface CreatorState {
   resetMorph: (key: BodyMorphKey) => void;
   setProportion: (key: BodyProportionKey, value: number) => void;
   resetProportion: (key: BodyProportionKey) => void;
+  /** Cel shaded or physically based rendering. One undo step. */
+  setLook: (look: CharacterLook) => void;
   setAlexEyes: (style: CharacterConfig['appearance']['alexEyes']) => void;
   setSkinTone: (hexColor: string) => void;
   loadNewConfig: (config: CharacterConfig, options?: { markSaved?: boolean; clearHistory?: boolean }) => void;
@@ -387,6 +390,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
           appearance: {
             ...fresh.appearance,
             skinTone: prev.appearance.skinTone,
+            ...(prev.appearance.look && { look: prev.appearance.look }),
           },
           body: {
             ...fresh.body,
@@ -605,6 +609,15 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   setAlexEyes: alexEyes => set(state => applyWithHistory(state, 'eyes:' + (alexEyes ?? 'original'), prev => ({
     ...prev, appearance: { ...prev.appearance, alexEyes },
   }))),
+  setLook: (look) =>
+    set((state) => {
+      if (look === (state.config.appearance.look ?? 'anime')) return {};
+      return applyWithHistory(state, 'look:' + look, (prev) => {
+        // 'anime' is the default, so it is stored as an absent field like in older saves.
+        const { look: _previous, ...appearance } = prev.appearance;
+        return { ...prev, appearance: look === 'realistic' ? { ...appearance, look } : appearance };
+      });
+    }),
   setSkinTone: (hexColor) =>
     set((state) => {
       const parsed = HexColorSchema.safeParse(typeof hexColor === 'string' ? hexColor.trim() : hexColor);

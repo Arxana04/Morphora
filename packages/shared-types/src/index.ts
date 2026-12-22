@@ -582,6 +582,10 @@ const ProportionValueSchema = z
   .min(SECURITY_LIMITS.minProportionMultiplier)
   .max(SECURITY_LIMITS.maxProportionMultiplier);
 
+/** How the character is shaded. A missing value means 'anime', so older saves look the same. */
+export const CharacterLookSchema = z.enum(['anime', 'realistic']);
+export type CharacterLook = z.infer<typeof CharacterLookSchema>;
+
 export const CharacterConfigV1Schema = z.object({
   schemaVersion: z.literal(1),
   assetLibraryVersion: z.string().min(1).max(32),
@@ -621,6 +625,7 @@ export const CharacterConfigV1Schema = z.object({
   }),
   appearance: z.object({
     alexEyes: z.literal('composed').optional(),
+    look: CharacterLookSchema.optional(),
     skinTone: HexColorSchema,
     /** Editable generated hair. Replaces the body's own hair while set. */
     hairDesign: hairDesignSchema.optional(),

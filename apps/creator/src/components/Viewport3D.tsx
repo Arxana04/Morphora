@@ -5,6 +5,7 @@ import { Appearance } from './StudioTheme';
 import { HairPanel } from './HairPanel';
 import { previewMotion, useMotion, tapAttack } from '../runtime/alexMotion';
 import { illustrate, inspectionModes, type FaceMode } from '../runtime/anime';
+import { realize } from '../runtime/realistic';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { registerViewport } from '../agent/viewportHandle';
@@ -18,6 +19,7 @@ import {
 } from '@react-three/drei';
 import * as THREE from 'three';
 import type { CharacterInstance } from '@character-studio/character-assembler';
+import type { CharacterLook } from '@character-studio/shared-types';
 import {
   CameraViewPreset,
   LightingPreset,
@@ -41,6 +43,7 @@ import {
 } from 'lucide-react';
 
 import { LIGHTING_PRESETS, StudioLights } from './StudioLights';
+import { RealisticStage } from './RealisticStage';
 
 function computeCameraTargetAndPosition(
   preset: CameraViewPreset,
@@ -117,6 +120,7 @@ interface CharacterSceneProps {
   }) => void;
   activeInstance: CharacterInstance | null;
   onDevInstanceChange?: (inst: CharacterInstance | null) => void;
+  background: string;
 }
 
 const isIllustratedBody = (id: string) =>
@@ -135,6 +139,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     onSculptOverlayChange,
     activeInstance,
     onDevInstanceChange,
+    background,
   } = props;
   const DevAnatomyController = import.meta.env.DEV ? props.devAnatomyController : null;
   const { gl, camera, scene } = useThree();
@@ -183,7 +188,17 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
   // Load or update character cleanly through ModularCharacterAssembler (never procedural!)
   const motion = useRef<ReturnType<typeof previewMotion> | null>(null);
   const headPreview = useRef<ReturnType<typeof createHeadView> | null>(null);
-  const anime = useRef<ReturnType<typeof illustrate> | null>(null);
+  const anime = useRef<ReturnType<typeof illustrate> | ReturnType<typeof realize> | null>(null);
+  const mountedLook = useRef<CharacterLook>('anime');
+  const applyLook = React.useCallback((look: CharacterLook, instance: CharacterInstance) => {
+    const mount = characterMountRef.current;
+    if (!mount) return;
+    anime.current?.dispose();
+    // Both looks chain the existing blink and gaze hook on skin materials.
+    anime.current = look === 'realistic' ? realize(instance.object3D) : illustrate(instance.object3D, mount);
+    mountedLook.current = look;
+  }, []);
+  const realistic = config.appearance.look === 'realistic';
   const suppressOutlineRef = useRef(false);
   const suppressAnimeOutline = React.useCallback((suppress: boolean) => {
     suppressOutlineRef.current = suppress;
@@ -211,6 +226,8 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
           assembler.setHeight(config.body.height);
           assembler.setSkinTone(config.appearance.skinTone);
           if (config.appearance.hairDesign) assembler.setHairDesign(config.appearance.hairDesign);
+          const look = config.appearance.look ?? 'anime';
+          if (look !== mountedLook.current) applyLook(look, existing);
           existing.setWireframe(useCreatorStore.getState().wireframe);
 
           // Sync config reference on instance
@@ -270,8 +287,6 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
             motion.current = previewMotion(inst.object3D, setErrorMessage);
             headPreview.current = createHeadView(inst.object3D, characterMountRef.current);
           }
-          // illustrate chains the existing blink and gaze hook on skin materials.
-          anime.current = illustrate(inst.object3D, characterMountRef.current);
         }
 
         // Character casts shadows onto the ground plane, without self-shadow artifacts on the anime face
@@ -282,6 +297,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
             mesh.receiveShadow = false;
           }
         });
+        applyLook(config.appearance.look ?? 'anime', inst);
         inst.setWireframe(useCreatorStore.getState().wireframe);
 
         setCapabilities(inst.capabilities);
@@ -450,11 +466,13 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
 
       {/* Local GPU Environment (no external network HDRI fetch); disabled in Solid Clay View */}
       {!(devAnatomyClay || devSculptClay) && (
-        <StudioLights preset={lightingPreset} showShadows={showShadows} />
+        realistic
+          ? <RealisticStage preset={lightingPreset} showShadows={showShadows} background={background} />
+          : <StudioLights preset={lightingPreset} showShadows={showShadows} />
       )}
 
       {/* Ground Plane + Grid */}
-      {showShadows && (
+      {showShadows && !realistic && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.001, 0]} receiveShadow>
           <circleGeometry args={[6, 48]} />
           <shadowMaterial opacity={0.34} />
@@ -603,6 +621,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   const cameraProjection = useCreatorStore((s) => s.cameraProjection);
   const setCameraProjection = useCreatorStore((s) => s.setCameraProjection);
   const triggerCameraPreset = useCreatorStore((s) => s.triggerCameraPreset);
+  const look = useCreatorStore((s) => s.config.appearance.look ?? 'anime');
+  const setLook = useCreatorStore((s) => s.setLook);
   const lightingPreset = useCreatorStore((s) => s.lightingPreset);
   const setLightingPreset = useCreatorStore((s) => s.setLightingPreset);
   const wireframe = useCreatorStore((s) => s.wireframe);
@@ -767,6 +787,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
           <color attach="background" args={[viewportBackground]} />
           <CharacterScene
             faceMode={faceMode}
+            background={viewportBackground}
             instanceRef={instanceRef}
             controlsRef={controlsRef}
             devAnatomyEnabled={devAnatomyEnabled}
@@ -870,6 +891,24 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
                   {cameraProjection === 'perspective' ? 'Persp' : 'Ortho'}
                 </button>
 
+              <div role="group" aria-label="Character look" className="flex items-center gap-0.5 rounded border border-[#2A2638] bg-[#07060b] p-0.5">
+                {([['anime', 'Anime', 'Cel shading with outlines'], ['realistic', 'Realistic', 'Physically based skin, hair, eyes and cloth']] as const).map(([id, label, title]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    data-testid={`look-${id}`}
+                    aria-pressed={look === id}
+                    onClick={() => setLook(id)}
+                    title={title}
+                    className={`rounded px-1.5 py-0.5 text-[11px] leading-none cursor-pointer ${
+                      look === id ? 'bg-[#7C5CFF] text-[#0A0910] font-medium' : 'text-[#A19CB5] hover:text-[#F5F3FB]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
               <div className="flex items-center gap-1 pl-1">
                 <Sun className="w-3 h-3 text-[#A19CB5]" />
                 <select
@@ -889,7 +928,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
 
               <span className="h-3.5 w-px bg-[#2A2638] mx-0.5" />
 
-              {import.meta.env.DEV && isIllustratedBody(bodyId) && (
+              {import.meta.env.DEV && look === 'anime' && isIllustratedBody(bodyId) && (
                 <select aria-label={inspectionLabel} title={inspectionLabel} value={faceMode}
                   onChange={e=>setFaceMode(e.target.value as FaceMode)}
                   className="max-w-28 bg-[#17141F] text-[11px] text-[#F5F3FB] border border-[#2A2638] rounded px-1 py-0.5">

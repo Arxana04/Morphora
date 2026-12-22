@@ -1,0 +1,16 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`generated detail > is deterministic 1`] = `
+{
+  "alex": "5ac8282c03c28503",
+  "anya": "f6616b824a1cb96e",
+  "fleece": "f49968ab3f021961",
+  "folds": "a30c7bb4f67f3136",
+  "jersey": "f0d52ce9ec67759e",
+  "leather": "83be7f11be9a74a8",
+  "plain": "63c5e8633378e2fa",
+  "skin": "21b15dea300277ab",
+  "strands": "1f94df8c3fdd9cca",
+  "twill": "c046f621e2136789",
+}
+`;

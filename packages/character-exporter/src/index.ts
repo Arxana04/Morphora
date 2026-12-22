@@ -16,6 +16,7 @@ import {
   type SculptData,
   type PortableManifest,
 } from '@character-studio/shared-types';
+import { bakeRealistic } from './realistic.js';
 import {
   CharacterConfig,
   CharacterConfigSchema,
@@ -23,11 +24,15 @@ import {
   SECURITY_LIMITS,
 } from '@character-studio/shared-types';
 
+export { bakeRealistic, projectTiles, REALISTIC_EXPORT_NOTES } from './realistic.js';
+
 export interface GlbExportResult {
   buffer: ArrayBuffer;
   byteLength: number;
   filename: string;
   manifest: PortableManifest;
+  /** Parts of the on-screen look that the file cannot contain. */
+  notes: string[];
 }
 
 export interface GlbValidationReport {
@@ -175,6 +180,8 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
     if (!(node instanceof THREE.Mesh)) return;
     const rest = restHairGeometry(node.geometry);
     node.geometry = (rest ?? node.geometry).clone();
+    // Viewport-only strand frame of the realistic look.
+    node.geometry.deleteAttribute('rlStrand');
     geometries.add(node.geometry);
     node.material = Array.isArray(node.material)
       ? node.material.map(copyMaterial)
@@ -248,6 +255,26 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
       if (!THREE.PropertyBinding.findNode(root, target))
         throw Error('Unbound animation target ' + track.name);
     }
+  const realistic = config.appearance.look === 'realistic';
+  const surfaces: THREE.Mesh[] = [];
+  if (realistic)
+    root.traverseVisible((node) => {
+      if (!(node instanceof THREE.Mesh)) return;
+      // Imported props keep their own materials.
+      for (let up: THREE.Object3D | null = node; up; up = up.parent) if (/^Prop_/.test(up.name)) return;
+      surfaces.push(node);
+    });
+  const baked = realistic
+    ? bakeRealistic(surfaces, { alex: !!root.getObjectByName('AlexBody'), keepTopology: !!options.sculpt })
+    : null;
+  const used = new Set<THREE.Material>();
+  if (baked) {
+    textures.clear();
+    root.traverseVisible((node) => {
+      if (node instanceof THREE.Mesh) for (const m of [node.material].flat() as THREE.Material[]) used.add(m);
+    });
+    for (const m of used) for (const v of Object.values(m)) if (v instanceof THREE.Texture) textures.add(v);
+  }
   const descriptor = descriptorSchema.parse({
     version: '1.0.0',
     runtime: '>=1.0.0 <2.0.0',
@@ -274,9 +301,14 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
     geometry: 'sculpt-evaluated/morphs-live',
     sculpt: options.sculpt,
     assets,
-    materials: Array.from(materials.values(), (m, k) => m.name || 'material-' + k),
+    materials: Array.from(baked ? used : materials.values(), (m, k) => m.name || 'material-' + k),
     textures: Array.from(textures, (t, k) => t.name || 'texture-' + k),
-    rendering: {
+    rendering: baked ? {
+      profile: 'morphora-realistic-1',
+      fallback: 'glTF-PBR',
+      faceMask: mask ? '_FACEZONE' : null,
+      parameters: { portrait, notExported: JSON.stringify(baked.notes) },
+    } : {
       profile: 'morphora-anime-v2',
       fallback: 'glTF-PBR',
       faceMask: mask ? '_FACEZONE' : null,
@@ -292,7 +324,7 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
     facial: [...facial],
     physics: { hair: 'hair-animation-v1', cloth: config.physics.profile },
     required: ['skinning'],
-    optional: ['anime-v2', ...(controls.size ? ['morphs'] : [])],
+    optional: [baked ? 'realistic-1' : 'anime-v2', ...(controls.size ? ['morphs'] : [])],
     exporter: 'character-exporter@1.0.0',
   });
   root.userData.morphora = descriptor;
@@ -324,7 +356,9 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
     root: scene,
     descriptor,
     animations,
+    notes: baked?.notes ?? [],
     dispose() {
+      baked?.dispose();
       for (const g of geometries) g.dispose();
       for (const m of materials.values()) m.dispose();
     },
@@ -352,6 +386,7 @@ export async function exportCharacterGlb(
       byteLength: buffer.byteLength,
       filename: safeFilename(copy.descriptor.name) + '.glb',
       manifest: { character: copy.descriptor, files: { 'character.glb': await sha256(buffer) } },
+      notes: copy.notes,
     };
   } finally {
     copy.dispose();
