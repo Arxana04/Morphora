@@ -1,5 +1,7 @@
 import { NINJA_SPRINT } from '../aniguard/ninja'
 import { useStudioWheel } from '../components/useStudioWheel'
+import { InCastStudio, RestShadows } from './CastStudio'
+import { Viewport3D } from '../components/Viewport3D'
 import { StudioLights } from '../components/StudioLights'
 import { StudioEffects } from '../components/StudioEffects'
 import { ThemeToggle } from '../components/StudioTheme'
@@ -43,6 +45,7 @@ const joints = [
 ]
 
 export default function AnimeModels({ close, motion }: { close: () => void; motion?: boolean }) {
+  const [studio, setStudio] = useState(false)
   const [collection, setCollection] = useState<Collection>('naruto/v2')
   const { roster, editor } = collections[collection]
   const classic = editor === 'builder'
@@ -60,6 +63,11 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
   const enterStudioWithGender = useCreatorStore((s) => s.enterStudioWithGender)
   const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory)
 
+  function openStudio() {
+    useCreatorStore.getState().triggerCameraPreset('fullBody')
+    setStudio(true)
+  }
+
   const openAnimations = async (clip: string) => {
     try {
       const runtime = await getCreatorRuntime()
@@ -75,14 +83,16 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
   }
 
   return (
-    <main className="cast-editor">
+    <InCastStudio.Provider value={studio}>
+    <main className={studio ? "cast-editor human-editor cast-studio" : "cast-editor"}>
       <header>
-        <button onClick={close}>← Back</button>
+        <button onClick={studio ? () => setStudio(false) : close}>{studio ? '← Anime models' : '← Back'}</button>
         <MorphoraWordmark />
-        <strong>Anime models</strong>
+        <strong>{studio ? 'Creator Studio · ' + characterLabel(name, classic) : 'Anime models'}</strong>
+        {!studio && <button className="cast-export cast-open" onClick={openStudio}>Open in Studio</button>}
         <ThemeToggle />
       </header>
-      <nav aria-label="Characters">
+      <nav aria-label="Characters" hidden={studio}>
         <select
           aria-label="Collection"
           value={collection}
@@ -152,6 +162,7 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
         <CastPreview collection={collection} key={collection + name} name={name} clip={clip} setClip={setClip} />
       )}
     </main>
+    </InCastStudio.Provider>
   )
 }
 
@@ -225,6 +236,17 @@ function Playback({ actor, clip, speed }: { actor: T.Group; clip: string; speed:
 }
 
 function Editor({ name, sea, source }: { name: string; sea?: Selection; source?: T.Group }) {
+  const studio = React.useContext(InCastStudio)
+  const dense = useMemo(() => {
+    let triangles = 0
+    source?.traverse(node => {
+      if (node instanceof T.Mesh)
+        triangles += (node.geometry.index?.count ?? node.geometry.attributes.position.count) / 3
+    })
+    return triangles > 100_000
+  }, [source])
+  const studioWire = useCreatorStore(s => studio && s.wireframe)
+  const lighting = useCreatorStore(s => studio ? s.lightingPreset + s.showShadows : '')
   const key = source
     ? 'morphora:one-piece:v1:' + (residents[name] ? name : modelRecord(source.name).hash)
     : 'morphora:cast:v2:' + name
@@ -295,11 +317,11 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
     actor.traverse((o) => {
       if (o instanceof T.Mesh) {
         o.material.vertexColors = view !== 'Clay'
-        o.material.wireframe = view === 'Wire'
+        o.material.wireframe = studio ? studioWire : view === 'Wire'
         o.material.needsUpdate = true
       }
     })
-  }, [actor, view])
+  }, [actor, view, studioWire, studio])
   useEffect(() => () => releaseActor(actor), [actor])
   function add(edit: Edit) {
     setFuture([])
@@ -332,9 +354,22 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
       setBusy(false)
     }
   }
+  // An R3F click listener also raycasts on pointer down and up. Never
+  // intersect every skinned triangle when the user is only moving the camera.
+  const picking = tool !== 'Orbit' && !sea?.clip
+  const content = <>
+    <group position-y={framing.offset}>
+      <primitive object={actor} onClick={picking ? click : undefined} />
+      <StudioEffects root={actor} enabled={(view === 'Color' || (studio && view === 'Wire')) && !studioWire} />
+    </group>
+    {sea && <Playback actor={actor} clip={sea.clip} speed={paused ? 0 : speed} />}
+    {dense && <RestShadows actor={actor} playing={!!sea?.clip && !paused} lighting={lighting} />}
+  </>
   return (
     <section>
       <div className="cast-stage" ref={stage}>
+        {studio ? <Viewport3D cast={{root: actor, height: framing.height, content, dense}}
+          onQuickExport={!sea?.clip && !busy ? save : undefined} /> : <>
         <Canvas
           shadows
           camera={{
@@ -342,15 +377,11 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
             fov: 34,
             near: 0.01,
           }}
-          dpr={[1, 1.6]}
+          dpr={dense ? 1 : [1, 1.6]}
         >
           <StudioLights />
           <StudioGround />
-          <group position-y={framing.offset}>
-            <primitive object={actor} onClick={click} />
-            <StudioEffects root={actor} enabled={view === 'Color'} />
-          </group>
-          {sea && <Playback actor={actor} clip={sea.clip} speed={paused ? 0 : speed} />}
+          {content}
           <OrbitControls
             ref={orbit}
             makeDefault
@@ -360,6 +391,7 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
           />
         </Canvas>
         <footer>Drag to rotate · Two-finger slide to pan · Pinch or Ctrl + scroll to zoom</footer>
+        </>}
       </div>
       <aside>
         <h2>{characterLabel(name, !sea)}</h2>
@@ -419,8 +451,11 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
           vertices
         </small>
         <div>
-          {['Color', 'Clay', 'Wire'].map((v) => (
-            <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>
+          {(studio ? ['Color', 'Clay'] : ['Color', 'Clay', 'Wire']).map((v) => (
+            <button key={v} aria-pressed={!studioWire && (view === v || (studio && view === 'Wire' && v === 'Color'))} onClick={() => {
+              if (studioWire) useCreatorStore.getState().setWireframe(false)
+              setView(v)
+            }}>
               {v}
             </button>
           ))}
