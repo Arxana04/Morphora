@@ -45,6 +45,8 @@ import { changeBodyPreset, changeGender, enterStudio, listClothing } from '../ru
 import { useCreatorStore, type CameraViewPreset } from '../store/useCreatorStore';
 import { captureViewport, waitForCameraToSettle } from './viewportHandle';
 import { navigate, parseRoute } from '../site/router';
+import { analyzeViews, applyCharacter, describeFit, describeScores, planCharacter, scoreViews } from '../photo/photoCharacter';
+import { describeMatch } from '../photo/wardrobe';
 
 type Args = Record<string, unknown>;
 export type CommandHandler = (args: Args) => Promise<unknown>;
@@ -391,6 +393,44 @@ export const COMMANDS: Record<string, CommandHandler> = {
     return { shown: true, name: useCreatorStore.getState().reference?.name };
   },
 
+  async character_from_image(args) {
+    const body = optionalString(args, 'body');
+    if (body !== undefined && body !== 'male' && body !== 'female') fail('"body" must be "male" or "female".');
+    if (args.apply !== undefined && typeof args.apply !== 'boolean') fail('"apply" must be true or false.');
+    const seconds = optionalNumber(args, 'fitSeconds');
+    if (seconds !== undefined && !(seconds >= 0 && seconds <= 60)) fail('"fitSeconds" must be from 0 to 60.');
+    if (args.blobId !== undefined) await COMMANDS.set_reference_image!(args);
+    if (args.scoreOnly !== undefined && typeof args.scoreOnly !== 'boolean') fail('"scoreOnly" must be true or false.');
+    const [face, headBack, bodyBack] = await Promise.all([args.faceBlobId, args.headBackBlobId, args.bodyBackBlobId].map((id) => (id === undefined ? null : fetchBlob(id))));
+    const { reference } = useCreatorStore.getState();
+    if (!reference) fail('No reference photo is loaded. Pass a path, or ask the user to drop one into Image → 3D.');
+    await ensureStudio(body);
+    await waitForStudioIdle();
+    const { analysis, goal } = await analyzeViews({ body: reference.blob, face, headBack, bodyBack });
+    if (args.scoreOnly) {
+      const scores = goal && await scoreViews(goal);
+      return { scores: scores ?? 'Not scored: the face models were unavailable or no face was found.', hint: 'Nothing was changed. Overlap runs 0 to 1, landmarks are in percent of the head height, colors are CIE76 differences.' };
+    }
+    const plan = await planCharacter(analysis, body ?? useCreatorStore.getState().config.gender);
+    const clothing = Object.fromEntries(Object.entries(plan.clothing).map(([part, item]) => [part, item ? { id: item.id, summary: describeMatch(item) } : null]));
+    const result = { analysis, patch: plan.patch, clothing, noMatchFor: plan.rejected.map((item) => `closest was ${describeMatch(item)}`) };
+    if (args.apply === false) return { ...result, applied: [], hint: 'Nothing was changed. Call again without apply: false to use this.' };
+    const { applied, unavailable, fit, patch } = await applyCharacter(plan, { goal: seconds === 0 ? null : goal, seconds });
+    await waitForStudioIdle();
+    const after = useCreatorStore.getState();
+    return {
+      ...result,
+      patch,
+      applied,
+      fit: fit ?? 'Not compared with the picture: fitting was turned off or the face models were unavailable.',
+      fitSummary: fit ? [describeFit(fit), ...describeScores(fit)] : null,
+      notInThisVersion: unavailable,
+      loadError: after.errorMessage,
+      character: characterSummary(after.config),
+      hint: 'Compare morphora_get_reference_image with morphora_screenshot (fullBody and face). Fix what differs with morphora_design_hair and morphora_update_character. Values with confidence below 0.4 are guesses.',
+    };
+  },
+
   async get_reference_image() {
     const reference = useCreatorStore.getState().reference;
     if (!reference) {
@@ -534,6 +574,8 @@ export function describeCommand(command: string, args: Args): string {
       return `Imported ${typeof args.name === 'string' ? decodeURIComponent(args.name) : 'model'}`;
     case 'set_reference_image':
       return 'Set reference photo';
+    case 'character_from_image':
+      return args.scoreOnly ? 'Compared the character with photos' : args.apply === false ? 'Read a character photo' : 'Made a character from a photo';
     case 'get_reference_image':
       return 'Read reference photo';
     case 'history':

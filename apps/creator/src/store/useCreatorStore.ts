@@ -124,6 +124,9 @@ export interface CameraRequest {
   nonce: number;
 }
 
+/** What a fit may change about a body. */
+export type BodyShape = Pick<CharacterConfig['body'], 'height' | 'proportions' | 'morphs'>;
+
 interface CreatorState {
   // First-page archetype selection vs active studio workspace
   hasEnteredStudio: boolean;
@@ -194,6 +197,8 @@ interface CreatorState {
   setFaceDesign: (design: FaceDesign | null, key?: string) => void;
   /** Generated clothing. `null` returns to the wardrobe. Repeated calls with one key are one undo step. */
   setOutfitDesign: (design: OutfitDesign | null, key?: string) => void;
+  /** Replaces the appearance and some slots together, as one undo step. */
+  patchCharacter: (key: string, patch: { appearance: CharacterConfig['appearance']; slots: Partial<CharacterConfig['slots']>; body?: BodyShape }) => void;
   setPants: (item: { id: string; version: string } | null) => void;
   setTwinTails: (enabled: boolean) => void;
   setSweptHair: (enabled: boolean) => void;
@@ -480,6 +485,13 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         return { ...prev, appearance: design ? { ...appearance, faceDesign: faceDesignSchema.parse(design) } : appearance };
       });
     }),
+  patchCharacter: (key, { appearance, slots, body }) =>
+    set((state) => applyWithHistory(state, key, (prev) => ({
+      ...prev,
+      appearance: structuredClone(appearance),
+      slots: { ...prev.slots, ...slots },
+      body: { ...prev.body, ...(body && structuredClone(body)) },
+    }))),
 
   setHair: (item) =>
     set((state) =>

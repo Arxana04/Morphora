@@ -15,6 +15,8 @@ Typical loop: morphora_get_character → morphora_update_character → morphora_
 
 Image → 3D (img2threejs): when the user wants an object from a photo added to their character, call morphora_get_reference_image (it returns the photo and saves it to a local path), build a self-contained GLB from it — for example with the img2threejs skill (https://github.com/img2threejs/img2threejs) or its img2glb plugin — then call morphora_import_model with the .glb path and a placement such as hand_r, back or ground. Compare morphora_screenshot with the reference and iterate.
 
+Photo → character: morphora_character_from_image reads skin, hair, eyes, face and clothing from a picture of one person or drawn character and applies the closest settings in one undo step. The picture stays on this computer. Ask the user which body to use; never infer it. Then compare the photo with fullBody and face screenshots and refine with morphora_design_hair and morphora_update_character. Tell the user what was only estimated and which clothing has no exact match.
+
 Hair: morphora_design_hair grows an editable hairstyle that fits the current head. Start from the closest style, adjust lengths, volume, fringe and colors, then add hand-placed locks for details a preset cannot give (a signature spike, a braid-like strand, an antenna). Check front, side and back screenshots.
 
 Face: morphora_shape_face changes jaw, chin, cheeks, eyes, brows, nose, mouth, iris and brow colors and small marks. Every slider runs from -1 to 1 and 0 is the authored face. Set the few traits that make the character recognizable, then compare face and left screenshots.
@@ -142,6 +144,26 @@ export const TOOLS = [
     description: 'Return the reference photo the user loaded in the Image → 3D panel, and save a copy to a local file so tools such as img2threejs can read it.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
+  },
+  {
+    name: 'morphora_character_from_image',
+    title: 'Make a character from a picture',
+    description:
+      'Measure a picture of one person or drawn character and match the current character to it in one undoable step: skin tone, hair design, face, eye color and closest clothing. Up to three more views of the same character make it closer: face, back of the head, back of the body. Then render the character like each picture, compare them and keep only changes that lower the difference. Returns every measurement with a confidence from 0 to 1, the applied settings, scores per view before and after fitting, and what this version cannot apply. Works on this computer only.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        path: { type: 'string', description: 'Absolute path to a png, jpg or webp (15 MB or less). Default: the reference photo already in the studio.' },
+        facePath: { type: 'string', description: 'Optional close-up of the same face, looking at the camera. Face, eyes and hair are read from it, clothing and proportions from path.' },
+        headBackPath: { type: 'string', description: 'Optional picture of the back of the same head. Shows a shaved nape and where the hair ends.' },
+        bodyBackPath: { type: 'string', description: 'Optional picture of the whole figure from behind, down to the feet. The pose may differ from the front. Checks proportions a second time and shows a hanging hood.' },
+        scoreOnly: { type: 'boolean', description: 'Only compare the current character with the pictures and return scores per view. Changes nothing.' },
+        fitSeconds: { type: 'number', minimum: 0, maximum: 60, description: 'Time limit for comparing the character with the picture and refining it. Default 20, or 30 with a picture from behind. 0 turns it off.' },
+        body: { type: 'string', enum: ['male', 'female'], description: 'Body the user chose. Default: the current body. It is never guessed from the picture.' },
+        apply: { type: 'boolean', description: 'false returns the analysis without changing the character. Default true.' },
+      },
+    },
   },
   {
     name: 'morphora_import_model',
@@ -360,6 +382,13 @@ function dataUrlToBuffer(dataUrl) {
 }
 
 export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.tmpdir() } = {}) {
+  const uploadImage = async (file) => {
+    const { data } = readLocalFile(file, Object.keys(IMAGE_TYPES), MAX_IMAGE_BYTES, 'Reference image');
+    const type = sniffType(data);
+    if (!type?.startsWith('image/')) throw new Error(`${file} is not a PNG, JPEG or WebP image.`);
+    const name = path.basename(file);
+    return { blobId: await client.upload(data, type, name), name };
+  };
   return {
     async morphora_status() {
       const health = await client.health();
@@ -392,11 +421,15 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
       return [{ type: 'image', data: image.data, mimeType: image.mimeType }, text(result.summary ?? 'Viewport screenshot.')];
     },
     async morphora_set_reference_image(args) {
-      const { data } = readLocalFile(args.path, Object.keys(IMAGE_TYPES), MAX_IMAGE_BYTES, 'Reference image');
-      const type = sniffType(data);
-      if (!type?.startsWith('image/')) throw new Error(`${args.path} is not a PNG, JPEG or WebP image.`);
-      const blobId = await client.upload(data, type, path.basename(args.path));
-      return [text(await client.command('set_reference_image', { blobId, name: path.basename(args.path) }))];
+      return [text(await client.command('set_reference_image', await uploadImage(args.path)))];
+    },
+    async morphora_character_from_image({ path: file, facePath, headBackPath, bodyBackPath, ...rest }) {
+      const image = file === undefined ? {} : await uploadImage(file);
+      const views = {};
+      for (const [key, view] of Object.entries({ faceBlobId: facePath, headBackBlobId: headBackPath, bodyBackBlobId: bodyBackPath })) {
+        if (view !== undefined) views[key] = (await uploadImage(view)).blobId;
+      }
+      return [text(await client.command('character_from_image', { ...rest, ...image, ...views }))];
     },
     async morphora_get_reference_image() {
       const result = await client.command('get_reference_image');
