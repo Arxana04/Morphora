@@ -36,7 +36,10 @@ export function fitGoal(analysis: PhotoAnalysis, head: PhotoRegions, figure: Pho
   const skipped: string[] = [];
   const frontal = analysis.face.turned <= 0.3;
   if (!frontal) skipped.push('The face is turned, so its shape was not fitted. Use a front view for that.');
-  const face = frontal && analysis.ratios.value ? { ...analysis.ratios.value, ...analysis.strokes.value } : null;
+  const drawn = analysis.look.value === 'anime';
+  // Real proportions on a drawn head would turn into a caricature. The first guess compares with typical faces instead.
+  if (frontal && !drawn) skipped.push('The face in a photograph is only translated to the drawn style, not fitted point by point.');
+  const face = frontal && drawn && analysis.ratios.value ? { ...analysis.ratios.value, ...analysis.strokes.value } : null;
   let body: BodyMeasures | null = null;
   if (figure) {
     // The figure must stand straight. Its own head says so.
@@ -126,16 +129,42 @@ export async function fitCharacter(goal: FitGoal, first: PhotoPatch, models: Pho
 
     if (goal.face && canApply('faceDesign') && assembler.setFaceDesign) {
       progress?.('Fitting the face');
-      let design = { ...patch.faceDesign }, now = start, low = faceError(goal.face, now.measures), rate = 0.8;
+      const guess = patch.faceDesign as FaceDesign & Record<string, number>;
+      let design = { ...guess }, now = start, low = faceError(goal.face, now.measures);
       const before = low, { stop } = until(0.35);
-      while (rate > 0.12 && !stop()) {
-        const next = { ...design } as FaceDesign & Record<string, number>;
-        for (const [key, by] of Object.entries(faceDifference(goal.face, now.measures))) next[key] = two(Math.min(1, Math.max(-1, (next[key] ?? 0) + rate * by)));
-        assembler.setFaceDesign(next);
-        const seen = look(), error = seen ? faceError(goal.face, seen.measures) : Infinity;
-        if (seen && error < low - 0.004) [design, now, low] = [next, seen, error];
-        else rate /= 2;
+      const active = new Set(Object.keys(faceDifference(goal.face, now.measures)));
+      const attempt = (next: typeof design) => {
+        assembler.setFaceDesign!(next);
+        const seen = look();
+        return seen && { seen, error: faceError(goal.face!, seen.measures) };
+      };
+      for (let round = 0; round < 10 && active.size && !stop(); round++) {
+        const gaps = faceDifference(goal.face, now.measures) as Record<string, number>;
+        const next = { ...design }, moved: string[] = [];
+        for (const key of active) {
+          // Small gaps are landmark noise. Stay near the first guess, extremes look worse than they measure.
+          const value = two(Math.min(1, guess[key]! + 0.5, Math.max(-1, guess[key]! - 0.5, design[key]! + 0.7 * gaps[key]!)));
+          if (Math.abs(gaps[key]!) < 0.15 || value === design[key]) active.delete(key);
+          else {
+            (next as Record<string, unknown>)[key] = value;
+            moved.push(key);
+          }
+        }
+        if (!moved.length) break;
+        const tried = attempt(next);
         await pause();
+        if (!tried) break;
+        // Keep a setting only if its own measurement followed it.
+        const left = faceDifference(goal.face, tried.seen.measures) as Record<string, number>;
+        const useless = moved.filter((key) => !(Math.abs(gaps[key]!) - Math.abs(left[key] ?? 9) > 0.2 * Math.abs(next[key]! - design[key]!)));
+        for (const key of useless) {
+          (next as Record<string, unknown>)[key] = design[key];
+          active.delete(key);
+        }
+        if (useless.length === moved.length) continue;
+        const kept = useless.length ? attempt(next) : tried;
+        if (kept && kept.error < low - 0.002) [design, now, low] = [next, kept.seen, kept.error];
+        else break;
       }
       if (changed()) throw new Changed();
       assembler.setFaceDesign(design);
@@ -180,12 +209,12 @@ export async function fitCharacter(goal: FitGoal, first: PhotoPatch, models: Pho
         if (++count % 3 === 0) await pause();
         // Far from the first guess needs a clear gain.
         const drift = keys.reduce((s, k) => s + Math.abs(v[k]! - initial[k]!) / (hairControls[k].max - hairControls[k].min), 0);
-        return hairError(target, see()) + 0.01 * drift;
+        return hairError(target, see()) + 0.03 * drift;
       };
-      const knobs = free.map((key) => ({ key, min: hairControls[key].min, max: hairControls[key].max, step: steps[key]![0], finest: steps[key]![1] }));
+      const knobs = free.map((key) => ({ key, min: key === 'lockWidth' ? 0.8 : hairControls[key].min, max: hairControls[key].max, step: steps[key]![0], finest: steps[key]![1] }));
       let result = await descend(initial, knobs, error, until(0.55), 0.002);
       // Fine, dense locks are a different valley that single steps do not reach.
-      if (goal.shape.jagged > 0.03 && !until(0.55).stop()) for (const start of [{ density: 1.4, lockWidth: 0.65, spike: 0.85 }, { density: 1.2, lockWidth: 0.9, spike: 1, volume: 0.3 }] as Record<string, number>[]) {
+      if (goal.shape.jagged > 0.03 && !until(0.55).stop()) for (const start of [{ density: 1.4, lockWidth: 0.8, spike: 0.85 }, { density: 1.2, lockWidth: 0.9, spike: 1, volume: 0.3 }] as Record<string, number>[]) {
         const other = await descend({ ...initial, ...start }, knobs, error, until(0.85), 0.002);
         if (other.after < result.after) result = other;
       }
