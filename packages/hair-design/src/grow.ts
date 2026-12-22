@@ -438,6 +438,8 @@ function tufts(design: HairDesign, field: HairField, crown: Crown, rnd: () => nu
       const stand = spike * (1 - 0.8 * hang);
       // Every other tuft of the burst stands up. The rest lie over its roots.
       const up = i % 2 ? 1 - smoothstep(ring.at, 0.5, 0.75) : 0;
+      // Seen from the front, a hooked tuft on the crown reads as a curl, so those stay nearly straight.
+      const straight = lerp(0.25, 1, smoothstep(ring.at, 0.2, 0.5));
       add(`Tuft ${r}-${i}`, {
         root,
         heading: crown.tangent(theta, phi).addScaledVector(side, lean * 0.7),
@@ -448,9 +450,9 @@ function tufts(design: HairDesign, field: HairField, crown: Crown, rnd: () => nu
         gravity: lerp(0.9, 0.15, stand),
         offset: base - 0.002 + 0.003 * wide,
         // Tips curl up and away from the head like flames.
-        flick: 0.1 + lerp(0.8, 0.55, up) * stand + jitter(0.2),
+        flick: 0.1 + straight * (lerp(0.8, 0.55, up) * stand + jitter(0.2)),
         sweep: new V(0, lerp(0.5, 0.8, up) * stand * (1 + jitter(0.4)), 0).addScaledVector(side, -lean * 0.6),
-        sway: side.clone().multiplyScalar(length * 0.3 * (lean < 0 ? -1 : 1) * (0.5 + 0.5 * wide) * (1 - 0.7 * low)),
+        sway: side.clone().multiplyScalar(length * 0.3 * (lean < 0 ? -1 : 1) * (0.5 + 0.5 * wide) * (1 - 0.7 * low) * straight),
         front: az < 88,
       }, (0.0068 + 0.0032 * wide) * ring.size * design.lockWidth / Math.sqrt(design.density), {
         mass: ring.edge ? lerp(0.72, 1, smoothstep(az, 80, 120)) : 0.35 * low,

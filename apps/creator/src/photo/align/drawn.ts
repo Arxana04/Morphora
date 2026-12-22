@@ -101,3 +101,36 @@ function partDifference(goal: DrawnFace, got: DrawnFace, known: Uint8Array): num
   }
   return weights ? total / weights : null;
 }
+
+/** The line between the lips: its width, and how much lower its middle is than its ends, both in face widths. */
+export function mouthLine({ cells, known }: DrawnFace): { width: number; bend: number } | null {
+  const c0 = Math.ceil((-0.24 - LEFT) / CELL), c1 = Math.floor((0.24 - LEFT) / CELL), r0 = Math.ceil((0.33 - TOP) / CELL), r1 = Math.floor((0.55 - TOP) / CELL);
+  const ink = (r: number, c: number) => (known[r * COLUMNS + c] ? cells[CHANNELS * (r * COLUMNS + c)]! : 0);
+  // The darkest unbroken way from left to right. Nostrils and the shadow below the lip are dark too, but shorter.
+  const wide = c1 - c0 + 1, tall = r1 - r0 + 1, sum = new Float32Array(wide * tall), from = new Int8Array(wide * tall);
+  for (let c = 0; c < wide; c++) for (let r = 0; r < tall; r++) {
+    let best = c ? -Infinity : 0;
+    if (c) for (const d of [0, -1, 1]) {
+      const before = r + d >= 0 && r + d < tall ? sum[(r + d) * wide + c - 1]! - 0.02 * Math.abs(d) : -Infinity;
+      if (before > best) [best, from[r * wide + c]] = [before, d];
+    }
+    sum[r * wide + c] = best + Math.min(0.5, ink(r0 + r, c0 + c));
+  }
+  let r = 0;
+  for (let k = 1; k < tall; k++) if (sum[k * wide + wide - 1]! > sum[r * wide + wide - 1]!) r = k;
+  const line: { r: number; ink: number }[] = [];
+  for (let c = wide - 1; c >= 0; c--) {
+    line[c] = { r, ink: ink(r0 + r, c0 + c) };
+    r += from[r * wide + c]!;
+  }
+  const end = (way: 1 | -1) => {
+    const middle = Math.round((wide - 1) / 2);
+    let last = middle;
+    for (let c = middle; line[c] && Math.abs(c - last) < 4; c += way) if (line[c]!.ink > 0.15) last = c;
+    return last;
+  };
+  const a = end(-1), b = end(1), span = b - a;
+  if (span < 5) return null;
+  const mean = (x: number, y: number) => { const part = line.slice(Math.round(x), Math.round(y) + 1); return part.reduce((s, p) => s + p.r, 0) / part.length; };
+  return { width: (span + 1) * CELL, bend: (mean(a + 0.35 * span, b - 0.35 * span) - (mean(a, a + 0.12 * span) + mean(b - 0.12 * span, b)) / 2) * CELL };
+}

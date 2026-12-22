@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, ScanFace, Undo2, UserRoundCheck } from 'lucide-react';
 import { editHairDesign, hairFringes, hairPresets, hairStyles, restyleHair, type Gender, type HairFringeId, type HairStyleId } from '@character-studio/shared-types';
 import type { PhotoAnalysis } from '../../photo/analyze';
 import { hexToLab } from '../../photo/color';
 import { connectAppearance, hasOutfitDesign, patchFrom, type PhotoPatch } from '../../photo/character';
-import { analyzeViews, applyCharacter, chooseClothing, describeFit, describeScores, fitSeconds, type ClothingChoice } from '../../photo/photoCharacter';
+import { analyzePictures, applyCharacter, chooseClothing, describeFit, describeScores, fitSeconds, type ClothingChoice } from '../../photo/photoCharacter';
 import type { FitGoal } from '../../photo/fit';
 import { useCreatorStore } from '../../store/useCreatorStore';
-import { Card, DropZone } from './ui';
+import { Card } from './ui';
 
 const BODIES: { id: Gender; label: string }[] = [
   { id: 'male', label: 'Male · Alex' },
@@ -15,14 +15,6 @@ const BODIES: { id: Gender; label: string }[] = [
 ];
 const FRINGES: Record<HairFringeId, string> = { none: 'None', spikes: 'Spikes', swept: 'Swept', curtain: 'Curtain', blunt: 'Blunt' };
 const PARTS = { top: 'Top', bottom: 'Bottoms', shoes: 'Shoes' } as const;
-
-/** Pictures besides the front of the whole figure. */
-const VIEWS = [
-  { id: 'face', label: 'Face close-up', hint: 'Face, eyes and hair come from it' },
-  { id: 'headBack', label: 'Back of the head', hint: 'Shaved nape and where the hair ends' },
-  { id: 'bodyBack', label: 'Back of the body', hint: 'Whole figure. A second check on proportions, and a hood' },
-] as const;
-type ExtraViews = Partial<Record<(typeof VIEWS)[number]['id'], File>>;
 
 const trust = (confidence: number) => (confidence >= 0.7 ? 'measured' : confidence >= 0.4 ? 'estimated' : 'guess');
 
@@ -54,7 +46,9 @@ function patchOf({ analysis, style, fringe }: Review, body: Gender): PhotoPatch 
   return patch;
 }
 
-export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) => {
+export const PhotoToCharacter: React.FC = () => {
+  const pictures = useCreatorStore((s) => s.pictures);
+  const setPicturesFound = useCreatorStore((s) => s.setPicturesFound);
   const current = useCreatorStore((s) => s.config.gender);
   const appearance = useCreatorStore((s) => s.config.appearance);
   const [chosen, setChosen] = useState<Gender | null>(null);
@@ -63,13 +57,25 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
   const [busy, setBusy] = useState<'reading' | 'applying' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string[] | null>(null);
-  const [extra, setExtra] = useState<ExtraViews>({});
   const [refine, setRefine] = useState(true);
   const [stage, setStage] = useState('');
   const body = chosen ?? current;
 
+  // Another set of pictures needs another reading. The chosen body stays.
+  const set = pictures.map((p) => `${p.id}:${p.view ?? ''}`).join();
+  const [readSet, setReadSet] = useState(set);
+  const latest = useRef(set);
+  useEffect(() => { latest.current = set; }, [set]);
+  if (readSet !== set) {
+    setReadSet(set);
+    setReview(null);
+    setDone(null);
+    setError(null);
+  }
+
   const run = async (step: 'reading' | 'applying', work: () => Promise<void>) => {
     setBusy(step);
+    setStage('');
     setError(null);
     setDone(null);
     try {
@@ -87,7 +93,10 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
     setReview({ ...next, clothing });
   };
   const read = () => run('reading', async () => {
-    await show(await analyzeViews({ body: photo!, ...extra }), body);
+    const { found, ...reading } = await analyzePictures(pictures, setStage);
+    if (latest.current !== set) return;
+    setPicturesFound(Object.fromEntries(pictures.map(({ id }, i) => [id, found[i]!])));
+    await show(reading, body);
   });
   const pickBody = (next: Gender) => {
     setChosen(next);
@@ -113,7 +122,7 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
   const a = review?.analysis;
 
   return (
-    <Card step={2} title="Make my character from this photo">
+    <Card step={2} title="Make my character from these pictures">
       <div role="radiogroup" aria-label="Body" className="grid grid-cols-2 gap-1.5">
         {BODIES.map(({ id, label }) => (
           <button
@@ -139,43 +148,21 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
 
       {!review && (
         <p className="text-[10.5px] leading-relaxed text-[#A19CB5]">
-          {photo
-            ? 'Works best with one person facing the camera. The photo stays on this device. The first use downloads 4.8 MB of Google face models.'
-            : 'Add a photo or drawing of one character above.'}
+          {pictures.length
+            ? 'At least one picture must show the face from the front. Pictures stay on this device. The first use downloads 4.8 MB of Google face models.'
+            : 'Add pictures of one character above. One is enough.'}
         </p>
-      )}
-
-      {photo && (
-        <div className="space-y-1.5">
-          <p className="text-[10.5px] text-[#7E7994]">The picture above is the front view. These are optional and must show the same character:</p>
-          {VIEWS.map(({ id, label, hint }) => {
-            const file = extra[id];
-            const put = (next?: File) => {
-              setExtra({ ...extra, [id]: next });
-              setReview(null);
-              setDone(null);
-            };
-            return file ? (
-              <div key={id} className="flex items-center gap-2 text-[11px] text-[#A19CB5]">
-                <span className="min-w-0 flex-1 truncate" title={file.name}>{label}: {file.name}</span>
-                <button type="button" aria-label={`Remove ${label.toLowerCase()}`} disabled={!!busy} onClick={() => put()} className="text-[#B4A2FF] hover:underline cursor-pointer">Remove</button>
-              </div>
-            ) : (
-              <DropZone key={id} compact testId={`photo-${id}-dropzone`} accept="image/png,image/jpeg,image/webp" title={label} hint={hint} onFile={put} />
-            );
-          })}
-        </div>
       )}
 
       <button
         type="button"
         data-testid="photo-character-read"
-        disabled={!photo || !!busy}
+        disabled={!pictures.length || !!busy}
         onClick={() => void read()}
         className="w-full flex items-center justify-center gap-1.5 rounded-md border border-[#7C5CFF]/60 px-3 py-1.5 text-[11px] font-medium text-[var(--ink)] hover:bg-[#7C5CFF]/15 cursor-pointer disabled:opacity-50 disabled:cursor-default"
       >
         {busy === 'reading' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ScanFace className="w-3.5 h-3.5" />}
-        {busy === 'reading' ? 'Reading the photo…' : review ? 'Read again' : 'Read the photo'}
+        {busy === 'reading' ? `${stage || 'Reading'}…` : review ? 'Read again' : pictures.length > 1 ? `Read ${pictures.length} pictures` : 'Read the picture'}
       </button>
 
       {review && a && patch && (
@@ -241,7 +228,7 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
           ))}
           {hasOutfitDesign() && (
             <p className="text-[10px] leading-relaxed text-[#7E7994]">
-              Clothing read from the photo: {a.outfit.measured.map((name) => name.replace('.', ' ')).join(', ') || 'nothing'}. Everything else is a default.
+              Clothing read from the pictures: {a.outfit.measured.map((name) => name.replace('.', ' ')).join(', ') || 'nothing'}. Everything else is a default.
             </p>
           )}
           {(a.notes.length > 0 || missing.length > 0) && (
@@ -253,7 +240,7 @@ export const PhotoToCharacter: React.FC<{ photo: Blob | null }> = ({ photo }) =>
           {review.goal && (
             <label className="flex items-start gap-2 text-[11px] text-[#A19CB5]">
               <input type="checkbox" data-testid="photo-refine" checked={refine} onChange={(e) => setRefine(e.target.checked)} className="mt-0.5 accent-[#7C5CFF]" />
-              Compare with the {review.goal.back ? 'pictures' : 'picture'} and refine (about {fitSeconds(review.goal)} seconds)
+              Compare with the {pictures.length > 1 ? 'pictures' : 'picture'} and refine (about {fitSeconds(review.goal)} seconds)
             </label>
           )}
           <button

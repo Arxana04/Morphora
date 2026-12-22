@@ -45,6 +45,8 @@ export interface BodyFit { values: Values; views: ViewFit[]; accepted: boolean }
 const JOINTS = ['arm', 'elbow', 'leg', 'knee'] as const;
 /** Below this overlap the pose was not really matched, and a new shape would be a guess. */
 export const TRUSTED = 0.78;
+/** Loose clothes keep a well matched figure a little lower. Then the gain has to be a clear one. */
+const NEAR = 0.74, CLEAR = 0.05;
 const LIMITS = { arm: [-10, 140], elbow: [-75, 150], leg: [-12, 45], knee: [-20, 20] } as const;
 // Pose settings: four joints on two sides, the lean, and where the middle of the drawing is.
 const flat = (s: Stance, offset: number) => [...JOINTS.flatMap((j) => s[j]), s.lean, offset];
@@ -240,7 +242,7 @@ export async function fitBody(drawings: BodyView[], model: BodyModel, { stop = (
   const values = read(x);
   const off = (head: number, v: (typeof used)[number]) => Math.abs(head - v.sheet.drawing.head);
   const headCloser = used.every((v, k) => off(v.sheet.figure(values, place(poseOf(x, k), v.lens)).head, v) <= off(v.sheet.figure(starting, place(v.before, v.lens)).head, v) + 0.002);
-  const accepted = x.slice(0, n).some(Boolean) && headCloser && scores.every((s) => s.full > TRUSTED) && improves(scores);
+  const accepted = x.slice(0, n).some(Boolean) && headCloser && scores.every((s, k) => s.full > TRUSTED || (s.full > NEAR && s.full - used[k]!.registered.full > CLEAR)) && improves(scores);
   return {
     values: accepted ? values : starting, accepted,
     views: views.map((v) => {

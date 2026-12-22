@@ -10,7 +10,7 @@ import { fitBody, TRUSTED, type BodyView, type View, type ViewFit } from './alig
 import { bodyKnobs } from './align/knobs';
 import { PosedFigure, type Stance } from './align/figure';
 import { project, type Lens } from './align/lens';
-import { drawnDifference, drawnFrame, readDrawn, type DrawnFace } from './align/drawn';
+import { drawnDifference, drawnFrame, mouthLine, readDrawn, type DrawnFace } from './align/drawn';
 import { depthEdge, inkEdge, jawDifference, readJaw, type JawProfile } from './align/jaw';
 import { estimateView, fitFace, landmarkFrame, readPortrait, type Portrait } from './align/portrait';
 import { readDrawing, type Drawing } from './align/outline';
@@ -128,6 +128,8 @@ export interface FitReport {
   jaw: [number, number] | null;
   /** How far the drawn eyes, brows and mouth are from the picture. 0 is the same drawing, about 1 shares nothing. */
   drawnFace: [number, number] | null;
+  /** Width of the mouth line in face widths: in the picture, and before and after. */
+  mouth: { wanted: number; width: [number, number] } | null;
   /** Viewing angle of the head in the picture, in degrees. */
   view: { yaw: number; pitch: number };
   /** Hair outline overlap from behind. */
@@ -349,7 +351,7 @@ export async function fitCharacter(goal: FitGoal, first: PhotoPatch, models: Pho
   const instance = assembler.getInstance();
   if (!instance) throw new Error('Load a character first.');
   const started = performance.now();
-  const report: FitReport = { hairOverlap: null, backHair: null, hairColor: null, skinColor: null, face: null, jaw: null, drawnFace: null, view: { yaw: 0, pitch: 0 }, body: [], bodyChanged: false, scores: null, seconds: 0, renders: 0, notes: [...goal.skipped] };
+  const report: FitReport = { hairOverlap: null, backHair: null, hairColor: null, skinColor: null, face: null, jaw: null, drawnFace: null, mouth: null, view: { yaw: 0, pitch: 0 }, body: [], bodyChanged: false, scores: null, seconds: 0, renders: 0, notes: [...goal.skipped] };
   const config = useCreatorStore.getState().config;
   const changed = () => useCreatorStore.getState().config !== config;
   const mirror = new Mirror(instance, models, goal);
@@ -443,7 +445,7 @@ async function shapeBody(session: Session): Promise<{ before: ViewScore[]; after
         posed.pose(stance);
         return posed.view(project(lens, pivot, back));
       },
-    }, { stop: until(0.18), pause: breathe() });
+    }, { stop: until(0.2), pause: breathe() });
     session.check();
     put(Object.fromEntries(knobs.map((k) => [k.key, k.start])));
     const before = mirror.score(report.view, fit.views.map((v) => ({ back: v.back, ...v.before })));
@@ -600,7 +602,9 @@ async function shapeFace({ goal, assembler, mirror, patch, report, until, check,
       const at = fromHead(frame, u!, v!);
       return drawnDifference(goal.drawn!, readDrawn(mirror.near.pixels, { ...frame, ...at }, colors)) + 0.002 * drift + 0.3 * Math.hypot(u!, v!);
     };
-    const steps = [...free.map(([key, step]) => ({ key, min: -1, max: 1, step, finest: 0.05 })), { key: 'u', min: -0.04, max: 0.04, step: 0.015, finest: 0.004 }, { key: 'v', min: -0.05, max: 0.05, step: 0.02, finest: 0.004 }];
+    // The bend of the mouth was measured on its line. Overlap alone trades a shifted mouth for a bent one.
+    const bend = start.mouthCurve!, reach = (key: string) => (key === 'mouthCurve' ? { min: Math.max(-1, bend - 0.3), max: Math.min(1, bend + 0.3) } : { min: -1, max: 1 });
+    const steps = [...free.map(([key, step]) => ({ key, ...reach(key), step, finest: 0.05 })), { key: 'u', min: -0.04, max: 0.04, step: 0.015, finest: 0.004 }, { key: 'v', min: -0.05, max: 0.05, step: 0.02, finest: 0.004 }];
     const starts: { values: Record<string, number>; low: number }[] = [];
     for (const eyes of EYES) {
       const values = { ...start, ...Object.fromEntries(Object.entries(eyes).filter(([key]) => free.some(([k]) => k === key))), ...place };
@@ -610,6 +614,27 @@ async function shapeFace({ goal, assembler, mirror, patch, report, until, check,
     check();
     report.drawnFace = [two(first), two(found.after)];
     design = { ...design, ...Object.fromEntries(Object.keys(PAINT).map((k) => [k, two(found.values[k]!)])) };
+    // The mouth is one thin line that hardly counts in the overlap, so its width and bend are measured.
+    const line = goal.jaw && mouthLine(goal.drawn);
+    if (line) {
+      const at = fromHead(frame, found.values.u!, found.values.v!);
+      const see = async (values: Record<string, number>) => {
+        put({ ...design, ...values } as Record<string, number>);
+        await wait();
+        mirror.renders++;
+        mirror.near = mirror.stage.look(mirror.stage.face);
+        return mouthLine(readDrawn(mirror.near.pixels, { ...frame, ...at }, colors));
+      };
+      const own = await see({}), late = until(0.06);
+      // One after the other: a mouth that cannot get wide enough would otherwise bend to look wider.
+      const wide = await descend({ mouthWidth: design.mouthWidth as number }, [{ key: 'mouthWidth', min: -1, max: 1, step: 0.4, finest: 0.05 }], async (v) => Math.abs(((await see({ ...v, mouthCurve: 0 }))?.width ?? 1) - line.width), { stop: late }, 5e-4);
+      const bent = await descend({ mouthCurve: 0 }, [{ key: 'mouthCurve', min: -0.6, max: 0.6, step: 0.3, finest: 0.05 }], async (v) => Math.abs(((await see({ ...wide.values, ...v }))?.bend ?? 1) - line.bend) + 0.002 * Math.abs(v.mouthCurve!), { stop: late }, 2e-4);
+      check();
+      const now = await see({ ...wide.values, ...bent.values });
+      if (now) design = { ...design, mouthWidth: two(wide.values.mouthWidth!), mouthCurve: two(bent.values.mouthCurve!) };
+      const width = (m: typeof now) => (m ? two(m.width) : 0);
+      report.mouth = { wanted: two(line.width), width: [width(own), width(now)] };
+    }
   }
   patch.faceDesign = design;
   if (fit) report.face = [two(fit.before), two(fit.after)];

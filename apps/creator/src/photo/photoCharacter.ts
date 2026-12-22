@@ -3,13 +3,15 @@
 import { createDefaultCharacterConfig, resolveAssetUrl, type CharacterConfig, type Gender } from '@character-studio/shared-types';
 import { changeGender, listClothing, preferredBody } from '../runtime/studioActions';
 import { useCreatorStore } from '../store/useCreatorStore';
-import { analyzePhoto, combine, withBack, type PhotoAnalysis } from './analyze';
+import { analyzePhoto, combine, PhotoReadError, withBack, type PhotoAnalysis } from './analyze';
 import { hairBox, readBack, type BackReading } from './back';
 import { canApply, connectAppearance, hasOutfitDesign, patchFrom, type PhotoPatch } from './character';
-import { hexToLab } from './color';
+import { hexToLab, toLab } from './color';
 import { fitCharacter, fitGoal, scoreCharacter, type FitGoal, type FitReport } from './fit';
 import { scoreTable } from './score';
+import { backView, figureSize, frontView, isProfile, mergeReadings, PICTURE_VIEWS, type Picture, type PictureView } from './pictures';
 import { readPhoto } from './readPhoto';
+import { findForeground, frameFromLandmarks } from './regions';
 import { closestGarment, describeMatch, readGarment, type Garment, type GarmentMatch, type Wanted } from './wardrobe';
 
 const SLOTS = { top: 'upperClothing', bottom: 'lowerClothing', shoes: 'footwear' } as const;
@@ -23,66 +25,157 @@ export interface PhotoReading {
   goal: FitGoal | null;
 }
 
-/** The front of the whole figure is enough. The others add what it cannot show. */
-export interface PhotoViews { body: Blob; face?: Blob | null; headBack?: Blob | null; bodyBack?: Blob | null }
+/** What a picture was recognized as, and whether it was measured. */
+export interface FoundView { view: PictureView; use: 'main' | 'extra' | 'none' }
 
-const named = (name: string) => (error: unknown): never => { throw new Error(`${name}: ${error instanceof Error ? error.message : error}`); };
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** Reads up to four pictures of the same character. */
-export async function analyzeViews({ body: front, face: closeUp, headBack, bodyBack }: PhotoViews): Promise<PhotoReading> {
-  const read = async (image: Blob) => {
-    const { pixels, evidence, modelNote } = await readPhoto(image);
-    let result: ReturnType<typeof analyzePhoto>;
-    try {
-      result = analyzePhoto(pixels, evidence);
-    } catch (error) {
-      // Without the models a clear face can go unnoticed. Do not blame the picture for that.
-      if (modelNote) throw new Error(`${modelNote} Try again with a working connection.`, { cause: error });
-      throw error;
-    }
-    if (modelNote) result.analysis.notes.unshift(modelNote);
-    return { ...result, near: evidence.face ? evidence.closeUp ?? { pixels, face: evidence.face } : null };
+async function readFront(image: Blob) {
+  const { pixels, evidence, modelNote } = await readPhoto(image);
+  let result: ReturnType<typeof analyzePhoto>;
+  try {
+    result = analyzePhoto(pixels, evidence);
+  } catch (error) {
+    // Without the models a clear face can go unnoticed. Do not blame the picture for that.
+    if (modelNote) throw new Error(`${modelNote} Try again with a working connection.`, { cause: error });
+    if (!(error instanceof PhotoReadError)) throw error;
+    return { size: figureSize(findForeground(pixels, toLab(pixels), evidence.person).mask, pixels.width, pixels.height), error };
+  }
+  if (modelNote) result.analysis.notes.unshift(modelNote);
+  const { foreground, width, height, face } = result.regions, size = figureSize(foreground.mask, width, height);
+  const near = evidence.face ? evidence.closeUp ?? { pixels, face: evidence.face } : null;
+  // With the models running, a face known only by its color is more likely the back of a head.
+  return { ...result, near, size, sure: !!evidence.face || !!modelNote, view: frontView(size.height, face.unit) };
+}
+type Front = Extract<Awaited<ReturnType<typeof readFront>>, { analysis: PhotoAnalysis }>;
+
+const steady = ({ analysis: { face } }: Front) => face.confidence * (1 - face.turned);
+const asBody = (f: Front) => Math.min(2, (2 * f.size.height) / (9 * f.regions.face.unit)) + steady(f) + (f.size.cropped ? 0 : 0.5);
+const asFace = (f: Front) => 2 * steady(f) + Math.min(1, (f.near ? frameFromLandmarks(f.near.face) : f.regions.face).unit / 150);
+
+/** Reads any number of pictures of the same character, in any order. */
+export async function analyzePictures(pictures: Picture[], progress?: (step: string) => void): Promise<PhotoReading & { found: FoundView[] }> {
+  const found: FoundView[] = pictures.map(({ view }) => ({ view: view ?? 'side', use: 'none' }));
+  const fronts: { i: number; analysis: PhotoAnalysis }[] = [], doubtful: { i: number; front: Front }[] = [], behind: { i: number; view: 'headBack' | 'bodyBack' }[] = [];
+  const problems: { i: number; error: unknown }[] = [];
+  // Pixels are large, so only the best picture for each job is kept.
+  type Pick = { i: number; front: Front; score: number };
+  let best = null as Pick | null, close = null as Pick | null;
+  const add = (i: number, front: Front) => {
+    const wish = pictures[i]!.view, view = wish === 'body' || wish === 'face' ? wish : front.view;
+    found[i] = { view, use: 'extra' };
+    fronts.push({ i, analysis: front.analysis });
+    const body = asBody(front) + (wish === 'body' ? 10 : wish === 'face' ? -10 : 0), face = asFace(front) + (wish === 'face' ? 10 : 0);
+    if (!best || body > best.score) best = { i, front, score: body };
+    if (view === 'face' && (!close || face > close.score)) close = { i, front, score: face };
   };
-  const face = closeUp ? await read(closeUp).catch(named('Face close-up')) : null;
-  // The figure may show a face too small to find. Its clothing still needs one, so say which picture failed.
-  const body = face ? await read(front).catch(named('Full picture')) : await read(front);
-  let analysis = face ? combine(body.analysis, face.analysis) : body.analysis;
+  for (const [i, { blob, view }] of pictures.entries()) {
+    if (view === 'skip' || view === 'side' || view === 'detail') continue;
+    if (view === 'headBack' || view === 'bodyBack') {
+      behind.push({ i, view });
+      continue;
+    }
+    progress?.(pictures.length > 1 ? `Reading picture ${i + 1} of ${pictures.length}` : 'Reading the picture');
+    try {
+      const front = await readFront(blob);
+      if ('error' in front) {
+        if (view) problems.push({ i, error: front.error });
+        else behind.push({ i, view: backView(front.size) });
+        // Kept in case no picture shows a face at all.
+        if (!view) problems.push({ i, error: front.error });
+      } else if (front.sure || view) add(i, front);
+      else {
+        doubtful.push({ i, front });
+        behind.push({ i, view: backView(front.size) });
+      }
+    } catch (error) {
+      found[i] = { view: 'skip', use: 'none' };
+      problems.push({ i, error });
+    }
+  }
+  let guess = '';
+  if (!best && doubtful.length) {
+    const { i, front } = doubtful.reduce((a, b) => (steady(b.front) > steady(a.front) ? b : a));
+    add(i, front);
+    if (pictures.length > 1) guess = pictures[i]!.name;
+    behind.splice(behind.findIndex((b) => b.i === i), 1);
+  }
+  doubtful.length = 0;
+  if (!best) {
+    if (pictures.length === 1 && problems[0]) throw problems[0].error;
+    if (!pictures.some(({ view }) => view !== 'skip')) throw new Error('Every picture is set to "Do not use". Choose at least one that shows the face.');
+    const broken = problems.find(({ error }) => !(error instanceof PhotoReadError));
+    throw new Error(broken ? `${pictures[broken.i]!.name}: ${message(broken.error)}` : 'None of these pictures shows a face looking roughly towards the camera. Add one that does. The others can stay.');
+  }
+  const { front: body, i: bodyAt } = best, near = close;
+  // A turned close-up says less about the face than a figure that looks at the camera.
+  const wanted = near && near.i !== bodyAt && (pictures[near.i]!.view === 'face' || near.front.analysis.face.turned <= body.analysis.face.turned + 0.25);
+  const face = wanted ? near.front : null;
+  found[bodyAt]!.use = 'main';
+  if (face && near) found[near.i]!.use = 'main';
+
+  const others = fronts.filter(({ i }) => i !== bodyAt && !(face && i === near?.i));
+  const main = face ? combine(body.analysis, face.analysis) : body.analysis;
+  let analysis = mergeReadings(main, others.map(({ i, analysis }) => ({ name: pictures[i]!.name, analysis })));
+  for (const { i, error } of problems) if (!behind.some((b) => b.i === i)) analysis.notes.push(`${pictures[i]!.name} was not used: ${message(error)}`);
+  if (guess) analysis.notes.unshift(`No picture clearly shows the face. ${guess} was used as a guess. For a good match, add one that looks at the camera.`);
   const head = face ?? body;
 
   const back: { head?: BackReading; body?: BackReading } = {};
-  if (headBack || bodyBack) {
-    const top = analysis.outfit.design.top;
-    const colors = {
-      hair: hexToLab(analysis.hair.base.value), shade: analysis.hair.shade.value ? hexToLab(analysis.hair.shade.value) : null,
-      skin: hexToLab(analysis.skin.value), collar: top?.collarColor ? hexToLab(top.collarColor) : null,
-    };
-    const load = async (image: Blob) => await readPhoto(image, { behind: true });
-    if (headBack) {
+  const top = analysis.outfit.design.top;
+  const colors = {
+    hair: hexToLab(analysis.hair.base.value), shade: analysis.hair.shade.value ? hexToLab(analysis.hair.shade.value) : null,
+    skin: hexToLab(analysis.skin.value), collar: top?.collarColor ? hexToLab(top.collarColor) : null,
+    cloth: top ? [top.color, top.accentColor].map(hexToLab) : [],
+  };
+  // Pictures the user labeled come first.
+  behind.sort((a, b) => +!!pictures[b.i]!.view - +!!pictures[a.i]!.view);
+  for (const { i, view } of behind) {
+    const { name, blob, view: wish } = pictures[i]!, key = view === 'headBack' ? 'head' : 'body';
+    found[i] = { view, use: 'none' };
+    progress?.('Reading the back');
+    let input: Awaited<ReturnType<typeof readPhoto>>;
+    try {
+      input = await readPhoto(blob, { behind: true });
+    } catch (error) {
+      analysis.notes.push(`${name} was not used: ${message(error)}`);
+      continue;
+    }
+    let reading: BackReading | null;
+    if (view === 'headBack') {
       const f = head.regions.face, box = hairBox(head.regions.hair.mask, head.regions.width, head.regions.height);
-      const { pixels, evidence } = await load(headBack).catch(named('Back of the head'));
       // The hair is as wide from behind as from the front.
-      const found = box && readBack(pixels, evidence, colors, (hair) => {
+      reading = box && readBack(input.pixels, input.evidence, colors, (hair) => {
         const unit = (f.unit * (hair.right - hair.left)) / (box.right - box.left);
         return { x: (hair.left + hair.right) / 2, y: hair.top + ((f.y - box.top) / f.unit) * unit, unit };
       });
-      if (found) back.head = found;
-      else analysis.notes.push('Back of the head: the hair could not be told apart, so this picture was not used.');
-    }
-    if (bodyBack) {
+    } else {
       const { face: f, hair, width, height, foreground } = body.regions, box = hairBox(hair.mask, width, height);
       const soles = Math.floor(foreground.mask.lastIndexOf(1) / width);
-      const { pixels, evidence } = await load(bodyBack).catch(named('Back of the body'));
-      const found = box && soles < height - 1 ? readBack(pixels, evidence, colors, (hair, low) => {
+      reading = box && soles < height - 1 ? readBack(input.pixels, input.evidence, colors, (hair, low) => {
         const scale = (low - hair.top) / (soles - box.top);
         return { x: (hair.left + hair.right) / 2, y: hair.top + (f.y - box.top) * scale, unit: f.unit * scale };
       }) : null;
-      if (found) back.body = found;
-      else analysis.notes.push('Back of the body: it could not be lined up with the front. Both pictures must show the whole figure down to the feet.');
     }
-    analysis = withBack(analysis, back);
+    if (reading && !wish && isProfile(reading)) {
+      found[i]!.view = 'side';
+      analysis.notes.push(`${name} looks like a side view. Side views are not measured yet.`);
+    } else if (reading && back[key]) {
+      analysis.notes.push(`${name}: another picture already covers the ${PICTURE_VIEWS[view].toLowerCase()}, so this one was not measured.`);
+    } else if (reading) {
+      back[key] = reading;
+      found[i]!.use = 'main';
+    } else {
+      if (!wish && view === 'headBack') found[i]!.view = 'detail';
+      analysis.notes.push(view === 'headBack'
+        ? `${name}: no face and no matching hair was found, so this picture was not measured.`
+        : `${name}: the back could not be lined up with the front. Both pictures must show the whole figure down to the feet.`);
+    }
   }
+  if (back.head || back.body) analysis = withBack(analysis, back);
+  analysis.notes = [...new Set(analysis.notes)];
   const goal = head.near ? fitGoal(analysis, { head: head.regions, body: body.near ? body.regions : null, near: head.near, faceView: !!face, back }) : null;
-  return { analysis, goal };
+  return { analysis, goal, found };
 }
 
 const read = new Map<string, Promise<Garment | null>>();

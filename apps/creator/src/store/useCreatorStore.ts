@@ -1,5 +1,7 @@
 import outfits from './outfits.json';
 import { create } from 'zustand';
+import type { FoundView } from '../photo/photoCharacter';
+import type { Picture, PictureView } from '../photo/pictures';
 import type { SculptAppliedSnapshot } from '../mesh-sculpt/SculptSession';
 import {
   AssetCapabilities,
@@ -99,6 +101,13 @@ export interface PropSummary {
   playing: boolean;
 }
 
+export interface ReferencePicture extends Picture {
+  id: string;
+  url: string;
+  /** What reading it came to. */
+  found?: FoundView;
+}
+
 export interface ReferenceImage {
   blob: Blob;
   url: string;
@@ -166,6 +175,8 @@ interface CreatorState {
 
   // Image → 3D: reference photo and imported props (session only)
   reference: ReferenceImage | null;
+  /** Every picture of the character, in the order added. `reference` is the one on show. */
+  pictures: ReferencePicture[];
   props: PropSummary[];
 
   // AI agent bridge (MCP)
@@ -182,6 +193,11 @@ interface CreatorState {
   setReference: (blob: Blob, name: string) => void;
   updateReference: (patch: Partial<Pick<ReferenceImage, 'opacity' | 'mode' | 'visible'>>) => void;
   clearReference: () => void;
+  addPictures: (files: readonly { blob: Blob; name: string; view?: PictureView }[]) => void;
+  removePicture: (id: string) => void;
+  showPicture: (id: string) => void;
+  setPictureView: (id: string, view?: PictureView) => void;
+  setPicturesFound: (found: Record<string, FoundView>) => void;
   setProps: (props: PropSummary[]) => void;
   setAgentBridge: (state: AgentBridgeState, info?: { mcpServerPath: string; projectRoot: string } | null) => void;
   logAgent: (entry: AgentLogEntry) => void;
@@ -298,6 +314,10 @@ function applyWithHistory(
   };
 }
 
+const onShow = ({ blob, url, name }: ReferencePicture, last?: ReferenceImage | null): ReferenceImage => ({
+  blob, url, name, opacity: last?.opacity ?? 0.5, mode: last?.mode ?? 'card', visible: true,
+});
+
 export const useCreatorStore = create<CreatorState>((set, get) => ({
   hasEnteredStudio: false,
   config: newStudioConfig('male'),
@@ -335,6 +355,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   },
 
   reference: null,
+  pictures: [],
   props: [],
   agentBridge: 'checking',
   agentInfo: null,
@@ -352,20 +373,33 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     topLayer: state.selectedCategory === 'upperClothing' && category === 'upperClothing' ? state.topLayer : 1,
   })),
 
-  setReference: (blob, name) =>
+  setReference: (blob, name) => {
+    get().clearReference();
+    get().addPictures([{ blob, name }]);
+  },
+  addPictures: (files) =>
     set((state) => {
-      if (state.reference) URL.revokeObjectURL(state.reference.url);
-      return {
-        reference: {
-          blob,
-          url: URL.createObjectURL(blob),
-          name: sanitizeDisplayText(name).slice(0, 120) || 'Reference',
-          opacity: state.reference?.opacity ?? 0.5,
-          mode: state.reference?.mode ?? 'card',
-          visible: true,
-        },
-      };
+      const added = files.map(({ blob, name, view }) => ({
+        id: crypto.randomUUID(), blob, view, url: URL.createObjectURL(blob), name: sanitizeDisplayText(name).slice(0, 120) || 'Reference',
+      }));
+      return { pictures: [...state.pictures, ...added], reference: state.reference ?? (added[0] ? onShow(added[0]) : null) };
     }),
+  removePicture: (id) =>
+    set((state) => {
+      const gone = state.pictures.find((p) => p.id === id);
+      if (!gone) return {};
+      URL.revokeObjectURL(gone.url);
+      const pictures = state.pictures.filter((p) => p !== gone);
+      if (state.reference?.url !== gone.url) return { pictures };
+      return { pictures, reference: pictures[0] ? onShow(pictures[0], state.reference) : null };
+    }),
+  showPicture: (id) =>
+    set((state) => {
+      const picture = state.pictures.find((p) => p.id === id);
+      return picture ? { reference: onShow(picture, state.reference) } : {};
+    }),
+  setPictureView: (id, view) => set((state) => ({ pictures: state.pictures.map((p) => (p.id === id ? { ...p, view, found: undefined } : p)) })),
+  setPicturesFound: (found) => set((state) => ({ pictures: state.pictures.map((p) => (found[p.id] ? { ...p, found: found[p.id] } : p)) })),
   updateReference: (patch) =>
     set((state) =>
       state.reference
@@ -380,8 +414,8 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     ),
   clearReference: () =>
     set((state) => {
-      if (state.reference) URL.revokeObjectURL(state.reference.url);
-      return { reference: null };
+      for (const { url } of state.pictures) URL.revokeObjectURL(url);
+      return { reference: null, pictures: [] };
     }),
   setProps: (props) => set({ props }),
   setAgentBridge: (agentBridge, info) =>

@@ -112,10 +112,18 @@ export const DropZone: React.FC<{
   accept: string;
   title: string;
   hint: string;
-  onFile: (file: File) => void;
+  onFile?: (file: File) => void;
+  /** Takes any number of files at once. */
+  onFiles?: (files: File[]) => void;
   testId?: string;
   compact?: boolean;
-}> = ({ accept, title, hint, onFile, testId, compact }) => {
+}> = ({ accept, title, hint, onFile, onFiles, testId, compact }) => {
+  const take = (list: FileList | null) => {
+    const files = [...(list ?? [])];
+    if (!files.length) return;
+    if (onFiles) onFiles(files);
+    else onFile?.(files[0]!);
+  };
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   return (
@@ -138,8 +146,7 @@ export const DropZone: React.FC<{
       onDrop={(e) => {
         e.preventDefault();
         setOver(false);
-        const file = e.dataTransfer.files[0];
-        if (file) onFile(file);
+        take(e.dataTransfer.files);
       }}
       className={`flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-center cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF] ${
         compact ? 'px-3 py-3' : 'px-3 py-5'
@@ -151,11 +158,11 @@ export const DropZone: React.FC<{
       <input
         ref={inputRef}
         type="file"
+        multiple={!!onFiles}
         accept={accept}
         className="hidden"
         onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) onFile(file);
+          take(e.target.files);
           e.target.value = '';
         }}
       />

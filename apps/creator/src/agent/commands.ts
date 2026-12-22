@@ -45,7 +45,8 @@ import { changeBodyPreset, changeGender, enterStudio, listClothing } from '../ru
 import { useCreatorStore, type CameraViewPreset } from '../store/useCreatorStore';
 import { captureViewport, waitForCameraToSettle } from './viewportHandle';
 import { navigate, parseRoute } from '../site/router';
-import { analyzeViews, applyCharacter, describeFit, describeScores, planCharacter, scoreViews } from '../photo/photoCharacter';
+import { analyzePictures, applyCharacter, describeFit, describeScores, planCharacter, scoreViews } from '../photo/photoCharacter';
+import { PICTURE_VIEWS } from '../photo/pictures';
 import { describeMatch } from '../photo/wardrobe';
 
 type Args = Record<string, unknown>;
@@ -389,8 +390,11 @@ export const COMMANDS: Record<string, CommandHandler> = {
     const blob = await fetchBlob(args.blobId);
     if (!/^image\/(png|jpeg|webp)$/.test(blob.type)) fail('Reference must be a PNG, JPEG or WebP image.');
     const name = typeof args.name === 'string' ? args.name : 'Reference';
-    useCreatorStore.getState().setReference(blob, decodeURIComponent(name));
-    return { shown: true, name: useCreatorStore.getState().reference?.name };
+    const store = useCreatorStore.getState();
+    if (args.add === true) store.addPictures([{ blob, name: decodeURIComponent(name) }]);
+    else store.setReference(blob, decodeURIComponent(name));
+    const { pictures } = useCreatorStore.getState();
+    return { shown: true, name: pictures.at(-1)?.name, pictures: pictures.length };
   },
 
   async character_from_image(args) {
@@ -401,19 +405,26 @@ export const COMMANDS: Record<string, CommandHandler> = {
     if (seconds !== undefined && !(seconds >= 0 && seconds <= 60)) fail('"fitSeconds" must be from 0 to 60.');
     if (args.blobId !== undefined) await COMMANDS.set_reference_image!(args);
     if (args.scoreOnly !== undefined && typeof args.scoreOnly !== 'boolean') fail('"scoreOnly" must be true or false.');
-    const [face, headBack, bodyBack] = await Promise.all([args.faceBlobId, args.headBackBlobId, args.bodyBackBlobId].map((id) => (id === undefined ? null : fetchBlob(id))));
-    const { reference } = useCreatorStore.getState();
-    if (!reference) fail('No reference photo is loaded. Pass a path, or ask the user to drop one into Image → 3D.');
+    const labeled = { face: args.faceBlobId, headBack: args.headBackBlobId, bodyBack: args.bodyBackBlobId };
+    const files = await Promise.all((Object.keys(labeled) as (keyof typeof labeled)[]).filter((view) => labeled[view] !== undefined)
+      .map(async (view) => ({ view, name: PICTURE_VIEWS[view], blob: await fetchBlob(labeled[view]) })));
+    // A second call with the same views replaces them.
+    const store = useCreatorStore.getState();
+    for (const { id, view } of store.pictures) if (files.some((file) => file.view === view)) store.removePicture(id);
+    if (files.length) store.addPictures(files);
+    const { pictures } = useCreatorStore.getState();
+    if (!pictures.length) fail('No reference photo is loaded. Pass a path, or ask the user to drop one into Image → 3D.');
     await ensureStudio(body);
     await waitForStudioIdle();
-    const { analysis, goal } = await analyzeViews({ body: reference.blob, face, headBack, bodyBack });
+    const { analysis, goal, found } = await analyzePictures(pictures);
+    useCreatorStore.getState().setPicturesFound(Object.fromEntries(pictures.map(({ id }, i) => [id, found[i]!])));
     if (args.scoreOnly) {
       const scores = goal && await scoreViews(goal);
       return { scores: scores ?? 'Not scored: the face models were unavailable or no face was found.', hint: 'Nothing was changed. Overlap runs 0 to 1, landmarks are in percent of the head height, colors are CIE76 differences.' };
     }
     const plan = await planCharacter(analysis, body ?? useCreatorStore.getState().config.gender);
     const clothing = Object.fromEntries(Object.entries(plan.clothing).map(([part, item]) => [part, item ? { id: item.id, summary: describeMatch(item) } : null]));
-    const result = { analysis, patch: plan.patch, clothing, noMatchFor: plan.rejected.map((item) => `closest was ${describeMatch(item)}`) };
+    const result = { pictures: pictures.map(({ name }, i) => ({ name, ...found[i]! })), analysis, patch: plan.patch, clothing, noMatchFor: plan.rejected.map((item) => `closest was ${describeMatch(item)}`) };
     if (args.apply === false) return { ...result, applied: [], hint: 'Nothing was changed. Call again without apply: false to use this.' };
     const { applied, unavailable, fit, patch } = await applyCharacter(plan, { goal: seconds === 0 ? null : goal, seconds });
     await waitForStudioIdle();

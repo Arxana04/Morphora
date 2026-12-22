@@ -1,0 +1,94 @@
+// Any number of pictures of one character, in any order. Works out what each one shows,
+// which is the clearest for each job, and what the remaining ones can add.
+import type { PhotoAnalysis } from './analyze';
+import { distance, hexToLab } from './color';
+import { SKIN, type BackReading } from './back';
+
+export const PICTURE_VIEWS = {
+  body: 'Whole figure', face: 'Face', headBack: 'Back of the head', bodyBack: 'Back of the body', side: 'Side', detail: 'Clothing or detail', skip: 'Do not use',
+} as const;
+export type PictureView = keyof typeof PICTURE_VIEWS;
+
+export interface Picture {
+  name: string;
+  blob: Blob;
+  /** Set by the user. Otherwise it is worked out from the picture. */
+  view?: PictureView;
+}
+
+/** Rows and columns the figure covers. */
+export function figureSize(mask: ArrayLike<number>, w: number, h: number) {
+  let x0 = w, x1 = -1, y0 = h, y1 = -1;
+  for (let i = 0; i < w * h; i++) if (mask[i]) {
+    const x = i % w, y = (i / w) | 0;
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x);
+    y0 = Math.min(y0, y);
+    y1 = y;
+  }
+  return { width: Math.max(0, x1 - x0 + 1), height: Math.max(0, y1 - y0 + 1), cropped: y1 >= h - 2 };
+}
+
+/** A figure to the knees is about nine times as tall as the distance from eyes to chin. */
+export const frontView = (height: number, faceUnit: number): 'body' | 'face' => (height > 9 * faceUnit ? 'body' : 'face');
+
+/** From behind there is no face to measure by. A head with shoulders is about as wide as it is tall. */
+export const backView = ({ width, height }: { width: number; height: number }): 'bodyBack' | 'headBack' => (height > 1.45 * width ? 'bodyBack' : 'headBack');
+
+/** From behind, skin shows at both sides of the neck or not at all. In profile the face is on one side. */
+export function isProfile({ labels, width: w, height: h, face }: Pick<BackReading, 'labels' | 'width' | 'height' | 'face'>): boolean {
+  let left = 0, right = 0;
+  const u = face.unit;
+  for (let y = Math.max(0, Math.round(face.y - 0.3 * u)); y < Math.min(h, face.y + 0.8 * u); y++) {
+    for (let x = Math.max(0, Math.round(face.x - 1.3 * u)); x < Math.min(w, face.x + 1.3 * u); x++) {
+      if (labels[y * w + x] === SKIN) if (x < face.x) left++; else right++;
+    }
+  }
+  return left + right > 0.25 * u * u && Math.abs(left - right) > 0.7 * (left + right);
+}
+
+/** The reading the others agree with most. The first one counts double. */
+export function agreed(readings: { value: string | null; confidence: number }[]): number {
+  const known = readings.map(({ value, confidence }, i) => ({ i, lab: value ? hexToLab(value) : null, weight: (i ? 1 : 2) * confidence })).filter((r) => r.lab && r.weight > 0);
+  let best = 0, low = Infinity;
+  for (const a of known) {
+    const cost = known.reduce((sum, b) => sum + b.weight * Math.min(40, distance(a.lab!, b.lab!)), 0);
+    if (cost < low) [best, low] = [a.i, cost];
+  }
+  return best;
+}
+
+const PARTS = ['top', 'bottom', 'shoes'] as const;
+const PART_COLORS = { top: 'topColors', bottom: 'bottomColors', shoes: 'shoeColors' } as const;
+
+/** Settles colors between all front pictures and takes clothing from others where the main one shows none. */
+export function mergeReadings(main: PhotoAnalysis, others: { name: string; analysis: PhotoAnalysis }[]): PhotoAnalysis {
+  const out = structuredClone(main);
+  if (!others.length) return out;
+  const all = [main, ...others.map((o) => o.analysis)];
+  out.skin = structuredClone(all[agreed(all.map((a) => a.skin))]!.skin);
+  out.iris = structuredClone(all[agreed(all.map((a) => a.iris))]!.iris);
+  // The tones of one haircut belong together. Its shape stays with the main picture.
+  const hair = agreed(all.map((a) => ({ value: a.hair.found ? a.hair.base.value : null, confidence: a.hair.base.confidence })));
+  if (hair) {
+    const { base, tip, accent, accentShare, shade, found } = structuredClone(all[hair]!.hair);
+    Object.assign(out.hair, { base, tip, accent, accentShare, shade, found });
+  }
+  for (const part of PARTS) {
+    if (out.outfit.design[part] || (part === 'shoes' && out.outfit.barefoot)) continue;
+    const from = others.map((o) => o.analysis.outfit).filter((o) => o.design[part]).sort((a, b) => (b.confidence[part] ?? 0) - (a.confidence[part] ?? 0))[0];
+    if (!from) continue;
+    Object.assign(out.outfit.design, { [part]: structuredClone(from.design[part]) });
+    out.outfit.confidence[part] = from.confidence[part];
+    out.outfit[PART_COLORS[part]] = structuredClone(from[PART_COLORS[part]]);
+    out.outfit.measured.push(...from.measured.filter((name) => name.startsWith(`${part}.`)));
+    if (part === 'bottom') out.notes = out.notes.filter((n) => !/legs are not visible/.test(n));
+  }
+  const base = hexToLab(out.hair.base.value);
+  for (const { name, analysis } of others) {
+    if (analysis.hair.found && analysis.hair.base.confidence > 0.4 && distance(hexToLab(analysis.hair.base.value), base) > 20) {
+      out.notes.push(`${name}: the hair has a very different color. Check that it shows the same character.`);
+    }
+  }
+  return out;
+}

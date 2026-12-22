@@ -179,6 +179,15 @@ describe('reading the back of the head', () => {
     expect(back.nape).toBeNull();
     expect(back.labels.includes(UNDERCUT)).toBe(false);
   });
+  it('does not take a dark collar in the color of the jacket for shaved hair or a hood', () => {
+    const { image, face: f } = drawBack(), dark = hexToLab(COLORS.dark);
+    const back = readBack(image, {}, { ...seen, collar: null, cloth: [hexToLab(COLORS.jacket), dark] }, () => f)!;
+    expect(back.undercut).toBeNull();
+    expect(back.labels.includes(UNDERCUT)).toBe(false);
+    const soles = f.y + 10 * f.unit, red = hexToLab(COLORS.collar);
+    expect(readHood(read(), soles, hexToLab(COLORS.jacket), null)).not.toBeNull();
+    expect(readHood(read(), soles, hexToLab(COLORS.jacket), null, red)).toBeNull();
+  });
   it('tells a hanging hood from a level collar', () => {
     const f = drawBack().face, soles = f.y + 10 * f.unit;
     const hood = readHood(read(), soles, hexToLab(COLORS.jacket), seen.collar)!, level = readHood(read({ hood: false }), soles, hexToLab(COLORS.jacket), seen.collar)!;

@@ -9,7 +9,7 @@ export const OTHER = 0, HAIR = 1, UNDERCUT = 2, SKIN = 3, COLLAR = 4;
 export type Labels = Uint8Array;
 
 /** What the front views already told about the head. */
-export interface HeadColors { hair: Lab; shade: Lab | null; skin: Lab; collar: Lab | null }
+export interface HeadColors { hair: Lab; shade: Lab | null; skin: Lab; collar: Lab | null; /** The jacket and its folds. */ cloth?: Lab[] }
 
 export interface BackReading {
   width: number;
@@ -137,7 +137,13 @@ export function readBack(image: Pixels, evidence: Evidence, colors: HeadColors, 
     if (labels[i] === UNDERCUT && core[i]) shaved.push(labAt(lab, i));
   }
   // Drawn shadows and lines cover less than this.
-  const undercut = colors.hair[0] > 38 && shaved.length > 0.07 * area ? palette(shaved, 3, 10)[0]?.color ?? typicalColor(shaved) : null;
+  const isCloth = (c: Lab) => !!colors.cloth?.some((d) => distance(c, d, 0.6) < 7);
+  let undercut = colors.hair[0] > 38 && shaved.length > 0.07 * area ? palette(shaved, 3, 10)[0]?.color ?? typicalColor(shaved) : null;
+  // A dark collar reaches up to light hair just like a shaved neck does.
+  if (undercut && isCloth(undercut)) {
+    undercut = null;
+    for (let i = 0; i < labels.length; i++) if (labels[i] === UNDERCUT && isCloth(labAt(lab, i))) labels[i] = colors.collar ? COLLAR : OTHER;
+  }
   if (undercut) labels = labelHead(lab, mask, w, h, colors, end, undercut);
   else for (let i = 0; i < labels.length; i++) if (labels[i] === UNDERCUT) labels[i] = HAIR;
   // Folds of a red collar can look like pink hair. Real hair hangs together with the top.
@@ -147,14 +153,14 @@ export function readBack(image: Pixels, evidence: Evidence, colors: HeadColors, 
 
 /** A lowered hood or deep folded collar: cloth in the collar color that hangs in a curve below the neck. */
 export interface Hood { color: Lab; /** Neck to the lowest fold, and how much lower the middle is than the sides, in eye heights. */ depth: number; hang: number; width: number }
-export function readHood({ width: w, height: h, lab, mask, face }: BackReading, soles: number, jacket: Lab, known: Lab | null): Hood | null {
+export function readHood({ width: w, height: h, lab, mask, face }: BackReading, soles: number, jacket: Lab, known: Lab | null, folds: Lab | null = null): Hood | null {
   const unit = soles - face.y, x0 = Math.round(face.x - 0.13 * unit), x1 = Math.round(face.x + 0.13 * unit);
   const from = Math.round(face.y + 0.6 * face.unit), to = Math.min(h, Math.round(face.y + 0.3 * unit));
   let color = known;
   if (!color) {
     const cloth: Lab[] = [];
     for (let y = Math.round(face.y + 1.05 * face.unit); y < face.y + 2 * face.unit && y < h; y++) for (let x = Math.round(face.x - 0.4 * face.unit); x < face.x + 0.4 * face.unit; x++) if (mask[y * w + x]) cloth.push(labAt(lab, y * w + x));
-    color = palette(cloth, 4, 16, 0.4).find((s) => s.share > 0.3 && distance(s.color, jacket, 0.6) > 16)?.color ?? null;
+    color = palette(cloth, 4, 16, 0.4).find((s) => s.share > 0.3 && distance(s.color, jacket, 0.6) > 16 && !(folds && distance(s.color, folds, 0.6) < 14))?.color ?? null;
   }
   if (!color || distance(color, jacket, 0.5) < 16) return null;
   const columns: { x: number; top: number; low: number }[] = [];

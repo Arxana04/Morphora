@@ -5,6 +5,7 @@ import { Appearance } from './StudioTheme';
 import { HairPanel } from './HairPanel';
 import { previewMotion, useMotion, tapAttack } from '../runtime/alexMotion';
 import { illustrate, inspectionModes, type FaceMode } from '../runtime/anime';
+import { tintHairInk } from '../runtime/hairInk';
 import { realize } from '../runtime/realistic';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -198,6 +199,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     // Both looks chain the existing blink and gaze hook on skin materials.
     anime.current = look === 'realistic' ? realize(instance.object3D) : illustrate(instance.object3D, mount);
     mountedLook.current = look;
+    tintHairInk(mount, instance.config.appearance.hairDesign);
   }, []);
   const realistic = config.appearance.look === 'realistic';
   const suppressOutlineRef = useRef(false);
@@ -232,6 +234,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
           if (config.appearance.outfitDesign) assembler.setOutfitDesign(config.appearance.outfitDesign);
           if (config.appearance.hairDesign) {
             assembler.setHairDesign(config.appearance.hairDesign);
+            if (characterMountRef.current) tintHairInk(characterMountRef.current, config.appearance.hairDesign);
             // Measuring the body takes longer than a frame, so wait for a slider to rest.
             setTimeout(() => { if (!cancelled) assembler.refitHair(); }, 150);
           }

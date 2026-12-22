@@ -280,6 +280,10 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
           }
         }
       }
+      // Trousers that reach the shoe leave no skin showing. Ours may ride up a little, so the ankle is covered too.
+      if (design.bottom?.kind === 'trousers' && !design.bottom.sockColor && design.bottom.length > 0.8 && band(feet - 0.11 * body, feet - 0.045 * body, 0.35 * body).skin < 0.05) {
+        design.bottom.sockColor = design.bottom.color;
+      }
       if (boots) measured.push('shoes.kind');
       design.shoes = { kind: boots ? 'boots' : dark ? 'dress' : 'sneakers', color: labToHex(color), soleColor: labToHex(sole) };
       confidence.shoes = 0.6 * fg.confidence;
