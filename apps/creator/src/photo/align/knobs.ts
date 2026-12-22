@@ -16,7 +16,7 @@ const CLOTHES = ['top.fit', 'bottom.fit', 'bottom.flare', 'bottom.length'] as co
 type Tailor = CharacterAssembler & { setOutfitDesign?: (design: OutfitDesign) => void };
 
 export function bodyKnobs(assembler: Tailor, config: CharacterConfig, supported: readonly string[], outfit: OutfitDesign | null) {
-  const worn = outfit && assembler.setOutfitDesign && structuredClone(outfit) as OutfitDesign & Record<string, Record<string, number> | undefined>;
+  const worn = outfit && structuredClone(outfit) as OutfitDesign & Record<string, Record<string, number> | undefined>;
   const { proportions, morphs, height } = structuredClone(config.body);
   const knobs: Knob[] = [
     ...PROPORTIONS.map((key) => ({ key, start: proportions[key], min: 0.85, max: 1.15, unit: 0.005 })),
