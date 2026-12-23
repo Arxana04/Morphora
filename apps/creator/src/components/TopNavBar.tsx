@@ -1,23 +1,29 @@
 import { Appearance, ThemeToggle } from './StudioTheme';
 import React, { useState } from 'react';
 import {
+  Check,
+  ChevronDown,
+  Code2,
   Download,
   FilePlus2,
   FolderOpen,
   Home,
   Redo2,
   Save,
+  Search,
   Settings,
   Undo2,
   Upload,
 } from 'lucide-react';
 import { MorphoraWordmark } from '../brand/MorphoraLogo';
+import { copyGameCode, downloadGlb } from '../runtime/exporting';
 import { useCreatorStore } from '../store/useCreatorStore';
 
 interface TopNavBarProps {
   onOpenLibrary: () => void;
   onOpenImport: () => void;
   onOpenExport: () => void;
+  onSearch: () => void;
   devAnatomyEnabled?: boolean;
   onToggleDevAnatomy?: () => void;
   devSculptEnabled?: boolean;
@@ -29,6 +35,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   onOpenLibrary,
   onOpenImport,
   onOpenExport,
+  onSearch,
   devAnatomyEnabled,
   onToggleDevAnatomy,
   devSculptEnabled,
@@ -59,6 +66,24 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
   const [showSettings, setShowSettings] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
+
+  const ready = useCreatorStore((s) => Boolean(s.capabilities) && !s.isLoadingCharacter);
+  const [busy, setBusy] = useState<'copy' | 'export' | null>(null);
+  const [copied, setCopied] = useState(false);
+  const run = async (what: 'copy' | 'export', job: () => Promise<unknown>) => {
+    setBusy(what);
+    try {
+      await job();
+      if (what === 'copy') {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      }
+    } catch (err) {
+      useCreatorStore.getState().setErrorMessage(err instanceof Error ? err.message : 'That did not work.');
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const handleSave = async () => {
     try {
@@ -193,13 +218,48 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
         <button
           type="button"
-          data-testid="btn-export" title="Export character"
-          onClick={onOpenExport}
-          className="btn-primary h-8 px-3.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          data-testid="copy-code-btn"
+          disabled={!!busy}
+          onClick={() => void run('copy', copyGameCode)}
+          title="Copy three.js code that loads this character's GLB and plays its animations"
+          className="h-8 px-3 rounded-lg text-xs text-[#F5F3FB] hover:bg-white/[0.05] border border-white/[0.08] flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
         >
-          <Download className="w-3.5 h-3.5" /> Export
+          {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Code2 className="w-3.5 h-3.5 text-[#A19CB5]" />} {copied ? 'Copied' : 'Copy code'}
         </button>
 
+        <div className="flex">
+          <button
+            type="button"
+            data-testid="export-glb-btn"
+            disabled={!!busy || !ready}
+            onClick={() => void run('export', downloadGlb)}
+            title="Download a rigged, animated GLB for games and Blender"
+            className="btn-primary h-8 pl-3 pr-2.5 rounded-l-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <Download className="w-3.5 h-3.5" /> {busy === 'export' ? 'Exporting…' : ready ? 'Export GLB' : 'Loading…'}
+          </button>
+          <button
+            type="button"
+            data-testid="btn-export"
+            title="All export options"
+            aria-label="All export options"
+            onClick={onOpenExport}
+            className="btn-primary h-8 px-1.5 rounded-r-lg border-l border-white/30 cursor-pointer"
+          >
+            <ChevronDown className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          data-testid="btn-search"
+          onClick={onSearch}
+          title="Search tools and actions (⌘K)"
+          aria-label="Search tools and actions"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#1A1724] cursor-pointer"
+        >
+          <Search className="w-3.5 h-3.5" />
+        </button>
         <ThemeToggle />
         <button
           type="button"

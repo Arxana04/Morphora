@@ -3,15 +3,17 @@ import { ATTACK } from '../aniguard/attack';
 import { useStudioWheel } from './useStudioWheel';
 import {createHeadView} from '../runtime/headView';
 import { Appearance } from './StudioTheme';
-import { HairPanel } from './HairPanel';
+import { PoseHandles } from './PoseHandles';
+import { isIllustratedBody, ViewportBar } from './ViewportBar';
 import { sprintSpeed, previewMotion, useMotion, tapAttack } from '../runtime/alexMotion';
-import { illustrate, inspectionModes, type FaceMode } from '../runtime/anime';
+import { illustrate, type FaceMode } from '../runtime/anime';
 import { tintHairInk } from '../runtime/hairInk';
 import { realize } from '../runtime/realistic';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { registerViewport } from '../agent/viewportHandle';
 import { propManager } from '../runtime/props';
+import { afterMotion, beforeMotion, usePosing } from '../runtime/posing';
 import { ReferenceOverlay } from './ReferenceOverlay';
 import {
   Grid,
@@ -29,21 +31,6 @@ import {
   useCreatorStore,
 } from '../store/useCreatorStore';
 import { getCreatorAssembler } from '../runtime/runtimeBridge';
-import {
-  Bookmark,
-  Box,
-  Camera,
-  Eye,
-  Grid3X3,
-  Maximize2,
-  Minimize2,
-  RotateCcw,
-  Share2,
-  Skull,
-  Sun,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react';
 
 import { LIGHTING_PRESETS, StudioLights } from './StudioLights';
 import { RealisticStage } from './RealisticStage';
@@ -135,8 +122,6 @@ interface CharacterSceneProps {
   background: string;
 }
 
-const isIllustratedBody = (id: string) =>
-  id === 'body_male_alex_v2' || id === 'body_female_anya_v2';
 
 const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
   const {
@@ -194,6 +179,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
         scene,
         camera: () => getThree().camera,
         isCameraMoving: () => transitionRef.current.active,
+        controls: () => controlsRef.current,
       }),
     [gl, scene, getThree],
   );
@@ -215,6 +201,17 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
   }, []);
   const realistic = config.appearance.look === 'realistic';
   const suppressOutlineRef = useRef(false);
+  // Outlines and shading are made per mesh, so held objects need them when they arrive and leave.
+  useEffect(() => {
+    const attached = (props: { id: string; placement: string }[]) => props.filter((p) => p.placement !== 'ground').map((p) => p.id).join();
+    let known = attached(propManager.list());
+    return propManager.subscribe((props) => {
+      const now = attached(props);
+      if (now === known) return;
+      known = now;
+      if (instanceRef.current) applyLook(useCreatorStore.getState().config.appearance.look ?? 'anime', instanceRef.current);
+    });
+  }, [applyLook]);
   const suppressAnimeOutline = React.useCallback((suppress: boolean) => {
     suppressOutlineRef.current = suppress;
   }, []);
@@ -256,6 +253,8 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
           existing.setWireframe(useCreatorStore.getState().wireframe);
 
           // Sync config reference on instance
+          delete existing.config.pose;
+          delete existing.config.poseClip;
           Object.assign(existing.config, structuredClone(config));
           if (import.meta.env.DEV && !devSculptEnabled) {
             const [{ useSculptStore }, { applySculptSnapshotToInstance }] = await Promise.all([
@@ -307,7 +306,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
           anime.current = null;
           characterMountRef.current.clear();
           characterMountRef.current.add(inst.object3D, inst.hair.debug);
-          propManager.bind(characterMountRef.current, inst.boneMap);
+          propManager.bind(characterMountRef.current, inst.boneMap, inst.rig);
           if (isIllustratedBody(config.body.assetId)) {
             motion.current = previewMotion(inst.object3D, setErrorMessage);
             headPreview.current = createHeadView(inst.object3D, characterMountRef.current);
@@ -379,6 +378,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     };
   }, [cameraRequest, instanceRef, castHeight]);
 
+  const posing = usePosing((s) => s.open);
   const sparring = useMotion(s => s.clip === ATTACK);
   useEffect(() => {
     if (!sparring) return;
@@ -400,13 +400,16 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
 
   useFrame((_, delta) => {
     propManager.tick(delta);
+    const instance = instanceRef.current;
+    beforeMotion(instance);
     if (!devSculptEnabled) {
       motion.current?.update(delta);
-      const instance = instanceRef.current;
+      afterMotion(instance, delta, false);
       instance?.face.update(delta);
       if (instance) updateMovingHair(instance.hair, instance.object3D, delta, _.camera.position.length(), sprintSpeed(instance.object3D));
-    } else if (useMotion.getState().clip) {
-      motion.current?.update(delta);
+    } else {
+      if (useMotion.getState().clip) motion.current?.update(delta);
+      afterMotion(instance, delta, true);
     }
     const studio = useCreatorStore.getState();
     const view = studio.selectedCategory === 'face' ? studio.headView : 'Color';
@@ -511,6 +514,8 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       {/* Character Mount Root */}
       <group ref={characterMountRef} name="CharacterViewportMount">{props.cast?.content}</group>
 
+      {posing && !props.cast && !devAnatomyEnabled && !devSculptEnabled && <PoseHandles />}
+
       {/* Developer-only Anatomy View 3D Controller */}
       {import.meta.env.DEV && devAnatomyEnabled && !devSculptEnabled && DevAnatomyController && (
         <DevAnatomyController
@@ -541,7 +546,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
 
 interface Viewport3DProps {
   cast?: CastSubject;
-  onQuickSave?: () => void;
+  /** Export button for hosts that have no export of their own. */
   onQuickExport?: () => void;
   devAnatomyEnabled?: boolean;
   devAnatomyClay?: boolean;
@@ -554,7 +559,6 @@ interface Viewport3DProps {
 
 export const Viewport3D: React.FC<Viewport3DProps> = ({
   cast,
-  onQuickSave,
   onQuickExport,
   devAnatomyEnabled,
   devAnatomyClay,
@@ -628,28 +632,10 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   const hits = useMotion(s => s.hits);
   const press = useRef<{x:number;y:number;id:number} | null>(null);
   const bodyId = useCreatorStore((s) => s.config.body.assetId);
-  const inspectionLabel = bodyId === 'body_female_anya_v2' ? 'Anya shading inspection' : 'Alex shading inspection';
   const [faceMode,setFaceMode]=useState<FaceMode>('Composite');
   useEffect(() => setFaceMode('Composite'), [bodyId]);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const cameraProjection = useCreatorStore((s) => s.cameraProjection);
-  const setCameraProjection = useCreatorStore((s) => s.setCameraProjection);
-  const triggerCameraPreset = useCreatorStore((s) => s.triggerCameraPreset);
-  const look = useCreatorStore((s) => s.config.appearance.look ?? 'anime');
-  const setLook = useCreatorStore((s) => s.setLook);
-  const lightingPreset = useCreatorStore((s) => s.lightingPreset);
-  const setLightingPreset = useCreatorStore((s) => s.setLightingPreset);
-  const wireframe = useCreatorStore((s) => s.wireframe);
-  const setWireframe = useCreatorStore((s) => s.setWireframe);
-  const showSkeleton = useCreatorStore((s) => s.showSkeleton);
-  const setShowSkeleton = useCreatorStore((s) => s.setShowSkeleton);
-  const showGrid = useCreatorStore((s) => s.showGrid);
-  const setShowGrid = useCreatorStore((s) => s.setShowGrid);
-  const gridColor = useCreatorStore((s) => s.gridColor);
-  const setGridColor = useCreatorStore((s) => s.setGridColor);
-  const showShadows = useCreatorStore((s) => s.showShadows);
-  const setShowShadows = useCreatorStore((s) => s.setShowShadows);
   const { light } = React.useContext(Appearance);
   const background = useCreatorStore((s) => s.viewportBackground);
   const viewportBackground = light && background === '#0A0910' ? '#eeebf7' : background;
@@ -694,37 +680,25 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     }
   };
 
-  const cameraPresets: Array<{ id: CameraViewPreset; label: string }> = useMemo(
-    () => [
-      { id: 'front', label: 'Front' },
-      { id: 'left', label: 'Left' },
-      { id: 'right', label: 'Right' },
-      { id: 'back', label: 'Back' },
-      { id: 'threeQuarterLeft', label: '3/4 L' },
-      { id: 'threeQuarterRight', label: '3/4 R' },
-      { id: 'top', label: 'Top' },
-    ],
-    [],
-  );
-
-  const focusPresets: Array<{ id: CameraViewPreset; label: string }> = useMemo(
-    () => [
-      { id: 'fullBody', label: 'Full' },
-      { id: 'upperBody', label: 'Upper' },
-      { id: 'face', label: 'Face' },
-      { id: 'fit', label: 'Fit' },
-    ],
-    [],
-  );
-
   return (
     <div className="human-viewport flex-1 h-full flex flex-col min-w-0 select-none">
       <div
         ref={containerRef}
         data-testid="viewport-container"
-        className="relative flex-1 min-h-0 rounded-2xl border border-white/[0.06] overflow-hidden shadow-[0_30px_80px_-40px_rgba(124,92,255,0.45)]"
+        className="relative flex flex-1 min-h-0 flex-col rounded-2xl border border-white/[0.06] overflow-hidden shadow-[0_30px_80px_-40px_rgba(124,92,255,0.45)]"
         style={{ backgroundColor: viewportBackground }}
       >
+        <ViewportBar cast={!!cast} onExport={onQuickExport} zoom={stepZoom} fullscreen={isFullscreen} onFullscreen={() => void toggleFullscreen()} faceMode={faceMode} onFaceMode={setFaceMode}>
+          {import.meta.env.DEV && onToggleDevAnatomy && (
+            <>
+              {([['btn-dev-view', 'Dev View', 'Toggle Developer Anatomy View (Shift+A)', devAnatomyEnabled, onToggleDevAnatomy], ['btn-mesh-sculpt', 'Mesh Sculpt', 'Toggle Mesh Sculpt Engine (Shift+S)', devSculptEnabled, onToggleDevSculpt]] as const).map(([id, label, title, on, toggle]) => toggle && (
+                <button key={id} type="button" data-testid={id} aria-pressed={Boolean(on)} title={title} onClick={toggle}
+                  className="ml-0.5 whitespace-nowrap rounded border border-[var(--line)] px-1.5 py-0.5 text-[11px] text-[var(--accent)] hover:border-[var(--accent)] aria-pressed:bg-[#7C5CFF] aria-pressed:text-white cursor-pointer">{label}</button>
+              ))}
+            </>
+          )}
+        </ViewportBar>
+        <div className="relative min-h-0 flex-1">
         <Canvas
           onPointerDownCapture={e => {
             if (attacking && e.isPrimary && e.button === 0) press.current = {x:e.clientX,y:e.clientY,id:e.pointerId};
@@ -770,302 +744,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
           <devSculptMods.Overlay selectionOverlay={sculptSelectionOverlay} />
         )}
 
-        {/* Top Viewport Controls Overlay */}
-        <div className="studio-view-tools pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-start justify-between gap-2">
-          {/* Camera Angle & Focus Presets */}
-          <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-[#110F18]/75 px-1.5 py-1 backdrop-blur-md shadow-lg shadow-black/30">
-            <span className="px-1 text-[10px] font-medium uppercase tracking-wider text-[#A19CB5] flex items-center gap-1">
-              <Camera className="w-3 h-3 text-[#7C5CFF]" /> View
-            </span>
-            {cameraPresets.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                data-testid={`cam-preset-${p.id}`}
-                onClick={() => triggerCameraPreset(p.id)}
-                className="px-1.5 py-0.5 text-[11px] rounded text-[#F5F3FB] hover:bg-[#2A2638] transition-colors cursor-pointer"
-              >
-                {p.label}
-              </button>
-            ))}
-            <span className="h-3.5 w-px bg-[#2A2638] mx-0.5" />
-            {focusPresets.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                data-testid={`cam-focus-${p.id}`}
-                onClick={() => triggerCameraPreset(p.id)}
-                className="px-1.5 py-0.5 text-[11px] rounded text-[#B4A2FF] hover:bg-[#7C5CFF]/20 transition-colors cursor-pointer"
-              >
-                {p.label}
-              </button>
-            ))}
-            <button
-              type="button"
-              title="Zoom In"
-              data-testid="cam-zoom-in"
-              onClick={() => stepZoom(0.78)}
-              className="p-1 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
-            >
-              <ZoomIn className="w-3 h-3" />
-            </button>
-            <button
-              type="button"
-              title="Zoom Out"
-              data-testid="cam-zoom-out"
-              onClick={() => stepZoom(1.28)}
-              className="p-1 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
-            >
-              <ZoomOut className="w-3 h-3" />
-            </button>
-            <button
-              type="button"
-              title="Reset Camera"
-              data-testid="cam-reset"
-              onClick={() => triggerCameraPreset('reset')}
-              className="p-1 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" />
-            </button>
-          </div>
-
-          {/* Right Side: Inspection Tools + Floating Share & Save Quick Actions */}
-          <div className="pointer-events-auto flex flex-col items-start gap-1.5">
-            <div className="flex items-center gap-1.5">
-              <div className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#110F18]/75 px-1.5 py-1 backdrop-blur-md shadow-lg shadow-black/30">
-                <button
-                  type="button"
-                  data-testid="toggle-projection"
-                  onClick={() =>
-                    setCameraProjection(
-                      cameraProjection === 'perspective' ? 'orthographic' : 'perspective',
-                    )
-                  }
-                  className="px-2 py-0.5 text-[11px] rounded border border-[#2A2638] text-[#F5F3FB] hover:border-[#7C5CFF] cursor-pointer"
-                  title="Switch Perspective / Orthographic Camera"
-                >
-                  {cameraProjection === 'perspective' ? 'Persp' : 'Ortho'}
-                </button>
-
-              <div role="group" aria-label="Character look" className="flex items-center gap-0.5 rounded border border-[#2A2638] bg-[#07060b] p-0.5">
-                {([['anime', 'Anime', 'Cel shading with outlines'], ['realistic', 'Realistic', 'Physically based skin, hair, eyes and cloth']] as const).map(([id, label, title]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    data-testid={`look-${id}`}
-                    aria-pressed={look === id}
-                    onClick={() => setLook(id)}
-                    title={title}
-                    className={`rounded px-1.5 py-0.5 text-[11px] leading-none cursor-pointer ${
-                      look === id ? 'bg-[#7C5CFF] text-[#0A0910] font-medium' : 'text-[#A19CB5] hover:text-[#F5F3FB]'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center gap-1 pl-1">
-                <Sun className="w-3 h-3 text-[#A19CB5]" />
-                <select
-                  aria-label="Lighting preset"
-                  data-testid="lighting-preset-select"
-                  value={lightingPreset}
-                  onChange={(e) => setLightingPreset(e.target.value as LightingPreset)}
-                  className="bg-[#1A1724] text-[11px] text-[#F5F3FB] border border-[#2A2638] rounded px-1.5 py-0.5 focus:outline-none focus:border-[#7C5CFF]"
-                >
-                  {Object.entries(LIGHTING_PRESETS).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <span className="h-3.5 w-px bg-[#2A2638] mx-0.5" />
-
-              {!cast && import.meta.env.DEV && look === 'anime' && isIllustratedBody(bodyId) && (
-                <select aria-label={inspectionLabel} title={inspectionLabel} value={faceMode}
-                  onChange={e=>setFaceMode(e.target.value as FaceMode)}
-                  className="max-w-28 bg-[#17141F] text-[11px] text-[#F5F3FB] border border-[#2A2638] rounded px-1 py-0.5">
-                  {inspectionModes.map(mode=><option key={mode}>{mode}</option>)}
-                </select>
-              )}
-              <button
-                type="button"
-                data-testid="toggle-wireframe"
-                onClick={() => setWireframe(!wireframe)}
-                className={`px-1.5 py-0.5 text-[11px] rounded flex items-center gap-1 cursor-pointer ${
-                  wireframe
-                    ? 'bg-[#7C5CFF] text-[#0A0910] font-medium'
-                    : 'text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638]'
-                }`}
-                title="Toggle Wireframe Mode"
-              >
-                <Box className="w-3 h-3" /> Wire
-              </button>
-
-              <button
-                type="button"
-                data-testid="toggle-skeleton"
-                onClick={() => setShowSkeleton(!showSkeleton)}
-                className={`px-1.5 py-0.5 text-[11px] rounded flex items-center gap-1 cursor-pointer ${
-                  showSkeleton
-                    ? 'bg-[#7C5CFF] text-[#0A0910] font-medium'
-                    : 'text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638]'
-                }`}
-                title="Toggle Rig Skeleton Visualization"
-              >
-                <Skull className="w-3 h-3" /> Rig
-              </button>
-
-              <button
-                type="button"
-                data-testid="toggle-grid"
-                onClick={() => setShowGrid(!showGrid)}
-                className={`p-1 rounded cursor-pointer ${
-                  showGrid
-                    ? 'text-[#B4A2FF] bg-[#7C5CFF]/15'
-                    : 'text-[#A19CB5] hover:text-[#F5F3FB]'
-                }`}
-                title="Toggle Ground Grid"
-              >
-                <Grid3X3 className="w-3.5 h-3.5" />
-              </button>
-
-              {showGrid && (
-                <div className="flex items-center gap-0.5 border border-[#2A2638] rounded p-0.5 bg-[#07060b]">
-                  <button
-                    type="button"
-                    data-testid="grid-color-black"
-                    onClick={() => setGridColor(gridColor === 'black' ? 'default' : 'black')}
-                    title="Set Ground Grid Color to Black (click again for default)"
-                    className={`px-1 py-0.5 text-[10px] rounded leading-none cursor-pointer ${
-                      gridColor === 'black'
-                        ? 'bg-[#000000] text-[#F5F3FB] border border-[#7C5CFF]'
-                        : 'text-[#A19CB5] hover:text-[#F5F3FB]'
-                    }`}
-                  >
-                    B
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="grid-color-white"
-                    onClick={() => setGridColor(gridColor === 'white' ? 'default' : 'white')}
-                    title="Set Ground Grid Color to White (click again for default)"
-                    className={`px-1 py-0.5 text-[10px] rounded leading-none cursor-pointer ${
-                      gridColor === 'white'
-                        ? 'bg-[#ffffff] text-[#07060b] font-semibold'
-                        : 'text-[#A19CB5] hover:text-[#F5F3FB]'
-                    }`}
-                  >
-                    W
-                  </button>
-                </div>
-              )}
-
-              <button
-                type="button"
-                data-testid="toggle-shadows"
-                onClick={() => setShowShadows(!showShadows)}
-                className={`p-1 rounded cursor-pointer ${
-                  showShadows
-                    ? 'text-[#B4A2FF] bg-[#7C5CFF]/15'
-                    : 'text-[#A19CB5] hover:text-[#F5F3FB]'
-                }`}
-                title="Toggle Shadows"
-              >
-                <Eye className="w-3.5 h-3.5" />
-              </button>
-
-              <button
-                type="button"
-                data-testid="toggle-fullscreen"
-                onClick={toggleFullscreen}
-                className="p-1 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
-                title="Fullscreen Viewport"
-              >
-                {isFullscreen ? (
-                  <Minimize2 className="w-3.5 h-3.5" />
-                ) : (
-                  <Maximize2 className="w-3.5 h-3.5" />
-                )}
-              </button>
-            </div>
-
-            {(onQuickExport || onQuickSave) && (
-              <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-[#110F18]/75 px-1.5 py-1 backdrop-blur-md shadow-lg shadow-black/30">
-                {onQuickExport && (
-                  <button
-                    type="button"
-                    onClick={onQuickExport}
-                    title="Export Character"
-                    className="p-1 rounded-full text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
-                  >
-                    <Share2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                {onQuickSave && (
-                  <button
-                    type="button"
-                    onClick={onQuickSave}
-                    title="Save Character Bookmark"
-                    className="p-1 rounded-full text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
-                  >
-                    <Bookmark className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            )}
-            </div>
-
-            {import.meta.env.DEV && onToggleDevAnatomy && (
-              <div className="view-secondary-actions flex items-center gap-1">
-                <button
-                  type="button"
-                  data-testid="btn-dev-view"
-                  aria-pressed={Boolean(devAnatomyEnabled)}
-                  onClick={onToggleDevAnatomy}
-                  title="Toggle Developer Anatomy View (Shift+A)"
-                  className={`flex items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm transition-colors cursor-pointer ${
-                    devAnatomyEnabled
-                      ? 'border-[#B4A2FF] bg-[#7C5CFF] text-[#07060b]'
-                      : 'border-[#2A2638] bg-[#0F0D16]/90 text-[#B4A2FF] hover:border-[#7C5CFF] hover:text-[#F5F3FB]'
-                  }`}
-                >
-                  <span className={`h-1.5 w-1.5 rounded-full ${devAnatomyEnabled ? 'bg-[#07060b]' : 'bg-[#7C5CFF]'}`} />
-                  <span>Dev View</span>
-                </button>
-                {onToggleDevSculpt && (
-                  <button
-                    type="button"
-                    data-testid="btn-mesh-sculpt"
-                    aria-pressed={Boolean(devSculptEnabled)}
-                    onClick={onToggleDevSculpt}
-                    title="Toggle Mesh Sculpt Engine (Shift+S)"
-                    className={`flex items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm transition-colors cursor-pointer ${
-                      devSculptEnabled
-                        ? 'border-[#B4A2FF] bg-[#7C5CFF] text-[#07060b]'
-                        : 'border-[#2A2638] bg-[#0F0D16]/90 text-[#B4A2FF] hover:border-[#7C5CFF] hover:text-[#F5F3FB]'
-                    }`}
-                  >
-                    <span className={`h-1.5 w-1.5 rounded-full ${devSculptEnabled ? 'bg-[#07060b]' : 'bg-[#7C5CFF]'}`} />
-                    <span>Mesh Sculpt</span>
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
         <ReferenceOverlay />
-        {!isLoadingCharacter && instanceRef.current && (
-          <div key={instanceRef.current.object3D.uuid} className="absolute bottom-3 right-3 flex max-h-[75%] flex-col items-end gap-2 overflow-y-auto">
-            <HairPanel hair={instanceRef.current.hair} />
-            <BlinkPanel face={instanceRef.current.face} />
-          </div>
-        )}
-
         {/* Loading Indicator */}
         {!cast && isLoadingCharacter && (
           <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded border border-[#2A2638] bg-[#110F18]/95 px-3 py-1.5 text-xs text-[#F5F3FB]">
@@ -1090,48 +769,9 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
             </button>
           </div>
         )}
+        </div>
       </div>
 
-      {/* 360° Viewport Caption */}
-      <div className="py-1.5 flex items-center justify-center gap-1.5 text-[11px] text-[#7E7994]">
-        <RotateCcw className="w-3 h-3 text-[#7C5CFF]" />
-        <span>360° viewport</span>
-      </div>
     </div>
   );
 };
-
-function BlinkPanel({ face }: { face: CharacterInstance['face'] }) {
-  const [automatic, setAutomatic] = useState(face.automatic);
-  const [speed, setSpeed] = useState(1);
-  const [lid, setLid] = useState(0);
-  return (
-    <details className="rounded-lg border border-[#393B49] bg-[#0F0D16]/95 text-xs text-[#F5F3FB] shadow-lg">
-      <summary className="cursor-pointer px-3 py-2">Facial animation</summary>
-      <div className="grid w-60 gap-3 px-3 pb-3">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={automatic} onChange={e => setAutomatic(face.automatic = e.target.checked)} />
-          Automatic blinking
-        </label>
-        <div className="flex gap-1">
-          {(['both', 'left', 'right'] as const).map((side, i) => (
-            <button key={side} type="button" className="grow rounded bg-[#343646] py-2 hover:bg-[#58478C]"
-              onClick={() => face.blink(side)}>{['Blink now', 'Left eye', 'Right eye'][i]}</button>
-          ))}
-        </div>
-        <label>Blink speed · {speed.toFixed(2)}×
-          <input className="block w-full" type="range" min=".25" max="2" step=".05" value={speed}
-            onChange={e => { setSpeed(+e.target.value); face.duration = .2 / +e.target.value; }} />
-        </label>
-        <label>Eyelid closure · {Math.round(lid * 100)}%
-          <input className="block w-full" type="range" min="0" max="1" step=".01" value={lid}
-            onChange={e => setLid(face.manual.left = face.manual.right = +e.target.value)} />
-        </label>
-        <button type="button" className="text-[#BCA6FF]" onClick={() => {
-          face.reset(); face.duration = .2; face.automatic = true;
-          setSpeed(1); setAutomatic(true); setLid(0);
-        }}>Reset facial animation</button>
-      </div>
-    </details>
-  );
-}

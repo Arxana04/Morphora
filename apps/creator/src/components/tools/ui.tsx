@@ -1,5 +1,5 @@
-import React, { useCallback, useRef, useState } from 'react';
-import { Check, Copy, UploadCloud } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Copy, UploadCloud } from 'lucide-react';
 
 export const PanelHeader: React.FC<{ icon: React.ReactNode; title: string; subtitle: string; badge?: string }> = ({
   icon,
@@ -42,6 +42,23 @@ export const Card: React.FC<{ step?: number; title: string; children: React.Reac
     {children}
   </section>
 );
+
+/** A numbered step that opens on demand. It opens by itself once it has something in it. */
+export const Folding: React.FC<{ step: number; title: string; open: boolean; children: React.ReactNode }> = ({ step, title, open, children }) => {
+  const [shown, setShown] = useState(open);
+  useEffect(() => { if (open) setShown(true); }, [open]);
+  return (
+    <section>
+      <button type="button" data-testid={'create-step-' + step} aria-expanded={shown} onClick={() => setShown(!shown)}
+        className="flex w-full items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-left text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)] cursor-pointer">
+        <span className="grid place-items-center size-[18px] rounded-full bg-[#6433b7] text-[10px] text-white">{step}</span>
+        {title}
+        <ChevronDown className={`ml-auto size-3.5 text-[var(--muted)] transition-transform ${shown ? '' : '-rotate-90'}`} />
+      </button>
+      {shown && <div className="mt-3 space-y-3">{children}</div>}
+    </section>
+  );
+};
 
 export function useCopy(): [string | null, (key: string, text: string) => void] {
   const [copied, setCopied] = useState<string | null>(null);

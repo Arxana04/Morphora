@@ -1,22 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import {
-  exportCharacterConfigJson,
-  importCharacterConfigJson,
-  validateExportedGlb,
-} from '@character-studio/character-exporter';
+import { exportCharacterConfigJson, importCharacterConfigJson } from '@character-studio/character-exporter';
 import {
   Check,
+  Code2,
   Copy,
   Download,
   Edit3,
   FileCode2,
   Files,
-  Lock,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
-import { exportCurrentCharacterGlb } from '../runtime/runtimeBridge';
+import { fileName } from '../runtime/capture';
+import { downloadGlb, downloadJson, gameCodeSnippet, spawnCodeSnippet } from '../runtime/exporting';
+import { CopyBlock } from './tools/ui';
 import { useCreatorStore } from '../store/useCreatorStore';
 
 interface ModalWrapperProps {
@@ -282,36 +280,15 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     setTimeout(() => setCopied(false), 1800);
   };
 
-  const handleDownloadJson = () => {
-    const blob = new Blob([jsonString], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${config.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'character'}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const [sidecar,setSidecar]=useState<string>();
+  const [sidecar, setSidecar] = useState<string>();
+  const [kind, setKind] = useState<'game' | 'runtime'>('game');
   const handleDownloadGlb = async () => {
     setExportingGlb(true);
     setGlbError(null);
     setGlbStatus(null);
     try {
-      const result = await exportCurrentCharacterGlb();
-      const report = await validateExportedGlb(result.buffer);
-      if (!report.valid) {
-        throw new Error(`Exported GLB validation failed: ${report.errors.join(', ')}`);
-      }
-      setSidecar(JSON.stringify(result.manifest,null,2));
-      const blob = new Blob([result.buffer], { type: 'model/gltf-binary' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = result.filename;
-      a.click();
-      URL.revokeObjectURL(url);
-
+      const { report, ...result } = await downloadGlb();
+      setSidecar(JSON.stringify(result.manifest, null, 2));
       setGlbStatus(
         `Exported ${result.filename} (${(result.byteLength / 1024).toFixed(1)} KB • ` +
           `${report.skinnedMeshCount} skinned mesh • ${report.boneCount} bones • ` +
@@ -328,52 +305,14 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   return (
     <ModalWrapper title="Export Character" testId="export-modal" onClose={onClose}>
       <div className="space-y-4">
-        {/* Mode 1: Character JSON */}
+        {/* GLB */}
         <section className="rounded border border-[#2A2638] bg-[#1A1724] p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-[#F5F3FB] flex items-center gap-1.5">
-              <FileCode2 className="w-3.5 h-3.5 text-[#7C5CFF]" /> 1. Character Configuration JSON
-            </h3>
-            <span className="text-[10px] text-emerald-400">Schema v1 Ready</span>
-          </div>
-
-          <pre
-            data-testid="export-json-preview"
-            className="max-h-40 overflow-auto rounded border border-[#2A2638] bg-[#0A0910] p-2 font-mono text-[10px] text-[#A19CB5]"
-          >
-            {jsonString}
-          </pre>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              data-testid="copy-json-btn"
-              onClick={() => void handleCopyJson()}
-              className="px-2.5 py-1.5 rounded border border-[#2A2638] bg-[#0A0910] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? 'Copied JSON' : 'Copy JSON'}
-            </button>
-            <button
-              type="button"
-              data-testid="download-json-btn"
-              onClick={handleDownloadJson}
-              className="px-2.5 py-1.5 rounded border border-[#2A2638] bg-[#0A0910] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5 text-[#7C5CFF]" /> Download .json
-            </button>
-          </div>
-        </section>
-
-        {/* Mode 2: GLB Export */}
-        <section className="rounded border border-[#2A2638] bg-[#1A1724] p-3 space-y-2">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-[#F5F3FB]">2. Review GLB · Standard materials</h3>
-            <span className="text-[10px] text-emerald-400">Neutral pose · Review only</span>
+            <h3 className="text-xs font-semibold text-[#F5F3FB]">1. GLB for games and Blender</h3>
+            <span className="text-[10px] text-emerald-400">Rig, animations and pose</span>
           </div>
           <p className="text-[11px] text-[#A19CB5]">
-            Exports assembled geometry, materials, skeleton, skin weights, and morph target values.
-            Excludes editor cameras, lights, grids, and helpers.
+            One file with the mesh, standard materials, skeleton, animations and your own pose or keyframes.
           </p>
           <button
             type="button"
@@ -403,20 +342,60 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           )}
         </section>
 
-        {/* Mode 3: Generated Spawn Code (Phase 6) */}
-        <section className="rounded border border-[#2A2638] bg-[#1A1724]/60 p-3 space-y-1.5 opacity-65">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-[#A19CB5] flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5" /> 3. Copyable Game Spawn Code
-            </h3>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#0A0910] border border-[#2A2638] text-[#A19CB5]">
-              Phase 6
-            </span>
+        {/* Code for a game */}
+        <section data-testid="export-code" className="rounded border border-[#2A2638] bg-[#1A1724] p-3 space-y-2">
+          <h3 className="text-xs font-semibold text-[#F5F3FB] flex items-center gap-1.5">
+            <Code2 className="w-3.5 h-3.5 text-[#7C5CFF]" /> 2. Code for your game
+          </h3>
+          <div role="tablist" aria-label="Kind of code" className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper)] p-1">
+            {([['game', 'Any three.js project'], ['runtime', 'Morphora runtime']] as const).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={kind === id} data-testid={'code-' + id} onClick={() => setKind(id)}
+                className="rounded-md px-2 py-1.5 text-[11px] text-[var(--muted)] hover:text-[var(--ink)] aria-selected:bg-[#7C5CFF]/25 aria-selected:text-[var(--ink)] cursor-pointer">{label}</button>
+            ))}
           </div>
           <p className="text-[11px] text-[#A19CB5]">
-            Runtime <code className="text-[#B4A2FF]">spawnCharacter()</code> is active in the
-            Testing Playground; snippet bundling is scheduled for Phase 6.
+            {kind === 'game'
+              ? 'Loads the GLB from step 1 and plays its animations. It needs only the three package. Materials are standard, so outlines and painted expressions stay in Morphora.'
+              : 'Keeps the character editable, with moving hair, blinking eyes and expressions. The packages are not on npm yet: use them from this repository and copy its assets folder into your game.'}
           </p>
+          <div className="max-h-56 overflow-auto"><CopyBlock id={kind} testId="export-code-text" text={kind === 'game' ? gameCodeSnippet(fileName('glb')) : spawnCodeSnippet(jsonString)} /></div>
+        </section>
+
+        {/* Editable project file */}
+        <section className="rounded border border-[#2A2638] bg-[#1A1724] p-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-semibold text-[#F5F3FB] flex items-center gap-1.5">
+              <FileCode2 className="w-3.5 h-3.5 text-[#7C5CFF]" /> 3. Project file (JSON)
+            </h3>
+            <span className="text-[10px] text-emerald-400">Opens again in Morphora</span>
+          </div>
+
+          <pre
+            data-testid="export-json-preview"
+            className="max-h-28 overflow-auto rounded border border-[#2A2638] bg-[#0A0910] p-2 font-mono text-[10px] text-[#A19CB5]"
+          >
+            {jsonString}
+          </pre>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="copy-json-btn"
+              onClick={() => void handleCopyJson()}
+              className="px-2.5 py-1.5 rounded border border-[#2A2638] bg-[#0A0910] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? 'Copied JSON' : 'Copy JSON'}
+            </button>
+            <button
+              type="button"
+              data-testid="download-json-btn"
+              onClick={downloadJson}
+              className="px-2.5 py-1.5 rounded border border-[#2A2638] bg-[#0A0910] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-[#7C5CFF]" /> Download .json
+            </button>
+          </div>
         </section>
       </div>
     </ModalWrapper>

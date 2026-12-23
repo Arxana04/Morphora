@@ -44,9 +44,36 @@
 - 🤖 **Your AI, inside the studio.** A built-in MCP server lets Claude Code, Codex, Antigravity or any MCP client edit the character, look at screenshots and iterate with you.
 - 🧍 **Pictures → character.** Drop in any number of pictures of one character, in any order. Morphora works out what each one shows and builds an editable, rigged character from them.
 - 🖼️ **Image → 3D props.** Pin a reference photo, bring a GLB from img2threejs, TRELLIS, Tripo or Blender, and attach it to a hand, the back or the hips.
-- 📚 **Model libraries.** Browse editable anime models, and drop your own creatures, mecha and robots into the Non-human library (see [`src/nonHuman`](apps/creator/src/nonHuman/README.md)).
+- 🦴 **AnatomyGuard.** Pose every joint, finger, lid, brow, lip and the jaw inside human limits, drag a hand and the arm follows, set keys on a timeline, and run a check that measures all 72 parts on the real mesh. [How it works](docs/ANATOMYGUARD.md).
+- 📚 **Model libraries.** Browse editable anime models and the **Custom models** made with Morphora, and drop your own creatures, mecha and robots into the Non-human library (see [`src/nonHuman`](apps/creator/src/nonHuman/README.md)).
 - 📦 **Ship as data.** Export a validated GLB with its skeleton, or a schema-checked JSON config that the runtime package respawns in your game.
 - 🔒 **Local and safe.** Everything runs in your browser. Models are checked before they load, and the AI bridge is token-protected and never leaves your machine.
+
+## 🧪 One character, different coding agents
+
+Tessa Quill is an original character. Each agent got the same three pictures and worked only through Morphora's MCP tools.
+
+<img src="docs/media/agent-reference.jpg" width="100%" alt="Reference pictures of Tessa Quill: face, front and back. Teal bob, rust-red jacket, cream skirt, dark tights, brown boots">
+<p align="center"><sub><b>Reference</b>: the three pictures both agents worked from</sub></p>
+
+**Claude Code**
+
+<img src="docs/media/agent-claude-code.jpg" width="100%" alt="Claude Code's Tessa Quill in Morphora: face, front, back and running">
+<p align="center"><sub>Matched from the pictures, then refined: hand-placed fringe strands, mole, stud earrings, skirt length and stance</sub></p>
+
+**Antigravity**
+
+<img src="docs/media/agent-antigravity.jpg" width="100%" alt="Antigravity's Tessa Quill in Morphora, holding a clock-hand staff">
+<p align="center"><sub>Antigravity drew the reference pictures, built the character and modelled the clock-hand staff</sub></p>
+
+| Agent | Status |
+| :-- | :-- |
+| Claude Code | ✅ Shown above |
+| Antigravity | ✅ Shown above. Rebuilt from the settings it reported; we added the stance that holds the staff upright |
+| OpenCode | 🔜 Coming later |
+| Codex | 🔜 Coming later |
+
+What still differs from the drawings: hair falls in thicker strands, boots are always laced, and skirt pleats are softer. Both versions are in the studio under **Anime models → Custom models**, ready to edit.
 
 ## 📸 Gallery
 
@@ -57,11 +84,15 @@
 </tr>
 <tr>
 <td width="50%"><img src="docs/media/studio-home.jpg" alt="Light-mode studio home with the character creator, anime models, saved projects and animations"><p align="center"><sub><b>Studio home</b>: light mode and project shortcuts</sub></p></td>
-<td width="50%"><img src="docs/media/studio.png" alt="Light-mode studio with Nyx Vale, body presets, morph sliders and render stats"><p align="center"><sub><b>Studio</b>: presets, morphs and live render stats</sub></p></td>
+<td width="50%"><img src="docs/media/studio.png" alt="Light-mode studio with Tessa Quill, her reference picture, body presets and morph sliders"><p align="center"><sub><b>Studio</b>: presets, morphs and live render stats</sub></p></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/media/ai-assistant.gif" alt="An MCP client renames, reshapes and dresses the character, then attaches a crystal prop to her hand"><p align="center"><sub><b>AI assistant</b>: an MCP client edits the character and attaches a prop</sub></p></td>
 <td width="50%"><img src="docs/media/image-to-3d.png" alt="Image to 3D: a concept image of a crystal shard next to the character holding it"><p align="center"><sub><b>Image → 3D</b>: concept → GLB → in the character's hand</sub></p></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/media/pose-and-rig.jpg" alt="Pose and rig: the elbow selected on Tessa Quill, with joint limits, pose library and key timeline"><p align="center"><sub><b>Pose & rig</b>: AnatomyGuard joints, pose library and keys</sub></p></td>
+<td width="50%"><img src="docs/media/custom-models.jpg" alt="Custom models: Maren Voss running in the model library"><p align="center"><sub><b>Custom models</b>: characters made in Morphora, animated and editable</sub></p></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/media/v2-character.jpg" alt="A V2 female character from a three-quarter view with purple twin tails"><p align="center"><sub><b>V2 characters</b> (preview, in review): illustrated faces, twin tails, fitted clothes</sub></p></td>
@@ -116,7 +147,7 @@ Morphora ships an MCP server, [`packages/morphora-mcp`](packages/morphora-mcp), 
 claude mcp add --scope user morphora -- node /path/to/Morphora/packages/morphora-mcp/bin/morphora-mcp.mjs
 ```
 
-Codex, Antigravity and other MCP clients use the same command; the studio's **AI Assistant** panel shows the exact setup for each one. Then just ask:
+Codex, Antigravity, OpenCode and other MCP clients use the same command; **From pictures → AI assistant** in the studio shows the exact setup for each one. Then just ask:
 
 > *"Make my character an athletic 1.82 m swordsman with tanned skin, then show me a 3/4 view."*
 
@@ -129,6 +160,7 @@ Codex, Antigravity and other MCP clients use the same command; the studio's **AI
 | `morphora_import_model`, `morphora_update_prop` | Attach a self-contained GLB and position it |
 | `morphora_design_hair` | Grow and edit hair that fits the head, including hand-placed locks |
 | `morphora_design_outfit` | Tailor a top, bottom and shoes to the body, piece by piece |
+| `morphora_pose` | Pose joints, fingers and face, animate with keys, or check that every movement works |
 | `morphora_play_motion` | Play a clip, load a Kimodo `.npz`, or generate motion from a sentence |
 | `morphora_history`, `morphora_save`, `morphora_export_character` | Undo/redo, save to the browser library, export GLB or JSON |
 
@@ -142,17 +174,27 @@ flowchart LR
 
 ## 🎮 Use characters in your game
 
+**In any three.js project:** press **Export GLB**, put the file in your project, then press **Copy code**. You get plain three.js code with your file name filled in and no Morphora dependency:
+
+```ts
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const { scene: character, animations } = await new GLTFLoader().loadAsync('/tessa_quill.glb');
+scene.add(character); // rigged and skinned; animations holds Idle, Walk, Run, Sprint, Jump and your own pose or keys
+```
+
+Unity, Unreal, Godot and Blender have glTF importers too, though we only test three.js. The file carries the skeleton, clothes, hair and clips with standard materials. Anime shading, outlines, blinking and painted expressions belong to Morphora's own runtime.
+
+**Inside this repository,** the runtime package draws characters exactly as the studio does. It is not on npm and needs the `assets` folder:
+
 ```ts
 import { spawnCharacter } from '@character-studio/character-runtime';
 
-const hero = await spawnCharacter({
-  config,               // exported from the studio
-  position: [0, 0, 0],
-});
-scene.add(hero.object3D); // rigged, skinned, ready to animate
+const hero = await spawnCharacter({ config, position: [0, 0, 0] }); // config: the JSON project file
+scene.add(hero.object3D);
 ```
 
-**Copy runtime code** in the studio gives you this snippet with your character filled in.
+Use it for characters you own. The series characters in the library belong to their creators and are not licensed for your game.
 
 ## 🧱 How it's built
 
@@ -214,6 +256,7 @@ Check the body ID and revision before fitting a garment. Development previews ma
 - [x] Live website on GitHub Pages, with the studio home menu and intro
 - [x] Editable generated hair with eight cuts and hand-placed locks
 - [x] Text to motion on your own computer, imported motion clips and animated models
+- [x] AnatomyGuard: full body, hand and face posing with keys and a movement check
 - [ ] More faces and eyes in production
 - [ ] Accessories and material editing
 

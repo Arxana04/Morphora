@@ -129,6 +129,11 @@ export function anyaPreviewClips(source: AnimationClip[]) {
   });
 }
 
+/** The same clips the studio plays on Anya, so her GLB is not left without motion. */
+export async function adaptedFor(body: Dependency) {
+  return body.id === 'body_female_anya_v2' ? anyaPreviewClips(await clonePreviewClips()) : undefined;
+}
+
 const idleSets = new WeakMap<Object3D, AnimationClip[]>();
 export function selectedIdles(root: Object3D) {
   const { clip, idleExports } = useMotion.getState();

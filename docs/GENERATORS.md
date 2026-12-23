@@ -60,7 +60,7 @@ commercial game.** Morphora contains none of its code or weights.
    MORPHORA_ACTIONMESH_PYTHON=/path/to/its/venv/bin/python pnpm dev
    ```
 
-3. Open **Image → 3D → Video → animated model**.
+3. Open **From pictures → Props and video → Video → animated model**.
 
 Any self-contained animated `.glb` can be imported in the same panel, plays in
 the viewport and is exported with the character when attached to the body.

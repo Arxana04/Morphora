@@ -13,9 +13,9 @@ test('Alex can wear, export and remove ninja sandals', async ({page}) => {
   for (const selected of [true,false]) {
     await shoes.click();
     await expect(shoes).toHaveAttribute('aria-pressed',String(selected));
-    await expect(id('bottom-export-glb-btn')).toBeEnabled({timeout:20000});
+    await expect(id('export-glb-btn')).toBeEnabled({timeout:20000});
     const download = page.waitForEvent('download');
-    await id('bottom-export-glb-btn').click();
+    await id('export-glb-btn').click();
     const glb = await readFile(await (await download).path());
     const json = glb.toString('utf8',20,20+glb.readUInt32LE(12));
     expect(json.includes('NinjaSandals')).toBe(selected);

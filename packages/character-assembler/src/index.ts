@@ -16,6 +16,7 @@ import { changesPaint, FacePainter, paintsColor, planFace } from './facePaint.js
 export { FaceShaper } from './faceDesign.js';
 export { paintFace, planFace } from './facePaint.js';
 import { FacialAnimation } from './blink.js';
+import { rigFace } from './faceRig.js';
 export { FacialAnimation, blinkWeight } from './blink.js';
 import { BodyVisibility, type BodyMask } from './visibility.js';
 export type { BodyMask } from './visibility.js';
@@ -35,6 +36,7 @@ import {
   applySkeletalProportions,
   captureRestBoneTransforms,
   HumanoidBoneName,
+  PoseRig,
   resolveCanonicalBoneName,
   resolveSocketParent,
   RestPoseMap,
@@ -52,6 +54,7 @@ import {
   BodyProportionKey,
   CharacterConfig,
   CharacterConfigSchema,
+  CharacterPose,
   getPresetById,
   defaultUpperClothing,
   FaceDesign,
@@ -76,6 +79,10 @@ export interface CharacterInstance {
   readonly bodyReference?: BodyReference;
   readonly hair: HairAnimation;
   readonly face: FacialAnimation;
+  /** AnatomyGuard's rig: every joint with its anatomical limits. Null on other skeletons. */
+  readonly rig: PoseRig | null;
+  /** Holds a pose. Pass `skip` for joints a playing clip owns. */
+  pose(pose: CharacterPose | undefined, skip?: (id: string) => boolean): void;
   readonly object3D: THREE.Group;
   readonly config: CharacterConfig;
   readonly capabilities: AssetCapabilities;
@@ -185,6 +192,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private rootGroup: THREE.Group | null = null;
   private hair: HairAnimation | null = null;
   private face: FacialAnimation | null = null;
+  private rig: PoseRig | null = null;
+  private lastPose: Parameters<PoseRig['apply']> = [undefined];
   private bodyInstance: AcquiredAssetInstance | null = null;
   private slotInstances = new Map<string, AcquiredAssetInstance>();
   private boneMap: Partial<Record<HumanoidBoneName, THREE.Bone>> = {};
@@ -325,6 +334,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         throw supersededError();
       }
 
+      // Before a head is swapped in, so every head hangs on the same jaw.
+      if (FaceShaper.supports(bodyMeta.id)) rigFace(acquiredBody.scene, ownedGeometry(acquiredBody));
       const headFit = config.slots.head
         ? replaceHead(acquiredBody.scene, bodyMeta.id, config.slots.head, ownedGeometry(acquiredBody))
         : undefined;
@@ -432,6 +443,10 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       }
       applySkinTone(rootGroup, config.appearance.skinTone);
       if (config.appearance.faceDesign) this.paintFace(config.appearance.faceDesign);
+      if (bodyMeta.id === 'body_male_alex_v2' || bodyMeta.id === 'body_female_anya_v2') {
+        this.rig = new PoseRig(acquiredBody.scene, (node) => this.reference.locals.get(node) ?? node.matrix);
+        if (config.pose) this.holdPose(config.pose);
+      }
 
       const instance = this.buildInstanceHandle();
       this.currentInstance = instance;
@@ -1093,6 +1108,12 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.applyProportionsAndHeight();
   }
 
+  private holdPose(pose: CharacterPose | undefined, skip?: (id: string) => boolean): void {
+    this.lastPose = [pose, skip];
+    this.rig?.apply(pose, skip);
+    this.face?.pose(pose?.face);
+  }
+
   setHeight(heightMeters: number): void {
     if (!this.config || !Number.isFinite(heightMeters)) return;
     const height = clamp(heightMeters, SECURITY_LIMITS.minHeightMeters, SECURITY_LIMITS.maxHeightMeters);
@@ -1172,6 +1193,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     if (!this.config || !this.rootGroup || !this.bodyInstance) return;
     this.shapeChanged = false;
 
+    // The body is measured standing at rest. The pose comes back below.
+    this.rig?.apply(undefined);
     applySkeletalProportions(this.boneMap, this.restPoseMap, this.config.body.proportions);
     this.alignAnyaShoulders();
 
@@ -1207,6 +1230,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     }
     this.reference.locals.set(this.rootGroup,this.rootGroup.matrix.clone());
     if (hair) this.boneMap.Head?.add(hair);
+    this.rig?.apply(...this.lastPose);
   }
 
   private buildInstanceHandle(): CharacterInstance {
@@ -1223,6 +1247,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       bodyReference: this.reference,
       hair: this.hair!,
       face: this.face!,
+      rig: this.rig,
+      pose: (pose, skip) => this.holdPose(pose, skip),
       object3D: rootGroup,
       // Live view: tracks in-place edits (setBody/setMorph/...) while this
       // instance is current, and freezes at its last state once replaced.
@@ -1297,6 +1323,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private releaseCurrentResources(): void {
     this.painter?.dispose();
     this.painter = null;
+    this.rig = null;
+    this.lastPose = [undefined];
     this.shaper = null;
     this.pushedHair.clear();
     this.eyeMap?.dispose();

@@ -21,8 +21,10 @@ import { AlertTriangle, CheckCircle2, Info, Lock, RotateCcw, Shirt } from 'lucid
 import { Trousers } from './Trousers';
 import { CUSTOMIZATION_CATEGORIES } from './CategorySidebar';
 import { changeBodyPreset, changeGender, listClothing } from '../runtime/studioActions';
-import { AssistantPanel } from './tools/AssistantPanel';
-import { ImageTo3DPanel } from './tools/ImageTo3DPanel';
+import { CreatePanel } from './tools/CreatePanel';
+import { HairPanel } from './HairPanel';
+import { PosePanel } from './PosePanel';
+import { posedCharacter } from '../runtime/posing';
 import { useMotion, seekMotion, tapAttack } from '../runtime/alexMotion';
 import { useCreatorStore } from '../store/useCreatorStore';
 
@@ -251,7 +253,7 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
   return (
     <aside
       style={{ width }}
-      className="shrink-0 h-full overflow-y-auto border-l border-[#2A2638] bg-[#0F0D16] p-3 space-y-3"
+      className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16] p-3 space-y-3"
     >
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
@@ -394,7 +396,14 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   if (selectedCategory === 'imageTo3d' || selectedCategory === 'assistant') {
     return (
       <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
-        {selectedCategory === 'imageTo3d' ? <ImageTo3DPanel /> : <AssistantPanel />}
+        <CreatePanel />
+      </aside>
+    );
+  }
+  if (selectedCategory === 'pose') {
+    return (
+      <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
+        <PosePanel />
       </aside>
     );
   }
@@ -459,6 +468,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
           })}
         </div>
         <HairDesigner />
+        {capabilities && posedCharacter() && <HairPanel key={posedCharacter()!.object3D.uuid} hair={posedCharacter()!.hair} />}
       </aside>
     );
   }

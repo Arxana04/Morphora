@@ -91,6 +91,8 @@ export interface SnapshotOptions {
   attachments?: THREE.AnimationClip[];
   idleClips?: THREE.AnimationClip[];
   motion?: { clips: THREE.AnimationClip[]; asset: Dependency };
+  /** Library clips adapted to a body they were not made for. */
+  adapted?: THREE.AnimationClip[];
   mode?: 'review' | 'production';
   /** Host-side lookup in its verified StyleGuard publication catalog. Never read from a package. */
   approved?: (asset: Readonly<Dependency>) => boolean;
@@ -148,7 +150,7 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
   if (options.motion) assets.push(options.motion.asset);
   const mode = options.mode ?? 'review';
   if (mode === 'production') {
-    if (options.reviewMotion || options.idleClips?.length || options.attachments?.length) throw Error('Custom animation requires review mode');
+    if (options.reviewMotion || options.idleClips?.length || options.adapted?.length || options.attachments?.length) throw Error('Custom animation requires review mode');
     if (
       options.sculpt ||
       assets.some((a) => a.approval === 'review' || options.approved?.(Object.freeze({ ...a })) !== true)
@@ -223,6 +225,7 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
     ...(options.reviewMotion ? [options.reviewMotion] : []),
     ...instance.animations,
     ...(options.motion?.clips ?? []),
+    ...(options.adapted ?? []),
     ...(options.attachments ?? []),
   ].map((clip) => clip.clone());
   const tracks: THREE.KeyframeTrack[] = [];

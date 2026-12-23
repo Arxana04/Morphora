@@ -22,6 +22,8 @@ function introSeen(): boolean {
     return true;
   }
 }
+import { StudioSearch } from './components/StudioSearch';
+import { playPoses, savedPose, setPose, usePosing } from './runtime/posing';
 import { TopNavBar } from './components/TopNavBar';
 import { Viewport3D } from './components/Viewport3D';
 import { useCreatorStore } from './store/useCreatorStore';
@@ -34,6 +36,7 @@ const Studio: React.FC = () => {
   const [leftWidth, setLeftWidth] = useState(210);
   const [rightWidth, setRightWidth] = useState(320);
   const [modal, setModal] = useState<'library' | 'import' | 'export' | null>(null);
+  const [search, setSearch] = useState<'search' | 'keys' | null>(null);
   const [entryView, setEntryView] = useState<'home' | 'create' | 'anime' | 'motion'>(() =>
     import.meta.env.DEV && new URLSearchParams(location.search).get('model') === 'naruto-v2' ? 'anime' : 'home',
   );
@@ -200,6 +203,18 @@ const Studio: React.FC = () => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!hasEnteredStudio) return;
       const target = e.target as HTMLElement | null;
+      const command = (e.metaKey || e.ctrlKey) && !e.altKey;
+      if (command && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearch('search');
+        return;
+      }
+      if (command && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void saveCurrentCharacter().catch((err) => useCreatorStore.getState().setErrorMessage(err instanceof Error ? err.message : String(err)));
+        return;
+      }
+      if (document.querySelector('dialog[open]')) return;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -215,11 +230,35 @@ const Studio: React.FC = () => {
       } else if (import.meta.env.DEV && plainShift && e.key.toLowerCase() === 's') {
         e.preventDefault();
         toggleDevSculpt();
+        return;
       }
+      if (command || e.altKey || modal || devSculptOpen || devAnatomyOpen) return;
+      const studio = useCreatorStore.getState(), posing = usePosing.getState();
+      const keys: Record<string, (() => unknown) | false> = {
+        '?': () => setSearch('keys'),
+        1: () => studio.triggerCameraPreset('front'),
+        3: () => studio.triggerCameraPreset('left'),
+        7: () => studio.triggerCameraPreset('top'),
+        f: () => studio.triggerCameraPreset('fit'),
+        p: () => studio.setSelectedCategory('pose'),
+        r: posing.open && (() => usePosing.setState({ tool: 'rotate' })),
+        g: posing.open && (() => usePosing.setState({ tool: 'move' })),
+        k: posing.open && !!studio.config.poseClip && (() => setPose(savedPose(), 'key:add' + Date.now())),
+        escape: posing.open && !!posing.joint && (() => usePosing.setState({ joint: null })),
+        ' ': !target?.closest('button,a,summary,[role="button"],[role="slider"]') && (() => {
+          const motion = useMotion.getState();
+          if (motion.clip) useMotion.setState({ playing: !motion.playing });
+          else playPoses();
+        }),
+      };
+      const run = keys[e.key.toLowerCase()];
+      if (!run || (e.shiftKey && e.key !== '?')) return;
+      e.preventDefault();
+      run();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hasEnteredStudio, undo, redo, toggleDevAnatomy, toggleDevSculpt]);
+  }, [hasEnteredStudio, undo, redo, toggleDevAnatomy, toggleDevSculpt, modal, devSculptOpen, devAnatomyOpen, saveCurrentCharacter]);
 
   // Resizable panel drag handlers
   useEffect(() => {
@@ -268,6 +307,7 @@ const Studio: React.FC = () => {
             onOpenLibrary={() => setModal('library')}
             onOpenImport={() => setModal('import')}
             onOpenExport={() => setModal('export')}
+            onSearch={() => setSearch('search')}
             devAnatomyEnabled={import.meta.env.DEV ? devAnatomyOpen : undefined}
             onToggleDevAnatomy={import.meta.env.DEV ? toggleDevAnatomy : undefined}
             devSculptEnabled={import.meta.env.DEV ? devSculptOpen : undefined}
@@ -278,8 +318,6 @@ const Studio: React.FC = () => {
           {import.meta.env.DEV && devSculptOpen && devSculptMod ? (
             <devSculptMod.MeshSculptWorkspace onExitSculpt={() => devSculptMod.useSculptStore.getState().set({ enabled: false })}>
               <Viewport3D
-                onQuickSave={() => void saveCurrentCharacter()}
-                onQuickExport={() => setModal('export')}
                 devAnatomyEnabled={false}
                 devAnatomyClay={false}
                 onToggleDevAnatomy={toggleDevAnatomy}
@@ -307,8 +345,6 @@ const Studio: React.FC = () => {
               </div>
 
               <Viewport3D
-                onQuickSave={() => void saveCurrentCharacter()}
-                onQuickExport={() => setModal('export')}
                 devAnatomyEnabled={import.meta.env.DEV && devAnatomyOpen}
                 devAnatomyClay={import.meta.env.DEV && devAnatomyClay}
                 onToggleDevAnatomy={import.meta.env.DEV ? toggleDevAnatomy : undefined}
@@ -350,6 +386,17 @@ const Studio: React.FC = () => {
       {modal === 'library' && <SavedLibraryModal onClose={() => setModal(null)} />}
       {modal === 'import' && <ImportModal onClose={() => setModal(null)} />}
       {modal === 'export' && <ExportModal onClose={() => setModal(null)} />}
+      {search && hasEnteredStudio && (
+        <StudioSearch
+          key={search}
+          mode={search}
+          onClose={() => setSearch(null)}
+          save={() => void saveCurrentCharacter()}
+          openExport={() => setModal('export')}
+          openLibrary={() => setModal('library')}
+          openImport={() => setModal('import')}
+        />
+      )}
       {showIntro && (
         <MorphoraIntroSplash
           onComplete={() => {

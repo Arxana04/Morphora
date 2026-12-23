@@ -29,6 +29,9 @@ import {
   OutfitDesign,
   outfitDesignSchema,
   OutfitPiece,
+  type CharacterPose,
+  type PoseClip,
+  CharacterConfigSchema,
   SavedCharacterRecord,
   sanitizeDisplayText,
   SECURITY_LIMITS,
@@ -74,7 +77,7 @@ export type LightingPreset =
 export type CameraProjection = 'perspective' | 'orthographic';
 
 /** Sidebar sections: asset categories plus studio tools that are not assets. */
-export type StudioTool = 'imageTo3d' | 'assistant';
+export type StudioTool = 'imageTo3d' | 'assistant' | 'pose';
 export type StudioSection = AssetCategory | StudioTool | 'outfits';
 
 export type PropPlacement = 'ground' | 'hand_r' | 'hand_l' | 'back' | 'head_top' | 'hips_l' | 'hips_r';
@@ -212,6 +215,8 @@ interface CreatorState {
   setFaceDesign: (design: FaceDesign | null, key?: string) => void;
   /** Generated clothing. `null` returns to the wardrobe. Repeated calls with one key are one undo step. */
   setOutfitDesign: (design: OutfitDesign | null, key?: string) => void;
+  /** Sets the held pose, the hand-made animation or both. A field that is present and undefined is removed. */
+  setPosing: (next: { pose?: CharacterPose; poseClip?: PoseClip }, key: string) => void;
   /** Replaces the appearance and some slots together, as one undo step. */
   patchCharacter: (key: string, patch: { appearance: CharacterConfig['appearance']; slots: Partial<CharacterConfig['slots']>; body?: BodyShape }) => void;
   setPants: (item: { id: string; version: string } | null) => void;
@@ -544,6 +549,16 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         return { ...prev, appearance: design ? { ...appearance, outfitDesign: outfitDesignSchema.parse(design) } : appearance };
       });
     }),
+
+  setPosing: (next, key) =>
+    set((state) => applyWithHistory(state, 'pose:' + key, (prev) => {
+      const config = { ...prev };
+      for (const field of ['pose', 'poseClip'] as const) if (field in next) {
+        if (next[field]) Object.assign(config, { [field]: structuredClone(next[field]) });
+        else delete config[field];
+      }
+      return CharacterConfigSchema.parse(config);
+    })),
 
   setPants: (item) =>
     set((state) =>

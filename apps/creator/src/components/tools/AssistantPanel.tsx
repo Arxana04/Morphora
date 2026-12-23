@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, BotMessageSquare, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { useCreatorStore } from '../../store/useCreatorStore';
-import { Card, CopyBlock, PanelHeader, StatusDot, useCopy } from './ui';
+import { Card, CopyBlock, StatusDot, useCopy } from './ui';
 
-type ClientId = 'claude' | 'codex' | 'antigravity' | 'other';
+type ClientId = 'claude' | 'antigravity' | 'opencode' | 'codex' | 'other';
 
 const CLIENTS: Array<{ id: ClientId; label: string }> = [
   { id: 'claude', label: 'Claude Code' },
-  { id: 'codex', label: 'Codex' },
   { id: 'antigravity', label: 'Antigravity' },
+  { id: 'opencode', label: 'OpenCode' },
+  { id: 'codex', label: 'Codex' },
   { id: 'other', label: 'Other' },
 ];
 
@@ -66,6 +67,13 @@ const ClientInstructions: React.FC<{ client: ClientId; serverPath: string }> = (
           <CopyBlock id="antigravity-json" label="mcp_config.json" text={mcpJson(serverPath)} />
         </div>
       );
+    case 'opencode':
+      return (
+        <div className="space-y-2">
+          <p className="text-[10.5px] leading-relaxed text-[#A19CB5]">Add this to <code className="text-[var(--accent)]">opencode.json</code> in the folder you work in:</p>
+          <CopyBlock id="opencode-json" label="opencode.json" text={JSON.stringify({ $schema: 'https://opencode.ai/config.json', mcp: { servers: { morphora: { type: 'local', command: ['node', serverPath] } } } }, null, 2)} />
+        </div>
+      );
     default:
       return (
         <div className="space-y-2">
@@ -105,13 +113,7 @@ export const AssistantPanel: React.FC = () => {
         : { title: 'Connecting to the studio bridge…', body: 'Reconnecting automatically.' };
 
   return (
-    <div data-testid="assistant-panel" className="pb-4">
-      <PanelHeader
-        icon={<BotMessageSquare className="w-3.5 h-3.5" />}
-        title="AI Assistant"
-        subtitle="Let Claude, Codex or Antigravity edit your character, check its work with screenshots and import 3D models, through the Model Context Protocol (MCP)."
-      />
-      <div className="p-3 space-y-3">
+    <div data-testid="assistant-panel" className="space-y-3">
         <div
           data-testid="assistant-status"
           data-state={agentBridge}
@@ -124,8 +126,8 @@ export const AssistantPanel: React.FC = () => {
           </div>
         </div>
 
-        <Card step={1} title="Connect your assistant">
-          <div role="tablist" aria-label="Assistant" className="grid grid-cols-4 gap-1 rounded-md bg-[#0A0910] p-0.5 border border-[#2A2638]">
+        <Card title="Connect your assistant">
+          <div role="tablist" aria-label="Assistant" className="flex flex-wrap gap-1 rounded-md bg-[#0A0910] p-0.5 border border-[#2A2638]">
             {CLIENTS.map((c) => (
               <button
                 key={c.id}
@@ -134,7 +136,7 @@ export const AssistantPanel: React.FC = () => {
                 aria-selected={client === c.id}
                 data-testid={`assistant-tab-${c.id}`}
                 onClick={() => setClient(c.id)}
-                className="rounded px-1 py-1 text-[10.5px] text-[#A19CB5] hover:text-[var(--ink)] aria-selected:bg-[#7C5CFF]/25 aria-selected:text-[#F5F3FB] cursor-pointer"
+                className="grow rounded px-1.5 py-1 text-[10.5px] text-[#A19CB5] hover:text-[var(--ink)] aria-selected:bg-[#7C5CFF]/25 aria-selected:text-[#F5F3FB] cursor-pointer"
               >
                 {c.label}
               </button>
@@ -144,7 +146,7 @@ export const AssistantPanel: React.FC = () => {
           <p className="text-[10px] text-[#6C6782]">Restart the assistant after adding the server. Keep this studio tab open while it works.</p>
         </Card>
 
-        <Card step={2} title="Ask for something">
+        <Card title="Ask for something">
           <ul className="space-y-1.5">
             {EXAMPLE_PROMPTS.map((prompt, index) => (
               <li key={prompt}>
@@ -193,7 +195,6 @@ export const AssistantPanel: React.FC = () => {
           Everything runs on this computer. Your assistant only sees screenshots and the reference photo when it calls those tools, and
           nothing is saved to your library until it or you choose Save.
         </p>
-      </div>
     </div>
   );
 };

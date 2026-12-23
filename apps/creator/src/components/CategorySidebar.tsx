@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import type { AssetCategory } from '@character-studio/shared-types';
 import {
   Clapperboard,
-  BotMessageSquare,
   ChevronDown,
   ChevronRight,
   Layers,
@@ -15,6 +14,7 @@ import {
   Footprints,
   Glasses,
   Palette,
+  PersonStanding,
   Shirt,
   Smile,
   Sword,
@@ -23,7 +23,7 @@ import {
   Wind,
 } from 'lucide-react';
 import { StatusDot } from './tools/ui';
-import { useCreatorStore } from '../store/useCreatorStore';
+import { useCreatorStore, type StudioTool } from '../store/useCreatorStore';
 
 export interface CategoryMeta {
   id: AssetCategory | 'outfits';
@@ -149,6 +149,18 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
   },
 ];
 
+/** Studio tools that are not asset categories. */
+export const TOOLS: Array<{ id: StudioTool; label: string; icon: CategoryMeta['icon']; summary: string }> = [
+  { id: 'imageTo3d', label: 'From pictures', icon: ScanLine, summary: 'Build a character or prop from pictures, here or with an AI assistant.' },
+  { id: 'pose', label: 'Pose & rig', icon: PersonStanding, summary: 'Move every joint, finger and part of the face, and animate with keys.' },
+];
+const GROUPS: Array<{ title: string; ids: string[] }> = [
+  { title: 'Create', ids: ['imageTo3d'] },
+  { title: 'Character', ids: ['body', 'face', 'eyes', 'hair', 'skin'] },
+  { title: 'Wardrobe', ids: ['outfits', 'upperClothing', 'lowerClothing', 'footwear', 'accessories', 'weapons', 'materials'] },
+  { title: 'Motion', ids: ['pose', 'animations', 'physics'] },
+];
+
 interface CategorySidebarProps {
   width: number;
 }
@@ -241,54 +253,44 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
       className="shrink-0 h-full rounded-2xl border border-white/[0.06] bg-[#0F0D16] flex flex-col overflow-hidden select-none"
     >
       <nav className="flex-1 overflow-y-auto px-1.5 pb-2">
-        <SectionLabel>Create</SectionLabel>
-        <div className="space-y-0.5">
-          <NavItem
-            id="imageTo3d"
-            label="Image → 3D"
-            icon={ScanLine}
-            selected={selectedCategory === 'imageTo3d'}
-            onClick={() => setSelectedCategory('imageTo3d')}
-            trailing={
-              propCount > 0 ? (
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#7C5CFF]/20 text-[#B4A2FF]">{propCount}</span>
-              ) : null
-            }
-          />
-          <NavItem
-            id="assistant"
-            label="AI Assistant"
-            icon={BotMessageSquare}
-            selected={selectedCategory === 'assistant'}
-            onClick={() => setSelectedCategory('assistant')}
-            title={agentBridge === 'connected' ? 'MCP connected' : 'Connect Claude, Codex or Antigravity'}
-            trailing={agentBridge === 'connected' ? <span data-testid="mcp-connected" role="img" aria-label="MCP connected"><StatusDot tone="ok" /></span> : null}
-          />
-        </div>
-
-        <SectionLabel>Customize</SectionLabel>
-        <div className="space-y-0.5">
-          {available.map((cat) => (
-            <NavItem
-              key={cat.id}
-              id={cat.id}
-              label={cat.label}
-              icon={cat.icon}
-              title={cat.summary}
-              selected={selectedCategory === cat.id}
-              trailing={cat.id === 'upperClothing' || cat.id === 'accessories' ? <ChevronRight className="size-3.5" /> : undefined}
-              onClick={event => {
-                if ((cat.id === 'upperClothing' || cat.id === 'accessories') && layers.current) {
-                  const button = event.currentTarget;
-                  const sidebar = button.closest('aside')!.getBoundingClientRect();
-                  layers.current.style.left = Math.min(sidebar.right + 8, window.innerWidth - 192) + 'px';
-                  layers.current.style.top = Math.max(8, Math.min(button.getBoundingClientRect().top - 8, window.innerHeight - (cat.id === 'accessories' ? 274 : 180))) + 'px';
-                }
-                setSelectedCategory(cat.id);
-              }}
-            />
-          ))}
-        </div>
+        {GROUPS.map(({ title, ids }) => {
+          const items = [...TOOLS, ...available].filter((item) => ids.includes(item.id) && (item.id !== 'pose' || supportsV2));
+          items.sort((x, y) => ids.indexOf(x.id) - ids.indexOf(y.id));
+          return items.length > 0 && (
+            <div key={title}>
+              <SectionLabel>{title}</SectionLabel>
+              <div className="space-y-0.5">
+                {items.map((item) => (
+                  <NavItem
+                    key={item.id}
+                    id={item.id}
+                    label={item.label}
+                    icon={item.icon}
+                    title={item.summary}
+                    selected={selectedCategory === item.id || (item.id === 'imageTo3d' && selectedCategory === 'assistant')}
+                    trailing={
+                      item.id === 'imageTo3d' ? (
+                        <span className="flex items-center gap-1.5">
+                          {propCount > 0 && <span title={`${propCount} imported`} className="text-[9px] px-1.5 py-0.5 rounded bg-[#7C5CFF]/20 text-[#B4A2FF]">{propCount}</span>}
+                          {agentBridge === 'connected' && <span data-testid="mcp-connected" role="img" title="MCP connected" aria-label="MCP connected"><StatusDot tone="ok" /></span>}
+                        </span>
+                      ) : item.id === 'upperClothing' || item.id === 'accessories' ? <ChevronRight className="size-3.5" /> : undefined
+                    }
+                    onClick={event => {
+                      if ((item.id === 'upperClothing' || item.id === 'accessories') && layers.current) {
+                        const button = event.currentTarget;
+                        const sidebar = button.closest('aside')!.getBoundingClientRect();
+                        layers.current.style.left = Math.min(sidebar.right + 8, window.innerWidth - 192) + 'px';
+                        layers.current.style.top = Math.max(8, Math.min(button.getBoundingClientRect().top - 8, window.innerHeight - (item.id === 'accessories' ? 274 : 180))) + 'px';
+                      }
+                      setSelectedCategory(item.id);
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })}
 
         <SectionLabel
           aside={

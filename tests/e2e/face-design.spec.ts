@@ -6,7 +6,7 @@ const URL = (process.env.STUDIO_URL ?? 'http://localhost:4173') + '/#/studio';
 
 /** Exports the character and returns its painted skin and head shape as comparable values. */
 async function exportFace(page: Page) {
-  const button = page.getByTestId('bottom-export-glb-btn');
+  const button = page.getByTestId('export-glb-btn');
   await expect(button).toBeEnabled({ timeout: 25_000 });
   const download = page.waitForEvent('download', { timeout: 45_000 });
   await button.click();

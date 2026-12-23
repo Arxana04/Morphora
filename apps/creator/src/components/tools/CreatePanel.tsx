@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { BotMessageSquare, Box, ExternalLink, Image as ImageIcon, Loader2, Pause, Play, Trash2, ScanLine, X } from 'lucide-react';
+import { BotMessageSquare, Box, Cpu, ExternalLink, Image as ImageIcon, Loader2, Pause, Play, Trash2, ScanLine, X } from 'lucide-react';
 import { MAX_PROP_SIZE, MIN_PROP_SIZE, PROP_PLACEMENTS, propManager } from '../../runtime/props';
 import { useCreatorStore, type PropPlacement } from '../../store/useCreatorStore';
 import { PICTURE_VIEWS, type PictureView } from '../../photo/pictures';
 import { PhotoToCharacter } from './PhotoToCharacter';
 import { VideoTo4D } from './VideoTo4D';
-import { Card, CopyBlock, DropZone, PanelHeader, StatusDot } from './ui';
+import { AssistantPanel } from './AssistantPanel';
+import { Card, CopyBlock, DropZone, Folding, PanelHeader, StatusDot } from './ui';
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
@@ -22,7 +23,8 @@ export function img2threejsPrompt(placement: PropPlacement): string {
   ].join('\n');
 }
 
-export const ImageTo3DPanel: React.FC = () => {
+/** Pictures in, character or prop out: on this computer, or with an AI assistant. */
+export const CreatePanel: React.FC = () => {
   const reference = useCreatorStore((s) => s.reference);
   const pictures = useCreatorStore((s) => s.pictures);
   const addPictures = useCreatorStore((s) => s.addPictures);
@@ -69,13 +71,14 @@ export const ImageTo3DPanel: React.FC = () => {
   };
 
   const assistantReady = agentBridge === 'connected';
+  const assisted = useCreatorStore((s) => s.selectedCategory === 'assistant');
 
   return (
     <div data-testid="image-to-3d-panel" className="pb-4">
       <PanelHeader
         icon={<ScanLine className="w-3.5 h-3.5" />}
-        title="Image → 3D"
-        subtitle="Match your character to a photo or drawing, or turn an object in it into a 3D prop."
+        title="Create from pictures"
+        subtitle="Add pictures of one character. Morphora matches it on this computer, or your AI assistant builds and checks it for you."
       />
 
       <div className="p-3 space-y-3">
@@ -107,7 +110,7 @@ export const ImageTo3DPanel: React.FC = () => {
                         type="button"
                         aria-label={`Remove ${picture.name}`}
                         onClick={() => removePicture(picture.id)}
-                        className="absolute top-1 right-1 p-1 rounded bg-[#0A0910]/85 text-[#F5F3FB] hover:text-red-300 cursor-pointer"
+                        className="absolute top-1 right-1 p-1 rounded border border-[var(--line)] bg-[var(--panel)] text-[var(--ink)] hover:border-[var(--accent)] cursor-pointer"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -154,9 +157,21 @@ export const ImageTo3DPanel: React.FC = () => {
           )}
         </Card>
 
-        <PhotoToCharacter />
+        <div role="tablist" aria-label="Who builds the character" className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper)] p-1">
+          {([['here', 'On this computer', Cpu], ['assistant', 'AI assistant', BotMessageSquare]] as const).map(([id, label, Icon]) => (
+            <button key={id} type="button" role="tab" aria-selected={assisted === (id === 'assistant')} data-testid={'create-with-' + id}
+              onClick={() => setSelectedCategory(id === 'assistant' ? 'assistant' : 'imageTo3d')}
+              className="flex items-center justify-center gap-1.5 rounded-md px-1.5 py-1.5 text-[11px] text-[var(--muted)] hover:text-[var(--ink)] aria-selected:bg-[#7C5CFF]/25 aria-selected:text-[var(--ink)] cursor-pointer">
+              <Icon className="size-3.5 shrink-0" /> {label}{id === 'assistant' && assistantReady && <StatusDot tone="ok" />}
+            </button>
+          ))}
+        </div>
+        {/* Stays mounted, so a review in progress survives a look at the assistant. */}
+        <div hidden={assisted}><PhotoToCharacter /></div>
+        {assisted && <AssistantPanel />}
 
-        <Card step={3} title="Or make a 3D prop from it">
+        <Folding step={3} title="Props and video" open={props.length > 0}>
+        <Card title="Turn an object into a 3D prop">
           <label className="flex items-center justify-between gap-2 text-[11px] text-[#A19CB5]">
             Attach to
             <select
@@ -181,7 +196,7 @@ export const ImageTo3DPanel: React.FC = () => {
               </span>
             </div>
             <p className="text-[10.5px] leading-relaxed text-[#A19CB5]">
-              Claude Code, Codex or Antigravity reads your photo, builds the model with{' '}
+              Your assistant reads your photo, builds the model with{' '}
               <a
                 href="https://github.com/img2threejs/img2threejs"
                 target="_blank"
@@ -295,6 +310,7 @@ export const ImageTo3DPanel: React.FC = () => {
             Imported models live in this session only and are not stored in saved characters. Models attached to the body are included in GLB export.
           </p>
         </Card>
+        </Folding>
       </div>
     </div>
   );

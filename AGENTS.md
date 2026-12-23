@@ -16,6 +16,7 @@ It controls the studio the user has open in the browser; see its README for setu
 - Hair: `morphora_design_hair`, starting from the closest style, then check face, side and back views.
 - Face: `morphora_shape_face`, -1..1 per slider. Set the few traits that make a character recognizable, then check face and side views.
 - Clothing: `morphora_design_outfit`, piece by piece, then check front, side and back views.
+- Pose: `morphora_pose`. Start from a library pose, hand shape or expression, then correct joints. `check` measures every movement.
 - Motion: `morphora_play_motion` with a prompt, a `.npz` or a clip. Use `at` to inspect single moments.
   If text to motion is not set up, ask the user to run `pnpm motion:setup`.
 

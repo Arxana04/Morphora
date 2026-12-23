@@ -1,11 +1,13 @@
 // Lets non-React code (the agent command handlers) read the live viewport.
 import type * as THREE from 'three';
+import { pauseBlinking, usePosing } from '../runtime/posing';
 
 export interface ViewportHandle {
   gl: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: () => THREE.Camera;
   isCameraMoving: () => boolean;
+  controls: () => { target: THREE.Vector3; enabled: boolean; update(): void } | null;
 }
 
 let current: ViewportHandle | null = null;
@@ -30,8 +32,14 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
 export async function captureViewport(maxEdge = 1024): Promise<{ dataUrl: string; width: number; height: number }> {
   const handle = current;
   if (!handle) throw new Error('The 3D viewport is not open. Enter the studio first.');
+  const { open } = usePosing.getState();
+  if (open) usePosing.setState({ open: false });
+  const blink = await pauseBlinking();
+  await nextFrame();
   await nextFrame();
   handle.gl.render(handle.scene, handle.camera());
+  blink();
+  if (open) usePosing.setState({ open });
   const source = handle.gl.domElement;
   const scale = Math.min(1, maxEdge / Math.max(source.width, source.height));
   const width = Math.max(1, Math.round(source.width * scale));

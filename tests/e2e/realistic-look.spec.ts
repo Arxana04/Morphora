@@ -26,7 +26,7 @@ for (const [gender, name] of [['male', 'alex'], ['female', 'anya']] as const) {
     await page.waitForTimeout(3000); // let every program compile and draw
 
     const download = page.waitForEvent('download');
-    await page.getByTestId('bottom-export-glb-btn').click();
+    await page.getByTestId('export-glb-btn').click();
     const glb = await readFile(await (await download).path());
     const { metadata, report } = await readCharacter(glb);
     expect(report.issues.numErrors).toBe(0);

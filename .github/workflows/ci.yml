@@ -37,9 +37,17 @@ jobs:
           MORPHORA_BASE: /Morphora/
         run: pnpm --filter @character-studio/creator build
   e2e:
-    name: End-to-end (Playwright)
+    name: End-to-end (Playwright, ${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Every spec runs once. The assistant bridge specs need the preview server to themselves.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: app 1 of 2, id: app-1, args: --project=app --shard=1/2 }
+          - { part: app 2 of 2, id: app-2, args: --project=app --shard=2/2 }
+          - { part: assistant, id: assistant, args: --project=agent-bridge --no-deps }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,13 +62,13 @@ jobs:
           pnpm exec playwright install --with-deps chromium
       - run: pnpm build
       # SwiftShader renders on CPU. Concurrent WebGL tabs can stall input on hosted runners.
-      - run: pnpm test:e2e --workers=1
+      - run: pnpm test:e2e --workers=1 ${{ matrix.args }}
         env:
           CI: 'true'
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.id }}
           path: test-results/
           retention-days: 7
 

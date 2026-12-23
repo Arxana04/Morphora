@@ -26,6 +26,8 @@ Clothing: morphora_design_outfit tailors a top, bottom and shoes to the current 
 
 Motion: morphora_play_motion plays a built-in clip, a Kimodo .npz file, or generates motion from a sentence when text to motion is set up on this computer. Pass "at" to pose the character at one moment for a screenshot.
 
+Pose and rig: morphora_pose moves every joint, finger and part of the face, keeps each inside its human range and can turn poses into an animation with keys. Start from a library pose, hand shape or expression, then correct single joints. Use check to measure that every movement works.
+
 Limits: GLB ≤ 50 MB, ≤ 250k triangles, textures ≤ 4096 px, no external file references. Imported models are session props and are not stored in the saved character file.`;
 
 const VIEWS = ['front', 'left', 'right', 'back', 'threeQuarterLeft', 'threeQuarterRight', 'top', 'face', 'upperBody', 'fullBody'];
@@ -62,6 +64,31 @@ const piece = (kinds, properties) => ({
   properties: { kind: { type: 'string', enum: kinds }, color: hexColor, ...properties },
 });
 const optionalColor = (description) => ({ type: ['string', 'null'], pattern: hexColor.pattern, description });
+
+const POSE_FIELDS = {
+  reset: { type: 'boolean', description: 'Start from the resting stance.' },
+  body: { type: 'string', enum: ['tPose', 'aPose', 'standing', 'hero', 'wave', 'guard', 'punch', 'crouch', 'sit'], description: 'Library pose for the whole body.' },
+  hands: { type: 'object', additionalProperties: false, properties: Object.fromEntries(['left', 'right', 'both'].map((side) => [side, { type: 'string', enum: ['relaxed', 'open', 'fist', 'point', 'peace', 'thumbsUp', 'grip', 'claw'] }])) },
+  expression: { type: 'string', enum: ['neutral', 'happy', 'angry', 'sad', 'relaxed', 'surprised', 'shout', 'smirk', 'blinkLeft', 'aa', 'ih', 'ou', 'ee', 'oh'] },
+  joints: {
+    type: 'object',
+    description: 'Joint → { flex, side, twist } in degrees, or null to rest it. Middle: hips, spine, chest, upperChest, neck, head (flex bends forward, side leans left, twist turns left). With left or right in front: Shoulder, UpperArm (flex forward, side outward), LowerArm (flex bends), Hand, UpperLeg (flex forward), LowerLeg (flex bends), Foot, Toes, and Thumb, Index, Middle, Ring, Little with 0, 1 or 2 from base to tip (flex curls), for example leftIndex0.',
+    additionalProperties: { type: ['object', 'null'], additionalProperties: false, properties: { flex: { type: 'number' }, side: { type: 'number' }, twist: { type: 'number' } } },
+  },
+  face: {
+    type: 'object', description: 'Face control → amount, or null. 0 is rest.',
+    additionalProperties: false,
+    properties: Object.fromEntries(Object.entries({
+      browRaiseLeft: '-1 to 1', browRaiseRight: '-1 to 1', browInnerUp: 'worry, 0 to 1', browFrown: '0 to 1', lookX: '-1 to 1, positive is their left', lookY: '-1 to 1, positive is up',
+      eyeCloseLeft: '0 to 1', eyeCloseRight: '0 to 1', eyeWide: '0 to 1', eyeSquint: '0 to 1', noseSneer: '0 to 1', noseFlare: '0 to 1', cheekPuff: '0 to 1', jawOpen: '0 to 1', jawSide: '-1 to 1, positive is their left',
+      mouthOpen: '0 to 1', mouthSmileLeft: '-1 frown to 1 smile', mouthSmileRight: '-1 frown to 1 smile', mouthWide: '-1 to 1', tongue: '0 to 1, needs an open mouth',
+    }).map(([key, description]) => [key, { type: ['number', 'null'], description }])),
+  },
+  move: { type: ['array', 'null'], items: { type: 'number' }, minItems: 3, maxItems: 3, description: 'Moves the hips in meters: their left, up, forward.' },
+  reach: { type: 'object', additionalProperties: false, description: 'Bends an arm or leg until the hand or foot is at a point, in meters: X is their left, Y is up from the floor, Z is forward.', properties: Object.fromEntries(['leftHand', 'rightHand', 'leftFoot', 'rightFoot'].map((limb) => [limb, triple('X, Y, Z.')])) },
+  copySide: { type: 'string', enum: ['left', 'right'], description: 'Copies this side onto the other.' },
+  mirror: { type: 'boolean', description: 'Swaps left and right.' },
+};
 
 export const TOOLS = [
   {
@@ -148,7 +175,7 @@ export const TOOLS = [
   {
     name: 'morphora_get_reference_image',
     title: 'Get reference photo',
-    description: 'Return the reference photo the user loaded in the Image → 3D panel, and save a copy to a local file so tools such as img2threejs can read it.',
+    description: 'Return the reference photo the user loaded under From pictures, and save a copy to a local file so tools such as img2threejs can read it.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
   },
@@ -280,6 +307,30 @@ export const TOOLS = [
           properties: { side: { type: 'string', enum: ['left', 'right', 'both'] }, color: hexColor, count: { type: 'integer', minimum: 1, maximum: 3, description: 'Per ear.' }, style: { type: 'string', enum: ['drop', 'stud'] } },
         },
         reset: { type: 'boolean', description: 'Start again from the authored face before applying the other fields.' },
+      },
+    },
+  },
+  {
+    name: 'morphora_pose',
+    title: 'Pose and animate',
+    description:
+      'Pose the current Alex V2 or Anya V2 character in one undoable step, or animate it with keys. Angles are degrees from standing straight with the arms hanging. Left and right share signs, so equal numbers are symmetrical. Values past a human range are clamped and reported. Fields apply in this order: reset, body, hands, expression, joints, face, move, reach, copySide, mirror.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        ...POSE_FIELDS,
+        animation: {
+          type: ['object', 'null'], additionalProperties: false, required: ['keys'],
+          description: 'Plays and saves a hand-made animation. Each key builds on the one before it, so later keys only list what changes. null removes it and keeps the pose.',
+          properties: {
+            duration: { type: 'number', minimum: 0.1, maximum: 30, description: 'Seconds. 1.5 by default.' },
+            loop: { type: 'boolean', description: 'true by default. Give the last key the same pose as the first for a smooth loop.' },
+            keys: { type: 'array', minItems: 1, maxItems: 64, items: { type: 'object', additionalProperties: false, required: ['time'], properties: { time: { type: 'number', minimum: 0, description: 'Seconds from the start.' }, ...POSE_FIELDS } } },
+          },
+        },
+        check: { type: 'boolean', description: 'Moves every joint, finger and face control to both ends of its range and measures that the skin follows. Takes a few seconds. Changes nothing.' },
+        list: { type: 'boolean', description: 'Returns every joint and face control with its directions and range.' },
       },
     },
   },
@@ -484,6 +535,9 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
     },
     async morphora_shape_face(args) {
       return [text(await client.command('shape_face', args))];
+    },
+    async morphora_pose(args) {
+      return [text(await client.command('pose', args))];
     },
     async morphora_design_outfit(args) {
       return [text(await client.command('design_outfit', args))];

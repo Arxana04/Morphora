@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { BodyProportionKey } from '@character-studio/shared-types';
 
+export * from './anatomyGuard.js';
+
 export const HUMANOID_V1_BONES = [
   'Root',
   'Hips',

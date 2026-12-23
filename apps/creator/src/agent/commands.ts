@@ -11,10 +11,17 @@ import {
   HexColorSchema,
   SECURITY_LIMITS,
   SKIN_TONE_SWATCHES,
+  anatomyJoints,
+  bodyPoseIds,
   bottomKinds,
+  copySide,
   editFaceDesign,
   editHairDesign,
   editOutfitDesign,
+  editPose,
+  expressionIds,
+  expressions,
+  faceChannels,
   faceControls,
   getPresetById,
   hairControls,
@@ -22,7 +29,13 @@ import {
   hairPreset,
   hairPresets,
   hairStyles,
+  handJoints,
+  handPoseIds,
+  jointIds,
+  mirrorPose,
   outfitPresets,
+  poseClipSchema,
+  restPose,
   restyleHair,
   supportsFaceDesign,
   shoeKinds,
@@ -33,8 +46,11 @@ import {
   type BodyPresetId,
   type BodyProportionKey,
   type CharacterConfig,
+  type CharacterPose,
   type Gender,
   type HairStyleId,
+  type PoseClip,
+  type PosePatch,
 } from '@character-studio/shared-types';
 import { exportCharacterConfigJson } from '@character-studio/character-exporter';
 import { exportCurrentCharacterGlb } from '../runtime/runtimeBridge';
@@ -43,7 +59,10 @@ import { generate, generatorStatus, playSomaMotion } from '../runtime/generators
 import { PROP_PLACEMENTS, isPropPlacement, propManager } from '../runtime/props';
 import { changeBodyPreset, changeGender, enterStudio, listClothing } from '../runtime/studioActions';
 import { useCreatorStore, type CameraViewPreset } from '../store/useCreatorStore';
-import { captureViewport, waitForCameraToSettle } from './viewportHandle';
+import { limbs, type Limb } from '@character-studio/rigging';
+import { Vector3 } from 'three';
+import { libraryPose, playPoses, posedCharacter, removeAnimation, runMovementCheck, savedPose, setClip, setPose, usePosing } from '../runtime/posing';
+import { captureViewport, getViewport, waitForCameraToSettle } from './viewportHandle';
 import { navigate, parseRoute } from '../site/router';
 import { analyzePictures, applyCharacter, describeFit, describeScores, planCharacter, scoreViews } from '../photo/photoCharacter';
 import { PICTURE_VIEWS } from '../photo/pictures';
@@ -413,7 +432,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
     for (const { id, view } of store.pictures) if (files.some((file) => file.view === view)) store.removePicture(id);
     if (files.length) store.addPictures(files);
     const { pictures } = useCreatorStore.getState();
-    if (!pictures.length) fail('No reference photo is loaded. Pass a path, or ask the user to drop one into Image → 3D.');
+    if (!pictures.length) fail('No reference photo is loaded. Pass a path, or ask the user to drop one into From pictures.');
     await ensureStudio(body);
     await waitForStudioIdle();
     const { analysis, goal, found } = await analyzePictures(pictures);
@@ -445,7 +464,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
   async get_reference_image() {
     const reference = useCreatorStore.getState().reference;
     if (!reference) {
-      fail('No reference photo is loaded. Ask the user to drop one into Image → 3D, or call morphora_set_reference_image.');
+      fail('No reference photo is loaded. Ask the user to drop one into From pictures, or call morphora_set_reference_image.');
     }
     return { name: reference.name, dataUrl: await blobToDataUrl(reference.blob) };
   },
@@ -514,6 +533,101 @@ export const COMMANDS: Record<string, CommandHandler> = {
     await waitForStudioIdle();
     const after = useCreatorStore.getState();
     return { faceDesign: after.config.appearance.faceDesign, warnings, loadError: after.errorMessage, hint: 'Call morphora_screenshot with face, left and front views.' };
+  },
+
+  async pose(args) {
+    const { reset, body, hands, expression, joints, face, move, reach, mirror, copySide: copied, animation, check, list, ...rest } = args;
+    if (Object.keys(rest).length) fail(`Unknown field(s): ${Object.keys(rest).join(', ')}.`);
+    if (list === true) return { joints: Object.fromEntries(jointIds.map((id) => [id, anatomyJoints[id]!.motions])), face: faceChannels, bodyPoses: bodyPoseIds, handShapes: handPoseIds, expressions: expressionIds };
+    await ensureStudio();
+    await waitForStudioIdle();
+    const { assetId } = useCreatorStore.getState().config.body;
+    if (!supportsFaceDesign(assetId)) fail('Posing needs the Alex V2 or Anya V2 body.');
+    // The rig follows a newly loaded body on the next drawn frame.
+    for (let tries = 0; tries < 150; tries++) {
+      await sleep(100);
+      if (posedCharacter()?.rig && posedCharacter()!.config.body.assetId === assetId) break;
+    }
+    if (!posedCharacter()?.rig) fail('The character is still loading. Try again in a moment.');
+    if (check === true) {
+      const view = getViewport();
+      if (!view) fail('The 3D viewport is not open.');
+      const findings = await runMovementCheck(view, { fast: true });
+      return { works: findings.filter((f) => f.ok).length, total: findings.length, problems: findings.filter((f) => !f.ok), measurements: Object.fromEntries(findings.map((f) => [f.label, f.detail])) };
+    }
+    const known = <T extends string>(value: unknown, ids: readonly T[], what: string): T => {
+      if (!ids.includes(value as T)) fail(`Unknown ${what} "${String(value)}". Use one of: ${ids.join(', ')}.`);
+      return value as T;
+    };
+    const record = (value: unknown, what: string): Record<string, unknown> => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) fail(`"${what}" must be an object.`);
+      return value as Record<string, unknown>;
+    };
+    const warnings: string[] = [];
+    /** One pose from the simple fields, in the order library, joints, reach. */
+    const build = (from: CharacterPose, fields: Args): CharacterPose => {
+      let pose = fields.reset === true ? restPose() : from;
+      if (fields.body !== undefined) pose = libraryPose(known(fields.body, bodyPoseIds, 'body pose'), pose);
+      const patch = (change: PosePatch) => {
+        const edited = editPose(pose, change);
+        warnings.push(...edited.warnings);
+        pose = edited.pose;
+      };
+      if (fields.hands !== undefined) for (const [side, id] of Object.entries(record(fields.hands, 'hands'))) {
+        const sides = side === 'both' ? (['left', 'right'] as const) : [known(side, ['left', 'right'], 'hand')];
+        for (const s of sides) patch({ joints: handJoints(s, known(id, handPoseIds, 'hand shape')) });
+      }
+      if (fields.expression !== undefined) patch({ face: { ...Object.fromEntries(Object.keys(faceChannels).map((k) => [k, null])), ...expressions[known(fields.expression, expressionIds, 'expression')].face } });
+      patch({
+        ...(fields.joints !== undefined && { joints: record(fields.joints, 'joints') as PosePatch['joints'] }),
+        ...(fields.face !== undefined && { face: record(fields.face, 'face') as PosePatch['face'] }),
+        ...(fields.move !== undefined && { move: fields.move as PosePatch['move'] }),
+      });
+      if (fields.reach !== undefined) {
+        const rig = posedCharacter()!.rig!;
+        for (const [limb, at] of Object.entries(record(fields.reach, 'reach'))) {
+          const id = known(limb, Object.keys(limbs) as Limb[], 'limb');
+          if (!Array.isArray(at) || at.length !== 3 || !at.every((v) => typeof v === 'number' && Number.isFinite(v))) fail(`reach.${limb} must be three numbers in meters.`);
+          rig.apply(pose);
+          patch({ joints: rig.reach(id, new Vector3(...(at as [number, number, number])), pose) });
+        }
+      }
+      if (fields.copySide !== undefined) pose = copySide(pose, known(fields.copySide, ['left', 'right'], 'side'));
+      return fields.mirror === true ? mirrorPose(pose) : pose;
+    };
+    const fields: Args = { reset, body, hands, expression, joints, face, move, reach, mirror, copySide: copied };
+    const key = `agent:${Date.now()}`;
+    // A selected clip would cover the pose.
+    if ([reset, body, joints, move, reach, animation].some((v) => v !== undefined) && useMotion.getState().clip) useMotion.setState({ clip: '', playing: false, taps: 0, seek: 0, fraction: 0 });
+    if (animation === null) removeAnimation();
+    else if (animation !== undefined) {
+      const { keys, duration = 1.5, loop = true, ...other } = record(animation, 'animation');
+      if (Object.keys(other).length) fail(`Unknown animation field(s): ${Object.keys(other).join(', ')}.`);
+      if (!Array.isArray(keys) || !keys.length) fail('"animation.keys" must list at least one key with a time in seconds.');
+      if (typeof duration !== 'number' || !(duration >= 0.1 && duration <= 30)) fail('"animation.duration" must be 0.1 to 30 seconds.');
+      let last = build(savedPose(), fields);
+      const made = keys.map((entry) => {
+        const { time, ...own } = record(entry, 'animation.keys');
+        if (typeof time !== 'number' || time < 0 || time > duration) fail(`Every key needs a time from 0 to ${duration} seconds.`);
+        const extra = Object.keys(own).filter((k) => !(k in fields));
+        if (extra.length) fail(`Unknown key field(s): ${extra.join(', ')}.`);
+        last = build(last, own);
+        return { time: time / duration, pose: last };
+      });
+      const parsed = poseClipSchema.safeParse({ version: 1, duration, loop: loop !== false, keys: made });
+      if (!parsed.success) fail(parsed.error.issues[0]!.message);
+      setClip(parsed.data as PoseClip, key);
+      usePosing.setState({ time: 0 });
+      playPoses(true);
+    } else if (Object.values(fields).some((v) => v !== undefined)) setPose(build(savedPose(), fields), key);
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    const { config } = useCreatorStore.getState();
+    return {
+      pose: savedPose(),
+      animation: config.poseClip ? { duration: config.poseClip.duration, loop: config.poseClip.loop, keys: config.poseClip.keys.map((k) => Math.round(k.time * config.poseClip!.duration * 100) / 100) } : null,
+      warnings,
+      hint: 'Check with morphora_screenshot from two sides. The pose or animation is saved with the character and goes into the GLB.',
+    };
   },
 
   async design_outfit(args) {
@@ -599,6 +713,8 @@ export function describeCommand(command: string, args: Args): string {
       return args.remove ? 'Removed designed hair' : 'Designed hair';
     case 'shape_face':
       return args.reset ? 'Reset the face' : 'Shaped the face';
+    case 'pose':
+      return args.check ? 'Checked every movement' : args.animation ? 'Animated the character' : args.list ? 'Listed joints' : 'Posed the character';
     case 'design_outfit':
       return args.remove ? 'Removed designed clothing' : 'Designed clothing';
     case 'play_motion':
