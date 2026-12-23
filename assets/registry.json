@@ -5,9 +5,11 @@
     {
       "id": "body_male_alex",
       "version": "1.0.0",
-      "name": "Alex — Male Base Body",
+      "name": "Alex \u2014 Male Base Body",
       "category": "body",
-      "gender": ["male"],
+      "gender": [
+        "male"
+      ],
       "modelUrl": "/assets/bodies/male/alex_body.glb",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
@@ -58,16 +60,33 @@
       "version": "1.0.0",
       "name": "White crew-neck T-shirt",
       "category": "upperClothing",
-      "gender": ["male"],
+      "gender": [
+        "male"
+      ],
       "modelUrl": "/assets/clothing/male/crew_tee.glb",
       "thumbnailUrl": "/assets/clothing/male/crew_tee.png",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
-      "compatibleBodyPresets": ["male_slim", "male_lean", "male_athletic", "male_muscular", "male_heavy"],
-      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth"],
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth"
+      ],
       "defaultMorphs": {},
       "assetQuality": "production",
-      "limitations": ["Tailored to Alex's humanoid_v1 bind pose."],
+      "limitations": [
+        "Tailored to Alex's humanoid_v1 bind pose."
+      ],
       "license": {
         "type": "MIT",
         "source": "https://github.com/Arxana04/character-library (Alex rig)"
@@ -79,16 +98,36 @@
       "version": "1.0.0",
       "name": "Ivory vest & green tie",
       "category": "upperClothing",
-      "gender": ["male"],
+      "gender": [
+        "male"
+      ],
       "modelUrl": "/assets/clothing/male/academy_shirt.glb",
       "thumbnailUrl": "/assets/clothing/male/academy_shirt.png",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
-      "compatibleBodyPresets": ["male_slim", "male_lean", "male_athletic", "male_muscular", "male_heavy"],
-      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth", "armFit"],
-      "defaultMorphs": {"armFit": 1},
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "armFit"
+      ],
+      "defaultMorphs": {
+        "armFit": 1
+      },
       "assetQuality": "production",
-      "limitations": ["Tailored to Alex's humanoid_v1 bind pose."],
+      "limitations": [
+        "Tailored to Alex's humanoid_v1 bind pose."
+      ],
       "license": {
         "type": "MIT",
         "source": "https://github.com/Arxana04/character-library (Alex rig)"
@@ -99,80 +138,152 @@
       "id": "alex_charcoal",
       "name": "Charcoal plaid overshirt",
       "version": "1.0.0",
-      "gender": ["male"],
+      "gender": [
+        "male"
+      ],
       "category": "upperClothing",
       "modelUrl": "/assets/clothing/male/charcoal.glb",
       "thumbnailUrl": "/assets/clothing/male/charcoal.png",
       "attachmentType": "skinned",
       "rigVersion": "humanoid_v1",
-      "compatibleBodyPresets": ["male_lean"],
-      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth"],
+      "compatibleBodyPresets": [
+        "male_lean"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth"
+      ],
       "defaultMorphs": {},
       "assetQuality": "temporary_dev",
-      "limitations": ["Alex lean preview. Skinned folds. Possible clipping in sprints, jumps and extreme poses. Hidden torso clearance unverified."],
-      "license": {"type": "MIT", "source": "https://github.com/Arxana04/character-library (Alex rig)"},
+      "limitations": [
+        "Alex lean preview. Skinned folds. Possible clipping in sprints, jumps and extreme poses. Hidden torso clearance unverified."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
       "status": "available"
     },
     {
       "id": "alex_gakuran",
       "name": "Gakuran with white shirt",
       "version": "1.0.0",
-      "gender": ["male"],
+      "gender": [
+        "male"
+      ],
       "category": "upperClothing",
       "modelUrl": "/assets/clothing/male/gakuran.glb",
       "thumbnailUrl": "/assets/clothing/male/gakuran.png",
       "attachmentType": "skinned",
       "rigVersion": "humanoid_v1",
-      "compatibleBodyPresets": ["male_lean"],
-      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth"],
+      "compatibleBodyPresets": [
+        "male_lean"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth"
+      ],
       "defaultMorphs": {},
       "assetQuality": "temporary_dev",
-      "limitations": ["Alex lean preview. Skinned folds. Possible clipping in sprints, jumps and extreme poses. Hidden torso clearance unverified."],
-      "license": {"type": "MIT", "source": "https://github.com/Arxana04/character-library (Alex rig)"},
+      "limitations": [
+        "Alex lean preview. Skinned folds. Possible clipping in sprints, jumps and extreme poses. Hidden torso clearance unverified."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
       "status": "available"
     },
     {
       "id": "alex_hoodie",
       "name": "Black pullover hoodie",
       "version": "1.0.0",
-      "gender": ["male"],
+      "gender": [
+        "male"
+      ],
       "category": "upperClothing",
       "modelUrl": "/assets/clothing/male/hoodie.glb",
       "thumbnailUrl": "/assets/clothing/male/hoodie.png",
       "attachmentType": "skinned",
       "rigVersion": "humanoid_v1",
-      "compatibleBodyPresets": ["male_lean"],
-      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth"],
+      "compatibleBodyPresets": [
+        "male_lean"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth"
+      ],
       "defaultMorphs": {},
       "assetQuality": "temporary_dev",
-      "limitations": ["Lean Alex. Extreme body sliders can clip. Skinned folds may pinch at the armpits. Hidden torso clearance unverified."],
-      "license": {"type": "MIT", "source": "https://github.com/Arxana04/character-library (Alex rig)"},
+      "limitations": [
+        "Lean Alex. Extreme body sliders can clip. Skinned folds may pinch at the armpits. Hidden torso clearance unverified."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
       "status": "available"
     },
     {
       "id": "alex_trousers",
       "name": "Relaxed charcoal trousers",
       "version": "1.0.0",
-      "gender": ["male"],
+      "gender": [
+        "male"
+      ],
       "category": "lowerClothing",
       "modelUrl": "/assets/clothing/male/trousers.glb",
       "thumbnailUrl": "/assets/clothing/male/trousers.png",
       "attachmentType": "skinned",
       "rigVersion": "humanoid_v1",
-      "compatibleBodyPresets": ["male_slim", "male_lean", "male_athletic", "male_muscular", "male_heavy"],
-      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth", "bendLeft", "bendRight"],
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "bendLeft",
+        "bendRight"
+      ],
       "defaultMorphs": {},
       "assetQuality": "temporary_dev",
-      "limitations": ["Alex preview. Pelvis and upper thigh skin unavailable. Bare feet only. Possible clipping in motion and at slider extremes."],
-      "license": {"type": "MIT", "source": "https://github.com/Arxana04/character-library (Alex rig)"},
+      "limitations": [
+        "Alex preview. Pelvis and upper thigh skin unavailable. Bare feet only. Possible clipping in motion and at slider extremes."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
       "status": "available"
     },
     {
       "id": "body_female_anya",
       "version": "1.0.0",
-      "name": "Anya — Female Base Body",
+      "name": "Anya \u2014 Female Base Body",
       "category": "body",
-      "gender": ["female"],
+      "gender": [
+        "female"
+      ],
       "modelUrl": "/assets/bodies/female/anya_body.glb",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
@@ -221,9 +332,11 @@
     {
       "id": "body_female_anya_v2",
       "version": "2.0.0",
-      "name": "Anya v2 — Canonical Female Base Body",
+      "name": "Anya v2 \u2014 Canonical Female Base Body",
       "category": "body",
-      "gender": ["female"],
+      "gender": [
+        "female"
+      ],
       "modelUrl": "/assets/bodies/female/female_base_v2.glb",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
@@ -283,15 +396,30 @@
       "version": "1.0.0",
       "name": "Violet low twin tails",
       "category": "hair",
-      "gender": ["female"],
+      "gender": [
+        "female"
+      ],
       "modelUrl": "/assets/hair/anya_low_twins.glb",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
-      "compatibleBodyPresets": ["female_petite", "female_slim", "female_athletic", "female_strong", "female_full_bodied"],
-      "supportedMorphs": ["bodyMass", "chestWidth", "torsoDepth", "chestContour"],
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "chestWidth",
+        "torsoDepth",
+        "chestContour"
+      ],
       "defaultMorphs": {},
       "assetQuality": "temporary_dev",
-      "limitations": ["Anya v2 preview. Independent tail sway in Creator. Extreme turns and layered collars may clip."],
+      "limitations": [
+        "Anya v2 preview. Independent tail sway in Creator. Extreme turns and layered collars may clip."
+      ],
       "license": {
         "type": "MIT",
         "source": "https://github.com/Arxana04/Morphora (Anya v2 rig)"
@@ -303,7 +431,9 @@
       "version": "2.0.0",
       "name": "White crew-neck T-shirt (Anya v2)",
       "category": "upperClothing",
-      "gender": ["female"],
+      "gender": [
+        "female"
+      ],
       "modelUrl": "/assets/clothing/female/crew_tee.glb",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
@@ -343,7 +473,9 @@
       "version": "2.0.0",
       "name": "Basic black hoodie (Anya v2)",
       "category": "upperClothing",
-      "gender": ["female"],
+      "gender": [
+        "female"
+      ],
       "modelUrl": "/assets/clothing/female/hoodie.glb",
       "thumbnailUrl": "/assets/clothing/female/hoodie.png",
       "rigVersion": "humanoid_v1",
@@ -384,7 +516,9 @@
       "version": "2.0.0",
       "name": "Neutral black shorts (Anya v2)",
       "category": "lowerClothing",
-      "gender": ["female"],
+      "gender": [
+        "female"
+      ],
       "modelUrl": "/assets/clothing/female/shorts.glb",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
@@ -1387,6 +1521,197 @@
       "compatibleBodies": [
         "body_female_anya_v2@2.0.0"
       ]
+    },
+    {
+      "id": "gaby_hybrid_v1",
+      "version": "1.0.0",
+      "name": "Gaby (Alex + Anya hybrid)",
+      "category": "hair",
+      "gender": [
+        "female",
+        "male"
+      ],
+      "modelUrl": "/assets/hair/gaby_hybrid_v1.glb",
+      "thumbnailUrl": "/assets/hair/gaby_hybrid.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "rigid",
+      "defaultSocket": "socket_head_top",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied",
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Hybrid composed from Alex V2 crown/bangs, Anya wolf-cut base, and UHCE V2 compact high-tie rear bundle."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "hair_gaby_half_tied_v1",
+      "version": "1.0.0",
+      "name": "Gaby Half-Tied Hair",
+      "category": "hair",
+      "gender": [
+        "female",
+        "male"
+      ],
+      "modelUrl": "/assets/hair/hair_gaby_half_tied_v1.glb",
+      "thumbnailUrl": "/assets/hair/gaby_half_tied.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "rigid",
+      "defaultSocket": "socket_head_top",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied",
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Simplified half-tied anime hairstyle (5,732 tris, 2 materials) with swept-back upper hair, small rear half-ponytail, loose layered nape, and restrained dark brown palette.",
+        "Goggles remain a separate accessory; visual clearance verified with mock goggles only until the final Gaby goggle & jacket assets are mounted."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "luffy_template_v1",
+      "version": "1.0.0",
+      "name": "Luffy (Universal Template)",
+      "category": "hair",
+      "gender": [
+        "male",
+        "female"
+      ],
+      "modelUrl": "/assets/hair/luffy_template_v1.glb",
+      "thumbnailUrl": "/assets/hair/luffy_template.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "rigid",
+      "defaultSocket": "socket_head_top",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy",
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Generated from the Universal Authored-Lock Hair Template (reverse-engineered from Alex V2 & Iris Wolfcut); zero character-specific geometry code."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "hair_short_layered_v2",
+      "version": "1.0.0",
+      "name": "Short Layered Hair",
+      "category": "hair",
+      "gender": [
+        "male",
+        "female"
+      ],
+      "modelUrl": "/assets/hair/hair_short_layered_v2.glb",
+      "thumbnailUrl": "/assets/hair/hair_short_layered_v2.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "rigid",
+      "defaultSocket": "socket_head_top",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy",
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Replaces scrapped short_layered_v1 / hair_short_layered_hcp_v1. Built locally with HCP V1 plan metadata, Alex V2 head fit, and Iris-calibrated canonical streams (1 material, <= 12,000 tris)."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "hair_windswept_layered_v1",
+      "version": "1.0.0",
+      "name": "Windswept Layered Hair",
+      "category": "hair",
+      "gender": [
+        "male",
+        "female"
+      ],
+      "modelUrl": "/assets/hair/hair_windswept_layered_v1.glb",
+      "thumbnailUrl": "/assets/hair/hair_windswept_layered_v1.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "rigid",
+      "defaultSocket": "socket_head_top",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy",
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Simplified medium-short windswept charcoal-black hairstyle fitted to Alex V2 head (39 locks, 6,414 tris, 1 material, medium animation profile)."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
     }
   ]
 }

@@ -5,8 +5,10 @@ export const hairStyles = [
   'spiky', 'tousled', 'layered', 'wolf', 'bob', 'hime', 'long', 'ponytail', 'twinTails', 'custom',
 ] as const;
 export const hairFringes = ['none', 'spikes', 'swept', 'curtain', 'blunt'] as const;
+export const hairFlows = ['down', 'forward', 'backward', 'sideways'] as const;
 export type HairStyleId = (typeof hairStyles)[number];
 export type HairFringeId = (typeof hairFringes)[number];
+export type HairFlowId = (typeof hairFlows)[number];
 
 /** One slider definition drives validation, the panel and the MCP documentation. */
 export const hairControls = {
@@ -27,8 +29,11 @@ export const hairControls = {
   tipBlend: { label: 'Tip color reach', min: 0, max: 1, step: 0.02, unit: '', group: 'Color' },
   accentAmount: { label: 'Accent locks', min: 0, max: 1, step: 0.02, unit: '', group: 'Color' },
   shade: { label: 'Painted shading', min: 0, max: 1, step: 0.02, unit: '', group: 'Color' },
-  bulk: { label: 'Thickness', min: 0, max: 1, step: 0.05, unit: '', group: 'Shape' },
-  sideburns: { label: 'Sideburns', min: 0, max: 1, step: 0.05, unit: '', group: 'Shape' },
+  stiffness: { label: 'Stiffness', min: 0, max: 1, step: 0.02, unit: '', group: 'Advanced' },
+  gravity: { label: 'Gravity influence', min: 0, max: 1, step: 0.02, unit: '', group: 'Advanced' },
+  thickness: { label: 'Thickness', min: 0.4, max: 2.5, step: 0.05, unit: '×', group: 'Advanced' },
+  taper: { label: 'Taper', min: 0, max: 1, step: 0.02, unit: '', group: 'Advanced' },
+  layering: { label: 'Layering', min: 0, max: 1, step: 0.02, unit: '', group: 'Advanced' },
 } as const;
 export type HairControl = keyof typeof hairControls;
 
@@ -80,10 +85,13 @@ export const hairDesignSchema = z.object({
   accentAmount: control('accentAmount'),
   /** Designs saved before this setting existed have none, and keep their flat look. */
   shade: control('shade').optional(),
-  /** Extra thickness of a tousled mass, for full hair with short tufts. Absent: none. */
-  bulk: control('bulk').optional(),
-  /** Hair in front of the ears, down to the earlobe at 1. Absent: none. */
-  sideburns: control('sideburns').optional(),
+  /** Natural growth controls (all optional so legacy saves keep identical geometry). */
+  stiffness: control('stiffness').optional(),
+  gravity: control('gravity').optional(),
+  flow: z.enum(hairFlows).optional(),
+  thickness: control('thickness').optional(),
+  taper: control('taper').optional(),
+  layering: control('layering').optional(),
   baseColor: hex,
   tipColor: hex,
   accentColor: hex,
@@ -173,4 +181,49 @@ export function editHairDesign(current: HairDesign, patch: Record<string, unknow
     throw new Error(`Invalid hair setting ${issue.path.join('.') || 'design'}: ${issue.message}`);
   }
   return { design: parsed.data, warnings };
+}
+
+/**
+ * Non-destructive customization parameters applied on top of any existing
+ * authored wardrobe hairstyle (Alex V2, Anya, anime cast, etc.).
+ * At neutral defaults, the original geometry, normals and materials remain byte-identical.
+ */
+export const authoredHairEditSchema = z.object({
+  frontLength: z.number().finite().min(-0.8).max(2).default(0),
+  sideLength: z.number().finite().min(-0.8).max(2).default(0),
+  backLength: z.number().finite().min(-0.8).max(2).default(0),
+  volume: z.number().finite().min(-0.4).max(1.2).default(0),
+  thickness: z.number().finite().min(0.5).max(2).default(1),
+  stiffness: z.number().finite().min(0).max(1).default(0.5),
+  gravity: z.number().finite().min(0).max(1).default(0.45),
+  flow: z.enum(hairFlows).default('down'),
+  taper: z.number().finite().min(-0.5).max(1).default(0),
+  tintColor: hex.optional(),
+});
+export type AuthoredHairEdit = z.infer<typeof authoredHairEditSchema>;
+
+export const neutralAuthoredHairEdit: AuthoredHairEdit = {
+  frontLength: 0,
+  sideLength: 0,
+  backLength: 0,
+  volume: 0,
+  thickness: 1,
+  stiffness: 0.5,
+  gravity: 0.45,
+  flow: 'down',
+  taper: 0,
+};
+
+export function isNeutralAuthoredHairEdit(edit?: AuthoredHairEdit | null): boolean {
+  if (!edit) return true;
+  return (
+    Math.abs(edit.frontLength) < 1e-4 &&
+    Math.abs(edit.sideLength) < 1e-4 &&
+    Math.abs(edit.backLength) < 1e-4 &&
+    Math.abs(edit.volume) < 1e-4 &&
+    Math.abs(edit.thickness - 1) < 1e-4 &&
+    Math.abs(edit.taper) < 1e-4 &&
+    edit.flow === 'down' &&
+    !edit.tintColor
+  );
 }

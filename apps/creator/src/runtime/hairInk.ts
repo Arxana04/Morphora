@@ -24,3 +24,106 @@ export function tintHairInk(parent: T.Object3D, design: Pick<HairDesign, 'baseCo
     (ink.value as T.Color).copy(color ?? own);
   });
 }
+
+export interface CanonicalHairShaderUniforms {
+  uGlintIntensity: { value: number };
+  uLayerDefinition: { value: number };
+}
+
+/**
+ * Extends an existing Morphora hair material (MeshStandardMaterial / MeshToonMaterial)
+ * to consume canonical vertex streams (`_hairglint`, `_hairlayer`) when present.
+ * Leaves non-canonical materials untouched; updates cleanly via uniforms without rebuilding geometry.
+ */
+export function attachCanonicalHairShader(
+  material: T.MeshStandardMaterial | T.MeshToonMaterial,
+  geometry: T.BufferGeometry,
+  options: { glintIntensity?: number; layerDefinition?: number } = {},
+): CanonicalHairShaderUniforms | null {
+  const hasGlint = Boolean(geometry.getAttribute('_hairglint'));
+  const hasLayer = Boolean(geometry.getAttribute('_hairlayer'));
+  if (!hasGlint && !hasLayer) return null;
+
+  const existing = material.userData.canonicalHairUniforms as CanonicalHairShaderUniforms | undefined;
+  if (existing) {
+    if (options.glintIntensity !== undefined) existing.uGlintIntensity.value = options.glintIntensity;
+    if (options.layerDefinition !== undefined) existing.uLayerDefinition.value = options.layerDefinition;
+    return existing;
+  }
+
+  const uniforms: CanonicalHairShaderUniforms = {
+    uGlintIntensity: { value: options.glintIntensity ?? 0.35 },
+    uLayerDefinition: { value: options.layerDefinition ?? 0.14 },
+  };
+  material.userData.canonicalHairUniforms = uniforms;
+  const prevCompile = material.onBeforeCompile;
+  const prevKey = material.customProgramCacheKey?.bind(material);
+  material.customProgramCacheKey = () =>
+    `${prevKey ? prevKey() + '|' : ''}morphora-canonical-hair-v1-${hasGlint ? 1 : 0}-${hasLayer ? 1 : 0}`;
+  material.onBeforeCompile = (shader, renderer) => {
+    prevCompile?.call(material, shader, renderer);
+    shader.uniforms.uGlintIntensity = uniforms.uGlintIntensity;
+    shader.uniforms.uLayerDefinition = uniforms.uLayerDefinition;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+${hasGlint ? 'attribute float _hairglint;' : ''}
+${hasLayer ? 'attribute float _hairlayer;' : ''}
+varying float vHairGlint;
+varying float vHairLayer;`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+vHairGlint = ${hasGlint ? '_hairglint' : '0.0'};
+vHairLayer = ${hasLayer ? '_hairlayer' : '1.0'};`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+uniform float uGlintIntensity;
+uniform float uLayerDefinition;
+varying float vHairGlint;
+varying float vHairLayer;`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `
+        // Categorical underlayer separation (layer 0 = scalp/under-cap)
+        float underOcclusion = 1.0 - uLayerDefinition * (1.0 - clamp(vHairLayer, 0.0, 1.0));
+        outgoingLight *= underOcclusion;
+        // Directional lock-local glint crest driven by Iris _hairglint mask & transported normal
+        float glintView = pow(clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
+        outgoingLight += outgoingLight * (clamp(vHairGlint, 0.0, 1.0) * uGlintIntensity * (0.35 + 0.65 * glintView));
+        #include <opaque_fragment>`,
+      );
+  };
+  material.needsUpdate = true;
+  return uniforms;
+}
+
+/**
+ * Traverses a character object tree and idempotently attaches the canonical hair shader
+ * to every mesh whose geometry actually carries `_hairglint` or `_hairlayer` attributes.
+ * Updates live uniforms in-place on subsequent calls without recompiling shaders.
+ */
+export function applyCanonicalHairShaderToTree(
+  root: T.Object3D,
+  options: { glintIntensity?: number; layerDefinition?: number } = {},
+): number {
+  let attached = 0;
+  root.traverse((node) => {
+    if (!(node instanceof T.Mesh)) return;
+    const g = node.geometry;
+    if (!g || (!g.getAttribute('_hairglint') && !g.getAttribute('_hairlayer'))) return;
+    const mats = Array.isArray(node.material) ? node.material : [node.material];
+    for (const m of mats) {
+      if (m instanceof T.MeshStandardMaterial || m instanceof T.MeshToonMaterial) {
+        if (attachCanonicalHairShader(m, g, options)) attached++;
+      }
+    }
+  });
+  return attached;
+}

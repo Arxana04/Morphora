@@ -1,11 +1,80 @@
 import * as T from 'three';
 import type { HairDesign } from '@character-studio/shared-types';
 import { direction, HairField, type HairSurface } from './field.js';
-import { clippedLine, growHair, lineOf, massLift, napeLine, undercutLine, type GrownLock, type HairTie } from './grow.js';
+import { clippedLine, growHair, hairline, massLift, napeLine, undercutLine, type GrownLock, type HairTie } from './grow.js';
 
 export { HairField, direction, type HairSurface } from './field.js';
 export { growHair, hairline, undercutLine, type GrownLock, type Growth } from './grow.js';
 export { curlPath } from './curl.js';
+export {
+  evalCubicBezier,
+  sampleCenterline,
+  relaxRestingCurve,
+  applyUniversalCurl,
+  computeTransportFrames,
+  evaluateProfile,
+  sculptedProfileKnots,
+  type TransportedFrame,
+  type ProfileValues,
+  type RestingCurveOptions,
+} from './frame.js';
+export { evaluateHairline, resolveAttachment, projectToTangent, evaluateGrowthTangent } from './scalp.js';
+export { evaluateMasses, constrainPointToMass, type EvaluatedMass } from './mass.js';
+export { buildBundleLocks, type BundleTieBand, type GeneratedBundle } from './bundle.js';
+export {
+  createUniversalMesher,
+  finalizeGeometry,
+  stylizedMassNormal,
+  sweepUniversalLock,
+  countFlippedArea,
+  type UniversalMesher,
+} from './universalLock.js';
+export { buildUniversalHair, applyUniversalHairControl, type UniversalHairBuild } from './universal.js';
+export { evaluateBarycentricRoot, evaluateScalpCoverage, type BarycentricRootAttachment, type ScalpCoverageReport } from './scalpFlow.js';
+export { createGabyBenchmarkBlueprint, universalHairPresets } from './universalPresets.js';
+export {
+  reconstructHairFromViews,
+  type ReferenceViewName,
+  type ReferenceHairObservation,
+  type ReconstructionEnergyBreakdown,
+  type ReconstructionResult,
+} from './reconstruct.js';
+export { applyAuthoredHairEdit, restoreAuthoredHair } from './adaptAuthored.js';
+export { INHERITED_HAIR_PROFILES, selectInheritedProfile, type InheritedHairProfile } from './profiles.js';
+export { buildFromHairTemplate, LUFFY_HAIR_TEMPLATE, type HairTemplateConfig } from './template.js';
+export {
+  CANONICAL_HAIR_RECIPE_V1,
+  isNeutralCanonicalControls,
+  extractCanonicalLockTemplates,
+  deformCanonicalLockTemplate,
+  reconstructFromCanonicalRecipe,
+  type CanonicalLayerRole,
+  type CanonicalRegionRole,
+  type CanonicalLockTemplate,
+  type CanonicalDeformControls,
+} from './canonicalRecipe.js';
+export {
+  analyzeHairFlow,
+  type FlowVectorSample,
+  type HairFlowAnalysis,
+  type RegionalFlowSummary,
+} from './flowAnalysis.js';
+export {
+  planHairConstruction,
+  validateHairConstructionPlan,
+  executeHairConstructionPlan,
+  refineHairConstructionPlan,
+  exportHairBlueprint,
+  importHairBlueprint,
+  type HairstyleFamily,
+  type HairConstructionOp,
+  type HairConstructionEvidence,
+  type HairConstructionPlan,
+  type HairPlannerProvider,
+  type PlanValidationResult,
+  type RefinementIterationRecord,
+  type RefinementResult,
+} from './planner.js';
 
 const V = T.Vector3;
 const { clamp, lerp, smoothstep } = T.MathUtils;
@@ -102,13 +171,21 @@ function sweep(out: Mesher, lock: GrownLock, field: HairField, palette: Palette,
 
     const root = lock.root ?? 0.62;
     const swell = root + (1 - root) * smoothstep(t, 0, 0.28);
-    const { shade } = palette;
-    const taper = lock.blunt ? (shade ? lerp(1, 0.5, smoothstep(t, 0.82, 1)) : lerp(1, 0.6, smoothstep(t, 0.92, 1))) : Math.pow(1 - smoothstep(t, lock.full ?? 0.35, 1.02), 0.8);
+    const { shade, thickness, taper: taperPref } = palette;
+    const defaultTaper = lock.blunt ? (shade ? lerp(1, 0.5, smoothstep(t, 0.82, 1)) : lerp(1, 0.6, smoothstep(t, 0.92, 1))) : Math.pow(1 - smoothstep(t, lock.full ?? 0.35, 1.02), 0.8);
+    const bluntTaper = lerp(1, 0.58, smoothstep(t, 0.84, 1));
+    const sharpTaper = Math.pow(1 - smoothstep(t, lock.full ?? 0.3, 1.0), 0.92);
+    const taper = taperPref !== undefined ? lerp(bluntTaper, sharpTaper, taperPref) : defaultTaper;
     const { mass } = lock;
     const ribbon = mass === undefined || lock.blunt;
     const half = Math.max(0.0002, lock.width * (ribbon ? swell * taper : claw(t)));
     // Tufts are full in depth too, or the silhouette would show ribbons edge on.
-    const depth = ribbon ? Math.max(0.00015, Math.min(half * 0.36, 0.0052)) : half * lerp(0.3, 0.8, smoothstep(t, 0.05, 0.5));
+    // Calibrated against approved authored hair assets (W/D 1.27..1.64) when painted shading / thickness is active.
+    const thickScale = thickness ?? 1;
+    const ribbonDepth = shade > 0 || thickness !== undefined
+      ? Math.max(0.0002, Math.min(half * 0.48, 0.0085))
+      : Math.max(0.00015, Math.min(half * 0.36, 0.0052));
+    const depth = (ribbon ? ribbonDepth : half * lerp(0.34, 0.82, smoothstep(t, 0.05, 0.5))) * thickScale;
     const crescent = ribbon ? half * 0.24 : 0;
     // Painted shade replaces the tip blend on the lit part of a mass.
     const reach = plain ? 0 : palette.reach * (mass === undefined ? 1 : lerp(1, mass, Math.min(1, 1.5 * shade)));
@@ -178,7 +255,7 @@ function body(out: Mesher, field: HairField, design: HairDesign, palette: Palett
   const p = new V(), n = new V(), c = palette.base.clone(), dim = new T.Color(), ink = new T.Color();
   c.multiplyScalar(lerp(1, MASS_GAIN, Math.min(1, 1.5 * palette.shade)));
   massShade(c, palette, dim);
-  const line = lineOf(design);
+  const line = design.undercutColor ? undercutLine : hairline;
   for (let r = 0; r <= rows; r++) for (let a = 0; a <= columns; a++) {
     const az = (a / columns) * 2 * Math.PI;
     const el = lerp(Math.PI / 2, line(az), r / rows);
@@ -267,6 +344,8 @@ interface Palette {
   undercut: T.Color;
   reach: number;
   shade: number;
+  thickness?: number;
+  taper?: number;
 }
 
 export interface HairBuild {
@@ -287,10 +366,12 @@ export function buildHair(design: HairDesign, field: HairField): HairBuild {
     undercut: new T.Color(design.undercutColor ?? design.baseColor).multiplyScalar(MASS_GAIN),
     reach: design.tipBlend,
     shade: design.shade ?? 0,
+    ...(design.thickness !== undefined && { thickness: design.thickness }),
+    ...(design.taper !== undefined && { taper: design.taper }),
   };
   const out = new Mesher();
   if (design.style === 'tousled') body(out, field, design, palette);
-  else if (design.style !== 'custom' || locks.length) cap(out, field, palette.base, palette.shade, lineOf(design));
+  else if (design.style !== 'custom' || locks.length) cap(out, field, palette.base, palette.shade, design.undercutColor ? undercutLine : hairline);
   if (design.undercutColor && design.style !== 'custom') clipped(out, field, palette.undercut);
   locks.forEach((lock, i) => {
     let length = 0;
