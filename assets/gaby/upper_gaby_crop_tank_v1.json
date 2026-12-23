@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "upper_gaby_crop_tank_v1",
+  "name": "Gaby Cropped Tank Top",
+  "category": "upper-clothing",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "female_petite",
+    "female_slim",
+    "female_athletic",
+    "female_strong",
+    "female_full_bodied"
+  ],
+  "skeleton": "humanoid_v1",
+  "bodyRevision": "2.0.0",
+  "baseBodyAssetId": "body_female_anya_v2",
+  "baseBodySha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
+  "attachmentType": "skinned",
+  "defaultSocket": null,
+  "materialProfile": "fabric",
+  "triangles": 3192,
+  "vertices": 1600,
+  "materials": 2,
+  "styleGuardLimit": 6000,
+  "sha256": "d29e3532b65256112cbea71a8e5a08da52750aeebba91a8fe1d749470642bd9f",
+  "sizeBytes": 127372,
+  "bboxMin": [
+    -0.1441,
+    0.98,
+    -0.0854
+  ],
+  "bboxMax": [
+    0.1447,
+    1.2295,
+    0.0983
+  ],
+  "description": "Fitted matte charcoal cropped tank top over canonical Anya V2 female torso.",
+  "contributor": "Mahi (Arxana04)",
+  "license": "MIT"
+}

@@ -5,9 +5,11 @@
     {
       "id": "body_male_alex",
       "version": "1.0.0",
-      "name": "Alex — Male Base Body",
+      "name": "Alex \u2014 Male Base Body",
       "category": "body",
-      "gender": ["male"],
+      "gender": [
+        "male"
+      ],
       "modelUrl": "/assets/bodies/male/alex_body.glb",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
@@ -58,16 +60,33 @@
       "version": "1.0.0",
       "name": "White crew-neck T-shirt",
       "category": "upperClothing",
-      "gender": ["male"],
+      "gender": [
+        "male"
+      ],
       "modelUrl": "/assets/clothing/male/crew_tee.glb",
       "thumbnailUrl": "/assets/clothing/male/crew_tee.png",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
-      "compatibleBodyPresets": ["male_slim", "male_lean", "male_athletic", "male_muscular", "male_heavy"],
-      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth"],
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth"
+      ],
       "defaultMorphs": {},
       "assetQuality": "production",
-      "limitations": ["Tailored to Alex's humanoid_v1 bind pose."],
+      "limitations": [
+        "Tailored to Alex's humanoid_v1 bind pose."
+      ],
       "license": {
         "type": "MIT",
         "source": "https://github.com/Arxana04/character-library (Alex rig)"
@@ -79,16 +98,36 @@
       "version": "1.0.0",
       "name": "Ivory vest & green tie",
       "category": "upperClothing",
-      "gender": ["male"],
+      "gender": [
+        "male"
+      ],
       "modelUrl": "/assets/clothing/male/academy_shirt.glb",
       "thumbnailUrl": "/assets/clothing/male/academy_shirt.png",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
-      "compatibleBodyPresets": ["male_slim", "male_lean", "male_athletic", "male_muscular", "male_heavy"],
-      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth", "armFit"],
-      "defaultMorphs": {"armFit": 1},
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "armFit"
+      ],
+      "defaultMorphs": {
+        "armFit": 1
+      },
       "assetQuality": "production",
-      "limitations": ["Tailored to Alex's humanoid_v1 bind pose."],
+      "limitations": [
+        "Tailored to Alex's humanoid_v1 bind pose."
+      ],
       "license": {
         "type": "MIT",
         "source": "https://github.com/Arxana04/character-library (Alex rig)"
@@ -99,80 +138,152 @@
       "id": "alex_charcoal",
       "name": "Charcoal plaid overshirt",
       "version": "1.0.0",
-      "gender": ["male"],
+      "gender": [
+        "male"
+      ],
       "category": "upperClothing",
       "modelUrl": "/assets/clothing/male/charcoal.glb",
       "thumbnailUrl": "/assets/clothing/male/charcoal.png",
       "attachmentType": "skinned",
       "rigVersion": "humanoid_v1",
-      "compatibleBodyPresets": ["male_lean"],
-      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth"],
+      "compatibleBodyPresets": [
+        "male_lean"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth"
+      ],
       "defaultMorphs": {},
       "assetQuality": "temporary_dev",
-      "limitations": ["Alex lean preview. Skinned folds. Possible clipping in sprints, jumps and extreme poses. Hidden torso clearance unverified."],
-      "license": {"type": "MIT", "source": "https://github.com/Arxana04/character-library (Alex rig)"},
+      "limitations": [
+        "Alex lean preview. Skinned folds. Possible clipping in sprints, jumps and extreme poses. Hidden torso clearance unverified."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
       "status": "available"
     },
     {
       "id": "alex_gakuran",
       "name": "Gakuran with white shirt",
       "version": "1.0.0",
-      "gender": ["male"],
+      "gender": [
+        "male"
+      ],
       "category": "upperClothing",
       "modelUrl": "/assets/clothing/male/gakuran.glb",
       "thumbnailUrl": "/assets/clothing/male/gakuran.png",
       "attachmentType": "skinned",
       "rigVersion": "humanoid_v1",
-      "compatibleBodyPresets": ["male_lean"],
-      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth"],
+      "compatibleBodyPresets": [
+        "male_lean"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth"
+      ],
       "defaultMorphs": {},
       "assetQuality": "temporary_dev",
-      "limitations": ["Alex lean preview. Skinned folds. Possible clipping in sprints, jumps and extreme poses. Hidden torso clearance unverified."],
-      "license": {"type": "MIT", "source": "https://github.com/Arxana04/character-library (Alex rig)"},
+      "limitations": [
+        "Alex lean preview. Skinned folds. Possible clipping in sprints, jumps and extreme poses. Hidden torso clearance unverified."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
       "status": "available"
     },
     {
       "id": "alex_hoodie",
       "name": "Black pullover hoodie",
       "version": "1.0.0",
-      "gender": ["male"],
+      "gender": [
+        "male"
+      ],
       "category": "upperClothing",
       "modelUrl": "/assets/clothing/male/hoodie.glb",
       "thumbnailUrl": "/assets/clothing/male/hoodie.png",
       "attachmentType": "skinned",
       "rigVersion": "humanoid_v1",
-      "compatibleBodyPresets": ["male_lean"],
-      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth"],
+      "compatibleBodyPresets": [
+        "male_lean"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth"
+      ],
       "defaultMorphs": {},
       "assetQuality": "temporary_dev",
-      "limitations": ["Lean Alex. Extreme body sliders can clip. Skinned folds may pinch at the armpits. Hidden torso clearance unverified."],
-      "license": {"type": "MIT", "source": "https://github.com/Arxana04/character-library (Alex rig)"},
+      "limitations": [
+        "Lean Alex. Extreme body sliders can clip. Skinned folds may pinch at the armpits. Hidden torso clearance unverified."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
       "status": "available"
     },
     {
       "id": "alex_trousers",
       "name": "Relaxed charcoal trousers",
       "version": "1.0.0",
-      "gender": ["male"],
+      "gender": [
+        "male"
+      ],
       "category": "lowerClothing",
       "modelUrl": "/assets/clothing/male/trousers.glb",
       "thumbnailUrl": "/assets/clothing/male/trousers.png",
       "attachmentType": "skinned",
       "rigVersion": "humanoid_v1",
-      "compatibleBodyPresets": ["male_slim", "male_lean", "male_athletic", "male_muscular", "male_heavy"],
-      "supportedMorphs": ["bodyMass", "muscularity", "shoulderWidth", "chestWidth", "waistWidth", "hipWidth", "bendLeft", "bendRight"],
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "bendLeft",
+        "bendRight"
+      ],
       "defaultMorphs": {},
       "assetQuality": "temporary_dev",
-      "limitations": ["Alex preview. Pelvis and upper thigh skin unavailable. Bare feet only. Possible clipping in motion and at slider extremes."],
-      "license": {"type": "MIT", "source": "https://github.com/Arxana04/character-library (Alex rig)"},
+      "limitations": [
+        "Alex preview. Pelvis and upper thigh skin unavailable. Bare feet only. Possible clipping in motion and at slider extremes."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/character-library (Alex rig)"
+      },
       "status": "available"
     },
     {
       "id": "body_female_anya",
       "version": "1.0.0",
-      "name": "Anya — Female Base Body",
+      "name": "Anya \u2014 Female Base Body",
       "category": "body",
-      "gender": ["female"],
+      "gender": [
+        "female"
+      ],
       "modelUrl": "/assets/bodies/female/anya_body.glb",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
@@ -221,9 +332,11 @@
     {
       "id": "body_female_anya_v2",
       "version": "2.0.0",
-      "name": "Anya v2 — Canonical Female Base Body",
+      "name": "Anya v2 \u2014 Canonical Female Base Body",
       "category": "body",
-      "gender": ["female"],
+      "gender": [
+        "female"
+      ],
       "modelUrl": "/assets/bodies/female/female_base_v2.glb",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
@@ -283,15 +396,30 @@
       "version": "1.0.0",
       "name": "Violet low twin tails",
       "category": "hair",
-      "gender": ["female"],
+      "gender": [
+        "female"
+      ],
       "modelUrl": "/assets/hair/anya_low_twins.glb",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
-      "compatibleBodyPresets": ["female_petite", "female_slim", "female_athletic", "female_strong", "female_full_bodied"],
-      "supportedMorphs": ["bodyMass", "chestWidth", "torsoDepth", "chestContour"],
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [
+        "bodyMass",
+        "chestWidth",
+        "torsoDepth",
+        "chestContour"
+      ],
       "defaultMorphs": {},
       "assetQuality": "temporary_dev",
-      "limitations": ["Anya v2 preview. Independent tail sway in Creator. Extreme turns and layered collars may clip."],
+      "limitations": [
+        "Anya v2 preview. Independent tail sway in Creator. Extreme turns and layered collars may clip."
+      ],
       "license": {
         "type": "MIT",
         "source": "https://github.com/Arxana04/Morphora (Anya v2 rig)"
@@ -303,7 +431,9 @@
       "version": "2.0.0",
       "name": "White crew-neck T-shirt (Anya v2)",
       "category": "upperClothing",
-      "gender": ["female"],
+      "gender": [
+        "female"
+      ],
       "modelUrl": "/assets/clothing/female/crew_tee.glb",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
@@ -343,7 +473,9 @@
       "version": "2.0.0",
       "name": "Basic black hoodie (Anya v2)",
       "category": "upperClothing",
-      "gender": ["female"],
+      "gender": [
+        "female"
+      ],
       "modelUrl": "/assets/clothing/female/hoodie.glb",
       "thumbnailUrl": "/assets/clothing/female/hoodie.png",
       "rigVersion": "humanoid_v1",
@@ -384,7 +516,9 @@
       "version": "2.0.0",
       "name": "Neutral black shorts (Anya v2)",
       "category": "lowerClothing",
-      "gender": ["female"],
+      "gender": [
+        "female"
+      ],
       "modelUrl": "/assets/clothing/female/shorts.glb",
       "rigVersion": "humanoid_v1",
       "attachmentType": "skinned",
@@ -1387,6 +1521,351 @@
       "compatibleBodies": [
         "body_female_anya_v2@2.0.0"
       ]
+    },
+    {
+      "id": "hair_gaby_half_tied_v1",
+      "version": "1.0.0",
+      "name": "Gaby Half-Tied Hair",
+      "category": "hair",
+      "gender": [
+        "female",
+        "male"
+      ],
+      "modelUrl": "/assets/hair/hair_gaby_half_tied_v1.glb",
+      "thumbnailUrl": "/assets/hair/gaby_half_tied.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "rigid",
+      "defaultSocket": "socket_head_top",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied",
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Simplified half-tied anime hairstyle (5,732 tris, 2 materials) with swept-back upper hair, small rear half-ponytail, loose layered nape, and restrained dark brown palette.",
+        "Goggles remain a separate accessory; visual clearance verified with mock goggles only until the final Gaby goggle & jacket assets are mounted."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "upper_gaby_crop_tank_v1",
+      "version": "1.0.0",
+      "name": "Gaby Cropped Tank Top",
+      "category": "upperClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/upper_gaby_crop_tank_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Fitted matte charcoal cropped tank top over canonical Anya V2 female torso."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "upper_gaby_oversized_jacket_v1",
+      "version": "1.0.0",
+      "name": "Gaby Oversized Asymmetric Jacket",
+      "category": "upperClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/upper_gaby_oversized_jacket_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Open oversized mechanic jacket slipped off left shoulder only with right shoulder covered, burnt-orange interior lining, cuffs, and removable back gear emblem."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "lower_gaby_wide_trousers_v1",
+      "version": "1.0.0",
+      "name": "Gaby Wide Baggy Trousers",
+      "category": "lowerClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/lower_gaby_wide_trousers_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Wide baggy dark charcoal mechanic trousers gathering cleanly over boot shafts with cargo pockets."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "footwear_gaby_chunky_boots_v1",
+      "version": "1.0.0",
+      "name": "Gaby Chunky Thick-Soled Boots",
+      "category": "footwear",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/footwear_gaby_chunky_boots_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Chunky matte leather mechanic boots with thick layered rubber platform soles (32 mm) and twin silver-buckled straps."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "accessory_gaby_goggles_v1",
+      "version": "1.0.0",
+      "name": "Gaby Mechanic Goggles",
+      "category": "accessories",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/accessory_gaby_goggles_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "rigid",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Amber-lens mechanic goggles resting on top of the approved half-tied hair crown with curved strap."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available",
+      "defaultSocket": "socket_head_top"
+    },
+    {
+      "id": "accessory_gaby_choker_v1",
+      "version": "1.0.0",
+      "name": "Gaby Leather Choker",
+      "category": "accessories",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/accessory_gaby_choker_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Simple dark leather neck band with small silver buckle weighted smoothly across Neck/Chest."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available",
+      "defaultSocket": "neck"
+    },
+    {
+      "id": "accessory_gaby_wristband_v1",
+      "version": "1.0.0",
+      "name": "Gaby Wristband Cuffs",
+      "category": "accessories",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/accessory_gaby_wristband_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Thick dark wrist cuff bands leaving palms and fingers completely bare (not gloves)."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available",
+      "defaultSocket": "wrists"
+    },
+    {
+      "id": "accessory_gaby_utility_belt_v1",
+      "version": "1.0.0",
+      "name": "Gaby Utility Waist Belt",
+      "category": "accessories",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/accessory_gaby_utility_belt_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Continuous leather waist belt fitted over trouser waistband with rectangular silver buckle and belt loops."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available",
+      "defaultSocket": "waist"
+    },
+    {
+      "id": "accessory_gaby_thigh_tool_pouch_v1",
+      "version": "1.0.0",
+      "name": "Gaby Thigh Tool Pouch",
+      "category": "accessories",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/accessory_gaby_thigh_tool_pouch_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Volumetric mechanic tool pouch with top opening mounted to outer right thigh over wide trousers."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available",
+      "defaultSocket": "right_thigh"
+    },
+    {
+      "id": "tool_gaby_wrench_v1",
+      "version": "1.0.0",
+      "name": "Gaby Open-Ended Wrench",
+      "category": "accessories",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/tool_gaby_wrench_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "rigid",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Stylized muted-silver open-ended wrench seated inside the right thigh pouch with head clearly visible above opening."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available",
+      "defaultSocket": "right_thigh_pouch"
     }
   ]
 }

@@ -75,7 +75,9 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
 
   /** A fresh copy, so saving never replaces the example or an earlier copy. */
   function openCustom() {
-    const config = structuredClone(customModel(name).config)
+    const source = customModel(name).config
+    if (!source) return
+    const config = structuredClone(source)
     config.characterId = 'char_' + crypto.randomUUID().slice(0, 18)
     const now = new Date().toISOString()
     useCreatorStore.getState().openSavedCharacter({ id: config.characterId, updatedAt: now, config })
@@ -102,7 +104,7 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
         <button onClick={studio ? () => setStudio(false) : close}>{studio ? '← Anime models' : '← Back'}</button>
         <MorphoraWordmark />
         <strong>{studio ? 'Creator Studio · ' + characterLabel(name, classic) : 'Anime models'}</strong>
-        {!studio && <button className="cast-export cast-open" onClick={custom ? openCustom : openStudio}>Open in Studio</button>}
+        {!studio && (!custom || customModel(name).config) && <button className="cast-export cast-open" onClick={custom ? openCustom : openStudio}>Open in Studio</button>}
         <ThemeToggle />
       </header>
       <nav aria-label="Characters" hidden={studio}>

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "face_gaby_v1",
+  "version": "1.0.0",
+  "name": "Gaby \u2014 Original Female Face",
+  "category": "face",
+  "bodyId": "body_female_anya_v2",
+  "bodyRevision": "2.0.0",
+  "style": "Morphora Anime V2",
+  "proportions": {
+    "faceShape": "softAngular",
+    "jawDefinition": 0.25,
+    "chinLength": -0.05,
+    "cheekVolume": 0.08,
+    "cheekboneHeight": 0.12,
+    "eyeScale": 0.08,
+    "eyeOuterCornerLift": 0.14,
+    "browThickness": 0.1,
+    "browAngle": 0.16,
+    "noseBridge": 0.12,
+    "mouthWidth": 0.04
+  },
+  "palette": {
+    "browColor": "#3B302A",
+    "lashColor": "#1F1B1D",
+    "lipTint": "#C98A82"
+  },
+  "supportedExpressions": [
+    "neutral",
+    "confidentSmile",
+    "focused",
+    "determined",
+    "surprised",
+    "cheerful",
+    "wink",
+    "talking"
+  ],
+  "eyeAssetId": "eyes_gaby_amber_v1"
+}

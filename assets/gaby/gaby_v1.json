@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "id": "gaby_v1",
+  "version": "1.0.0",
+  "name": "Gaby V1",
+  "collection": "Original Characters",
+  "style": "Morphora Anime V2",
+  "gender": "female",
+  "canonicalBody": {
+    "id": "body_female_anya_v2",
+    "version": "2.0.0",
+    "modelUrl": "/assets/bodies/female/female_base_v2.glb",
+    "sha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
+    "bodyPreset": "female_athletic"
+  },
+  "slots": {
+    "face": {
+      "id": "face_gaby_v1",
+      "version": "1.0.0",
+      "configUrl": "/assets/gaby/face_gaby_v1.json"
+    },
+    "eyes": {
+      "id": "eyes_gaby_amber_v1",
+      "version": "1.0.0",
+      "configUrl": "/assets/gaby/eyes_gaby_amber_v1.json"
+    },
+    "hair": {
+      "id": "hair_gaby_half_tied_v1",
+      "version": "1.0.0",
+      "modelUrl": "/assets/hair/hair_gaby_half_tied_v1.glb"
+    },
+    "upperBase": {
+      "id": "upper_gaby_crop_tank_v1",
+      "version": "1.0.0",
+      "modelUrl": "/assets/gaby/upper_gaby_crop_tank_v1.glb"
+    },
+    "upperOuter": {
+      "id": "upper_gaby_oversized_jacket_v1",
+      "version": "1.0.0",
+      "modelUrl": "/assets/gaby/upper_gaby_oversized_jacket_v1.glb"
+    },
+    "lowerClothing": {
+      "id": "lower_gaby_wide_trousers_v1",
+      "version": "1.0.0",
+      "modelUrl": "/assets/gaby/lower_gaby_wide_trousers_v1.glb"
+    },
+    "footwear": {
+      "id": "footwear_gaby_chunky_boots_v1",
+      "version": "1.0.0",
+      "modelUrl": "/assets/gaby/footwear_gaby_chunky_boots_v1.glb"
+    },
+    "goggles": {
+      "id": "accessory_gaby_goggles_v1",
+      "version": "1.0.0",
+      "modelUrl": "/assets/gaby/accessory_gaby_goggles_v1.glb"
+    },
+    "choker": {
+      "id": "accessory_gaby_choker_v1",
+      "version": "1.0.0",
+      "modelUrl": "/assets/gaby/accessory_gaby_choker_v1.glb"
+    },
+    "wristband": {
+      "id": "accessory_gaby_wristband_v1",
+      "version": "1.0.0",
+      "modelUrl": "/assets/gaby/accessory_gaby_wristband_v1.glb"
+    },
+    "belt": {
+      "id": "accessory_gaby_utility_belt_v1",
+      "version": "1.0.0",
+      "modelUrl": "/assets/gaby/accessory_gaby_utility_belt_v1.glb"
+    },
+    "thighToolPouch": {
+      "id": "accessory_gaby_thigh_tool_pouch_v1",
+      "version": "1.0.0",
+      "modelUrl": "/assets/gaby/accessory_gaby_thigh_tool_pouch_v1.glb"
+    },
+    "wrench": {
+      "id": "tool_gaby_wrench_v1",
+      "version": "1.0.0",
+      "modelUrl": "/assets/gaby/tool_gaby_wrench_v1.glb"
+    }
+  },
+  "mandatoryDesignChecks": {
+    "jacketOpenFront": true,
+    "jacketExposedShoulder": "left",
+    "jacketCoveredShoulder": "right",
+    "hairStyle": "half_tied_loose_lower",
+    "wristbandNotGlove": true,
+    "wrenchVisibleInThighPouch": true,
+    "independentComponents": 13
+  },
+  "layerOrder": [
+    "body_female_anya_v2",
+    "face_gaby_v1",
+    "eyes_gaby_amber_v1",
+    "hair_gaby_half_tied_v1",
+    "upper_gaby_crop_tank_v1",
+    "lower_gaby_wide_trousers_v1",
+    "footwear_gaby_chunky_boots_v1",
+    "accessory_gaby_utility_belt_v1",
+    "upper_gaby_oversized_jacket_v1",
+    "accessory_gaby_choker_v1",
+    "accessory_gaby_wristband_v1",
+    "accessory_gaby_goggles_v1",
+    "accessory_gaby_thigh_tool_pouch_v1",
+    "tool_gaby_wrench_v1"
+  ],
+  "reviewArtifacts": {
+    "consolidatedGlb": "review/original/v1/gaby_v1.glb",
+    "sheetA": "review/original/v1/evidence/sheet_a_six_angle.png",
+    "sheetB": "review/original/v1/evidence/sheet_b_face_hair.png",
+    "sheetC": "review/original/v1/evidence/sheet_c_wardrobe_assets.png",
+    "sheetD": "review/original/v1/evidence/sheet_d_technical.png"
+  },
+  "performance": {
+    "totalTriangles": 37968,
+    "outfitTriangles": 18452,
+    "hairTriangles": 5732,
+    "bodyTriangles": 13784,
+    "consolidatedGlbBytes": 1654792
+  }
+}

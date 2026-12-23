@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "accessory_gaby_utility_belt_v1",
+  "name": "Gaby Utility Waist Belt",
+  "category": "accessory",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "female_petite",
+    "female_slim",
+    "female_athletic",
+    "female_strong",
+    "female_full_bodied"
+  ],
+  "skeleton": "humanoid_v1",
+  "bodyRevision": "2.0.0",
+  "baseBodyAssetId": "body_female_anya_v2",
+  "baseBodySha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
+  "attachmentType": "skinned",
+  "defaultSocket": "waist",
+  "materialProfile": "leather",
+  "triangles": 404,
+  "vertices": 246,
+  "materials": 2,
+  "styleGuardLimit": 3000,
+  "sha256": "29b795e90b4942385b7cd0c3cecded671dadf2a2aa3e736587d1a4c6c3afacc0",
+  "sizeBytes": 28844,
+  "bboxMin": [
+    -0.1525,
+    0.851,
+    -0.1101
+  ],
+  "bboxMax": [
+    0.1525,
+    0.889,
+    0.1107
+  ],
+  "description": "Continuous leather waist belt fitted over trouser waistband with rectangular silver buckle and belt loops.",
+  "contributor": "Mahi (Arxana04)",
+  "license": "MIT"
+}
