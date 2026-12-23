@@ -1,4 +1,5 @@
-import { hairDesignSchema } from './hair.ts';
+import { authoredHairEditSchema, hairDesignSchema } from './hair.ts';
+import { universalHairDesignSchema } from './universalHair.ts';
 import { faceDesignSchema } from './face.ts';
 import { outfitDesignSchema } from './outfit.ts';
 import { poseClipSchema, poseSchema } from './pose.ts';
@@ -632,6 +633,8 @@ export const CharacterConfigV1Schema = z.object({
     skinTone: HexColorSchema,
     /** Editable generated hair. Replaces the body's own hair while set. */
     hairDesign: hairDesignSchema.optional(),
+    universalHairDesign: universalHairDesignSchema.optional(),
+    authoredHairEdit: authoredHairEditSchema.optional(),
     /** Face shape on the V2 bodies. Absent or all zero is the authored face. */
     faceDesign: faceDesignSchema.optional(),
     /** Generated clothing. Each piece replaces its wardrobe slot while set. */
@@ -1036,6 +1039,7 @@ export function migrateCharacterConfig(raw: unknown): CharacterConfig {
 }
 export * from './portable.ts';
 export * from './hair.ts';
+export * from './universalHair.ts';
 export * from './face.ts';
 export * from './outfit.ts';
 export * from './pose.ts';

@@ -25,12 +25,15 @@ export function direction(az: number, el: number, out = new T.Vector3()) {
  */
 export class HairField {
   readonly center = new T.Vector3();
+  /** Evaluated scalp surface triangles (retained for persistent barycentric root lookup). */
+  readonly surface: HairSurface;
   private readonly skull = new Float32Array(AZ * EL);
   private readonly torso = new Float32Array(AZ * TORSO_ROWS);
   /** Top of the torso field, just under the skull centre. */
   private readonly top: number;
 
   constructor(surface: HairSurface) {
+    this.surface = surface;
     const { positions: p, indices, head } = surface;
     const box = new T.Box3();
     const v = new T.Vector3();

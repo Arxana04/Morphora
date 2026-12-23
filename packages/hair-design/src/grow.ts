@@ -2,6 +2,7 @@ import * as T from 'three';
 import type { HairDesign } from '@character-studio/shared-types';
 import { curlPath } from './curl.js';
 import { direction, type HairField } from './field.js';
+import { INHERITED_HAIR_PROFILES } from './profiles.js';
 
 export interface GrownLock {
   name: string;
@@ -77,16 +78,6 @@ export function undercutLine(az: number) {
   return -11 * RAD;
 }
 
-/** Lower edge of the main mass of one design. Sideburns pull it down in front of the ears. */
-export function lineOf({ undercutColor, sideburns = 0 }: Pick<HairDesign, 'undercutColor' | 'sideburns'>) {
-  const line = undercutColor ? undercutLine : hairline;
-  if (!sideburns) return line;
-  return (az: number) => {
-    const a = Math.abs(((az / RAD + 540) % 360) - 180);
-    return line(az) - 26 * RAD * sideburns * smoothstep(a, 68, 78) * (1 - smoothstep(a, 90, 98));
-  };
-}
-
 /** Whorl-centred frame. Hair radiates from here, which is what sells a crown. */
 class Crown {
   readonly axis: T.Vector3;
@@ -136,6 +127,11 @@ interface Strand {
   /** Sideways S-bend of the tip, metres. */
   sway?: T.Vector3;
   front?: boolean;
+  /** Optional natural gravity-aware rest physics (omitted on legacy saved designs). */
+  naturalPhysics?: boolean;
+  stiffness?: number;
+  gravityOverride?: number;
+  flowBias?: T.Vector3;
 }
 
 function grow(field: HairField, s: Strand): { path: T.Vector3[]; anchor: number } {
@@ -145,6 +141,8 @@ function grow(field: HairField, s: Strand): { path: T.Vector3[]; anchor: number 
   const step = s.length / (STATIONS - 1);
   const v = s.heading.clone().normalize();
   const out = new V();
+  const freeLen = Math.max(0, s.length * (1 - s.hug));
+  const lengthSag = smoothstep(freeLen, 0.05, 0.34);
   const settle = (q: T.Vector3, clearance: number) => field.resolve(q, clearance, 0.01 + s.offset * 0.5, s.front);
   for (let i = 1; i < STATIONS; i++) {
     const t = i / (STATIONS - 1);
@@ -158,13 +156,50 @@ function grow(field: HairField, s: Strand): { path: T.Vector3[]; anchor: number 
     // Follow the skull first: cancel outward motion and any gap that has opened.
     const gap = field.height(p) - clearance;
     v.addScaledVector(out, -(1 - free) * (v.dot(out) + clamp(gap * 24, -0.5, 0.5)));
-    v.y -= free * s.gravity * step * 34;
-    // Release gradually so a spike arcs out of the scalp instead of kinking.
-    v.addScaledVector(out, s.lift * step * 55 * free * (1 - smoothstep(t, s.hug + 0.12, s.hug + 0.5)));
-    v.addScaledVector(out, s.flick * step * 40 * smoothstep(t, 0.5, 1));
-    if (s.sweep) v.addScaledVector(s.sweep, step * 22 * free);
-    // Long hair gathers behind or in front of the shoulders.
-    v.x -= low * step * 60 * Math.sign(p.x) * Math.max(0, Math.abs(p.x) - 0.085);
+
+    if (s.naturalPhysics) {
+      // Continuous gravity-aware rest geometry calibrated from Morphora's approved authored hair assets.
+      const baseProf = s.length > 0.34
+        ? INHERITED_HAIR_PROFILES.long
+        : s.length > 0.19
+          ? INHERITED_HAIR_PROFILES.medium
+          : INHERITED_HAIR_PROFILES.short;
+      const stiff = clamp(s.stiffness ?? lerp(baseProf.stiffness, 0.22, lengthSag * 0.6), 0, 1);
+      const grav = clamp(s.gravityOverride ?? baseProf.gravity, 0, 1);
+      const compliance = lerp(1.55, 0.16, stiff);
+      const tipProgress = clamp((t - s.hug * 0.72) / Math.max(0.15, 1 - s.hug * 0.72), 0, 1);
+      const arcWeight = 0.25 + 0.75 * tipProgress;
+      const effectiveGravity = lerp(s.gravity, Math.max(s.gravity, 0.88), lengthSag * (1 - stiff * 0.78))
+        * (0.35 + 1.1 * grav) * compliance * (0.45 + 0.95 * lengthSag) * arcWeight;
+      v.y -= free * effectiveGravity * step * 36;
+
+      // Outward lift establishes root volume only; long soft locks follow their resting curve instead of flaring.
+      const liftDamp = lerp(1, 0.22, lengthSag * (1 - stiff * 0.82)) * (1 - grav * 0.35 * (1 - stiff));
+      const rootWindow = 1 - smoothstep(t, Math.min(0.32, s.hug + 0.08), Math.min(0.62, s.hug + 0.32));
+      v.addScaledVector(out, s.lift * liftDamp * step * 52 * free * rootWindow);
+      // Tip flick affects the terminal section only, never redirecting the entire lock.
+      v.addScaledVector(out, s.flick * lerp(1, 0.42, lengthSag * (1 - stiff * 0.7)) * step * 34 * smoothstep(t, 0.66, 1));
+
+      if (s.flowBias) {
+        v.addScaledVector(s.flowBias, step * 18 * free * (0.4 + 0.6 * arcWeight));
+      }
+      if (s.sweep) {
+        // Decay lateral sweep gently with free length to prevent uncontrolled spreading / tentacles.
+        const sweepDamp = lerp(1, 0.38, lengthSag * (1 - stiff * 0.55));
+        v.addScaledVector(s.sweep, step * 20 * free * sweepDamp * (1 - 0.55 * tipProgress));
+      }
+      // Coherently gather long hair near the neck/shoulders instead of flaring laterally.
+      const gather = low * step * (62 + 28 * lengthSag * (1 - stiff * 0.5));
+      v.x -= gather * Math.sign(p.x) * Math.max(0, Math.abs(p.x) - 0.082);
+    } else {
+      v.y -= free * s.gravity * step * 34;
+      // Release gradually so a spike arcs out of the scalp instead of kinking.
+      v.addScaledVector(out, s.lift * step * 55 * free * (1 - smoothstep(t, s.hug + 0.12, s.hug + 0.5)));
+      v.addScaledVector(out, s.flick * step * 40 * smoothstep(t, 0.5, 1));
+      if (s.sweep) v.addScaledVector(s.sweep, step * 22 * free);
+      // Long hair gathers behind or in front of the shoulders.
+      v.x -= low * step * 60 * Math.sign(p.x) * Math.max(0, Math.abs(p.x) - 0.085);
+    }
     v.normalize();
     const next = p.clone().addScaledVector(v, step);
     if (settle(next, clearance)) {
@@ -212,18 +247,38 @@ function comb(field: HairField, root: T.Vector3, tie: T.Vector3, offset: number)
 export function growHair(design: HairDesign, field: HairField): Growth {
   const rnd = random(design.seed);
   const jitter = (amount = 1) => (rnd() * 2 - 1) * amount * design.variation;
-  const crown = new Crown(design.part, lineOf(design));
+  const crown = new Crown(design.part, design.undercutColor ? undercutLine : hairline);
   const locks: GrownLock[] = [];
   const ties: HairTie[] = [];
   const cm = 0.01;
   const { style, volume, spike } = design;
   const tied = style === 'ponytail' || style === 'twinTails';
   const straight = style === 'hime' || style === 'bob';
+  // Activate gravity-aware rest geometry on new/active designs while keeping legacy saves byte-identical.
+  const naturalPhysics = design.shade !== undefined
+    || design.stiffness !== undefined
+    || design.gravity !== undefined
+    || design.flow !== undefined
+    || design.layering !== undefined;
+
+  const flowVec = (root: T.Vector3): T.Vector3 | undefined => {
+    if (!design.flow || design.flow === 'down') return undefined;
+    if (design.flow === 'forward') return new V(0, -0.35, 0.92).normalize();
+    if (design.flow === 'backward') return new V(0, -0.25, -0.95).normalize();
+    return new V(Math.sign(root.x || 1) * 0.92, -0.38, 0).normalize();
+  };
 
   const add = (name: string, s: Strand, width: number, options: LockOptions = {}) => {
     const pick = rnd();
     const noise = rnd() * 2 - 1;
-    let { path, anchor } = grow(field, s);
+    const strand: Strand = naturalPhysics ? {
+      ...s,
+      naturalPhysics: true,
+      stiffness: design.stiffness,
+      gravityOverride: design.gravity,
+      flowBias: flowVec(s.root),
+    } : s;
+    let { path, anchor } = grow(field, strand);
     path = relax(path, 2);
     if (design.curlRadius > 0) {
       path = curlPath(path, {
@@ -284,14 +339,20 @@ export function growHair(design: HairDesign, field: HairField): Growth {
         const travel = (edge - phi) * field.radius(end);
         const reach = lerp(design.sideLength, design.backLength, back) * cm;
         // Upper layers of a layered cut stop short. One-length cuts end together.
-        const layered = straight ? 1 : style === 'long' ? lerp(1, 0.72, ring.layer) : lerp(1, 0.5, ring.layer);
+        const defaultLayerFactor = straight ? 1 : style === 'long' ? lerp(1, 0.72, ring.layer) : lerp(1, 0.5, ring.layer);
+        const layered = design.layering !== undefined
+          ? lerp(1, lerp(1, 0.35, ring.layer), design.layering)
+          : defaultLayerFactor;
         const flare = spike * (0.55 + 0.45 * ring.layer);
         const length = Math.max(0.025, travel + reach * layered * (1 + jitter(0.24)));
+        const hugBase = clamp(travel / length, 0.1, 0.8) * lerp(0.95, 0.3, flare);
+        const longExtend = naturalPhysics ? smoothstep(reach, 0.14, 0.45) : 0;
+        const effectiveHug = naturalPhysics ? lerp(hugBase, Math.max(hugBase, clamp(travel / length, 0.12, 0.72) * 0.85), longExtend * (1 - (design.stiffness ?? 0.5) * 0.6)) : hugBase;
         add(back > 0.5 ? `Back ${r}-${i}` : `Side ${r}-${i}`, {
           root,
           heading: crown.tangent(theta, phi),
           length,
-          hug: clamp(travel / length, 0.1, 0.8) * lerp(0.95, 0.3, flare),
+          hug: effectiveHug,
           lift: flare * 0.9 + volume * 0.06,
           gravity: straight ? 1.1 : lerp(0.8, 0.1, flare),
           offset: 0.004 + (0.004 + 0.017 * volume) * ring.layer + 0.003 * rnd(),
@@ -401,9 +462,8 @@ type Add = (name: string, s: Strand, width: number, options?: LockOptions) => vo
  * instead of the scalp, so their roots never show.
  */
 export function massLift(design: HairDesign, az: number, el: number) {
-  // Sideburns stay flat however thick the rest is.
-  const line = lineOf(design)(az), full = (design.undercutColor ? undercutLine : hairline)(az);
-  return 0.003 + (0.004 + 0.015 * design.volume) * Math.sqrt(smoothstep(el - line, -0.04, 0.62)) + 0.03 * (design.bulk ?? 0) * Math.sqrt(smoothstep(el - full, -0.02, 0.5));
+  const line = (design.undercutColor ? undercutLine : hairline)(az);
+  return 0.003 + (0.004 + 0.015 * design.volume) * Math.sqrt(smoothstep(el - line, -0.04, 0.62));
 }
 
 /** Curved tufts over the mass. The upper ones form the burst, the lower ones its jagged edge. */
@@ -436,8 +496,7 @@ function tufts(design: HairDesign, field: HairField, crown: Crown, rnd: () => nu
       const reach = lerp(design.sideLength, design.backLength, back) * 0.01;
       const wide = rnd();
       let length = Math.max(0.02, reach * ring.reach * (0.85 + 0.35 * wide + jitter(0.16)));
-      // Above sideburns the temples are cut clean.
-      const temple = (1 - smoothstep(az, 62, 85)) * (1 - (design.sideburns ?? 0));
+      const temple = 1 - smoothstep(az, 62, 85);
       length *= 1 + 0.35 * low * temple;
       // Tufts above the forehead end before the fringe does.
       const room = (edge - phi) * field.radius(end) + design.frontLength * 0.006;
