@@ -262,7 +262,7 @@ Check the body ID and revision before fitting a garment. Development previews ma
 
 ## 🤝 Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues privately as described in [SECURITY.md](SECURITY.md).
+Morphora is a **[Winter of Code Social 2026](https://woc.codesocial.tech)** project. New contributors are welcome! Browse [open WOCS issues](https://github.com/Arxana04/Morphora/issues?q=is%3Aissue+is%3Aopen+label%3Awocs), start with `level 1`, and request assignment before beginning. Read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues privately as described in [SECURITY.md](SECURITY.md).
 
 ## 📄 License
 
