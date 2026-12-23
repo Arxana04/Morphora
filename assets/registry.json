@@ -5,7 +5,7 @@
     {
       "id": "body_male_alex",
       "version": "1.0.0",
-      "name": "Alex \u2014 Male Base Body",
+      "name": "Alex — Male Base Body",
       "category": "body",
       "gender": [
         "male"
@@ -279,7 +279,7 @@
     {
       "id": "body_female_anya",
       "version": "1.0.0",
-      "name": "Anya \u2014 Female Base Body",
+      "name": "Anya — Female Base Body",
       "category": "body",
       "gender": [
         "female"
@@ -332,7 +332,7 @@
     {
       "id": "body_female_anya_v2",
       "version": "2.0.0",
-      "name": "Anya v2 \u2014 Canonical Female Base Body",
+      "name": "Anya v2 — Canonical Female Base Body",
       "category": "body",
       "gender": [
         "female"
@@ -1523,6 +1523,44 @@
       ]
     },
     {
+      "id": "gaby_hybrid_v1",
+      "version": "1.0.0",
+      "name": "Gaby (Alex + Anya hybrid)",
+      "category": "hair",
+      "gender": [
+        "female",
+        "male"
+      ],
+      "modelUrl": "/assets/hair/gaby_hybrid_v1.glb",
+      "thumbnailUrl": "/assets/hair/gaby_hybrid.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "rigid",
+      "defaultSocket": "socket_head_top",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied",
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Hybrid composed from Alex V2 crown/bangs, Anya wolf-cut base, and UHCE V2 compact high-tie rear bundle."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
       "id": "hair_gaby_half_tied_v1",
       "version": "1.0.0",
       "name": "Gaby Half-Tied Hair",
@@ -1554,6 +1592,120 @@
       "limitations": [
         "Simplified half-tied anime hairstyle (5,732 tris, 2 materials) with swept-back upper hair, small rear half-ponytail, loose layered nape, and restrained dark brown palette.",
         "Goggles remain a separate accessory; visual clearance verified with mock goggles only until the final Gaby goggle & jacket assets are mounted."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "luffy_template_v1",
+      "version": "1.0.0",
+      "name": "Luffy (Universal Template)",
+      "category": "hair",
+      "gender": [
+        "male",
+        "female"
+      ],
+      "modelUrl": "/assets/hair/luffy_template_v1.glb",
+      "thumbnailUrl": "/assets/hair/luffy_template.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "rigid",
+      "defaultSocket": "socket_head_top",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy",
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Generated from the Universal Authored-Lock Hair Template (reverse-engineered from Alex V2 & Iris Wolfcut); zero character-specific geometry code."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "hair_short_layered_v2",
+      "version": "1.0.0",
+      "name": "Short Layered Hair",
+      "category": "hair",
+      "gender": [
+        "male",
+        "female"
+      ],
+      "modelUrl": "/assets/hair/hair_short_layered_v2.glb",
+      "thumbnailUrl": "/assets/hair/hair_short_layered_v2.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "rigid",
+      "defaultSocket": "socket_head_top",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy",
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Replaces scrapped short_layered_v1 / hair_short_layered_hcp_v1. Built locally with HCP V1 plan metadata, Alex V2 head fit, and Iris-calibrated canonical streams (1 material, <= 12,000 tris)."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "hair_windswept_layered_v1",
+      "version": "1.0.0",
+      "name": "Windswept Layered Hair",
+      "category": "hair",
+      "gender": [
+        "male",
+        "female"
+      ],
+      "modelUrl": "/assets/hair/hair_windswept_layered_v1.glb",
+      "thumbnailUrl": "/assets/hair/hair_windswept_layered_v1.png",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "rigid",
+      "defaultSocket": "socket_head_top",
+      "compatibleBodyPresets": [
+        "male_slim",
+        "male_lean",
+        "male_athletic",
+        "male_muscular",
+        "male_heavy",
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "temporary_dev",
+      "limitations": [
+        "Simplified medium-short windswept charcoal-black hairstyle fitted to Alex V2 head (39 locks, 6,414 tris, 1 material, medium animation profile)."
       ],
       "license": {
         "type": "MIT",
