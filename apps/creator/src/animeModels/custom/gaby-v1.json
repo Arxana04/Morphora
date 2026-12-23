@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "assetLibraryVersion": "1.0.0",
+  "characterId": "custom-gaby-v1",
+  "name": "Gaby V1",
+  "gender": "female",
+  "body": {
+    "assetId": "body_female_anya_v2",
+    "assetVersion": "2.0.0",
+    "preset": "female_athletic",
+    "height": 1.62,
+    "morphs": {
+      "bodyMass": 0.28,
+      "muscularity": 0.36,
+      "shoulderWidth": 0.34,
+      "chestWidth": 0.32,
+      "waistWidth": 0.24,
+      "hipWidth": 0.38,
+      "shoulderSlope": 0.26,
+      "torsoDepth": 0.32,
+      "chestContour": 0.3,
+      "waistDefinition": 0.42,
+      "neckThickness": 0.35
+    },
+    "proportions": {
+      "torsoProportion": 1,
+      "armProportion": 1,
+      "legProportion": 1,
+      "neckProportion": 1,
+      "handSize": 1,
+      "footSize": 1
+    }
+  },
+  "rig": {
+    "version": "humanoid_v1"
+  },
+  "appearance": {
+    "look": "anime",
+    "skinTone": "#F2CEB8",
+    "faceDesign": {
+      "version": 1,
+      "jawWidth": -0.04,
+      "chinLength": -0.04,
+      "cheekWidth": 0.06,
+      "eyeSize": 0.12,
+      "eyeSpacing": 0,
+      "eyeTilt": 0.14,
+      "noseLength": -0.02,
+      "noseWidth": -0.04,
+      "mouthWidth": 0.06,
+      "lipFullness": 0,
+      "browHeight": 0.02,
+      "irisSize": 0.1,
+      "eyeOpen": 0.08,
+      "chinWidth": -0.08,
+      "lashWeight": 0.48,
+      "browAngle": 0.14,
+      "browThickness": 0.12,
+      "mouthCurve": 0.2,
+      "irisColor": "#B97835",
+      "browColor": "#3B302A",
+      "marks": []
+    },
+    "outfitDesign": {
+      "version": 1,
+      "top": {
+        "kind": "jacket",
+        "color": "#D4C1B3",
+        "accentColor": "#D86D38",
+        "collar": "stand",
+        "collarHeight": 0.38,
+        "sleeve": 0.9,
+        "length": 0.12,
+        "fit": 0.25,
+        "closure": "open",
+        "opening": 0.78,
+        "underlayer": "shirt"
+      },
+      "bottom": {
+        "kind": "trousers",
+        "color": "#302E35",
+        "length": 1,
+        "fit": 0.12,
+        "flare": 0.32
+      },
+      "shoes": {
+        "kind": "boots",
+        "color": "#29282D",
+        "soleColor": "#37353B",
+        "height": 0.38
+      }
+    }
+  },
+  "slots": {
+    "face": null,
+    "hair": {
+      "assetId": "hair_gaby_half_tied_v1",
+      "assetVersion": "1.0.0"
+    },
+    "eyes": null,
+    "upperClothing": {
+      "assetId": "anya_crew_tee_v2",
+      "assetVersion": "2.0.0"
+    },
+    "lowerClothing": {
+      "assetId": "anya_shorts_v2",
+      "assetVersion": "2.0.0"
+    },
+    "footwear": null,
+    "accessories": [],
+    "weapon": null
+  },
+  "physics": {
+    "profile": null
+  },
+  "animation": {
+    "profile": null
+  },
+  "pose": {
+    "version": 1,
+    "joints": {
+      "leftUpperArm": { "flex": 4, "side": 9, "twist": 0 },
+      "rightUpperArm": { "flex": 4, "side": 9, "twist": 0 },
+      "leftLowerArm": { "flex": 14 },
+      "rightLowerArm": { "flex": 14 },
+      "leftUpperLeg": { "side": 4 },
+      "rightUpperLeg": { "side": 4 },
+      "leftFoot": { "side": 6 },
+      "rightFoot": { "side": 6 },
+      "leftThumb0": { "flex": 8, "side": 5 },
+      "leftThumb1": { "flex": 12 },
+      "leftThumb2": { "flex": 10 },
+      "leftIndex0": { "flex": 14, "side": 0 },
+      "leftIndex1": { "flex": 20 },
+      "leftIndex2": { "flex": 10 },
+      "leftMiddle0": { "flex": 18, "side": 0 },
+      "leftMiddle1": { "flex": 26 },
+      "leftMiddle2": { "flex": 14 },
+      "leftRing0": { "flex": 22, "side": 0 },
+      "leftRing1": { "flex": 30 },
+      "leftRing2": { "flex": 16 },
+      "leftLittle0": { "flex": 24, "side": 0 },
+      "leftLittle1": { "flex": 32 },
+      "leftLittle2": { "flex": 18 },
+      "rightThumb0": { "flex": 8, "side": 5 },
+      "rightThumb1": { "flex": 12 },
+      "rightThumb2": { "flex": 10 },
+      "rightIndex0": { "flex": 14, "side": 0 },
+      "rightIndex1": { "flex": 20 },
+      "rightIndex2": { "flex": 10 },
+      "rightMiddle0": { "flex": 18, "side": 0 },
+      "rightMiddle1": { "flex": 26 },
+      "rightMiddle2": { "flex": 14 },
+      "rightRing0": { "flex": 22, "side": 0 },
+      "rightRing1": { "flex": 30 },
+      "rightRing2": { "flex": 16 },
+      "rightLittle0": { "flex": 24, "side": 0 },
+      "rightLittle1": { "flex": 32 },
+      "rightLittle2": { "flex": 18 }
+    },
+    "face": {
+      "mouthSmileLeft": 0.25,
+      "mouthSmileRight": 0.25
+    }
+  }
+}

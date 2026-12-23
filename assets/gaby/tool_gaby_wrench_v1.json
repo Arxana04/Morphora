@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "tool_gaby_wrench_v1",
+  "name": "Gaby Open-Ended Wrench",
+  "category": "accessory",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "female_petite",
+    "female_slim",
+    "female_athletic",
+    "female_strong",
+    "female_full_bodied"
+  ],
+  "skeleton": "humanoid_v1",
+  "bodyRevision": "2.0.0",
+  "baseBodyAssetId": "body_female_anya_v2",
+  "baseBodySha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
+  "attachmentType": "rigid",
+  "defaultSocket": "right_thigh_pouch",
+  "materialProfile": "metal",
+  "triangles": 84,
+  "vertices": 126,
+  "materials": 1,
+  "styleGuardLimit": 3000,
+  "sha256": "abdb6c54ce7e36e2ce639e829b075b62b35d75936cdb4d29c6264436c6961665",
+  "sizeBytes": 18140,
+  "bboxMin": [
+    -0.1979,
+    0.6239,
+    -0.0137
+  ],
+  "bboxMax": [
+    -0.1766,
+    0.8195,
+    0.0623
+  ],
+  "description": "Stylized muted-silver open-ended wrench seated inside the right thigh pouch with head clearly visible above opening.",
+  "contributor": "Mahi (Arxana04)",
+  "license": "MIT"
+}

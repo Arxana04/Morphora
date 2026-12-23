@@ -5,7 +5,7 @@
     {
       "id": "body_male_alex",
       "version": "1.0.0",
-      "name": "Alex \u2014 Male Base Body",
+      "name": "Alex — Male Base Body",
       "category": "body",
       "gender": [
         "male"
@@ -279,7 +279,7 @@
     {
       "id": "body_female_anya",
       "version": "1.0.0",
-      "name": "Anya \u2014 Female Base Body",
+      "name": "Anya — Female Base Body",
       "category": "body",
       "gender": [
         "female"
@@ -332,7 +332,7 @@
     {
       "id": "body_female_anya_v2",
       "version": "2.0.0",
-      "name": "Anya v2 \u2014 Canonical Female Base Body",
+      "name": "Anya v2 — Canonical Female Base Body",
       "category": "body",
       "gender": [
         "female"
@@ -1712,6 +1712,312 @@
         "source": "https://github.com/Arxana04/Morphora"
       },
       "status": "available"
+    },
+    {
+      "id": "upper_gaby_crop_tank_v1",
+      "version": "1.0.0",
+      "name": "Gaby Cropped Tank Top",
+      "category": "upperClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/upper_gaby_crop_tank_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Fitted matte charcoal cropped tank top over canonical Anya V2 female torso."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "upper_gaby_oversized_jacket_v1",
+      "version": "1.0.0",
+      "name": "Gaby Oversized Asymmetric Jacket",
+      "category": "upperClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/upper_gaby_oversized_jacket_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Open oversized mechanic jacket slipped off left shoulder only with right shoulder covered, burnt-orange interior lining, cuffs, and removable back gear emblem."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "lower_gaby_wide_trousers_v1",
+      "version": "1.0.0",
+      "name": "Gaby Wide Baggy Trousers",
+      "category": "lowerClothing",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/lower_gaby_wide_trousers_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Wide baggy dark charcoal mechanic trousers gathering cleanly over boot shafts with cargo pockets."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "footwear_gaby_chunky_boots_v1",
+      "version": "1.0.0",
+      "name": "Gaby Chunky Thick-Soled Boots",
+      "category": "footwear",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/footwear_gaby_chunky_boots_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Chunky matte leather mechanic boots with thick layered rubber platform soles (32 mm) and twin silver-buckled straps."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available"
+    },
+    {
+      "id": "accessory_gaby_goggles_v1",
+      "version": "1.0.0",
+      "name": "Gaby Mechanic Goggles",
+      "category": "accessories",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/accessory_gaby_goggles_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "rigid",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Amber-lens mechanic goggles resting on top of the approved half-tied hair crown with curved strap."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available",
+      "defaultSocket": "socket_head_top"
+    },
+    {
+      "id": "accessory_gaby_choker_v1",
+      "version": "1.0.0",
+      "name": "Gaby Leather Choker",
+      "category": "accessories",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/accessory_gaby_choker_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Simple dark leather neck band with small silver buckle weighted smoothly across Neck/Chest."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available",
+      "defaultSocket": "neck"
+    },
+    {
+      "id": "accessory_gaby_wristband_v1",
+      "version": "1.0.0",
+      "name": "Gaby Wristband Cuffs",
+      "category": "accessories",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/accessory_gaby_wristband_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Thick dark wrist cuff bands leaving palms and fingers completely bare (not gloves)."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available",
+      "defaultSocket": "wrists"
+    },
+    {
+      "id": "accessory_gaby_utility_belt_v1",
+      "version": "1.0.0",
+      "name": "Gaby Utility Waist Belt",
+      "category": "accessories",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/accessory_gaby_utility_belt_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Continuous leather waist belt fitted over trouser waistband with rectangular silver buckle and belt loops."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available",
+      "defaultSocket": "waist"
+    },
+    {
+      "id": "accessory_gaby_thigh_tool_pouch_v1",
+      "version": "1.0.0",
+      "name": "Gaby Thigh Tool Pouch",
+      "category": "accessories",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/accessory_gaby_thigh_tool_pouch_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "skinned",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Volumetric mechanic tool pouch with top opening mounted to outer right thigh over wide trousers."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available",
+      "defaultSocket": "right_thigh"
+    },
+    {
+      "id": "tool_gaby_wrench_v1",
+      "version": "1.0.0",
+      "name": "Gaby Open-Ended Wrench",
+      "category": "accessories",
+      "gender": [
+        "female"
+      ],
+      "modelUrl": "/assets/gaby/tool_gaby_wrench_v1.glb",
+      "rigVersion": "humanoid_v1",
+      "attachmentType": "rigid",
+      "compatibleBodyPresets": [
+        "female_petite",
+        "female_slim",
+        "female_athletic",
+        "female_strong",
+        "female_full_bodied"
+      ],
+      "supportedMorphs": [],
+      "defaultMorphs": {},
+      "assetQuality": "production",
+      "limitations": [
+        "Fitted to Anya V2 (body_female_anya_v2). Stylized muted-silver open-ended wrench seated inside the right thigh pouch with head clearly visible above opening."
+      ],
+      "license": {
+        "type": "MIT",
+        "source": "https://github.com/Arxana04/Morphora"
+      },
+      "status": "available",
+      "defaultSocket": "right_thigh_pouch"
     }
   ]
 }

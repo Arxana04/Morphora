@@ -1,0 +1,219 @@
+{
+  "characterId": "gaby_v1",
+  "version": "1.0.0",
+  "canonicalBody": {
+    "assetId": "body_female_anya_v2",
+    "path": "assets/bodies/female/female_base_v2.glb",
+    "sha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
+    "joints": 62,
+    "verts": 7065,
+    "tris": 13784
+  },
+  "reusedHair": {
+    "assetId": "hair_gaby_half_tied_v1",
+    "path": "assets/hair/hair_gaby_half_tied_v1.glb",
+    "sha256": "eeb942929470fdb8b3550cbf5aa83a7df4e513e6576505048d5aee9b42efba31",
+    "tris": 5732
+  },
+  "assets": {
+    "upper_gaby_crop_tank_v1": {
+      "file": "assets/gaby/upper_gaby_crop_tank_v1.glb",
+      "sizeBytes": 127372,
+      "sha256": "d29e3532b65256112cbea71a8e5a08da52750aeebba91a8fe1d749470642bd9f",
+      "verts": 1600,
+      "tris": 3192,
+      "materials": 2,
+      "primitives": 2,
+      "bboxMin": [
+        -0.1441,
+        0.98,
+        -0.0854
+      ],
+      "bboxMax": [
+        0.1447,
+        1.2295,
+        0.0983
+      ]
+    },
+    "upper_gaby_oversized_jacket_v1": {
+      "file": "assets/gaby/upper_gaby_oversized_jacket_v1.glb",
+      "sizeBytes": 220692,
+      "sha256": "444b3f8087b05f458cc26f7a05f1b13143cefe46fe830c57cf074e72f9b934d9",
+      "verts": 2964,
+      "tris": 5308,
+      "materials": 4,
+      "primitives": 4,
+      "bboxMin": [
+        -0.4415,
+        0.9237,
+        -0.1666
+      ],
+      "bboxMax": [
+        0.4411,
+        1.2512,
+        0.1323
+      ]
+    },
+    "lower_gaby_wide_trousers_v1": {
+      "file": "assets/gaby/lower_gaby_wide_trousers_v1.glb",
+      "sizeBytes": 197620,
+      "sha256": "2138cf48735b43c0b3c897704e82960ebf344a99a557366018b7781e178bf232",
+      "verts": 2618,
+      "tris": 4984,
+      "materials": 2,
+      "primitives": 2,
+      "bboxMin": [
+        -0.1976,
+        0.143,
+        -0.124
+      ],
+      "bboxMax": [
+        0.1988,
+        0.885,
+        0.1241
+      ]
+    },
+    "footwear_gaby_chunky_boots_v1": {
+      "file": "assets/gaby/footwear_gaby_chunky_boots_v1.glb",
+      "sizeBytes": 125812,
+      "sha256": "831b57520797e1688539d4cb6db0e175baca9fbaa058b887bfa71f046e77e373",
+      "verts": 1584,
+      "tris": 3024,
+      "materials": 3,
+      "primitives": 3,
+      "bboxMin": [
+        -0.129,
+        0.0,
+        -0.0626
+      ],
+      "bboxMax": [
+        0.129,
+        0.1984,
+        0.211
+      ]
+    },
+    "accessory_gaby_goggles_v1": {
+      "file": "assets/gaby/accessory_gaby_goggles_v1.glb",
+      "sizeBytes": 51300,
+      "sha256": "36c3f9ac5b6895b46537e431dfe5056c28624b6fb79d00d3fcf3fc7337a6d40e",
+      "verts": 522,
+      "tris": 960,
+      "materials": 4,
+      "primitives": 4,
+      "bboxMin": [
+        -0.0979,
+        1.4091,
+        -0.1237
+      ],
+      "bboxMax": [
+        0.0979,
+        1.5085,
+        0.092
+      ]
+    },
+    "accessory_gaby_choker_v1": {
+      "file": "assets/gaby/accessory_gaby_choker_v1.glb",
+      "sizeBytes": 21532,
+      "sha256": "ac293a4fe26e94d60e4d8de5e1f14516eb6caba580b21e49043e5fcff887371c",
+      "verts": 136,
+      "tris": 236,
+      "materials": 2,
+      "primitives": 2,
+      "bboxMin": [
+        -0.043,
+        1.25,
+        -0.045
+      ],
+      "bboxMax": [
+        0.043,
+        1.266,
+        0.042
+      ]
+    },
+    "accessory_gaby_wristband_v1": {
+      "file": "assets/gaby/accessory_gaby_wristband_v1.glb",
+      "sizeBytes": 30348,
+      "sha256": "f82e9e2a8fefef22517b0341610315321970ae353ec5ea4135f26e24ccf52003",
+      "verts": 264,
+      "tris": 456,
+      "materials": 2,
+      "primitives": 2,
+      "bboxMin": [
+        -0.4547,
+        0.9247,
+        -0.026
+      ],
+      "bboxMax": [
+        0.4547,
+        0.9933,
+        0.0367
+      ]
+    },
+    "accessory_gaby_utility_belt_v1": {
+      "file": "assets/gaby/accessory_gaby_utility_belt_v1.glb",
+      "sizeBytes": 28844,
+      "sha256": "29b795e90b4942385b7cd0c3cecded671dadf2a2aa3e736587d1a4c6c3afacc0",
+      "verts": 246,
+      "tris": 404,
+      "materials": 2,
+      "primitives": 2,
+      "bboxMin": [
+        -0.1525,
+        0.851,
+        -0.1101
+      ],
+      "bboxMax": [
+        0.1525,
+        0.889,
+        0.1107
+      ]
+    },
+    "accessory_gaby_thigh_tool_pouch_v1": {
+      "file": "assets/gaby/accessory_gaby_thigh_tool_pouch_v1.glb",
+      "sizeBytes": 40180,
+      "sha256": "17986e9c9e79a7014ad4b8bf4b67c8d6006360894a9a92ba694dc4b72cccab63",
+      "verts": 440,
+      "tris": 484,
+      "materials": 3,
+      "primitives": 3,
+      "bboxMin": [
+        -0.2244,
+        0.5882,
+        -0.096
+      ],
+      "bboxMax": [
+        0.0189,
+        0.8669,
+        0.108
+      ]
+    },
+    "tool_gaby_wrench_v1": {
+      "file": "assets/gaby/tool_gaby_wrench_v1.glb",
+      "sizeBytes": 18140,
+      "sha256": "abdb6c54ce7e36e2ce639e829b075b62b35d75936cdb4d29c6264436c6961665",
+      "verts": 126,
+      "tris": 84,
+      "materials": 1,
+      "primitives": 1,
+      "bboxMin": [
+        -0.1979,
+        0.6239,
+        -0.0137
+      ],
+      "bboxMax": [
+        -0.1766,
+        0.8195,
+        0.0623
+      ]
+    }
+  },
+  "consolidatedGlb": {
+    "file": "review/original/v1/gaby_v1.glb",
+    "sizeBytes": 1612084,
+    "sha256": "5cbbf2d6128bb06eacc0ef9d89564ac53b97ecf67bf41b02181313a7b780e16e",
+    "materials": 22,
+    "meshes": 3
+  },
+  "totalTriangles": 38648,
+  "outfitTriangles": 19132
+}
