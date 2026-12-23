@@ -214,23 +214,51 @@ window.__ready = true;
 </html>`;
 
 const server = http.createServer((req, res) => {
-  const urlPath = (req.url || '/').split('?')[0];
+  const rawPath = (req.url || '/').split('?')[0];
+  let urlPath;
+  try {
+    urlPath = decodeURIComponent(rawPath);
+  } catch {
+    res.writeHead(400);
+    res.end('Bad request');
+    return;
+  }
   if (urlPath === '/' || urlPath === '/index.html') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
     return;
   }
-  const filePath = urlPath.startsWith('/three/')
-    ? path.join(threeRoot, urlPath.slice('/three/'.length))
-    : path.join(root, urlPath);
-  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+  const isThree = urlPath.startsWith('/three/');
+  const allowedRoot = path.resolve(isThree ? threeRoot : root);
+  const rel = (isThree ? urlPath.slice('/three/'.length) : urlPath).replace(/^\/+/, '');
+  if (!rel || rel.includes('\0') || rel.includes('\\') || rel.split('/').includes('..')) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+  const filePath = path.resolve(allowedRoot, rel);
+  if (!filePath.startsWith(allowedRoot + path.sep)) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+  let realPath;
+  try {
+    realPath = fs.realpathSync(filePath);
+  } catch {
     res.writeHead(404);
     res.end('Not found');
     return;
   }
-  const ext = path.extname(filePath);
+  const realRoot = fs.realpathSync(allowedRoot);
+  if (!realPath.startsWith(realRoot + path.sep) || !fs.statSync(realPath).isFile()) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+  const ext = path.extname(realPath);
   res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
-  fs.createReadStream(filePath).pipe(res);
+  fs.createReadStream(realPath).pipe(res);
 });
 
 async function saveDataUrl(dataUrl, filename) {

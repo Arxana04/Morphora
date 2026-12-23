@@ -125,7 +125,7 @@ describe('Gaby V1 — Production Character Regression Suite', () => {
     expect(triangleCount(trousers)).toBeLessThanOrEqual(6000);
     const posAcc = trousers.json.accessors[trousers.json.meshes![0]!.primitives[0]!.attributes['POSITION']!]!;
     // Wide stance bounds span well beyond bare thighs
-    expect(posAcc.max![0] - posAcc.min![0]).toBeGreaterThan(0.30);
+    expect(posAcc.max![0]! - posAcc.min![0]!).toBeGreaterThan(0.30);
   });
 
   it('8. weights thigh tool pouch to RightUpperLeg (not hips-only)', () => {
@@ -154,7 +154,7 @@ describe('Gaby V1 — Production Character Regression Suite', () => {
     expect(triangleCount(boots)).toBeLessThanOrEqual(4000);
     const soleAcc = boots.json.accessors[boots.json.meshes![0]!.primitives[1]!.attributes['POSITION']!]!;
     expect(soleAcc.min![1]).toBeCloseTo(0.0, 3);
-    expect(soleAcc.max![1] - soleAcc.min![1]).toBeGreaterThanOrEqual(0.025);
+    expect(soleAcc.max![1]! - soleAcc.min![1]!).toBeGreaterThanOrEqual(0.025);
   });
 
   it('11. ensures wristband is a wrist cuff (not a glove) and sidecars match GLB hashes', () => {

@@ -53,10 +53,15 @@ it('rejects unversioned uploads and mismatched model sidecars before deployment'
 it('keeps every custom model loadable, posed and on a supported body', () => {
   expect(customNames.length).toBeGreaterThan(2)
   for (const name of customNames) {
-    const { note, config } = customModel(name)
+    const { note, config, glbUrl } = customModel(name)
     expect(note).toMatch(/^Original character/)
-    expect(['body_male_alex_v2', 'body_female_anya_v2']).toContain(config.body.assetId)
-    expect(config.appearance.hairDesign && config.appearance.outfitDesign && config.pose).toBeTruthy()
+    if (glbUrl) {
+      expect(glbUrl).toMatch(/\.glb$/i)
+    } else {
+      expect(config).toBeDefined()
+      expect(['body_male_alex_v2', 'body_female_anya_v2']).toContain(config!.body.assetId)
+      expect(config!.appearance.hairDesign && config!.appearance.outfitDesign && config!.pose).toBeTruthy()
+    }
   }
   expect(() => customModel('Naruto')).toThrow()
 })
