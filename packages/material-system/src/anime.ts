@@ -307,6 +307,10 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
   const pairs: [T.Mesh, T.Mesh][] = [];
   root.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return;
+    // Skip pre-baked portable studio ink hull meshes/primitives so GLBs with baked outlines are never double-outlined.
+    if (obj.userData.morphoraStudioInk || /_StudioInk$/i.test(obj.name)) return;
+    const rawMats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    if (rawMats.every((m) => m?.userData?.morphoraStudioInk || /_StudioInk$/i.test(m?.name ?? ''))) return;
     // Classic actors share one unnamed material across hair and clothes.
     if (obj.userData.layer === 'hair' && !Array.isArray(obj.material) && !/hair/i.test(obj.material.name)) {
       hairCopies.set(obj, obj.material);
