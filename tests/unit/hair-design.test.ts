@@ -88,7 +88,22 @@ describe.each(['male', 'female'] as const)('generated hair on the %s head', (gen
     for (const key of Object.keys(hairControls) as HairControl[]) for (const end of ['min', 'max'] as const) {
       for (const style of ['spiky', 'twinTails'] as const) check({ ...hairPreset(style), ...(key.startsWith('curl') ? { curlRadius: 12 } : {}), [key]: hairControls[key][end] });
     }
+    for (const key of ['bulk', 'sideburns'] as const) for (const value of [0.5, 1]) check({ ...hairPreset('tousled'), [key]: value });
     for (const fringe of hairFringes) check({ ...hairPreset('wolf'), fringe });
+  });
+  it('thickens a tousled cut and grows sideburns only when asked', () => {
+    const make = (design: Partial<HairDesign>) => {
+      const { geometry } = buildHair({ ...hairPreset('tousled'), ...design }, field);
+      geometry.computeBoundingBox();
+      return { p: Array.from(geometry.attributes.position!.array), box: geometry.boundingBox! };
+    };
+    const plain = make({}), thick = make({ bulk: 1 });
+    expect(make({ bulk: 0, sideburns: 0 }).p).toEqual(plain.p);
+    expect(thick.box.max.x - thick.box.min.x).toBeGreaterThan(plain.box.max.x - plain.box.min.x + 0.03);
+    // In front of the ear, below the usual hairline.
+    const low = (p: number[]) => p.reduce((y, _, i) => (i % 3 === 0 && Math.abs(p[i]!) > 0.05 && p[i + 2]! > field.center.z + 0.005 && p[i + 2]! < field.center.z + 0.04 ? Math.min(y, p[i + 1]!) : y), 1);
+    const short = { sideLength: 1, backLength: 1 };
+    expect(low(make({ ...short, sideburns: 1 }).p)).toBeLessThan(low(make(short).p) - 0.01);
   });
   it('is deterministic, and a new seed changes it', () => {
     const make = (seed: number) => Array.from(buildHair({ ...hairPreset('wolf'), seed }, field).geometry.attributes.position!.array);

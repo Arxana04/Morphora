@@ -19,21 +19,25 @@ export interface Picture {
 /** Rows and columns the figure covers. */
 export function figureSize(mask: ArrayLike<number>, w: number, h: number) {
   let x0 = w, x1 = -1, y0 = h, y1 = -1;
+  const rows = new Uint32Array(h);
   for (let i = 0; i < w * h; i++) if (mask[i]) {
     const x = i % w, y = (i / w) | 0;
     x0 = Math.min(x0, x);
     x1 = Math.max(x1, x);
     y0 = Math.min(y0, y);
     y1 = y;
+    rows[y]!++;
   }
-  return { width: Math.max(0, x1 - x0 + 1), height: Math.max(0, y1 - y0 + 1), cropped: y1 >= h - 2 };
+  // Arms held out sideways widen a few rows only.
+  const filled = rows.filter((n) => n).sort();
+  return { width: Math.max(0, x1 - x0 + 1), height: Math.max(0, y1 - y0 + 1), usual: filled[filled.length >> 1] ?? 0, cropped: y1 >= h - 2 };
 }
 
 /** A figure to the knees is about nine times as tall as the distance from eyes to chin. */
 export const frontView = (height: number, faceUnit: number): 'body' | 'face' => (height > 9 * faceUnit ? 'body' : 'face');
 
 /** From behind there is no face to measure by. A head with shoulders is about as wide as it is tall. */
-export const backView = ({ width, height }: { width: number; height: number }): 'bodyBack' | 'headBack' => (height > 1.45 * width ? 'bodyBack' : 'headBack');
+export const backView = ({ width, height, usual = width }: { width: number; height: number; usual?: number }): 'bodyBack' | 'headBack' => (height > 1.45 * width || height > 2.4 * usual ? 'bodyBack' : 'headBack');
 
 /** From behind, skin shows at both sides of the neck or not at all. In profile the face is on one side. */
 export function isProfile({ labels, width: w, height: h, face }: Pick<BackReading, 'labels' | 'width' | 'height' | 'face'>): boolean {
@@ -44,7 +48,9 @@ export function isProfile({ labels, width: w, height: h, face }: Pick<BackReadin
       if (labels[y * w + x] === SKIN) if (x < face.x) left++; else right++;
     }
   }
-  return left + right > 0.25 * u * u && Math.abs(left - right) > 0.7 * (left + right);
+  const all = left + right, uneven = Math.abs(left - right);
+  // A whole cheek and ear are far more skin than any neck shows, even when they reach past the middle.
+  return (all > 0.25 * u * u && uneven > 0.7 * all) || (all > u * u && uneven > 0.2 * all);
 }
 
 /** The reading the others agree with most. The first one counts double. */

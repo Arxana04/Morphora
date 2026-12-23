@@ -13,6 +13,9 @@ It controls the studio the user has open in the browser; see its README for setu
   self-contained GLB (e.g. with the img2threejs skill) → `morphora_import_model` → screenshot and
   adjust with `morphora_update_prop`.
 
+- Pictures → character: `morphora_character_from_image` with `rounds: 3` repeats until the [match rules](docs/PHOTO_RULES.md) pass
+  or it stops getting closer. Report the rules it missed. Never loosen a limit to make a result pass.
+
 - Hair: `morphora_design_hair`, starting from the closest style, then check face, side and back views.
 - Face: `morphora_shape_face`, -1..1 per slider. Set the few traits that make a character recognizable, then check face and side views.
 - Clothing: `morphora_design_outfit`, piece by piece, then check front, side and back views.

@@ -155,7 +155,7 @@ function cutPattern(kind: 'boots' | 'sneakers', design: ShoeDesign, body: BodyFo
   const boot = tall ? tallBoot!.pattern : (patterns[kind] ??= kind === 'boots' ? bootPattern() : highTopPattern());
   const color = new T.Color(design.color), sole = new T.Color(design.soleColor);
   const shades: Record<BootRegion, T.Color> = kind === 'boots'
-    ? { upper: color, facing: tone(color, 0.035), rubber: sole, cords: sole.clone().multiplyScalar(0.7), hardware: tone(sole, 0.3), cap: color, stripe: sole }
+    ? { upper: color, facing: design.laces === false ? color : tone(color, 0.035), rubber: sole, cords: sole.clone().multiplyScalar(0.7), hardware: tone(sole, 0.3), cap: color, stripe: sole }
     : { upper: color, facing: tone(color, 0.04), rubber: sole, cords: sole, hardware: tone(sole, 0.12), cap: tone(sole, 0.03), stripe: color.clone().multiplyScalar(0.7) };
   const shine = tone(color, 0.13), floor = body.footBottom, size = body.joint('LeftFoot').y / 0.086, k = 0.001 * size;
   let ground = floor, covered = floor;
@@ -217,6 +217,7 @@ function cutPattern(kind: 'boots' | 'sneakers', design: ShoeDesign, body: BodyFo
     for (let i = 0; i < index.length; i += 3) {
       const [a, b, c] = [ids[index[i]!]!, ids[index[i + 1]!]!, ids[index[i + 2]!]!];
       if (fitted[index[i]!]!.distanceToSquared(fitted[index[i + 1]!]!) < 1e-14) continue;
+      if (design.laces === false && /cords|hardware/.test(boot.region[index[i]!]!)) continue;
       if (side > 0) out.face(a, b, c);
       else out.face(a, c, b);
     }

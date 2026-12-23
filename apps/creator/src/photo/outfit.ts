@@ -1,5 +1,6 @@
 // Reads clothing from the figure below the chin: colors, coverage and cut.
-import { chroma, distance, hue, labAt, labToHex, palette, typicalColor, type Lab, type Swatch } from './color';
+import { chroma, distance, hexToLab, hue, labAt, labToHex, palette, typicalColor, type Lab, type Swatch } from './color';
+import { readRobe, readSpreadArms, type Figure } from './costume';
 import { couldBeSkin, type FaceFrame, type Foreground } from './regions';
 
 /** Matches the planned `appearance.outfitDesign`. Numbers run 0 to 1. */
@@ -14,16 +15,20 @@ export interface OutfitDesign {
     sleeve: number;
     length: number;
     fit: number;
-    closure: 'hidden' | 'buttons' | 'zip' | 'open' | 'side';
+    closure: 'hidden' | 'buttons' | 'zip' | 'open' | 'side' | 'wrap';
     /** Width of an open front. */
     opening?: number;
     sashColor?: string;
+    sashTail?: number;
+    flare?: number;
+    underlayer?: 'shirt' | 'none';
+    armband?: { side: 'left' | 'right'; color: string };
     collarColor?: string;
     cuffColor?: string;
     buttonColor?: string;
   };
   bottom?: { kind: 'trousers' | 'shorts' | 'skirt'; color: string; length: number; fit: number; flare: number; sockColor?: string; sockHeight?: number };
-  shoes?: { kind: 'dress' | 'boots' | 'sneakers'; color: string; soleColor: string; height?: number };
+  shoes?: { kind: 'dress' | 'boots' | 'sneakers'; color: string; soleColor: string; height?: number; laces?: boolean };
 }
 
 export interface OutfitReading {
@@ -226,9 +231,27 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
     }
   }
 
+  // A robe hides the waist and the thighs, so it is read as one piece instead of a top and a skirt.
+  const figure: Figure = { lab, fg, hair, w, h, chin, body, isSkin };
+  const robe = whole && design.top ? readRobe(figure) : null;
+  if (robe) {
+    const { buttonColor, sleeve, fit, color } = design.top!;
+    design.top = { ...{ sleeve, fit, ...(buttonColor && { buttonColor }) }, ...robe.top } as typeof design.top;
+    // The chest reading may have picked the sash or a highlight. Its color is kept when it is the same cloth.
+    if (distance(hexToLab(color), hexToLab(robe.top.color), 0.45) < 8) design.top!.color = color;
+    measured.splice(0, measured.length, ...measured.filter((m) => !/collarColor|cuffColor|closure/.test(m)), 'top.kind', 'top.length', 'top.flare', 'top.sashColor', 'top.closure');
+  }
+  if (whole && design.top) {
+    const arms = readSpreadArms(figure, hexToLab(design.top.color));
+    if (arms) {
+      Object.assign(design.top, arms);
+      if (arms.armband) measured.push('top.armband');
+    }
+  }
+
   // Bottom: thighs. Legs below tell trousers from shorts and skirts.
   const thighs = band(at(0.47), at(0.58), 0.2 * body);
-  const bottomColors = thighs.seen > 0.5 && thighs.colors.length > u * u * 0.3 ? swatches(thighs.colors) : [];
+  const bottomColors = robe ? [] : thighs.seen > 0.5 && thighs.colors.length > u * u * 0.3 ? swatches(thighs.colors) : [];
   if (bottomColors.length) {
     const main = bottomColors[0]!.color;
     confidence.bottom = fg.confidence * (whole ? 0.9 : 0.6) * (0.6 + 0.4 * bottomColors[0]!.share);
@@ -289,6 +312,11 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
     }
   }
 
+  if (robe?.below) {
+    design.bottom = { kind: 'trousers', color: labToHex(robe.below), length: 0.85, fit: 0.5, flare: 0.1 };
+    confidence.bottom = 0.6 * fg.confidence;
+    measured.push('bottom.color');
+  }
   if (whole && visible > 8) {
     const foot = band(feet - 0.055 * body, feet + 1, 0.35 * body);
     barefoot = foot.skin > 0.6;
@@ -306,10 +334,10 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
         if (!here.length || distance(typicalColor(here), color, 0.5) > 18) break;
         shaft = part;
       }
-      const boots = shaft > 0.075 && (!design.bottom || distance(color, bottomColors[0]!.color, 0.6) > 16);
+      const boots = shaft > 0.075 && (robe ? shaft > 0.12 : !design.bottom || distance(color, bottomColors[0]!.color, 0.6) > 16);
 
       // Cropped trousers: the leg narrows between the hem and the shoe.
-      if (design.bottom?.kind === 'trousers' && (boots || shaft > 0.02)) {
+      if (!robe && design.bottom?.kind === 'trousers' && (boots || shaft > 0.02)) {
         const leg = (part: number) => row(Math.round(feet - part * body), chin.x - 0.24 * body, chin.x + 0.24 * body).total;
         const above = leg(shaft + 0.09);
         let hem = 0;
@@ -330,7 +358,14 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
       if (boots) measured.push('shoes.kind');
       design.shoes = { kind: boots ? 'boots' : dark ? 'dress' : 'sneakers', color: labToHex(color), soleColor: labToHex(sole) };
       // Our plain boots end at about a tenth of the way up. Only clearly taller shafts count.
-      if (boots && shaft > 0.135) {
+      if (boots) {
+        // Drawn laces, eyelets and buckles break up the leather. A plain shaft is one tone with thin highlights.
+        const upper = band(feet - 0.13 * body, feet - 0.02 * body, 0.35 * body).colors;
+        if (upper.filter((c) => c[0] > color[0] + 22 || chroma(c) > chroma(color) + 16).length < upper.length * 0.05) design.shoes.laces = false;
+      }
+      // Trousers of the same color hide where the shaft ends.
+      if (boots && robe) design.shoes.height = 0.6;
+      else if (boots && shaft > 0.135) {
         design.shoes.height = unit((shaft - 0.105) / 0.165);
         measured.push('shoes.height');
       }

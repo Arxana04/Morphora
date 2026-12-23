@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type { HairDesign } from '@character-studio/shared-types';
 import { direction, HairField, type HairSurface } from './field.js';
-import { clippedLine, growHair, hairline, massLift, napeLine, undercutLine, type GrownLock, type HairTie } from './grow.js';
+import { clippedLine, growHair, lineOf, massLift, napeLine, undercutLine, type GrownLock, type HairTie } from './grow.js';
 
 export { HairField, direction, type HairSurface } from './field.js';
 export { growHair, hairline, undercutLine, type GrownLock, type Growth } from './grow.js';
@@ -178,7 +178,7 @@ function body(out: Mesher, field: HairField, design: HairDesign, palette: Palett
   const p = new V(), n = new V(), c = palette.base.clone(), dim = new T.Color(), ink = new T.Color();
   c.multiplyScalar(lerp(1, MASS_GAIN, Math.min(1, 1.5 * palette.shade)));
   massShade(c, palette, dim);
-  const line = design.undercutColor ? undercutLine : hairline;
+  const line = lineOf(design);
   for (let r = 0; r <= rows; r++) for (let a = 0; a <= columns; a++) {
     const az = (a / columns) * 2 * Math.PI;
     const el = lerp(Math.PI / 2, line(az), r / rows);
@@ -290,7 +290,7 @@ export function buildHair(design: HairDesign, field: HairField): HairBuild {
   };
   const out = new Mesher();
   if (design.style === 'tousled') body(out, field, design, palette);
-  else if (design.style !== 'custom' || locks.length) cap(out, field, palette.base, palette.shade, design.undercutColor ? undercutLine : hairline);
+  else if (design.style !== 'custom' || locks.length) cap(out, field, palette.base, palette.shade, lineOf(design));
   if (design.undercutColor && design.style !== 'custom') clipped(out, field, palette.undercut);
   locks.forEach((lock, i) => {
     let length = 0;

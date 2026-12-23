@@ -45,7 +45,7 @@ Environment overrides: `MORPHORA_BRIDGE_FILE=/path/agent.json`, or `MORPHORA_URL
 | `morphora_save` | Save to the user's local library |
 | `morphora_screenshot` | PNG of the viewport, optionally from a preset view |
 | `morphora_set_reference_image` / `morphora_get_reference_image` | Push a photo into the studio, or fetch the user's (also saved to a temp file for img2threejs) |
-| `morphora_character_from_image` | Match the character to any number of pictures in any order (skin, hair, eyes, face, clothing) in one undo step; compares the result with the picture, refines it and reports the difference before and after. The picture stays on this computer |
+| `morphora_character_from_image` | Match the character to any number of pictures in any order (skin, hair, eyes, face, clothing) in one undo step; compares the result with the picture, refines it and reports the difference before and after. The picture stays on this computer. Checks the result against the [match rules](../../docs/PHOTO_RULES.md); `rounds` repeats while it gets closer |
 | `morphora_import_model` / `morphora_update_prop` | Load a self-contained `.glb` onto a socket (hand, back, head, hips) or beside the character; move, turn, resize, remove. Long objects in a hand are held in a closed fist, and `grip` says where along their length |
 | `morphora_design_hair` | Grow and edit hair that fits the head, including hand-placed locks |
 | `morphora_shape_face` | Shape jaw, chin, cheeks, eyes, brows, nose and mouth (-1..1, 0 is the authored face), set iris and brow colors, add under-eye lines, scars, moles or nostrils, keep an eye shut, and add earrings |

@@ -22,6 +22,8 @@ export interface TopCut {
   cuffs: Sheet | null;
   /** Where buttons sit, by sheet vertex. */
   buttons: number[];
+  /** Long toggles instead of round buttons. */
+  toggles: boolean;
   /** Collar rows from the neckline up, for the head-turn weights. */
   collar: Map<number, number>;
   sleeve: Map<number, { side: 'Left' | 'Right'; reach: number }>;
@@ -65,7 +67,7 @@ export function drapeOutline(radii: (number | null)[], angles: number[]): number
 export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null, inner = false): TopCut {
   const sheet = new Sheet();
   const { skin, trunk } = body;
-  const jacket = design.kind !== 'shirt', open = design.closure === 'open' && !inner;
+  const jacket = design.kind !== 'shirt', wrap = design.closure === 'wrap' && !inner, open = (design.closure === 'open' || wrap) && !inner;
   const fit = design.fit;
   const ease = inner ? 0.004 : lerp(jacket ? 0.01 : 0.007, jacket ? 0.034 : 0.036, fit);
   const shoulderJoint = body.joint('LeftUpperArm'), hips = body.joint('Hips'), spine = body.joint('Spine');
@@ -106,7 +108,8 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
   const N = HALF * 2, columns = open ? N + 1 : N;
   const signed = (c: number) => (c <= HALF ? c : c - N);
   const apart = 1 + 1.3 * (design.opening ?? 0);
-  const partAt = (y: number) => (open ? Math.min(0.095, apart * lerp(0.075, 0.035, smoothstep(y, hem, pit + 0.12))) : 0);
+  // A wrapped front meets below the waist and opens in a V above it.
+  const partAt = (y: number) => (wrap ? (0.045 + 0.05 * (design.opening ?? 0.5)) * smoothstep(y, waist - 0.01, pit + 0.02) ** 0.8 : open ? Math.min(0.095, apart * lerp(0.075, 0.035, smoothstep(y, hem, pit + 0.12))) : 0);
   const theta = (c: number, y: number) => {
     const k = signed(c), side = k < 0 || (open && c === N) ? -1 : 1;
     let a = angle[Math.abs(k)]!;
@@ -167,7 +170,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
     arc.push(arc[c - 1]! + Math.hypot(x1 - x0, z1 - z0));
   }
   const ring: number[][] = levels.map((y, r) => {
-    const flare = inner ? 0 : 0.004 * smoothstep(waist - y, -0.02, 0.16) + (design.kind === 'coat' ? (0.1 + 0.2 * (design.flare ?? 0)) * smoothstep(waist - y, 0.08, 0.8) : 0);
+    const flare = inner ? 0 : 0.004 * smoothstep(waist - y, -0.02, 0.16) + (design.kind === 'coat' ? (0.1 + 0.2 * (design.flare ?? 0)) * (wrap ? clamp((waist - y) / 0.8, 0, 1) : smoothstep(waist - y, 0.08, 0.8)) : 0);
     return Array.from({ length: columns }, (_, c) => {
       const a = flat[r]![c]!, k = Math.abs(signed(c));
       d.set(Math.sin(a), 0, Math.cos(a));
@@ -218,7 +221,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
     let bend = (c / NECK) * (Math.PI / 2);
     if (c < 4) bend = Math.min(bend, Math.asin(PLACKET[c]! / neckX));
     else if (atNeck) bend = lerp(0.36, Math.PI / 2, (c - 3) / (NECK - 3));
-    const slit = open && !back ? Math.min(1.1, partAt(neckY) / neckX * 0.55) : 0;
+    const slit = open && !back ? Math.min(1.1, partAt(neckY) / neckX * (wrap ? 1 : 0.55)) : 0;
     if (atNeck) bend = lerp(slit, Math.PI / 2, bend / (Math.PI / 2));
     const seam = (c - NECK) / (FRONT - NECK);
     const xTop = atNeck ? neckX * Math.sin(bend) : lerp(neckX, tipX, seam);
@@ -255,6 +258,8 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
       const p = base.clone().addScaledVector(aim, give);
       p.y += raise * smoothstep(t, 0.45, 1);
       if (c < 4 && !open) p.x = side * PLACKET[c]!;
+      // The edge of a V runs straight from the waist to the neck instead of following the chest inward.
+      if (wrap && atNeck && !back) p.x = side * Math.max(Math.abs(p.x), lerp(x0, xTop, t));
       const index = sheet.add(p, hit?.anchor ?? skin.nearest(p).anchor, aim,
         { part: 'torso', s: side * (back ? arc[HALF]! - x * ratio : x * ratio), t: p.y }, [((back ? HALF - c : c) * side + N) % N / N, (p.y - hem) / 1.2]);
       column.push(index);
@@ -576,11 +581,12 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
     // Raised front strip with a step on either side.
     if (placket) for (const [i, x] of straight) if (Math.abs(x) < 0.0165) sheet.relief[i]! += 0.0024;
     if (design.closure === 'buttons' || (open && design.buttonColor)) {
-      const top = kind === 'cowl' || kind === 'none' || kind === 'crew' ? pit + 0.06 * size : Math.max(...middle.map((i) => sheet.position[i]!.y)) - 0.018;
+      const top = wrap ? pit - 0.1 * size : kind === 'cowl' || kind === 'none' || kind === 'crew' ? pit + 0.06 * size : Math.max(...middle.map((i) => sheet.position[i]!.y)) - 0.018;
       const reach = Math.min(top - hem - 0.05, 0.62), count = Math.max(3, Math.round(reach / 0.085));
       for (let n = 0; n < count; n++) {
         const y = top - (n / (count - 1)) * reach;
-        if (open) buttons.push(closest('torso', partAt(y) + 0.02, y));
+        if (wrap) buttons.push(closest('torso', -partAt(y) - 0.026, y));
+        else if (open) buttons.push(closest('torso', partAt(y) + 0.02, y));
         else buttons.push(middle.reduce((best, i) => (Math.abs(sheet.position[i]!.y - y) < Math.abs(sheet.position[best]!.y - y) ? i : best), middle[0]!));
       }
     }
@@ -591,7 +597,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
   }
   sheet.emboss();
   sheet.clear(skin, inner ? 0.0028 : 0.0045, (i) => collar.has(i));
-  return { sheet, folds, cuffs, buttons, collar, sleeve, front: middle, hem, crotch };
+  return { sheet, folds, cuffs, buttons, toggles: wrap, collar, sleeve, front: middle, hem, crotch };
 }
 
 /** Cloth lying on the jacket moves with the jacket below it. */

@@ -26,6 +26,7 @@ export const HairDesigner: React.FC = () => {
   const tied = design?.style === 'ponytail' || design?.style === 'twinTails';
   const relevant = (key: HairControl) => {
     if (key === 'tieHeight') return tied;
+    if (key === 'bulk') return design?.style === 'tousled';
     if (key === 'curlPitch' || key === 'curlStart') return !!design && design.curlRadius > 0;
     if (design?.style === 'custom') return key === 'tipBlend' || key === 'shade';
     return true;

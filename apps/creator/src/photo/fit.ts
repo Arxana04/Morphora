@@ -51,6 +51,12 @@ export interface FitGoal {
   /** Face landmarks of the picture, for its viewing angle. */
   landmarks: Point[];
   scores: ScoreGoal[];
+  /** Settings read directly from the picture, and how far fitting may move them. */
+  held: Record<string, number>;
+  /** The face as first read. Later rounds stay near this, not near the round before. */
+  measured?: Record<string, unknown>;
+  /** A robe hides waist and hips, so its outline says nothing about them. */
+  robed: boolean;
   /** Why some parts are left at the first guess. */
   skipped: string[];
 }
@@ -83,7 +89,7 @@ export function fitGoal(analysis: PhotoAnalysis, { head, body: figure, near, fac
     frontal: frontal && Math.abs(f.roll) < 0.25,
     moved: (u, v, scale) => hairGrid(mask, head.width, head.height, { ...f, ...fromHead(f, u, v), unit: f.unit * scale }),
     grid: hairGrid(head.hair.mask, head.width, head.height, head.face), shape: analysis.hair.shape.value,
-    hasHair: analysis.hair.found, hair: hexToLab(analysis.hair.base.value), skin: hexToLab(analysis.skin.value), portrait, drawn: drawing, iris, jaw: frontal ? jaw : null, landmarks: near.face, drawings, skipped, undercut: analysis.hair.undercut.value ? hexToLab(analysis.hair.undercut.value) : null,
+    hasHair: analysis.hair.found, hair: hexToLab(analysis.hair.base.value), skin: hexToLab(analysis.skin.value), portrait, drawn: drawing, iris, jaw: frontal ? jaw : null, landmarks: near.face, drawings, skipped, robed: !!analysis.outfit.design.top?.sashColor, held: { ...(analysis.marks?.frown ? { browAngle: 0.15 } : {}), ...(analysis.marks?.pupil != null ? { irisSize: 0.1, eyeSize: 0.35 } : {}) }, undercut: analysis.hair.undercut.value ? hexToLab(analysis.hair.undercut.value) : null,
     back: behind ? { grid: hairGrid(hairOf(behind.labels), behind.width, behind.height, behind.face), hairline: behind.hairline } : null,
     scores: scoreGoals(analysis, { head, body: figure, near, faceView, back }, front, rear ?? null),
   };
@@ -431,7 +437,7 @@ async function shapeBody(session: Session): Promise<{ before: ViewScore[]; after
   session.progress?.('Fitting body proportions');
   const posed = new PosedFigure(instance, isHair, mirror.eyes, mirror.chin);
   try {
-    const { knobs, apply, shapeOf } = bodyKnobs(assembler, config, instance.capabilities.supportedMorphs);
+    const { knobs, apply, shapeOf } = bodyKnobs(assembler, config, instance.capabilities.supportedMorphs.filter((key) => !goal.robed || !['waistWidth', 'hipWidth', 'bodyMass'].includes(key)));
     const pivot = pivotOf(), put = (values: Record<string, number>) => {
       posed.pose(null);
       apply(values);
@@ -486,12 +492,14 @@ async function shapeHair({ goal, assembler, mirror, patch, report, until, check,
     mirror.stage.turn = front;
     return grid;
   };
-  const design = patch.hairDesign;
+  // Any tousled cut can be thick. Cropped ones carry sideburns and keep short, stiff tufts.
+  const thick = patch.hairDesign.style === 'tousled', cropped = patch.hairDesign.sideburns !== undefined;
+  const design = thick ? { ...patch.hairDesign, bulk: patch.hairDesign.bulk ?? 0 } : patch.hairDesign;
   const same = !rear && design.sideLength === design.backLength && design.style !== 'twinTails';
   // Few wide strands with straight ends leave gaps between them.
   const straight = design.fringe === 'blunt';
-  const keys: HairControl[] = ['frontLength', 'sideLength', 'volume', 'spike', ...(same ? [] : ['backLength' as const]), 'density', 'lockWidth', ...(design.fringe === 'swept' || design.fringe === 'curtain' ? ['part' as const] : [])];
-  const steps: Partial<Record<HairControl, [number, number]>> = { frontLength: [2, 0.5], sideLength: [3, 0.5], backLength: [design.backLength > 20 ? 6 : 2, design.backLength > 20 ? 2 : 0.5], volume: [0.2, 0.05], spike: [0.2, 0.05], density: [0.2, 0.1], lockWidth: [0.25, 0.1], part: [0.2, 0.1] };
+  const keys: HairControl[] = ['frontLength', 'sideLength', 'volume', 'spike', ...(thick ? ['bulk' as const] : []), ...(same ? [] : ['backLength' as const]), 'density', 'lockWidth', ...(design.fringe === 'swept' || design.fringe === 'curtain' ? ['part' as const] : [])];
+  const steps: Partial<Record<HairControl, [number, number]>> = { frontLength: [2, 0.5], sideLength: [3, 0.5], backLength: [design.backLength > 20 ? 6 : 2, design.backLength > 20 ? 2 : 0.5], volume: [0.2, 0.05], spike: [0.2, 0.05], bulk: [0.3, 0.05], density: [0.2, 0.1], lockWidth: [0.25, 0.1], part: [0.2, 0.1] };
   // Stay on the slider positions the user can set.
   const shaped = (v: Record<string, number>) => {
     const snapped = Object.fromEntries(Object.entries(v).map(([k, x]) => {
@@ -509,6 +517,11 @@ async function shapeHair({ goal, assembler, mirror, patch, report, until, check,
     const base = see().grid;
     const spot = await descend({ u: 0, v: 0, scale: 1 }, [{ key: 'u', min: -0.5, max: 0.5, step: 0.16, finest: 0.02 }, { key: 'v', min: -0.4, max: 0.4, step: 0.16, finest: 0.02 }, { key: 'scale', min: 0.75, max: 1.3, step: 0.1, finest: 0.02 }], ({ u, v, scale }) => 1 - overlap(goal.moved(u, v, scale), base), { stop: until(0.04) });
     target.grid = goal.moved(spot.values.u, spot.values.v, spot.values.scale);
+  } else {
+    // A shut eye or a strand over the face moves the detected middle a little. That is no property of the haircut.
+    const base = see().grid;
+    const spot = await descend({ u: 0 }, [{ key: 'u', min: -0.2, max: 0.2, step: 0.08, finest: 0.01 }], ({ u }) => 1 - overlap(goal.moved(u!, 0, 1), base) + 0.05 * Math.abs(u!), { stop: until(0.03) }, 1e-4);
+    target.grid = goal.moved(spot.values.u!, 0, 1);
   }
   const free = goal.frontal ? keys : keys.filter((k) => k !== 'frontLength' && k !== 'part');
   const overlapBefore = overlap(target.grid, see().grid), backBefore = rear && overlap(goal.back!.grid, seeBack());
@@ -520,9 +533,9 @@ async function shapeHair({ goal, assembler, mirror, patch, report, until, check,
     return hairError(target, see()) + (rear ? 0.7 * (1 - overlap(goal.back!.grid, seeBack())) : 0) + 0.03 * drift;
   };
   const knobs = free.map((key) => ({ // Hair lying flat or as fine needles can measure well and still look wrong.
-    key, min: key === 'density' && straight ? 1.1 : key === 'lockWidth' ? 0.8 : key === 'volume' ? (design.style === 'tousled' ? 0.45 : 0.2) : hairControls[key].min, max: key === 'lockWidth' ? (straight ? 1 : Math.max(1.3, design.lockWidth)) : hairControls[key].max, step: steps[key]![0], finest: steps[key]![1] }));
+    key, min: cropped && (key === 'sideLength' || key === 'backLength') ? 2.5 : cropped && key === 'frontLength' ? 1.5 : cropped && key === 'spike' ? 0.7 : key === 'density' && straight ? 1.1 : key === 'lockWidth' ? 0.8 : key === 'volume' ? (design.style === 'tousled' ? 0.45 : 0.2) : hairControls[key].min, max: key === 'lockWidth' ? (straight ? 1 : Math.max(1.3, design.lockWidth)) : hairControls[key].max, step: steps[key]![0], finest: steps[key]![1] }));
   // Fine, dense locks and full, broad ones are different valleys that single steps do not connect.
-  const starts = [initial, ...(goal.shape.jagged > 0.03 ? [{ density: 1, lockWidth: 1.25, spike: 0.9, volume: 0.7 }, { density: 1.2, lockWidth: 0.9, spike: 1, volume: 0.5 }].map((other) => ({ ...initial, ...other })) : [])];
+  const starts = [initial, ...(thick ? [{ ...initial, bulk: 0.8 }, { ...initial, bulk: 0.7, sideLength: 4, lockWidth: 1.2 }, { ...initial, bulk: 0.4 }] : []), ...(goal.shape.jagged > 0.02 ? [{ density: 1, lockWidth: 1.25, spike: 0.9, volume: 0.7 }, { density: 1.2, lockWidth: 0.9, spike: 1, volume: 0.5 }].map((other) => ({ ...initial, ...other })) : [])];
   let result = { values: initial, low: Infinity };
   for (const values of starts) {
     const low = await error(values);
@@ -558,7 +571,7 @@ async function shapeFace({ goal, assembler, mirror, patch, report, until, check,
   progress?.('Fitting the face');
   let design = patch.faceDesign as FaceDesign & Record<string, unknown>;
   // Proportions stay near the measured face. Pushed to their ends they trade one error for another.
-  const measured = { ...design }, near = (key: string) => {
+  const measured = (goal.measured ??= { ...design }), near = (key: string) => {
     const from = typeof measured[key] === 'number' ? measured[key] : 0;
     return { min: Math.max(-1, from - PROPORTION), max: Math.min(1, from + PROPORTION) };
   };
@@ -611,11 +624,11 @@ async function shapeFace({ goal, assembler, mirror, patch, report, until, check,
       return drawnDifference(goal.drawn!, readDrawn(mirror.near.pixels, { ...frame, ...at }, colors)) + 0.002 * drift + 0.3 * Math.hypot(u!, v!);
     };
     // The bend of the mouth was measured on its line. Overlap alone trades a shifted mouth for a bent one.
-    const bend = start.mouthCurve!, reach = (key: string) => (key === 'mouthCurve' ? { min: Math.max(-1, bend - 0.3), max: Math.min(1, bend + 0.3) } : key === 'eyeSpacing' || key === 'eyeTilt' || key === 'mouthWidth' ? near(key) : { min: -1, max: 1 });
+    const anchor = (key: string) => (typeof measured[key] === 'number' ? measured[key] : start[key]!), bend = anchor('mouthCurve'), held = (key: string, by: number) => ({ min: Math.max(-1, anchor(key) - by), max: Math.min(1, anchor(key) + by) }), reach = (key: string) => (goal.held[key] ? held(key, goal.held[key]!) : key === 'mouthCurve' ? { min: Math.max(-1, bend - 0.3), max: Math.min(1, bend + 0.3) } : key === 'eyeSpacing' || key === 'eyeTilt' || key === 'mouthWidth' ? near(key) : { min: -1, max: 1 });
     const steps = [...free.map(([key, step]) => ({ key, ...reach(key), step, finest: 0.05 })), { key: 'u', min: -0.04, max: 0.04, step: 0.015, finest: 0.004 }, { key: 'v', min: -0.05, max: 0.05, step: 0.02, finest: 0.004 }];
     const starts: { values: Record<string, number>; low: number }[] = [];
     for (const eyes of EYES) {
-      const values = { ...start, ...Object.fromEntries(Object.entries(eyes).filter(([key]) => free.some(([k]) => k === key))), ...place };
+      const values = { ...start, ...Object.fromEntries(Object.entries(eyes).filter(([key]) => !goal.held[key] && free.some(([k]) => k === key))), ...place };
       starts.push({ values, low: await error(values) });
     }
     const first = starts[0]!.low, found = await descend(starts.sort((a, b) => a.low - b.low)[0]!.values, steps, error, { stop: until(0.28) }, 5e-4);

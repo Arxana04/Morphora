@@ -65,6 +65,7 @@ import { libraryPose, playPoses, posedCharacter, removeAnimation, runMovementChe
 import { captureViewport, getViewport, waitForCameraToSettle } from './viewportHandle';
 import { navigate, parseRoute } from '../site/router';
 import { analyzePictures, applyCharacter, describeFit, describeScores, planCharacter, scoreViews } from '../photo/photoCharacter';
+import { describeRules } from '../photo/rules';
 import { PICTURE_VIEWS } from '../photo/pictures';
 import { describeMatch } from '../photo/wardrobe';
 
@@ -422,6 +423,10 @@ export const COMMANDS: Record<string, CommandHandler> = {
     if (args.apply !== undefined && typeof args.apply !== 'boolean') fail('"apply" must be true or false.');
     const seconds = optionalNumber(args, 'fitSeconds');
     if (seconds !== undefined && !(seconds >= 0 && seconds <= 60)) fail('"fitSeconds" must be from 0 to 60.');
+    // Agents wait 280 seconds in all, and reading the pictures comes first.
+    const AGENT_SECONDS = 220;
+    const rounds = optionalNumber(args, 'rounds') ?? 1;
+    if (![1, 2, 3].includes(rounds)) fail('"rounds" must be 1, 2 or 3.');
     if (args.blobId !== undefined) await COMMANDS.set_reference_image!(args);
     if (args.scoreOnly !== undefined && typeof args.scoreOnly !== 'boolean') fail('"scoreOnly" must be true or false.');
     const labeled = { face: args.faceBlobId, headBack: args.headBackBlobId, bodyBack: args.bodyBackBlobId };
@@ -445,7 +450,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
     const clothing = Object.fromEntries(Object.entries(plan.clothing).map(([part, item]) => [part, item ? { id: item.id, summary: describeMatch(item) } : null]));
     const result = { pictures: pictures.map(({ name }, i) => ({ name, ...found[i]! })), analysis, patch: plan.patch, clothing, noMatchFor: plan.rejected.map((item) => `closest was ${describeMatch(item)}`) };
     if (args.apply === false) return { ...result, applied: [], hint: 'Nothing was changed. Call again without apply: false to use this.' };
-    const { applied, unavailable, fit, patch } = await applyCharacter(plan, { goal: seconds === 0 ? null : goal, seconds });
+    const { applied, unavailable, fit, patch, rules, rounds: used } = await applyCharacter(plan, { goal: seconds === 0 ? null : goal, seconds, analysis, rounds, within: AGENT_SECONDS });
     await waitForStudioIdle();
     const after = useCreatorStore.getState();
     return {
@@ -454,10 +459,11 @@ export const COMMANDS: Record<string, CommandHandler> = {
       applied,
       fit: fit ?? 'Not compared with the picture: fitting was turned off or the face models were unavailable.',
       fitSummary: fit ? [describeFit(fit), ...describeScores(fit)] : null,
+      rules, rulesSummary: rules ? describeRules(rules) : null, rounds: used,
       notInThisVersion: unavailable,
       loadError: after.errorMessage,
       character: characterSummary(after.config),
-      hint: 'Compare morphora_get_reference_image with morphora_screenshot (fullBody and face). Fix what differs with morphora_design_outfit, morphora_shape_face, morphora_design_hair and morphora_update_character. Moles, scars, earrings and carried objects are not read from pictures, so add those yourself. Values with confidence below 0.4 are guesses.',
+      hint: 'Compare morphora_get_reference_image with morphora_screenshot (fullBody and face). Fix what differs with morphora_design_outfit, morphora_shape_face, morphora_design_hair and morphora_update_character. Moles and carried objects are not read from pictures, so add those yourself. Values with confidence below 0.4 are guesses.',
     };
   },
 

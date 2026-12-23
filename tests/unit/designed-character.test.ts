@@ -45,10 +45,16 @@ it('shapes the face, hair and clothes of one character together', async () => {
   const cloth: number[] = [];
   object3D.traverse((node) => {
     const mesh = node as T.SkinnedMesh;
-    if (mesh.isSkinnedMesh && mesh !== body) cloth.push(...mesh.geometry.getAttribute('position').array);
+    if (mesh.isSkinnedMesh && mesh !== body) for (const v of mesh.geometry.getAttribute('position').array) cloth.push(v);
   });
   expect(cloth.length).toBeGreaterThan(1000);
   expect(cloth.every(Number.isFinite)).toBe(true);
+  // Clothes tailored again after an edit are the clothes a fresh load would make.
+  const again = new ModularCharacterAssembler(withAlexPreview(new AssetRegistry(manifest)), loader);
+  const loaded = await again.loadCharacter({ ...structuredClone(c), appearance: { ...structuredClone(c.appearance), faceDesign: { ...neutralFace(), neckWidth: 1 } } });
+  const fresh = loaded.object3D.getObjectByName('DesignedTop') as T.SkinnedMesh, edited = find('DesignedTop');
+  expect(edited.geometry.getAttribute('position').count).toBe(fresh.geometry.getAttribute('position').count);
+  expect(farthest(drawn(fresh), drawn(edited))).toBeLessThan(1e-6);
 
   assembler.setFaceDesign(undefined);
   expect(farthest(before, drawn(body))).toBe(0);

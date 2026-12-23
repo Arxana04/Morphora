@@ -27,6 +27,8 @@ export const hairControls = {
   tipBlend: { label: 'Tip color reach', min: 0, max: 1, step: 0.02, unit: '', group: 'Color' },
   accentAmount: { label: 'Accent locks', min: 0, max: 1, step: 0.02, unit: '', group: 'Color' },
   shade: { label: 'Painted shading', min: 0, max: 1, step: 0.02, unit: '', group: 'Color' },
+  bulk: { label: 'Thickness', min: 0, max: 1, step: 0.05, unit: '', group: 'Shape' },
+  sideburns: { label: 'Sideburns', min: 0, max: 1, step: 0.05, unit: '', group: 'Shape' },
 } as const;
 export type HairControl = keyof typeof hairControls;
 
@@ -78,6 +80,10 @@ export const hairDesignSchema = z.object({
   accentAmount: control('accentAmount'),
   /** Designs saved before this setting existed have none, and keep their flat look. */
   shade: control('shade').optional(),
+  /** Extra thickness of a tousled mass, for full hair with short tufts. Absent: none. */
+  bulk: control('bulk').optional(),
+  /** Hair in front of the ears, down to the earlobe at 1. Absent: none. */
+  sideburns: control('sideburns').optional(),
   baseColor: hex,
   tipColor: hex,
   accentColor: hex,
