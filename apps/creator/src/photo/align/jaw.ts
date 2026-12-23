@@ -4,7 +4,7 @@ import { distance, rgbToLab, type Lab, type Pixels } from '../color';
 import { frameFromLandmarks, fromHead, type FaceFrame, type Point } from '../regions';
 
 /** Heights of the profile between the eyes and the chin. */
-const LEVELS = [0.56, 0.64, 0.72, 0.8, 0.86, 0.92];
+const LEVELS = [0.56, 0.64, 0.72, 0.8, 0.86, 0.92, 0.96];
 export interface JawProfile {
   /** Between the eyes, but in the middle of the cheeks. `unit` is the width of the face below the eyes. */
   frame: FaceFrame;

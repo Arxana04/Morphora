@@ -11,11 +11,14 @@ describe('any number of character pictures', () => {
     const mask = new Uint8Array(100 * 100);
     for (let y = 10; y < 90; y++) for (let x = 40; x < 60; x++) mask[y * 100 + x] = 1;
     const size = figureSize(mask, 100, 100);
-    expect(size).toEqual({ width: 20, height: 80, cropped: false });
+    expect(size).toEqual({ width: 20, height: 80, usual: 20, cropped: false });
     expect(frontView(size.height, 5)).toBe('body');
     expect(frontView(size.height, 20)).toBe('face');
     expect(backView(size)).toBe('bodyBack');
     expect(backView({ width: 90, height: 95 })).toBe('headBack');
+    // Arms held out make a figure as wide as it is tall.
+    for (let y = 22; y < 28; y++) for (let x = 5; x < 95; x++) mask[y * 100 + x] = 1;
+    expect(backView(figureSize(mask, 100, 100))).toBe('bodyBack');
   });
 
   it('knows a profile from the back of a head', () => {
@@ -27,6 +30,8 @@ describe('any number of character pictures', () => {
     };
     expect(isProfile(picture(28, 48))).toBe(true);
     expect(isProfile(picture(38, 62))).toBe(false);
+    // A whole cheek and ear that reach past the middle, unlike any neck.
+    expect(isProfile(picture(24, 60))).toBe(true);
     expect(isProfile(picture(0, 0))).toBe(false);
   });
 

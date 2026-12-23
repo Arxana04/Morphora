@@ -36,6 +36,7 @@ export interface FaceDesign {
   /** 1: tall and round. */
   eyeOpen?: number;
   chinWidth?: number;
+  neckWidth?: number;
   /** 1: outer ends high. */
   browAngle: number;
   browThickness: number;
@@ -43,7 +44,9 @@ export interface FaceDesign {
   mouthCurve: number;
   irisColor?: string;
   browColor?: string;
-  marks?: { kind: 'underEye' | 'scar' | 'mole'; side: 'left' | 'right' | 'both'; color: string }[];
+  marks?: { kind: 'underEye' | 'scar' | 'eyeScar' | 'mole'; side: 'left' | 'right' | 'both'; color: string }[];
+  eyesClosed?: 'left' | 'right' | 'both';
+  earrings?: { side: 'left' | 'right' | 'both'; color: string; count?: number; style?: 'drop' | 'stud' };
 }
 
 export interface PhotoPatch {
@@ -52,6 +55,8 @@ export interface PhotoPatch {
   faceDesign: FaceDesign;
   look: 'anime' | 'realistic';
   outfitDesign: OutfitDesign;
+  /** Body sliders the pictures speak for clearly. */
+  build?: Record<string, number>;
 }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -87,14 +92,26 @@ export function faceDesignFrom(analysis: PhotoAnalysis, body: Gender): FaceDesig
     const clear = Math.sign(raw) * Math.max(0, Math.abs(raw) - 0.2);
     return [key, Math.round(clamp(clear, -1, 1) * trust * 100) / 100 || 0];
   })) as Record<(typeof faceMeasureNames)[number], number>;
+  const seen = analysis.marks;
+  // A brow drawn as one slanted line says more about the slope than its average direction.
+  if (seen?.frown) values.browAngle = Math.max(values.browAngle, Math.round(clamp(seen.frown / 0.36, 0, 1) * 100) / 100);
+  // A pinpoint pupil in a white eye is an iris without color.
+  const pinpoint = seen?.pupil != null && seen.pupil < 0.4;
+  const marks = [
+    ...(analysis.underEye && !seen?.scar ? [{ kind: 'underEye' as const, ...analysis.underEye }] : []),
+    ...(seen?.scar ? [{ kind: 'eyeScar' as const, ...seen.scar }] : []),
+  ];
   return {
     version: 1,
     ...values,
     // No ratio measures these. They start at the authored face for the fit to turn.
     ...(ratios ? { irisSize: 0, eyeOpen: 0, chinWidth: 0 } : {}),
-    ...(analysis.iris.value ? { irisColor: analysis.iris.value } : {}),
+    ...(pinpoint ? { irisColor: '#14110F', irisSize: Math.round(clamp((seen!.pupil! - 0.4) / 0.25, -1, 0) * 100) / 100 } : analysis.iris.value ? { irisColor: analysis.iris.value } : {}),
     ...(analysis.brows.color.value ? { browColor: analysis.brows.color.value } : {}),
-    ...(analysis.underEye ? { marks: [{ kind: 'underEye' as const, ...analysis.underEye }] } : {}),
+    ...(marks.length ? { marks } : {}),
+    ...(strength(analysis) >= 0.2 ? { neckWidth: Math.round(strength(analysis) * 100) / 100 } : {}),
+    ...(seen?.closed ? { eyesClosed: seen.closed } : {}),
+    ...(seen?.earrings ? { earrings: seen.earrings } : {}),
   };
 }
 
@@ -159,8 +176,12 @@ export function fringeFrom(shape: HairShape): { fringe: HairFringeId; part: numb
   return { fringe: 'spikes', part: 0, length };
 }
 
+/** Cropped all around: the forehead is free and nothing hangs beside the face. */
+const isCropped = (shape: HairShape) => Math.max(...shape.drop) < 0.3 && shape.fringe.filter((v) => v === null || v > 0.66).length > shape.fringe.length * 0.8;
 export function hairStyleFrom(shape: HairShape, fringe: HairFringeId): HairStyleId {
   const drop = Math.max(...shape.drop);
+  // Short strands stand up on their own. Any longer cut would lie flat like a cap.
+  if (hasTousled && isCropped(shape) && shape.jagged > 0.015) return 'tousled' as HairStyleId;
   if ((shape.tails[0] && shape.tails[1] && drop > 1.4 && shape.jagged < 0.045 && shape.reach > 1.5) || (shape.lowTails && drop > 1.7)) return 'twinTails';
   if (drop > 1.9) return fringe === 'blunt' ? 'hime' : 'long';
   if (shape.jagged > 0.045) return drop > 1.5 ? 'wolf' : hasTousled ? ('tousled' as HairStyleId) : 'spiky';
@@ -187,7 +208,8 @@ export function hairDesignFrom(analysis: PhotoAnalysis): HairDesign {
   }
   if (!hair.found) return editHairDesign(hairPreset('layered'), colors).design;
   const shape = hair.shape.value;
-  const { fringe, part, length } = fringeFrom(shape);
+  const cropped = isCropped(shape), { part, length, ...cut } = fringeFrom(shape);
+  const fringe = cropped && shape.jagged > 0.015 ? 'spikes' : cut.fringe;
   const style = hairStyleFrom(shape, fringe);
   const drop = Math.max(...shape.drop);
   const side = clamp(13.7 * drop - 1, 5, 60);
@@ -210,9 +232,19 @@ export function hairDesignFrom(analysis: PhotoAnalysis): HairDesign {
     const wide = analysis.ratios.value?.cheekWidth;
     // Only a face seen from the front says how long it is for its width.
     Object.assign(settings, tousledFrom(shape, wide && analysis.face.turned < 0.3 ? clamp(AUTHORED.male.cheekWidth / wide, 0.8, 1.25) : 1));
+    if (cropped) Object.assign(settings, { frontLength: Math.min(settings.frontLength!, 2.5), sideLength: 2.5, backLength: 2.5, spike: 0.9, volume: 0.8, density: 1.4, lockWidth: 1.1, bulk: 0.4, sideburns: analysis.marks?.sideburns ?? 0 });
   }
   const rounded = Object.fromEntries(Object.entries(settings).map(([k, v]) => [k, Math.round(v * 20) / 20]));
   return editHairDesign(hairPreset(style), { ...colors, ...rounded, fringe }).design;
+}
+
+/** 0 for a usual neck, 1 for one as wide as the face. Only trained bodies are drawn like that. */
+const strength = (analysis: PhotoAnalysis) => clamp(((analysis.marks?.neck ?? 0) - 0.7) / 0.22, 0, 1);
+export function buildFrom(analysis: PhotoAnalysis): Record<string, number> | undefined {
+  const much = strength(analysis);
+  if (much < 0.2) return undefined;
+  const part = (v: number) => Math.round(v * much * 100) / 100;
+  return { muscularity: part(0.7), shoulderWidth: part(0.35), chestWidth: part(0.35), neckThickness: part(1) };
 }
 
 export function patchFrom(analysis: PhotoAnalysis, body: Gender): PhotoPatch {
@@ -222,6 +254,7 @@ export function patchFrom(analysis: PhotoAnalysis, body: Gender): PhotoPatch {
     faceDesign: faceDesignFrom(analysis, body),
     look: analysis.look.value,
     outfitDesign: analysis.outfit.design,
+    build: buildFrom(analysis),
   };
 }
 

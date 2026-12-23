@@ -236,6 +236,7 @@ describe.each(['male', 'female'] as const)('generated clothing on the %s body', 
 
   it.each([...topKinds.flatMap((kind, i) => topClosures.map((closure, k) => ({ top: { ...outfitPresets.top[kind], closure, collar: topCollars[(i + k) % 5]! } }))),
     { top: { ...outfitPresets.top.coat, closure: 'open' as const, opening: 1, underlayer: 'none' as const, flare: 1, sleeve: 0.7, sashColor: '#8A2F3C' } },
+    { top: { ...outfitPresets.top.coat, closure: 'wrap' as const, opening: 0.5, underlayer: 'none' as const, flare: 0.4, sleeve: 0.6, length: 0.8, buttonColor: '#C9A060', sashColor: '#8A2F3C', sashTail: 0.5, armband: { side: 'left' as const, color: '#17161C' } }, shoes: { ...outfitPresets.shoes.boots, laces: false } },
     { bottom: { ...outfitPresets.bottom.skirt, sockColor: '#3A3A42', sockHeight: 1 }, shoes: { ...outfitPresets.shoes.boots, height: 0.5 } },
     { top: { ...outfitPresets.top.jacket, sashColor: '#8A2F3C' }, bottom: outfitPresets.bottom.trousers, shoes: { ...outfitPresets.shoes.boots, height: 1 } },
     ...bottomKinds.map((kind) => ({ bottom: outfitPresets.bottom[kind] })), ...shoeKinds.map((kind) => ({ shoes: outfitPresets.shoes[kind] }))])('cuts sound cloth for %j', async (pieces) => {

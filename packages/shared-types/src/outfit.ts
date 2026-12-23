@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const topKinds = ['jacket', 'shirt', 'coat'] as const;
 export const topCollars = ['none', 'crew', 'stand', 'high', 'cowl'] as const;
-export const topClosures = ['hidden', 'buttons', 'zip', 'open', 'side'] as const;
+export const topClosures = ['hidden', 'buttons', 'zip', 'open', 'side', 'wrap'] as const;
 export const topUnderlayers = ['shirt', 'none'] as const;
 export const bottomKinds = ['trousers', 'shorts', 'skirt'] as const;
 export const shoeKinds = ['dress', 'boots', 'sneakers'] as const;
@@ -12,7 +12,7 @@ const unit = z.number().finite().min(0).max(1);
 
 /**
  * Generated clothing. Every number runs 0..1. `cowl` is a deep folded collar, like a lowered hood.
- * `side` fastens beside the chest with buttons.
+ * `side` fastens beside the chest with buttons. `wrap` shows a deep V down to the waist and meets below it, like a robe.
  * top.length: hem from the waist to the upper thigh (coat: thigh to ankle).
  * top.sleeve: sleeveless to wrist. fit: slim to oversized.
  * bottom.length: shortest cut of that kind to its longest (trousers: calf to shoe).
@@ -34,14 +34,18 @@ export const topDesignSchema = z.strictObject({
   cuffColor: hex.optional(),
   /** Defaults to `accentColor`. */
   buttonColor: hex.optional(),
-  /** Open closure only: how far the two sides stand apart. Absent: a narrow gap. */
+  /** Open and wrap closures only: how far the two sides stand apart. Absent: a narrow gap. */
   opening: unit.optional(),
-  /** Open closure only: what shows in the gap. Absent: a plain layer in `accentColor`. */
+  /** Open and wrap closures only: what shows in the gap. Absent: a plain layer in `accentColor`. */
   underlayer: z.enum(topUnderlayers).optional(),
   /** Coats only: how far the hem swings out. Absent: a straight fall. */
   flare: unit.optional(),
   /** Adds a cloth sash around the waist with a hanging tail. */
   sashColor: hex.optional(),
+  /** Sash only: one broad tail, from hip length to below the knee. Absent: two narrow tails. */
+  sashTail: unit.optional(),
+  /** Ties a cloth band around an upper arm. */
+  armband: z.strictObject({ side: z.enum(['left', 'right']), color: hex }).optional(),
 });
 export const bottomDesignSchema = z.strictObject({
   kind: z.enum(bottomKinds),
@@ -60,6 +64,8 @@ export const shoeDesignSchema = z.strictObject({
   soleColor: hex,
   /** Boots only: shaft from the ankle to just below the knee. Absent: ankle boots. */
   height: unit.optional(),
+  /** Boots only: false for a plain shaft. Absent: laced. */
+  laces: z.boolean().optional(),
 });
 export const outfitDesignSchema = z.strictObject({
   version: z.literal(1),

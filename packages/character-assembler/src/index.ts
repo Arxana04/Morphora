@@ -692,6 +692,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     invalidateSkinnedBounds(this.bodyInstance.scene);
     // The neck carries collars, so generated clothing is measured again.
     if (this.outfit && this.config.appearance.outfitDesign && neck !== (parsed?.neckWidth ?? 0)) {
+      // Skin hidden by the clothes is missing from the drawn mesh. Measure the whole body.
+      this.visibility.remove(OUTFIT_MASK);
       this.outfit.remeasure();
       this.tailorOutfit(this.config.appearance.outfitDesign);
     }

@@ -3,6 +3,7 @@
 import { readHood, type BackReading } from './back';
 import { distance, hexToLab, labToHex, toLab, type Pixels } from './color';
 import { measureDetails, measureUndercut, type Strokes } from './details';
+import { readFaceMarks, type FaceMarks } from './faceMarks';
 import { measureFace, measureFlatness, measureHair, measureHairColors, measureIris, type FaceRatios, type HairColors, type HairShape } from './measure';
 import { readOutfit, type OutfitReading } from './outfit';
 import { findFaceByColor, findForeground, findHair, frameFromLandmarks, fromHead, skinColor, toHead, type Evidence, type FaceFrame, type Foreground, type HairRegion } from './regions';
@@ -36,6 +37,8 @@ export interface PhotoAnalysis {
   /** Brow angle and thickness and the bend of the mouth, unscaled. */
   strokes: Reading<Strokes>;
   underEye: { side: 'both'; color: string } | null;
+  /** Shut eye, scar, pupil, brow slant and earrings. Null without landmarks or in a photograph. */
+  marks: FaceMarks | null;
   iris: Reading<string | null>;
   /** Null when only pixels were available. */
   ratios: Reading<FaceRatios | null>;
@@ -102,7 +105,7 @@ export function analyzePhoto(image: Pixels, evidence: Evidence = {}): { analysis
   const landmarks = near?.face ?? evidence.face;
   const ratios = landmarks ? measureFace(landmarks) : null;
   // Fine strokes need the larger head picture, whose hair mask is resampled from the figure.
-  let details = null;
+  let details = null, marks: FaceMarks | null = null;
   if (landmarks) {
     const [dl, dw, dh, df] = near && nearLab && nearFace ? [nearLab, near.pixels.width, near.pixels.height, nearFace] as const : [lab, w, h, face] as const;
     let mask = hair.mask;
@@ -114,6 +117,12 @@ export function analyzePhoto(image: Pixels, evidence: Evidence = {}): { analysis
         mask[i] = x >= 0 && y >= 0 && x < w && y < h ? hair.mask[y * w + x]! : 0;
       }
     }
+    const close = df !== face && near;
+    if (df.unit > 60) marks = readFaceMarks(dl, dw, dh, df, landmarks, skin.color, mask, (x, y) => {
+      if (!close) return !!foreground.mask[y * w + x];
+      const p = fromHead(face, ...toHead(df, x, y)), i = Math.round(p.y) * w + Math.round(p.x);
+      return !!foreground.mask[i];
+    });
     if (df.unit > 45) details = measureDetails(dl, dw, dh, df, landmarks, skin.color, mask);
   }
   let undercut = colors ? measureUndercut(lab, foreground.core, w, h, face, skin.color, colors.base) : null;
@@ -136,9 +145,10 @@ export function analyzePhoto(image: Pixels, evidence: Evidence = {}): { analysis
   // Drawn faces have larger eyes and flatter shading than photographs.
   const eyes = ratios?.eyeSize;
   const flat = near && nearLab && nearFace ? measureFlatness(nearLab, near.pixels.width, near.pixels.height, nearFace) : measureFlatness(lab, w, h, face);
-  const drawn = eyes === undefined ? 0.7 : Math.min(1, Math.max(0, (eyes - 0.29) * 5 + Math.min(1, flat * 6) * 0.6));
+  // Small eyes are common in drawings of grown men. Skin of one even color is not found in photographs.
+  const drawn = eyes === undefined ? 0.7 : flat > 0.45 ? 0.9 : Math.min(1, Math.max(0, (eyes - 0.29) * 5 + Math.min(1, flat * 6) * 0.6));
   // In photographs that is only shadow.
-  if (drawn < 0.5) undercut = null;
+  if (drawn < 0.5) undercut = marks = null;
   return {
     regions: { width: w, height: h, foreground, face, hair, lab },
     analysis: {
@@ -159,6 +169,7 @@ export function analyzePhoto(image: Pixels, evidence: Evidence = {}): { analysis
       brows: { color: { value: details?.browColor ? labToHex(details.browColor) : null, confidence: round(details?.browColor ? 0.7 * steady : 0) } },
       strokes: { value: details?.strokes ?? { browAngle: null, browThickness: null, mouthCurve: null }, confidence: round(details ? 0.6 * steady : 0) },
       underEye: details?.underEye ? { side: details.underEye.side, color: labToHex(details.underEye.color) } : null,
+      marks,
       iris: { value: iris ? labToHex(iris.color) : null, confidence: round(iris?.confidence ?? 0) },
       ratios: { value: ratios, confidence: ratios ? round(0.75 * steady) : 0 },
       look: { value: drawn >= 0.5 ? 'anime' : 'realistic', confidence: round(eyes === undefined ? 0.2 : 0.35 + Math.abs(drawn - 0.5)) },

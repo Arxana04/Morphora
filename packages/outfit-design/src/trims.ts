@@ -33,7 +33,7 @@ function disc(out: Garment, at: T.Vector3, normal: T.Vector3, skin: Skin, color:
 
 export function addButtons(out: Garment, cut: TopCut, skins: readonly Skin[], color: T.Color) {
   const normals = cut.sheet.normals();
-  for (const i of cut.buttons) disc(out, cut.sheet.position[i]!.clone().addScaledVector(normals[i]!, 0.0004), normals[i]!, skins[i]!, color, 0.0084, 0.0062);
+  for (const i of cut.buttons) disc(out, cut.sheet.position[i]!.clone().addScaledVector(normals[i]!, 0.0004), normals[i]!, skins[i]!, color, cut.toggles ? 0.0165 : 0.0084, cut.toggles ? 0.0085 : 0.0062, cut.toggles ? 0.42 : 1);
 }
 
 export function addZip(out: Garment, cut: TopCut, skins: readonly Skin[], color: T.Color) {

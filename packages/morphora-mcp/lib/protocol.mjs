@@ -9,7 +9,7 @@ export const MAX_RESULT_BYTES = 96 * 1024 * 1024;
 export const DEFAULT_COMMAND_TIMEOUT_MS = 60_000;
 /** Generating motion runs a local AI model. Node's fetch gives up after five minutes, so stay below that. */
 /** The first photo downloads 4.8 MB of face models. */
-export const COMMAND_TIMEOUTS_MS = { play_motion: 280_000, character_from_image: 120_000, pose: 120_000 };
+export const COMMAND_TIMEOUTS_MS = { play_motion: 280_000, character_from_image: 280_000, pose: 120_000 };
 
 /** Commands the browser studio understands. The MCP tools map onto these. */
 export const STUDIO_COMMANDS = [

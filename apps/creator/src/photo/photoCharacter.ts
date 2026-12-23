@@ -8,6 +8,7 @@ import { hairBox, readBack, type BackReading } from './back';
 import { canApply, connectAppearance, hasOutfitDesign, patchFrom, type PhotoPatch } from './character';
 import { hexToLab, toLab } from './color';
 import { fitCharacter, fitGoal, scoreCharacter, type FitGoal, type FitReport } from './fit';
+import { checkRules, shortfall, type Rule } from './rules';
 import { scoreTable } from './score';
 import { backView, figureSize, frontView, isProfile, mergeReadings, PICTURE_VIEWS, type Picture, type PictureView } from './pictures';
 import { readPhoto } from './readPhoto';
@@ -54,6 +55,8 @@ const asBody = (f: Front) => Math.min(2, (2 * f.size.height) / (9 * f.regions.fa
 const asFace = (f: Front) => 2 * steady(f) + Math.min(1, (f.near ? frameFromLandmarks(f.near.face) : f.regions.face).unit / 150);
 
 /** Reads any number of pictures of the same character, in any order. */
+/** Faces turned further than this are side views. */
+const SIDEWAYS = 0.45;
 export async function analyzePictures(pictures: Picture[], progress?: (step: string) => void): Promise<PhotoReading & { found: FoundView[] }> {
   const found: FoundView[] = pictures.map(({ view }) => ({ view: view ?? 'side', use: 'none' }));
   const fronts: { i: number; analysis: PhotoAnalysis }[] = [], doubtful: { i: number; front: Front }[] = [], behind: { i: number; view: 'headBack' | 'bodyBack' }[] = [];
@@ -63,7 +66,8 @@ export async function analyzePictures(pictures: Picture[], progress?: (step: str
   let best = null as Pick | null, close = null as Pick | null;
   const add = (i: number, front: Front) => {
     const wish = pictures[i]!.view, view = wish === 'body' || wish === 'face' ? wish : front.view;
-    found[i] = { view, use: 'extra' };
+    // The detector still finds a face in many profiles. Colors and clothes of those count, their proportions do not.
+    found[i] = { view: !wish && front.analysis.face.turned > SIDEWAYS ? 'side' : view, use: 'extra' };
     fronts.push({ i, analysis: front.analysis });
     const body = asBody(front) + (wish === 'body' ? 10 : wish === 'face' ? -10 : 0), face = asFace(front) + (wish === 'face' ? 10 : 0);
     if (!best || body > best.score) best = { i, front, score: body };
@@ -260,14 +264,23 @@ export interface ApplyOptions {
   goal?: FitGoal | null;
   seconds?: number;
   progress?: (text: string) => void;
+  /** What was read. The finished character is then checked against the rules. */
+  analysis?: PhotoAnalysis;
+  /** Fit again from the last result while rules are missed and it still gets closer, 1 to 3 times. */
+  rounds?: number;
+  /** Seconds for all rounds together. A round that would not fit is not started. */
+  within?: number;
 }
-export interface ApplyResult { applied: string[]; unavailable: string[]; fit: FitReport | null; patch: PhotoPatch }
+export const MAX_ROUNDS = 3;
+export interface ApplyResult { applied: string[]; unavailable: string[]; fit: FitReport | null; patch: PhotoPatch; rules: Rule[] | null; rounds: number }
 
+/** When repeating, every stage may run until it stops improving. The usual limit cuts it short on a busy computer. */
+const PATIENCE = 4;
 /** More pictures take longer to compare, and reshaping a face is slow. */
 export const fitSeconds = (goal: FitGoal) => 20 + (goal.back ? 10 : 0) + (goal.portrait && canApply('faceDesign') ? 30 : 0);
 
 /** Applies everything, refines it against the picture, and leaves one undo step. */
-export async function applyCharacter({ body, patch, clothing }: PhotoCharacter, { goal, seconds, progress }: ApplyOptions = {}): Promise<ApplyResult> {
+export async function applyCharacter({ body, patch, clothing }: PhotoCharacter, { goal, seconds, progress, analysis, rounds = 1, within = Infinity }: ApplyOptions = {}): Promise<ApplyResult> {
   const store = useCreatorStore.getState;
   const { config: before, undoStack } = store();
   const previous = structuredClone(before);
@@ -282,20 +295,40 @@ export async function applyCharacter({ body, patch, clothing }: PhotoCharacter, 
       if (item) applied.push(`${{ top: 'Top', bottom: 'Bottoms', shoes: 'Footwear' }[part]}: ${describeMatch(item)}`);
     }
   }
-  store().patchCharacter('photo:' + Date.now(), { appearance, slots });
+  const build = patch.build && Object.fromEntries(Object.entries(patch.build).filter(([key]) => key in store().config.body.morphs));
+  store().patchCharacter('photo:' + Date.now(), { appearance, slots, ...(build ? { body: { ...store().config.body, morphs: { ...store().config.body.morphs, ...build } } } : {}) });
   oneStep();
-  if (!goal) return { applied, unavailable, fit: null, patch };
+  const unfitted = { applied, unavailable, fit: null, patch, rules: null, rounds: 0 };
+  if (!goal) return unfitted;
 
   await settled();
-  if (store().errorMessage) return { applied, unavailable, fit: null, patch };
-  const after = store().config;
-  const { patch: fitted, shape, report } = await fitCharacter(goal, patch, await (await import('./models')).photoModels(), { seconds: seconds ?? fitSeconds(goal), progress });
-  // An edit made meanwhile belongs to the user and stays.
-  if (store().config === after) {
+  if (store().errorMessage) return unfitted;
+  const models = await (await import('./models')).photoModels();
+  type Round = { patch: PhotoPatch; fit: FitReport; rules: Rule[] | null; short: number; config: CharacterConfig };
+  let best: Round | null = null, tried = 0;
+  const began = performance.now(), spent = () => (performance.now() - began) / 1000;
+  while (tried < Math.max(1, Math.min(MAX_ROUNDS, rounds))) {
+    const after = store().config, step = tried ? `Round ${tried + 1}: ` : '';
+    const { patch: fitted, shape, report } = await fitCharacter(goal, best?.patch ?? patch, models, { seconds: seconds ?? Math.min(fitSeconds(goal) * (rounds > 1 ? PATIENCE : 1), within - spent()), progress: (text) => progress?.(step + text) });
+    // An edit made meanwhile belongs to the user and stays.
+    if (store().config !== after) return { applied, unavailable, fit: best?.fit ?? report, patch: best?.patch ?? fitted, rules: null, rounds: tried };
     store().patchCharacter('photo:' + Date.now(), { appearance: connectAppearance(after.appearance, fitted).appearance, slots: {}, ...(shape ? { body: shape } : {}) });
     oneStep();
+    tried++;
+    const rules = analysis && report.scores ? checkRules(analysis, report, store().config.appearance) : null;
+    const round: Round = { patch: fitted, fit: report, rules, short: rules ? shortfall(rules) : 0, config: store().config };
+    if (best && round.short >= best.short) {
+      // No closer than before, so the better round stays.
+      store().patchCharacter('photo:' + Date.now(), { appearance: best.config.appearance, slots: {}, body: best.config.body });
+      oneStep();
+      break;
+    }
+    best = round;
+    // The next round takes about as long as this one.
+    if (!round.short || spent() + report.seconds > within) break;
+    await settled();
   }
-  return { applied, unavailable, fit: report, patch: fitted };
+  return { applied, unavailable, fit: best!.fit, patch: best!.patch, rules: best!.rules, rounds: tried };
 }
 
 /** The report in one or two sentences. */

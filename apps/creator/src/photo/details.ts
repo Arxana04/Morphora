@@ -72,7 +72,11 @@ export function measureDetails(lab: Float32Array, w: number, h: number, face: Fa
     let v0 = 0, least = skin[0] - 14;
     for (let v = middle - 0.12; v < middle + 0.12; v += step) {
       const i = at(u, v);
-      if (i >= 0 && labAt(lab, i)[0] < least) [v0, least] = [v, labAt(lab, i)[0]];
+      if (i < 0) continue;
+      const L = labAt(lab, i)[0];
+      // The mouth is the first ink line from above. Further down follows the shadow of the lower lip.
+      if (least < skin[0] - 45 && L > skin[0] - 20) break;
+      if (L < least) [v0, least] = [v, L];
     }
     if (least < skin[0] - 14) line.push([t, v0]);
   }

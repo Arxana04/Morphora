@@ -24,7 +24,7 @@ const controls: Record<OutfitPiece, PieceControls> = {
     colors: [['color', 'Cloth'], ['accentColor', 'Folds']],
     extras: [['collarColor', 'Collar color', 'color'], ['cuffColor', 'Inner cuffs', 'accentColor'], ['buttonColor', 'Button color', 'accentColor'], ['sashColor', 'Sash', 'accentColor']],
     choices: [['collar', 'Collar', topCollars], ['closure', 'Closure', topClosures]],
-    sliders: [['collarHeight', 'Collar height'], ['sleeve', 'Sleeve length'], ['length', 'Length'], ['fit', 'Fit'], ['opening', 'Front opening'], ['flare', 'Hem swing']],
+    sliders: [['collarHeight', 'Collar height'], ['sleeve', 'Sleeve length'], ['length', 'Length'], ['fit', 'Fit'], ['opening', 'Front opening'], ['flare', 'Hem swing'], ['sashTail', 'Sash tail']],
   },
   bottom: {
     title: 'Bottom', kinds: bottomKinds,
@@ -39,7 +39,7 @@ const controls: Record<OutfitPiece, PieceControls> = {
     extras: [], choices: [], sliders: [['height', 'Shaft height']],
   },
 };
-const labels: Record<string, string> = { crew: 'Round', cowl: 'Folded', side: 'Side buttons', dress: 'Dress shoes' };
+const labels: Record<string, string> = { crew: 'Round', cowl: 'Folded', side: 'Side buttons', dress: 'Dress shoes', wrap: 'Wrapped robe' };
 const label = (id: string) => labels[id] ?? id[0]!.toUpperCase() + id.slice(1);
 
 /** Follows the pointer locally and reports once on release: one edit, one rebuild, one undo step. */
@@ -60,7 +60,8 @@ function Dial({ value, onCommit, ...input }: { value: string; onCommit: (value: 
 /** Settings that only matter for some cuts stay out of the way of the others. */
 function shown(piece: OutfitPiece, key: string, worn: Record<string, unknown>): boolean {
   if (key === 'collarHeight') return worn.collar !== 'none';
-  if (key === 'opening') return worn.closure === 'open';
+  if (key === 'opening') return worn.closure === 'open' || worn.closure === 'wrap';
+  if (key === 'sashTail') return !!worn.sashColor;
   if (key === 'sockHeight') return !!worn.sockColor;
   if (key === 'height') return worn.kind === 'boots';
   return key !== 'flare' || piece !== 'top' || worn.kind === 'coat';
@@ -122,12 +123,36 @@ export const OutfitDesigner: React.FC = () => {
                       onCommit={(v) => change(piece, { [key]: Number(v) })} className="block w-full accent-violet-400" />
                   </label>
                 ))}
-                {piece === 'top' && worn.closure === 'open' && (
+                {piece === 'top' && (worn.closure === 'open' || worn.closure === 'wrap') && (
                   <label className="flex h-7 cursor-pointer items-center gap-2 text-[11px]">
                     <input type="checkbox" data-testid="outfit-top-underlayer" checked={worn.underlayer !== 'none'} className="accent-violet-400"
                       onChange={(e) => change(piece, { underlayer: e.target.checked ? null : 'none' })} />
                     Shirt underneath
                   </label>
+                )}
+                {piece === 'shoes' && worn.kind === 'boots' && (
+                  <label className="flex h-7 cursor-pointer items-center gap-2 text-[11px]">
+                    <input type="checkbox" data-testid="outfit-shoes-laces" checked={design?.shoes?.laces !== false} className="accent-violet-400"
+                      onChange={(e) => change(piece, { laces: e.target.checked ? null : false })} />
+                    Laces
+                  </label>
+                )}
+                {piece === 'top' && (
+                  <div className="flex h-7 items-center justify-between gap-2 text-[11px]">
+                    <label className="flex items-center gap-2">
+                      Armband
+                      <select data-testid="outfit-top-armband" value={design?.top?.armband?.side ?? ''} className="rounded border border-[#39334b] bg-[#191622] px-1 py-0.5"
+                        onChange={(e) => change(piece, { armband: e.target.value ? { side: e.target.value, color: design?.top?.armband?.color ?? '#17161C' } : null })}>
+                        <option value="">None</option>
+                        <option value="left">Left arm</option>
+                        <option value="right">Right arm</option>
+                      </select>
+                    </label>
+                    {design?.top?.armband && (
+                      <Dial type="color" aria-label="Armband color" value={design.top.armband.color} onCommit={(v) => change(piece, { armband: { side: design.top!.armband!.side, color: v } })}
+                        className="h-7 w-14 cursor-pointer rounded border border-[#39334b] bg-transparent" />
+                    )}
+                  </div>
                 )}
                 {extras.map(([key, name, from]) => (
                   <div key={key} className="flex h-7 items-center justify-between gap-2 text-[11px]">

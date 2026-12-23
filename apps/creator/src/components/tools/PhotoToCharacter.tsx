@@ -4,7 +4,8 @@ import { editHairDesign, hairFringes, hairPresets, hairStyles, restyleHair, type
 import type { PhotoAnalysis } from '../../photo/analyze';
 import { hexToLab } from '../../photo/color';
 import { connectAppearance, hasOutfitDesign, patchFrom, type PhotoPatch } from '../../photo/character';
-import { analyzePictures, applyCharacter, chooseClothing, describeFit, describeScores, fitSeconds, type ClothingChoice } from '../../photo/photoCharacter';
+import { describeRules } from '../../photo/rules';
+import { analyzePictures, applyCharacter, chooseClothing, describeFit, describeScores, fitSeconds, MAX_ROUNDS, type ClothingChoice } from '../../photo/photoCharacter';
 import type { FitGoal } from '../../photo/fit';
 import { useCreatorStore } from '../../store/useCreatorStore';
 import { Card } from './ui';
@@ -58,6 +59,7 @@ export const PhotoToCharacter: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string[] | null>(null);
   const [refine, setRefine] = useState(true);
+  const [repeat, setRepeat] = useState(false);
   const [stage, setStage] = useState('');
   const body = chosen ?? current;
 
@@ -107,8 +109,8 @@ export const PhotoToCharacter: React.FC = () => {
     const goal = refine && review!.goal ? { ...review!.goal } : null;
     // Corrected colors are the new target. A chosen haircut keeps its own shape.
     if (goal) Object.assign(goal, { hair: hexToLab(review!.analysis.hair.base.value), skin: hexToLab(review!.analysis.skin.value) });
-    const result = await applyCharacter({ body, patch: patchOf(review!, body), clothing }, { goal, progress: setStage });
-    setDone([`Applied: ${result.applied.join('; ')}.`, ...(result.fit ? [describeFit(result.fit), ...describeScores(result.fit), ...result.fit.notes] : [])]);
+    const result = await applyCharacter({ body, patch: patchOf(review!, body), clothing }, { goal, progress: setStage, analysis: review!.analysis, rounds: repeat ? MAX_ROUNDS : 1 });
+    setDone([`Applied: ${result.applied.join('; ')}.`, ...(result.fit ? [describeFit(result.fit), ...(result.rules ? describeRules(result.rules) : []), ...describeScores(result.fit), ...result.fit.notes] : [])]);
   });
   const correct = (change: (analysis: PhotoAnalysis) => void) => {
     if (!review) return;
@@ -241,6 +243,12 @@ export const PhotoToCharacter: React.FC = () => {
             <label className="flex items-start gap-2 text-[11px] text-[#A19CB5]">
               <input type="checkbox" data-testid="photo-refine" checked={refine} onChange={(e) => setRefine(e.target.checked)} className="mt-0.5 accent-[#7C5CFF]" />
               Compare with the {pictures.length > 1 ? 'pictures' : 'picture'} and refine (about {fitSeconds(review.goal)} seconds)
+            </label>
+          )}
+          {review.goal && refine && (
+            <label className="flex items-start gap-2 text-[11px] text-[#A19CB5]">
+              <input type="checkbox" data-testid="photo-repeat" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} className="mt-0.5 accent-[#7C5CFF]" />
+              Repeat until every rule passes or it stops getting closer (up to {MAX_ROUNDS} rounds)
             </label>
           )}
           <button
