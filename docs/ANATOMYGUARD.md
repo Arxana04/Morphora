@@ -46,3 +46,21 @@ It does not judge beauty: a pass means the part moves correctly, not that every 
 - The GLB carries the pose as `Held_Pose`, or your keys as `Custom_Animation`, next to the ready-made clips.
 - Bone movement plays in any engine. Lids, brows and mouth shapes are painted by Morphora's own materials, so they show in
   the studio and in the Morphora runtime, but not in a plain GLB.
+
+  ## Portable GLB Export & Receiving-App Verification
+
+A plain `.glb` export is a portable interchange snapshot, not a full Morphora runtime state.
+
+### Scope & Asset Rules
+- Use only a fresh original character or authorized asset (Alex V2 foundation only; no ripped or noncommercial assets)[cite: 11].
+- Documentation-only change; do not modify runtime or engine code[cite: 11].
+
+### What Transfers vs. What Doesn't
+- **Expected to transfer (verify in receiver):** mesh geometry, scale, skeleton/hierarchy, animation clips, and basic PBR/material slots[cite: 11].
+- **Not preserved in plain GLB:** Morphora's painted facial performance (verify and describe exact behavior rather than assuming full fidelity)[cite: 11].
+
+### Walkthrough
+1. Create a fresh original character using the Alex V2 foundation[cite: 11].
+2. Export the character to `.glb`.
+3. Open the `.glb` in the receiving app/fixture (note exact app name and version tested, plus any prerequisites)[cite: 11].
+4. Inspect **scale**, **skeleton**, **clips**, and **materials**, and record anything **not verified** (do not claim unsupported engine compatibility)[cite: 11].
