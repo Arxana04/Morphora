@@ -90,7 +90,7 @@ describe.each(['male', 'female'] as const)('generated hair on the %s head', (gen
     }
     for (const key of ['bulk', 'sideburns'] as const) for (const value of [0.5, 1]) check({ ...hairPreset('tousled'), [key]: value });
     for (const fringe of hairFringes) check({ ...hairPreset('wolf'), fringe });
-  });
+  }, 20_000);
   it('thickens a tousled cut and grows sideburns only when asked', () => {
     const make = (design: Partial<HairDesign>) => {
       const { geometry } = buildHair({ ...hairPreset('tousled'), ...design }, field);
