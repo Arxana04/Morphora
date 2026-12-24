@@ -89,7 +89,6 @@ export function buildBundleLocks(
     if (bundle.kind === 'braid') {
       const strands = bundle.braidStrands ?? 3;
       const pitch = Math.max(0.02, bundle.braidPitch ?? 0.055);
-      const totalLen = frames[frames.length - 1]!.s;
       for (let s = 0; s < strands; s++) {
         const phaseOffset = (s / strands) * 2 * Math.PI;
         const pts: [number, number, number][] = [];

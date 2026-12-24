@@ -78,6 +78,16 @@ export function undercutLine(az: number) {
   return -11 * RAD;
 }
 
+/** Lower edge of the main mass of one design. Sideburns pull it down in front of the ears. */
+export function lineOf({ undercutColor, sideburns = 0 }: Pick<HairDesign, 'undercutColor' | 'sideburns'>) {
+  const line = undercutColor ? undercutLine : hairline;
+  if (!sideburns) return line;
+  return (az: number) => {
+    const a = Math.abs(((az / RAD + 540) % 360) - 180);
+    return line(az) - 26 * RAD * sideburns * smoothstep(a, 68, 78) * (1 - smoothstep(a, 90, 98));
+  };
+}
+
 /** Whorl-centred frame. Hair radiates from here, which is what sells a crown. */
 class Crown {
   readonly axis: T.Vector3;
@@ -247,7 +257,7 @@ function comb(field: HairField, root: T.Vector3, tie: T.Vector3, offset: number)
 export function growHair(design: HairDesign, field: HairField): Growth {
   const rnd = random(design.seed);
   const jitter = (amount = 1) => (rnd() * 2 - 1) * amount * design.variation;
-  const crown = new Crown(design.part, design.undercutColor ? undercutLine : hairline);
+  const crown = new Crown(design.part, lineOf(design));
   const locks: GrownLock[] = [];
   const ties: HairTie[] = [];
   const cm = 0.01;
@@ -462,8 +472,9 @@ type Add = (name: string, s: Strand, width: number, options?: LockOptions) => vo
  * instead of the scalp, so their roots never show.
  */
 export function massLift(design: HairDesign, az: number, el: number) {
-  const line = (design.undercutColor ? undercutLine : hairline)(az);
-  return 0.003 + (0.004 + 0.015 * design.volume) * Math.sqrt(smoothstep(el - line, -0.04, 0.62));
+  // Sideburns stay flat however thick the rest is.
+  const line = lineOf(design)(az), full = (design.undercutColor ? undercutLine : hairline)(az);
+  return 0.003 + (0.004 + 0.015 * design.volume) * Math.sqrt(smoothstep(el - line, -0.04, 0.62)) + 0.03 * (design.bulk ?? 0) * Math.sqrt(smoothstep(el - full, -0.02, 0.5));
 }
 
 /** Curved tufts over the mass. The upper ones form the burst, the lower ones its jagged edge. */
@@ -496,7 +507,8 @@ function tufts(design: HairDesign, field: HairField, crown: Crown, rnd: () => nu
       const reach = lerp(design.sideLength, design.backLength, back) * 0.01;
       const wide = rnd();
       let length = Math.max(0.02, reach * ring.reach * (0.85 + 0.35 * wide + jitter(0.16)));
-      const temple = 1 - smoothstep(az, 62, 85);
+      // Above sideburns the temples are cut clean.
+      const temple = (1 - smoothstep(az, 62, 85)) * (1 - (design.sideburns ?? 0));
       length *= 1 + 0.35 * low * temple;
       // Tufts above the forehead end before the fringe does.
       const room = (edge - phi) * field.radius(end) + design.frontLength * 0.006;

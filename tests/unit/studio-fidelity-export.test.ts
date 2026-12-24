@@ -58,4 +58,37 @@ describe('Morphora Studio Visual Fidelity Export Standard', () => {
     spawned.dispose();
     loader.disposeAll();
   }, 15000);
+
+  it('skips pre-baked _StudioInk meshes without altering the scene hierarchy', async () => {
+    const THREE = await import('three');
+    const { illustrateWithoutBakedInk } = await import('@character-studio/material-system');
+    const scene = new THREE.Scene();
+    const root = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial({ name: 'mat_body_skin' }),
+    );
+    body.name = 'Body';
+    const bakedInk = new THREE.Mesh(
+      new THREE.BoxGeometry(1.01, 1.01, 1.01),
+      new THREE.MeshBasicMaterial({ name: 'mat_body_skin_StudioInk', side: THREE.BackSide }),
+    );
+    bakedInk.name = 'Body_StudioInk';
+    bakedInk.userData.morphoraStudioInk = true;
+    root.add(body, bakedInk);
+    scene.add(root);
+
+    const effect = illustrateWithoutBakedInk(root, scene);
+    // Scene hierarchy and child order are preserved intact
+    expect(root.children).toEqual([body, bakedInk]);
+    expect(bakedInk.parent).toBe(root);
+    // Only the base body mesh gets a Studio outline hull (never the baked ink mesh)
+    const inkGroup = scene.children.find((c) => c !== root)!;
+    expect(inkGroup.children).toHaveLength(1);
+    effect.dispose();
+    body.geometry.dispose();
+    (body.material as import('three').Material).dispose();
+    bakedInk.geometry.dispose();
+    (bakedInk.material as import('three').Material).dispose();
+  });
 });

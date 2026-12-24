@@ -5,7 +5,7 @@
     {
       "id": "body_male_alex",
       "version": "1.0.0",
-      "name": "Alex — Male Base Body",
+      "name": "Alex \u2014 Male Base Body",
       "category": "body",
       "gender": [
         "male"
@@ -279,7 +279,7 @@
     {
       "id": "body_female_anya",
       "version": "1.0.0",
-      "name": "Anya — Female Base Body",
+      "name": "Anya \u2014 Female Base Body",
       "category": "body",
       "gender": [
         "female"
@@ -332,7 +332,7 @@
     {
       "id": "body_female_anya_v2",
       "version": "2.0.0",
-      "name": "Anya v2 — Canonical Female Base Body",
+      "name": "Anya v2 \u2014 Canonical Female Base Body",
       "category": "body",
       "gender": [
         "female"
@@ -1733,7 +1733,7 @@
       ],
       "supportedMorphs": [],
       "defaultMorphs": {},
-      "assetQuality": "production",
+      "assetQuality": "temporary_dev",
       "limitations": [
         "Fitted to Anya V2 (body_female_anya_v2). Fitted matte charcoal cropped tank top over canonical Anya V2 female torso."
       ],
@@ -1763,7 +1763,7 @@
       ],
       "supportedMorphs": [],
       "defaultMorphs": {},
-      "assetQuality": "production",
+      "assetQuality": "temporary_dev",
       "limitations": [
         "Fitted to Anya V2 (body_female_anya_v2). Open oversized mechanic jacket slipped off left shoulder only with right shoulder covered, burnt-orange interior lining, cuffs, and removable back gear emblem."
       ],
@@ -1793,7 +1793,7 @@
       ],
       "supportedMorphs": [],
       "defaultMorphs": {},
-      "assetQuality": "production",
+      "assetQuality": "temporary_dev",
       "limitations": [
         "Fitted to Anya V2 (body_female_anya_v2). Wide baggy dark charcoal mechanic trousers gathering cleanly over boot shafts with cargo pockets."
       ],
@@ -1823,7 +1823,7 @@
       ],
       "supportedMorphs": [],
       "defaultMorphs": {},
-      "assetQuality": "production",
+      "assetQuality": "temporary_dev",
       "limitations": [
         "Fitted to Anya V2 (body_female_anya_v2). Chunky matte leather mechanic boots with thick layered rubber platform soles (32 mm) and twin silver-buckled straps."
       ],
@@ -1853,7 +1853,7 @@
       ],
       "supportedMorphs": [],
       "defaultMorphs": {},
-      "assetQuality": "production",
+      "assetQuality": "temporary_dev",
       "limitations": [
         "Fitted to Anya V2 (body_female_anya_v2). Amber-lens mechanic goggles resting on top of the approved half-tied hair crown with curved strap."
       ],
@@ -1884,7 +1884,7 @@
       ],
       "supportedMorphs": [],
       "defaultMorphs": {},
-      "assetQuality": "production",
+      "assetQuality": "temporary_dev",
       "limitations": [
         "Fitted to Anya V2 (body_female_anya_v2). Simple dark leather neck band with small silver buckle weighted smoothly across Neck/Chest."
       ],
@@ -1915,7 +1915,7 @@
       ],
       "supportedMorphs": [],
       "defaultMorphs": {},
-      "assetQuality": "production",
+      "assetQuality": "temporary_dev",
       "limitations": [
         "Fitted to Anya V2 (body_female_anya_v2). Thick dark wrist cuff bands leaving palms and fingers completely bare (not gloves)."
       ],
@@ -1946,7 +1946,7 @@
       ],
       "supportedMorphs": [],
       "defaultMorphs": {},
-      "assetQuality": "production",
+      "assetQuality": "temporary_dev",
       "limitations": [
         "Fitted to Anya V2 (body_female_anya_v2). Continuous leather waist belt fitted over trouser waistband with rectangular silver buckle and belt loops."
       ],
@@ -1977,7 +1977,7 @@
       ],
       "supportedMorphs": [],
       "defaultMorphs": {},
-      "assetQuality": "production",
+      "assetQuality": "temporary_dev",
       "limitations": [
         "Fitted to Anya V2 (body_female_anya_v2). Volumetric mechanic tool pouch with top opening mounted to outer right thigh over wide trousers."
       ],
@@ -2008,7 +2008,7 @@
       ],
       "supportedMorphs": [],
       "defaultMorphs": {},
-      "assetQuality": "production",
+      "assetQuality": "temporary_dev",
       "limitations": [
         "Fitted to Anya V2 (body_female_anya_v2). Stylized muted-silver open-ended wrench seated inside the right thigh pouch with head clearly visible above opening."
       ],
