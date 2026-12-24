@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { STUDIO_HREF } from './router';
+import { REPO_URL, STUDIO_HREF } from './router';
 
 // Pairs form a column. Keep each original uncropped for the viewer.
 const works = [
@@ -28,6 +28,32 @@ export function CommunityGallery() {
         </h2>
         <p className="site-intro">
           Explore eight AI-generated portraits inspired by Morphora’s two base models.
+        </p>
+        <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-[#4a4261]">
+          <a
+            href="https://woc.codesocial.tech"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center rounded-full border border-[#5b3df0]/25 bg-[#f5f2ff] px-3 py-1 text-[12.5px] font-medium text-[#3d25a8] transition-colors hover:border-[#5b3df0]/50 hover:bg-[#ece6ff]"
+          >
+            Winter of Code Social 2026
+          </a>
+          <a
+            href={`${REPO_URL}/issues?q=is%3Aissue+is%3Aopen+label%3Awocs`}
+            target="_blank"
+            rel="noreferrer"
+            className="underline decoration-[#120b22]/30 underline-offset-4 transition-colors hover:text-[#120b22] hover:decoration-[#120b22]"
+          >
+            Browse open WOCS issues
+          </a>
+          <a
+            href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}
+            target="_blank"
+            rel="noreferrer"
+            className="underline decoration-[#120b22]/30 underline-offset-4 transition-colors hover:text-[#120b22] hover:decoration-[#120b22]"
+          >
+            Contributing guide
+          </a>
         </p>
         <div className="relative mt-8">
           <div className="grid grid-cols-2 gap-1.5 overflow-hidden rounded-t-2xl sm:gap-2 md:grid-cols-4">

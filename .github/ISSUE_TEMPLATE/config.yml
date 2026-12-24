@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Contributing guide and AI policy
+    url: https://github.com/Arxana04/Morphora/blob/main/CONTRIBUTING.md
+    about: Setup, checks, WOCS labels and how to claim an issue.
   - name: Report a security vulnerability
     url: https://github.com/Arxana04/Morphora/security/advisories/new
     about: Please report security issues privately.

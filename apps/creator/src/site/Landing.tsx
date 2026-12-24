@@ -660,6 +660,8 @@ const FOOTER_COLUMNS: Array<{ title: string; links: Array<{ label: string; href:
       { label: 'Gallery', href: '#/community', section: 'community' },
       { label: 'GitHub', href: REPO_URL, external: true },
       { label: 'Contributing', href: doc('CONTRIBUTING.md'), external: true },
+      { label: 'Open WOCS issues', href: `${REPO_URL}/issues?q=is%3Aissue+is%3Aopen+label%3Awocs`, external: true },
+      { label: 'Winter of Code Social', href: 'https://woc.codesocial.tech', external: true },
       { label: 'Code of conduct', href: doc('CODE_OF_CONDUCT.md'), external: true },
       { label: 'Report an issue', href: `${REPO_URL}/issues/new/choose`, external: true },
     ],
