@@ -1,41 +1,58 @@
-// Draw the README's contributor photos as one SVG (docs/media/contributors.svg).
-// Lives in docs/media/ so StyleGuard's assets/ guard stays clean.
+// Renders the README's contributor photos as one SVG to stdout.
+// Lives in docs/media/contributors.svg (outside assets/ so StyleGuard's assets/ guard stays clean).
 // Runs in .github/workflows/contributors.yml on every push to main so merged PRs appear within minutes.
-//   GITHUB_TOKEN=… GITHUB_REPOSITORY=owner/repo node .github/scripts/contributors.mjs [out.svg]
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
+//   GITHUB_TOKEN=… GITHUB_REPOSITORY=owner/repo node .github/scripts/contributors.mjs > docs/media/contributors.svg
 
 const repo = process.env.GITHUB_REPOSITORY ?? "Arxana04/Morphora";
-const out = process.argv[2] ?? "docs/media/contributors.svg";
+if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
+  throw new Error(`Invalid repository name: ${repo}`);
+}
+
 const SIZE = 64;
 const GAP = 10;
 const COLUMNS = 12;
 const MAX = 120;
+const MAX_AVATAR_BYTES = 256 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 const headers = { Accept: "application/vnd.github+json", "User-Agent": "morphora-contributors" };
 if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
 
-const isBot = (c) => c.type !== "User" || c.login.endsWith("[bot]");
+const isBot = (c) => c.type !== "User" || typeof c.login !== "string" || c.login.endsWith("[bot]");
+const isValidUser = (c) =>
+  !isBot(c) && Number.isSafeInteger(c.id) && c.id > 0 && /^[A-Za-z0-9-]+$/.test(c.login);
 const esc = (s) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 async function contributors() {
   const all = [];
   for (let page = 1; page <= 5; page++) {
-    const res = await fetch(`https://api.github.com/repos/${repo}/contributors?per_page=100&page=${page}`, { headers });
+    const res = await fetch(`https://api.github.com/repos/${repo}/contributors?per_page=100&page=${page}`, {
+      headers,
+      redirect: "error",
+    });
     if (!res.ok) throw new Error(`contributors: HTTP ${res.status}`);
     const batch = await res.json();
+    if (!Array.isArray(batch)) throw new Error("contributors: unexpected response");
     all.push(...batch);
     if (batch.length < 100) break;
   }
-  return all.filter((c) => !isBot(c)).slice(0, MAX);
+  return all.filter(isValidUser).slice(0, MAX);
 }
 
 async function avatar(c) {
   const res = await fetch(`https://avatars.githubusercontent.com/u/${c.id}?s=${SIZE * 2}&v=4`, {
     headers: { "User-Agent": headers["User-Agent"] },
+    redirect: "error",
   });
   if (!res.ok) throw new Error(`avatar ${c.login}: HTTP ${res.status}`);
-  const type = res.headers.get("content-type")?.split(";")[0] || "image/png";
-  return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
+  const type = res.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (!ALLOWED_IMAGE_TYPES.has(type)) {
+    throw new Error(`avatar ${c.login}: unsupported content-type ${type}`);
+  }
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (bytes.length === 0 || bytes.length > MAX_AVATAR_BYTES) {
+    throw new Error(`avatar ${c.login}: unexpected size ${bytes.length}`);
+  }
+  return `data:${type};base64,${bytes.toString("base64")}`;
 }
 
 const people = await contributors();
@@ -63,10 +80,4 @@ const svg =
   `role="img" aria-label="${esc(`${people.length} contributors: ${people.map((c) => c.login).join(", ")}`)}">\n` +
   `${cells.join("\n")}\n</svg>\n`;
 
-mkdirSync(path.dirname(out), { recursive: true });
-if (existsSync(out) && readFileSync(out, "utf8") === svg) {
-  console.log(`unchanged: ${people.length} contributors`);
-} else {
-  writeFileSync(out, svg);
-  console.log(`wrote ${out}: ${people.map((c) => c.login).join(", ")}`);
-}
+process.stdout.write(svg);

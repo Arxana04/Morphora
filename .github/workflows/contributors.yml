@@ -36,7 +36,7 @@ jobs:
       - name: Draw contributor photos
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node .github/scripts/contributors.mjs
+        run: node .github/scripts/contributors.mjs > docs/media/contributors.svg
 
       - name: Commit if someone new appeared
         run: |
