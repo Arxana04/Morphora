@@ -12,6 +12,9 @@
 <p>
 <a href="https://arxana04.github.io/Morphora/"><img src="https://img.shields.io/website?url=https%3A%2F%2Farxana04.github.io%2FMorphora%2F&style=for-the-badge&label=website&up_message=live&up_color=E040FB&down_color=lightgrey" alt="Website status"></a>
 <a href="https://github.com/Arxana04/Morphora/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Arxana04/Morphora/ci.yml?branch=main&style=for-the-badge&label=CI&color=7C5CFF" alt="CI status"></a>
+<a href="https://github.com/Arxana04/Morphora/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/Arxana04/Morphora/codeql.yml?branch=main&style=for-the-badge&label=CodeQL&color=7C5CFF" alt="CodeQL status"></a>
+<br>
+<a href="https://woc.codesocial.tech"><img src="https://img.shields.io/badge/Winter_of_Code_Social-2026-8C9CFF?style=for-the-badge" alt="Winter of Code Social 2026"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7C5CFF?style=for-the-badge" alt="MIT licence"></a>
 <img src="https://img.shields.io/badge/three.js-r187-E040FB?style=for-the-badge" alt="three.js r187">
 <img src="https://img.shields.io/badge/TypeScript-strict-7C5CFF?style=for-the-badge" alt="TypeScript strict">
@@ -23,7 +26,8 @@
 <a href="https://arxana04.github.io/Morphora/#/studio">Open the studio</a> ·
 <a href="#-quick-start">Quick start</a> ·
 <a href="#-bring-your-ai">Bring your AI</a> ·
-<a href="docs/ARCHITECTURE.md">Architecture</a>
+<a href="docs/ARCHITECTURE.md">Architecture</a> ·
+<a href="#-contributing">Contributing</a>
 </p>
 
 <p>
@@ -36,7 +40,7 @@
 
 </div>
 
-## ✨ Why Morphora
+## Why Morphora
 
 - 🎚️ **Shape, don't sculpt.** Ten body presets, seven morph sliders and height in real metres, all on one shared 62-bone `humanoid_v1` rig.
 - 💇 **V2 characters that move** *(in review)*. Illustrated anime faces that blink, twin tails that swing with the body, and garments fitted to each body revision by ClothEngine. Anya V2 and Alex V2 are on the website as previews while their StyleGuard review finishes; the approved V1 bodies stay available.
@@ -220,7 +224,18 @@ Read more in [Architecture](docs/ARCHITECTURE.md), [Character schema](docs/CHARA
 
 ## 🧪 Quality
 
-Every push and pull request runs typechecking, unit tests (Vitest), production builds, a GitHub Pages sub-path build, Playwright end-to-end tests, CodeQL and dependency review. Dependabot keeps dependencies current.
+Every pull request is checked automatically so you get fast feedback before a maintainer reviews it:
+
+| Check | What it does |
+| --- | --- |
+| **CI** | Typecheck, unit tests (Vitest), production builds, GitHub Pages sub-path build, Playwright E2E, AniGuard, presets and StyleGuard tests ([workflow](.github/workflows/ci.yml)) |
+| **CodeQL** | Security and quality analysis for TypeScript and JavaScript ([workflow](.github/workflows/codeql.yml)) |
+| **Dependency review** | Blocks new packages with high-severity vulnerabilities or incompatible licences ([workflow](.github/workflows/dependency-review.yml)) |
+| **StyleGuard** | Asset submission validation and signed library protection ([workflow](.github/workflows/styleguard.yml)) |
+| **Community** | Conventional PR titles (`fix(studio): …`), size labels and first-time contributor welcome ([workflow](.github/workflows/community.yml)) |
+| **Pull request triage** | Automatic `area:` labels and WOCS `wocs` + level label verification ([workflow](.github/workflows/pr-triage.yml)) |
+
+Dependabot keeps npm and GitHub Actions dependencies up to date.
 
 ## 📂 Find the right files
 
@@ -262,7 +277,23 @@ Check the body ID and revision before fitting a garment. Development previews ma
 
 ## 🤝 Contributing
 
-Morphora is a **[Winter of Code Social 2026](https://woc.codesocial.tech)** project. New contributors are welcome! Browse [open WOCS issues](https://github.com/Arxana04/Morphora/issues?q=is%3Aissue+is%3Aopen+label%3Awocs), start with `level 1`, and request assignment before beginning. Read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues privately as described in [SECURITY.md](SECURITY.md).
+Morphora is a **[Winter of Code Social 2026](https://woc.codesocial.tech)** project. New contributors are very welcome, including first-timers.
+
+1. Read **[CONTRIBUTING.md](CONTRIBUTING.md)**: setup, how to claim an issue, pull-request steps, WOCS labels and points, and our AI-assistance policy.
+2. Pick an [open WOCS issue](https://github.com/Arxana04/Morphora/issues?q=is%3Aissue+is%3Aopen+label%3Awocs); [`level 1`](https://github.com/Arxana04/Morphora/issues?q=is%3Aissue+is%3Aopen+label%3Awocs+label%3A%22level+1%22) issues are the best place to start.
+3. Comment to claim it, wait to be assigned, then open a pull request into `main` that closes it.
+
+Also review our [Code of Conduct](CODE_OF_CONDUCT.md) and report security issues privately as described in [SECURITY.md](SECURITY.md).
+
+## Contributors
+
+Thank you to everyone helping build Morphora. Every merged pull request adds your photo here automatically.
+
+<a href="https://github.com/Arxana04/Morphora/graphs/contributors">
+  <img src="docs/media/contributors.svg" alt="Photos of everyone who has contributed to Morphora">
+</a>
+
+<sub>Want to see yourself here? Pick an <a href="https://github.com/Arxana04/Morphora/issues?q=is%3Aissue+is%3Aopen+label%3Awocs">open WOCS issue</a> and follow the <a href="#-contributing">contributing steps</a>. Your photo appears a few minutes after your pull request is merged.</sub>
 
 ## 📄 License
 

@@ -1,0 +1,50 @@
+name: Contributors
+
+# Rebuilds docs/media/contributors.svg right after changes land on main so merged PRs show their author's photo
+# within minutes. Bots are excluded. GITHUB_TOKEN pushes do not trigger other workflows, so this cannot loop.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: contributors
+  cancel-in-progress: false
+
+jobs:
+  photos:
+    name: Refresh contributor photos
+    if: github.repository == 'Arxana04/Morphora'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Draw contributor photos
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/contributors.mjs
+
+      - name: Commit if someone new appeared
+        run: |
+          git add docs/media/contributors.svg
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: refresh contributor photos"
+          git pull --rebase origin main
+          # GITHUB_TOKEN pushes do not trigger main-history.yml, so advance both refs atomically.
+          git push --atomic origin HEAD:main HEAD^:refs/heads/backup-main

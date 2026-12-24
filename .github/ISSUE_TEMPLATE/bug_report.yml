@@ -1,12 +1,12 @@
 name: Bug report
-description: Something in the studio, site or runtime is not working.
+description: Something in the studio, runtime, character assets or website is not working.
 labels: [bug]
 body:
   - type: textarea
     id: what
     attributes:
       label: What happened?
-      description: Include what you expected instead.
+      description: What did you expect, and what happened instead?
     validations:
       required: true
   - type: textarea
@@ -19,6 +19,23 @@ body:
         3. ...
     validations:
       required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Studio UI
+        - Characters / rigs
+        - Hair / outfits
+        - Pose and animation
+        - MCP / AI assistant
+        - Website
+        - Runtime / export
+        - StyleGuard
+        - Docs
+        - Other
+    validations:
+      required: true
   - type: input
     id: browser
     attributes:
@@ -27,5 +44,6 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Console output or screenshots
+      label: Screenshots, recordings or console logs
+      description: Please remove anything personal (API keys, names, local paths) first.
       render: text
