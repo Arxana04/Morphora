@@ -251,6 +251,7 @@ Dependabot keeps npm and GitHub Actions dependencies up to date.
 | Asset builders and packaging | [scripts](scripts) |
 | Animation checks and local video motion | [AniGuard](docs/ANIGUARD.md) |
 | Hair design, text to motion and video to 3D | [Generators](docs/GENERATORS.md) |
+| Plan for the next studio: Rust core, Mac app, images to 3D, physics and 2D puppets | [Studio Next](docs/studio-next/README.md) |
 | Fitting, validation and signed publication | [styleguard](styleguard) |
 | Candidate geometry and evidence | [Alex V2](review/alex-v2/README.md) and [Anya V2](review/anya-v2/VALIDATION_REPORT.md) |
 | Unit and browser tests | [tests](tests) |
