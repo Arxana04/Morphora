@@ -565,8 +565,42 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
         throw new Error('outputPath must be an absolute path ending in .glb.');
       }
       const result = await client.command('export_character', { format: 'glb' });
-      const bytes = Buffer.from(String(result.base64 ?? ''), 'base64');
-      if (bytes.length < 12 || bytes.readUInt32LE(0) !== 0x46546c67) throw new Error('The studio returned an invalid GLB.');
+      const encoded = typeof result.base64 === 'string' ? result.base64 : '';
+      const bytes = Buffer.from(encoded, 'base64');
+      // Validate binary glTF 2.0 header, size bounds, JSON chunk and optional BIN chunk before writing.
+      if (
+        bytes.length < 28 ||
+        bytes.length > MAX_MODEL_BYTES ||
+        bytes.readUInt32LE(0) !== 0x46546c67 ||
+        bytes.readUInt32LE(4) !== 2 ||
+        bytes.readUInt32LE(8) !== bytes.length ||
+        bytes.readUInt32LE(16) !== 0x4e4f534a
+      ) {
+        throw new Error('The studio returned an invalid GLB.');
+      }
+      const jsonLen = bytes.readUInt32LE(12);
+      const binStart = 20 + jsonLen;
+      if (jsonLen % 4 !== 0 || binStart > bytes.length) {
+        throw new Error('The studio returned a malformed GLB JSON chunk.');
+      }
+      let gltf;
+      try {
+        gltf = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(20, binStart)));
+      } catch {
+        throw new Error('The studio returned invalid GLB JSON metadata.');
+      }
+      if (gltf?.asset?.version !== '2.0') {
+        throw new Error('The studio returned an unsupported glTF asset version.');
+      }
+      if (binStart < bytes.length) {
+        if (
+          binStart + 8 > bytes.length ||
+          bytes.readUInt32LE(binStart + 4) !== 0x004e4942 ||
+          binStart + 8 + bytes.readUInt32LE(binStart) !== bytes.length
+        ) {
+          throw new Error('The studio returned a malformed GLB binary chunk.');
+        }
+      }
       // One open decides everything: O_EXCL refuses an existing file unless overwrite is set,
       // and O_NOFOLLOW refuses a symlink planted at the destination.
       const { O_WRONLY, O_CREAT, O_TRUNC, O_EXCL, O_NOFOLLOW = 0 } = fs.constants;

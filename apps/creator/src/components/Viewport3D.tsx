@@ -6,10 +6,11 @@ import { Appearance } from './StudioTheme';
 import { PoseHandles } from './PoseHandles';
 import { isIllustratedBody, ViewportBar } from './ViewportBar';
 import { sprintSpeed, previewMotion, useMotion, tapAttack } from '../runtime/alexMotion';
-import { illustrate, type FaceMode } from '../runtime/anime';
+import { illustrateWithoutBakedInk } from '@character-studio/material-system';
+import { type FaceMode } from '../runtime/anime';
 import { tintHairInk } from '../runtime/hairInk';
 import { realize } from '../runtime/realistic';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { registerViewport } from '../agent/viewportHandle';
 import { propManager } from '../runtime/props';
@@ -27,12 +28,11 @@ import { outfitSignature } from '@character-studio/character-assembler';
 import type { CharacterLook } from '@character-studio/shared-types';
 import {
   CameraViewPreset,
-  LightingPreset,
   useCreatorStore,
 } from '../store/useCreatorStore';
 import { getCreatorAssembler } from '../runtime/runtimeBridge';
 
-import { LIGHTING_PRESETS, StudioLights } from './StudioLights';
+import { StudioLights } from './StudioLights';
 import { RealisticStage } from './RealisticStage';
 
 function computeCameraTargetAndPosition(
@@ -188,14 +188,14 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
   // Load or update character cleanly through ModularCharacterAssembler (never procedural!)
   const motion = useRef<ReturnType<typeof previewMotion> | null>(null);
   const headPreview = useRef<ReturnType<typeof createHeadView> | null>(null);
-  const anime = useRef<ReturnType<typeof illustrate> | ReturnType<typeof realize> | null>(null);
+  const anime = useRef<ReturnType<typeof illustrateWithoutBakedInk> | ReturnType<typeof realize> | null>(null);
   const mountedLook = useRef<CharacterLook>('anime');
   const applyLook = React.useCallback((look: CharacterLook, instance: CharacterInstance) => {
     const mount = characterMountRef.current;
     if (!mount) return;
     anime.current?.dispose();
     // Both looks chain the existing blink and gaze hook on skin materials.
-    anime.current = look === 'realistic' ? realize(instance.object3D) : illustrate(instance.object3D, mount);
+    anime.current = look === 'realistic' ? realize(instance.object3D) : illustrateWithoutBakedInk(instance.object3D, mount);
     mountedLook.current = look;
     tintHairInk(mount, instance.config.appearance.hairDesign);
   }, []);
@@ -224,7 +224,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     let cancelled = false;
 
     async function syncCharacter() {
-      const bodyKey = `${config.gender}:${config.body.assetId}@${config.body.assetVersion}:${config.appearance.alexEyes ?? 'original'}:${config.appearance.hairDesign ? 'designed' : 'asset'}:${outfitSignature(config.appearance.outfitDesign)}:${JSON.stringify(config.slots)}`;
+      const bodyKey = `${config.gender}:${config.body.assetId}@${config.body.assetVersion}:${config.appearance.alexEyes ?? 'original'}:${config.appearance.hairDesign ? 'designed' : config.appearance.universalHairDesign ? 'universal' : 'asset'}:${outfitSignature(config.appearance.outfitDesign)}:${JSON.stringify(config.slots)}`;
       try {
         const assembler = await getCreatorAssembler();
         if (cancelled) return;
@@ -247,6 +247,11 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
             if (characterMountRef.current) tintHairInk(characterMountRef.current, config.appearance.hairDesign);
             // Measuring the body takes longer than a frame, so wait for a slider to rest.
             setTimeout(() => { if (!cancelled) assembler.refitHair(); }, 150);
+          } else if (config.appearance.universalHairDesign) {
+            assembler.setUniversalHairDesign(config.appearance.universalHairDesign);
+            setTimeout(() => { if (!cancelled) assembler.refitHair(); }, 150);
+          } else {
+            assembler.setAuthoredHairEdit(config.appearance.authoredHairEdit ?? null);
           }
           const look = config.appearance.look ?? 'anime';
           if (look !== mountedLook.current) applyLook(look, existing);

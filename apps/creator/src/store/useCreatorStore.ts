@@ -24,6 +24,10 @@ import {
   faceDesignSchema,
   HairDesign,
   hairDesignSchema,
+  AuthoredHairEdit,
+  authoredHairEditSchema,
+  UniversalHairDesign,
+  universalHairDesignSchema,
   HexColorSchema,
   OUTFIT_PIECE_SLOT,
   OutfitDesign,
@@ -211,6 +215,10 @@ interface CreatorState {
   setHair: (item: { id: string; version: string } | null) => void;
   /** Sets or removes generated hair. `key` groups a slider drag into one undo step. */
   setHairDesign: (design: HairDesign | null, key?: string) => void;
+  /** Sets or removes universal blueprint hair. `key` groups a slider drag into one undo step. */
+  setUniversalHairDesign: (design: UniversalHairDesign | null, key?: string) => void;
+  /** Sets or clears non-destructive edits on the active authored hairstyle. */
+  setAuthoredHairEdit: (edit: AuthoredHairEdit | null, key?: string) => void;
   /** Sets or removes the face shape. `key` groups a slider drag into one undo step. */
   setFaceDesign: (design: FaceDesign | null, key?: string) => void;
   /** Generated clothing. `null` returns to the wardrobe. Repeated calls with one key are one undo step. */
@@ -511,8 +519,26 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     set((state) => {
       if (!design && !state.config.appearance.hairDesign) return {};
       return applyWithHistory(state, 'hairDesign:' + key, (prev) => {
-        const { hairDesign: _previous, ...appearance } = prev.appearance;
+        const { hairDesign: _previous, universalHairDesign: _u, ...appearance } = prev.appearance;
         return { ...prev, appearance: design ? { ...appearance, hairDesign: hairDesignSchema.parse(design) } : appearance };
+      });
+    }),
+
+  setUniversalHairDesign: (design, key = 'set') =>
+    set((state) => {
+      if (!design && !state.config.appearance.universalHairDesign) return {};
+      return applyWithHistory(state, 'universalHairDesign:' + key, (prev) => {
+        const { universalHairDesign: _previous, hairDesign: _d, ...appearance } = prev.appearance;
+        return { ...prev, appearance: design ? { ...appearance, universalHairDesign: universalHairDesignSchema.parse(design) } : appearance };
+      });
+    }),
+
+  setAuthoredHairEdit: (edit, key = 'set') =>
+    set((state) => {
+      if (!edit && !state.config.appearance.authoredHairEdit) return {};
+      return applyWithHistory(state, 'authoredHairEdit:' + key, (prev) => {
+        const { authoredHairEdit: _previous, ...appearance } = prev.appearance;
+        return { ...prev, appearance: edit ? { ...appearance, authoredHairEdit: authoredHairEditSchema.parse(edit) } : appearance };
       });
     }),
 
@@ -534,7 +560,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
 
   setHair: (item) =>
     set((state) =>
-      applyWithHistory(state, 'hair:' + (item?.id ?? 'default'), ({ appearance: { hairDesign: _replaced, ...appearance }, ...prev }) => ({
+      applyWithHistory(state, 'hair:' + (item?.id ?? 'default'), ({ appearance: { hairDesign: _replaced, universalHairDesign: _u, authoredHairEdit: _a, ...appearance }, ...prev }) => ({
         ...prev,
         appearance,
         slots: { ...prev.slots, hair: item ? { assetId: item.id, assetVersion: item.version } : null },

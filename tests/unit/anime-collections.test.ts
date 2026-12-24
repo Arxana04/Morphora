@@ -60,7 +60,7 @@ it('keeps every custom model loadable, posed and on a supported body', () => {
     } else {
       expect(config).toBeDefined()
       expect(['body_male_alex_v2', 'body_female_anya_v2']).toContain(config!.body.assetId)
-      expect(config!.appearance.hairDesign && config!.appearance.outfitDesign && config!.pose).toBeTruthy()
+      expect((config!.appearance.hairDesign || config!.slots.hair) && config!.appearance.outfitDesign && config!.pose).toBeTruthy()
     }
   }
   expect(() => customModel('Naruto')).toThrow()

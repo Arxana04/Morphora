@@ -198,7 +198,7 @@ function reconstruct(object3D: T.Group, animations: T.AnimationClip[], data: Loa
       skinning: true,
       animation: animations.length > 0,
       morphs: morphTargets.size > 0,
-      rendering: 'glTF-PBR',
+      rendering: metadata?.rendering?.profile === 'morphora-anime-v2' ? 'morphora-anime-v2' : 'glTF-PBR',
       rootMotion,
     },
     validationReport: report,

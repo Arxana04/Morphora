@@ -14,8 +14,13 @@ import {
 import {
   descriptorSchema,
   animeRamps,
+  STUDIO_LIGHTING_PROFILE_V1,
+  STUDIO_OUTLINE_DEFAULTS_V1,
+  STUDIO_FIDELITY_EXPORT_NOTES,
+  CANONICAL_HAIR_ATTRIBUTES,
   sha256,
   type Dependency,
+  type ExportMode,
   type SculptData,
   type PortableManifest,
 } from '@character-studio/shared-types';
@@ -94,8 +99,61 @@ export interface SnapshotOptions {
   /** Library clips adapted to a body they were not made for. */
   adapted?: THREE.AnimationClip[];
   mode?: 'review' | 'production';
+  /** Export fidelity mode. Defaults to 'studio-fidelity' so anime identity, ramps, outlines and lighting metadata are preserved. */
+  exportMode?: ExportMode;
+  /** Bake portable inverted-hull studio ink outline meshes directly into the exported GLB. */
+  studioEffect?: boolean;
   /** Host-side lookup in its verified StyleGuard publication catalog. Never read from a package. */
   approved?: (asset: Readonly<Dependency>) => boolean;
+}
+
+function createStudioInkHullGeometry(source: THREE.BufferGeometry, thicknessM: number): THREE.BufferGeometry | null {
+  const pos = source.getAttribute('position');
+  const norm = source.getAttribute('normal');
+  if (!pos || !norm || pos.count === 0) return null;
+  const geo = source.clone();
+  const outPos = geo.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < outPos.count; i++) {
+    outPos.setXYZ(
+      i,
+      pos.getX(i) + norm.getX(i) * thicknessM,
+      pos.getY(i) + norm.getY(i) * thicknessM,
+      pos.getZ(i) + norm.getZ(i) * thicknessM,
+    );
+  }
+  outPos.needsUpdate = true;
+  // Reverse triangle winding so standard glTF front-face culling renders a portable backface outline.
+  const idx = geo.getIndex();
+  if (idx) {
+    const arr = Array.from(idx.array);
+    for (let i = 0; i + 2 < arr.length; i += 3) {
+      const tmp = arr[i + 1]!;
+      arr[i + 1] = arr[i + 2]!;
+      arr[i + 2] = tmp;
+    }
+    geo.setIndex(arr);
+  } else {
+    for (let i = 0; i + 2 < outPos.count; i += 3) {
+      for (const attr of Object.values(geo.attributes)) {
+        if (!(attr instanceof THREE.BufferAttribute)) continue;
+        for (let k = 0; k < attr.itemSize; k++) {
+          const a = attr.getComponent(i + 1, k);
+          attr.setComponent(i + 1, k, attr.getComponent(i + 2, k));
+          attr.setComponent(i + 2, k, a);
+        }
+        attr.needsUpdate = true;
+      }
+    }
+  }
+  return geo;
+}
+
+function studioInkProfile(name: string): { color: string; thicknessM: number } {
+  if (/hair/i.test(name)) return { color: '#1b102b', thicknessM: 0.0014 };
+  if (/skin|body|face/i.test(name)) return { color: '#572f3c', thicknessM: 0.0012 };
+  if (/eye/i.test(name)) return { color: '#23192f', thicknessM: 0.0007 };
+  if (/metal|button|zip|wrench/i.test(name)) return { color: '#242033', thicknessM: 0.0009 };
+  return { color: '#353047', thicknessM: 0.0013 };
 }
 
 // Evaluate the same pose drivers as Studio on the disposable export copy.
@@ -341,6 +399,8 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
     });
     for (const m of used) for (const v of Object.values(m)) if (v instanceof THREE.Texture) textures.add(v);
   }
+  const exportMode: ExportMode = options.exportMode ?? 'studio-fidelity';
+  const useStudioFidelity = exportMode !== 'standard-glb' && !baked;
   const descriptor = descriptorSchema.parse({
     version: '1.0.0',
     runtime: '>=1.0.0 <2.0.0',
@@ -374,23 +434,33 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
       fallback: 'glTF-PBR',
       faceMask: mask ? '_FACEZONE' : null,
       parameters: { portrait, notExported: JSON.stringify(baked.notes) },
-    } : {
+    } : useStudioFidelity ? {
       profile: 'morphora-anime-v2',
       fallback: 'glTF-PBR',
       faceMask: mask ? '_FACEZONE' : null,
       parameters: {
+        exportMode,
         ramps: JSON.stringify(animeRamps),
+        lighting: JSON.stringify(STUDIO_LIGHTING_PROFILE_V1),
+        outlines: JSON.stringify(STUDIO_OUTLINE_DEFAULTS_V1),
+        hairAttributes: JSON.stringify(CANONICAL_HAIR_ATTRIBUTES),
         light: 'directional-v2',
         outline: 'backface-v2',
         shadow: 'cel-v2',
+        studioInkBaked: options.studioEffect ? 'true' : 'false',
         portrait,
       },
+    } : {
+      profile: 'glTF-PBR',
+      fallback: 'glTF-PBR',
+      faceMask: mask ? '_FACEZONE' : null,
+      parameters: { exportMode, studioInkBaked: 'false', portrait },
     },
     animations: animations.map((c) => c.name),
     facial: [...facial],
     physics: { hair: 'hair-animation-v1', cloth: config.physics.profile },
     required: ['skinning'],
-    optional: [baked ? 'realistic-1' : 'anime-v2', ...(controls.size ? ['morphs'] : [])],
+    optional: [baked ? 'realistic-1' : useStudioFidelity ? 'anime-v2' : 'gltf-pbr', ...(controls.size ? ['morphs'] : [])],
     exporter: 'character-exporter@1.0.0',
   });
   root.userData.morphora = descriptor;
@@ -419,12 +489,47 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
     mesh.quaternion.identity();
     mesh.scale.setScalar(1);
   }
+  if (options.studioEffect && !baked) {
+    const targets: THREE.Mesh[] = [];
+    scene.traverseVisible((node) => {
+      if (node instanceof THREE.Mesh && !node.userData.morphoraStudioInk && !/_StudioInk$/i.test(node.name)) {
+        targets.push(node);
+      }
+    });
+    for (const src of targets) {
+      const matName = Array.isArray(src.material) ? (src.material[0]?.name ?? src.name) : (src.material.name || src.name);
+      const { color, thicknessM } = studioInkProfile(matName || src.name);
+      const inkGeo = createStudioInkHullGeometry(src.geometry, thicknessM);
+      if (!inkGeo) continue;
+      geometries.add(inkGeo);
+      const inkMat = new THREE.MeshBasicMaterial({
+        name: `${matName || src.name}_StudioInkMat`,
+        color: new THREE.Color(color),
+        side: THREE.FrontSide,
+      });
+      materials.set(inkMat, inkMat);
+      const hull = src instanceof THREE.SkinnedMesh
+        ? new THREE.SkinnedMesh(inkGeo, inkMat)
+        : new THREE.Mesh(inkGeo, inkMat);
+      hull.name = `${src.name || 'Mesh'}_StudioInk`;
+      hull.userData.morphoraStudioInk = true;
+      hull.userData.component = src.userData.component;
+      if (src instanceof THREE.SkinnedMesh && hull instanceof THREE.SkinnedMesh) {
+        hull.bind(src.skeleton, src.bindMatrix.clone());
+      } else {
+        hull.position.copy(src.position);
+        hull.quaternion.copy(src.quaternion);
+        hull.scale.copy(src.scale);
+      }
+      (src.parent ?? scene).add(hull);
+    }
+  }
   scene.updateMatrixWorld(true);
   return {
     root: scene,
     descriptor,
     animations,
-    notes: baked?.notes ?? [],
+    notes: baked?.notes ?? (useStudioFidelity ? [...STUDIO_FIDELITY_EXPORT_NOTES] : []),
     dispose() {
       baked?.dispose();
       for (const g of geometries) g.dispose();

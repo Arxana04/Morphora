@@ -193,27 +193,11 @@ function preflight(bytes: ArrayBuffer) {
   check(meta.length <= 1, 'Ambiguous package metadata');
   return meta.length ? descriptorSchema.parse(meta[0]!.extras!.morphora) : undefined;
 }
-export async function readCharacter(source: CharacterSource) {
-  let buffer: ArrayBuffer, expected: string | undefined, external: Descriptor | undefined;
-  const remote = 'url' in source;
-  if (remote) {
-    expected = source.sha256;
-    buffer = await download(source);
-  } else if ('size' in source) {
-    limit(source.size, max, 'file size');
-    buffer = await source.arrayBuffer();
-  } else {
-    if ('manifest' in source) {
-      boundedJSON(source.manifest);
-      limit(JSON.stringify(source.manifest).length, SECURITY_LIMITS.maxJsonBytes, 'manifest');
-      const m = parseManifest(source.manifest);
-      expected = m.files['character.glb'];
-      external = m.character;
-    }
-    const bytes = 'glb' in source ? source.glb : source;
-    limit(bytes.byteLength, max, 'GLB size');
-    buffer = ArrayBuffer.isView(bytes) ? new Uint8Array(bytes).buffer : bytes.slice(0);
-  }
+async function verifyCharacterBuffer(
+  buffer: ArrayBuffer,
+  options: { expected?: string; external?: Descriptor; remote?: boolean } = {},
+) {
+  const { expected, external, remote = false } = options;
   limit(buffer.byteLength, max, 'GLB size');
   const digest = await sha256(buffer);
   check(!expected || expected === digest, 'Character hash mismatch');
@@ -250,4 +234,41 @@ export async function readCharacter(source: CharacterSource) {
       warnings: ['Standalone GLB viewers use glTF materials. Morphora Engine applies Studio shading. Live fitting is unavailable.'],
     },
   };
+}
+
+/** Validate local GLB bytes without any network download path. */
+export async function readCharacterBytes(bytes: Bytes) {
+  limit(bytes.byteLength, max, 'GLB size');
+  const buffer = ArrayBuffer.isView(bytes) ? new Uint8Array(bytes).buffer : bytes.slice(0);
+  return verifyCharacterBuffer(buffer);
+}
+
+export async function readCharacter(source: CharacterSource) {
+  let buffer: ArrayBuffer, expected: string | undefined, external: Descriptor | undefined;
+  const remote =
+    typeof source === 'object' &&
+    source !== null &&
+    !(source instanceof ArrayBuffer) &&
+    !ArrayBuffer.isView(source) &&
+    !(typeof Blob !== 'undefined' && source instanceof Blob) &&
+    'url' in source;
+  if (remote) {
+    expected = source.sha256;
+    buffer = await download(source);
+  } else if ('size' in source) {
+    limit(source.size, max, 'file size');
+    buffer = await source.arrayBuffer();
+  } else {
+    if ('manifest' in source) {
+      boundedJSON(source.manifest);
+      limit(JSON.stringify(source.manifest).length, SECURITY_LIMITS.maxJsonBytes, 'manifest');
+      const m = parseManifest(source.manifest);
+      expected = m.files['character.glb'];
+      external = m.character;
+    }
+    const bytes = 'glb' in source ? source.glb : source;
+    limit(bytes.byteLength, max, 'GLB size');
+    buffer = ArrayBuffer.isView(bytes) ? new Uint8Array(bytes).buffer : bytes.slice(0);
+  }
+  return verifyCharacterBuffer(buffer, { expected, external, remote });
 }
