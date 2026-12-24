@@ -16,6 +16,7 @@ browser and run best on a Mac.
 | [2D puppets](PUPPET_2D.md) | Layered art or a 3D character to a Live2D-style puppet |
 | [Game export](GAME_EXPORT.md) | GLB, VRM, Unity, Unreal, Godot, LODs |
 | [Roadmap](ROADMAP.md) | Phases, work packages, acceptance tests, risks |
+| [Phase 0 results](results/README.md) | What the first experiments measured, and what they changed |
 | [References](REFERENCES.md) | Every link supplied and found, what each gives us, its licence, what we could not verify |
 
 **Labels.** *Target* is a goal we set and have not measured. *Unverified* means the source did not let us confirm it.

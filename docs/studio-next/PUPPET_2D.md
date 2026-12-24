@@ -118,7 +118,7 @@ the SDK, so we leave that out until Live2D confirms it in writing. Artists can i
 | --- | --- | --- |
 | [PuppetLoom](https://github.com/CheshireMew/PuppetLoom), from the [0xCheshire post](https://x.com/0xCheshire/status/2090438939652038711) | AGPL-3.0 or later | Learn from its safety poses, revisions and head model. **Copy no current code** |
 | [Anime2.5DRig](https://github.com/852wa/Anime2.5DRig) | MIT | Best starting code: browser rig from PSD, shared head surface, lids, multi-segment hair, seeded motion |
-| [p2l-runtime](https://github.com/tsunehimatoi/p2l-runtime) | MIT | Evaluate in S5 as a ready Rust runtime for web, Unity and Godot. Leave its optional Cubism feature off |
+| [p2l-runtime](https://github.com/tsunehimatoi/p2l-runtime) | MIT label, origin unclear | **Do not use.** Fast, but its physics closely follows Live2D's own code. See [S5](results/README.md#s5-puppet-runtime) |
 | [psd2live](https://github.com/tsunehimatoi/psd2live) | App GPL-3.0, listed modules MIT | Use only modules clearly marked MIT |
 | [AutoLive2d](https://github.com/Fenglin-Maple/AutoLive2d) | Apache-2.0 | Compare tracking and automatic setup |
 | [inox2d](https://github.com/Inochi2D/inox2d) | BSD-2-Clause | Test Inochi2D files |
@@ -126,8 +126,8 @@ the SDK, so we leave that out until Live2D confirms it in writing. Artists can i
 | [Umamo](https://github.com/umamoorg/umamo) | GPL-3.0 | Ideas only |
 | [Mochi2D](https://github.com/waifucave/Mochi2D) | MIT | Do not use for `.moc3` until the Live2D position is settled |
 
-If S5 shows that `p2l-runtime` meets the speed and quality targets, use it and spend the saved effort on route 2 and the
-editor. Its repository is a new mirror, so check history and licence notices first.
+S5 ruled out `p2l-runtime` on licence history, so Morphora builds its own `mo-puppet`. The same test showed that 27,000
+points take 0.26 ms a frame in the browser, so speed is not the hard part.
 
 ## Tests
 

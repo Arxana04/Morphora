@@ -12,6 +12,9 @@ Size: **S** one focused pull request, **M** two to four, **L** five or more, spl
 Short experiments with a yes or no answer. Results go in `docs/studio-next/results/` with the machine, commit, command
 and raw numbers. Experiment code is not merged into the product.
 
+**Status:** S1, S3 and S7 pass. S5 fails on licence history. S6 is partly answered. S2, S4 and P0.1 to P0.4 are open. See
+the [results](results/README.md).
+
 | ID | Question | Pass | If it fails |
 | --- | --- | --- | --- |
 | S1 | Does the studio run in a Tauri window with WebGL2, WebGPU and WebAssembly threads? | All three, or WebGL2 at 60 frames a second | Run without WebGPU. If WebGL2 is slow too, use Electron |
@@ -19,7 +22,7 @@ and raw numbers. Experiment code is not merged into the product.
 | S3 | Can Rust score an outline and fit parameters at least 3 times faster than today's code, natively and in the browser? | 3 times in both | Port only the native part |
 | S4 | Which AI models fit on 16, 24 and 32 GB Macs? Test layer separation, HairDeck, Pixal3D and one image model | Peak memory and time recorded, no heavy swapping | Raise that model's minimum memory |
 | S5 | Is `p2l-runtime` good enough to be our puppet runtime? | Speed, quality and licence history all pass | Build `mo-puppet` from the Anime2.5DRig ideas |
-| S6 | Does template fitting work on one generated body and one hand without breaking the mesh? | Under 5 mm median, no flipped faces, AniGuard poses pass | Use control-point fitting only |
+| S6 | Does template fitting work on one generated body and one hand without breaking the mesh? | Under 5 mm median, under 5 mm at 95% from the target back to the fit on body and hands, no flipped faces, AniGuard poses pass | Use control-point fitting only |
 | S7 | Does soft tissue from a lattice texture look right in the current shaders? | Same picture with the feature off, no visible border with it on | Bend vertices on the CPU |
 
 | ID | Work | Size | Done when |
@@ -43,7 +46,7 @@ and raw numbers. Experiment code is not merged into the product.
 | P1.6 | Physics panel, presets and tuning maps | M | P1.4 | A new user can set a natural preset and see it move |
 | P1.7 | Adult-only checks in document, studio, file import and MCP | S | P1.3 | Tests cannot switch it on for a minor or unknown age |
 | P1.8 | Mac shell with files, menus and updates | L | S1 | Signed build opens, edits and saves a character |
-| P1.9 | Outline renderer and scorer in Rust | M | S3 | Same scores as today within 0.1%, at least 3 times faster |
+| P1.9 | Software outline renderer and scorer, first in TypeScript, then in Rust | M | S3 | Same scores as today within 0.1%, at least 3 times faster than today |
 
 **Exit:** website and Mac app run the same Rust tissue solver. Speed budgets are met on an M2.
 
@@ -191,4 +194,5 @@ Two tracks never edit the same folder at once. Document changes go through one o
 - **Rust:** if P1.9 is not 3 times faster in the browser, keep Rust for native work only.
 - **Template fitting:** if benchmark A does not improve by at least 30% on today's error, improve measurements first.
 - **Hero physics:** if people cannot tell it from game level in blind clips, ship game level only.
-- **Own puppet runtime:** if `p2l-runtime` passes S5, do not write another.
+- **Own puppet runtime:** `p2l-runtime` did not pass S5, so write `mo-puppet`. Reconsider only if its physics code gets a
+  clear origin.

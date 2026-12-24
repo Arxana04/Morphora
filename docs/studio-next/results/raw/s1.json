@@ -1,0 +1,190 @@
+{
+ "scheme-1": {
+  "origin": "tauri://localhost",
+  "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "secure": true,
+  "isolated": true,
+  "sharedMemory": false,
+  "cores": 8,
+  "webgl2": true,
+  "renderer": "Apple GPU",
+  "webgpu": {
+   "present": true,
+   "adapter": "apple apple",
+   "compute": true,
+   "ms": 7
+  },
+  "threads": "no shared memory",
+  "errors": [
+   "probe Error: missing home-create-character"
+  ]
+ },
+ "scheme-2": {
+  "origin": "tauri://localhost",
+  "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "secure": true,
+  "isolated": true,
+  "sharedMemory": false,
+  "cores": 8,
+  "webgl2": true,
+  "renderer": "Apple GPU",
+  "webgpu": {
+   "present": true,
+   "adapter": "apple apple",
+   "compute": true,
+   "ms": 7
+  },
+  "threads": "no shared memory",
+  "errors": [
+   "probe Error: missing home-create-character"
+  ]
+ },
+ "scheme-3": {
+  "origin": "tauri://localhost",
+  "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "secure": true,
+  "isolated": true,
+  "sharedMemory": false,
+  "cores": 8,
+  "webgl2": true,
+  "renderer": "Apple GPU",
+  "webgpu": {
+   "present": true,
+   "adapter": "apple apple",
+   "compute": true,
+   "ms": 8
+  },
+  "threads": "no shared memory",
+  "page": {
+   "url": "tauri://localhost/#/studio",
+   "text": "Skip to content\nMorphora\nImage \u2192 3D\nCharacters\nAI\nDevelopers\nCommunity\nGitHub\nOpen studio\n\nSakura\n\nShape anime characters\nin real-time 3D.\n\nMorphora is a free, open-source 3D studio in your browser. S",
+   "ids": [
+    "landing-page",
+    "site-home-link",
+    "morphora-logo",
+    "nav-studio-tab",
+    "hero-first-look",
+    "hero-reel",
+    "hero-open-studio",
+    "v2-status",
+    "morphora-logo",
+    "morphora-wordmark-art"
+   ]
+  },
+  "errors": [
+   "probe Error: missing home-create-character"
+  ]
+ },
+ "local-1": {
+  "origin": "http://127.0.0.1:62809",
+  "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "secure": true,
+  "isolated": true,
+  "sharedMemory": true,
+  "cores": 8,
+  "webgl2": true,
+  "renderer": "Apple GPU",
+  "webgpu": {
+   "present": true,
+   "adapter": "apple apple",
+   "compute": true,
+   "ms": 10.819999999999993
+  },
+  "threads": 4000,
+  "stats": "FPS 0Tris 22,769Draws 0Meshes 4Mats 4Bones 62Tex 5.32 MB",
+  "loadMs": 5208,
+  "canvas": [
+   1752,
+   1297
+  ],
+  "frames": {
+   "count": 476,
+   "fps": 60,
+   "median": 16.659999999999854,
+   "p95": 18.200000000000728,
+   "worst": 22.5
+  },
+  "visible": "visible",
+  "pixels": [
+   1440,
+   828,
+   2
+  ],
+  "errors": []
+ },
+ "local-2": {
+  "origin": "http://127.0.0.1:62841",
+  "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "secure": true,
+  "isolated": true,
+  "sharedMemory": true,
+  "cores": 8,
+  "webgl2": true,
+  "renderer": "Apple GPU",
+  "webgpu": {
+   "present": true,
+   "adapter": "apple apple",
+   "compute": true,
+   "ms": 5.239999999999995
+  },
+  "threads": 4000,
+  "stats": "FPS 0Tris 22,769Draws 0Meshes 4Mats 4Bones 62Tex 5.32 MB",
+  "loadMs": 337,
+  "canvas": [
+   1752,
+   1297
+  ],
+  "frames": {
+   "count": 476,
+   "fps": 60,
+   "median": 16.659999999999854,
+   "p95": 18.079999999999927,
+   "worst": 20.779999999999745
+  },
+  "visible": "visible",
+  "pixels": [
+   1440,
+   828,
+   2
+  ],
+  "errors": []
+ },
+ "local-3": {
+  "origin": "http://127.0.0.1:62876",
+  "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "secure": true,
+  "isolated": true,
+  "sharedMemory": true,
+  "cores": 8,
+  "webgl2": true,
+  "renderer": "Apple GPU",
+  "webgpu": {
+   "present": true,
+   "adapter": "apple apple",
+   "compute": true,
+   "ms": 6.599999999999994
+  },
+  "threads": 4000,
+  "stats": "FPS 0Tris 22,769Draws 0Meshes 4Mats 4Bones 62Tex 5.32 MB",
+  "loadMs": 334,
+  "canvas": [
+   1752,
+   1297
+  ],
+  "frames": {
+   "count": 476,
+   "fps": 60,
+   "median": 16.699999999999818,
+   "p95": 17.76000000000022,
+   "worst": 19.800000000000182,
+   "drawsPerFrame": 14.1
+  },
+  "visible": "visible",
+  "pixels": [
+   1440,
+   828,
+   2
+  ],
+  "errors": []
+ }
+}
