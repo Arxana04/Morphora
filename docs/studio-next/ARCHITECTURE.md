@@ -92,7 +92,7 @@ looks and all tools rebuilt. A native wgpu viewport can be reconsidered after ph
 
 ## Mac app
 
-Tauri uses the system web view. Three points came up in research and must be tested before we commit:
+Tauri uses the system web view. Three points came up in research:
 
 1. WebGPU is available in that web view from macOS 26. On macOS 15 it is missing.
 2. One project reports that on macOS 26 `navigator.gpu` exists in a plain web view while requesting an adapter returns
@@ -100,8 +100,10 @@ Tauri uses the system web view. Three points came up in research and must be tes
 3. The same project found that Tauri's own `tauri://` address blocked WebGPU, and that serving the app from a local
    address fixed it.
 
-Experiment S1 covers all three. If WebGPU cannot be made reliable, the app still works on WebGL2 and heavy jobs still run
-natively. Electron is the fallback if WebGL2 performance is also poor, at the cost of a larger download.
+[Experiment S1](results/README.md#s1-studio-in-a-mac-window) tested points 2 and 3 on macOS 27.2.1. WebGPU worked from both
+addresses, but `tauri://` had no shared memory, so no WebAssembly threads. **The app is served from a local address.**
+There the studio ran at 60 frames a second. On older macOS versions it falls back to WebGL2, and heavy jobs still run
+natively. Electron is not needed.
 
 **Mac features.** Universal build, signed and notarised. Project files open from Finder. Heavy jobs yield to live editing.
 Large jobs pause on low battery or high heat. The app checks free memory and disk space before starting a model and says

@@ -116,7 +116,7 @@ Read on 24 and 25 December 2026. Licences come from each repository. Check them 
 | [See-through for macOS](https://github.com/Shiyukine/See-through-macOS), [second Mac fork](https://github.com/civet/see-through) | Apache-2.0 | Test. The upstream Mac change was closed without merging |
 | [Anime2.5DRig](https://github.com/852wa/Anime2.5DRig) | MIT | **Use** |
 | [AutoLive2d](https://github.com/Fenglin-Maple/AutoLive2d) | Apache-2.0 | Compare |
-| [p2l-runtime](https://github.com/tsunehimatoi/p2l-runtime) | MIT | Evaluate in S5 |
+| [p2l-runtime](https://github.com/tsunehimatoi/p2l-runtime) | MIT label, origin unclear | **Do not use** after S5 |
 | [psd2live](https://github.com/tsunehimatoi/psd2live) | GPL-3.0 app, some MIT modules | MIT modules only |
 | [Inochi2D](https://github.com/Inochi2D/inochi2d), [inox2d](https://github.com/Inochi2D/inox2d), [nijigenerate](https://github.com/nijigenerate/nijigenerate) | BSD-2-Clause | **Use** format, test files |
 | [Umamo](https://github.com/umamoorg/umamo) | GPL-3.0 | **Learn** only |
@@ -140,8 +140,8 @@ Read on 24 and 25 December 2026. Licences come from each repository. Check them 
 2. How Soft Lab and Filament work inside. Both are closed.
 3. Whether headless Antigravity saves pictures reliably. Its command-line tool was not installed on the machine used.
 4. Speed and memory of See-through, Pixal3D and HairDeck on a 16 GB Mac.
-5. WebGPU inside a Tauri window on current macOS.
-6. The origin of all code in `p2l-runtime`.
+5. WebGPU inside a Tauri window on macOS 15 and 26. It works on 27.2.1.
+6. The origin of all code in `p2l-runtime`. S5 found enough doubt to leave it out.
 7. Whether a separate report is right that Live2D objects to files made outside its tools. We rely only on its official
    terms.
 8. Every number marked *target*. None has been measured.

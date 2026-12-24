@@ -1,0 +1,2 @@
+import fs from 'node:fs'; const { instance } = await WebAssembly.instantiate(fs.readFileSync(process.argv[2]), {}); const { player, frames } = instance.exports, p = player(); frames(p, 200);
+let sum = 0; const t = Array.from({ length: 3000 }, () => { const s = performance.now(); sum += frames(p, 1); return performance.now() - s; }).sort((a, b) => a - b); console.log(JSON.stringify({ median: t[1500], p99: t[2970], sum }));

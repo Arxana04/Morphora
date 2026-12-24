@@ -100,7 +100,9 @@ E = w1·outline + w2·landmarks + w3·distance to generated mesh + w4·normals
 - Match a point only when distance, normal direction and body part all agree. This stops an arm sticking to the torso.
 - Eyelids, lips, nostrils, fingertips, garment seams and joint loops are protected.
 - Symmetry is a soft preference. A one-sided scar or hairstyle is kept.
-- After each pass, reject flipped faces, self-intersection and stretched edges.
+- After each pass, reject flipped faces, self-intersection and stretched edges. Keep the template's rest shape fixed, or
+  folds become permanent.
+- Measure in both directions. [S6](results/README.md#s6-template-fitting) had a 1.7 mm median on hands with a wrong thumb.
 - Rebuild joints from the new surface, then transfer weights and morphs. Test the result in the AniGuard poses.
 - If the generated mesh disagrees with an approved picture, the picture wins.
 
@@ -194,6 +196,7 @@ One topology for all new bodies, authored as quads.
 | Part | Requirement |
 | --- | --- |
 | Body | About 30,000 triangles at main quality |
+| Head | No poles made of tiny triangles. S6 showed that they flip during fitting |
 | Hands | Four loops per finger joint, nails as separate faces, palm folds |
 | Feet | Separate toes, with a simplified version inside shoes |
 | Face | Closed loops for eyes and mouth, inner mouth, 52 face shapes |

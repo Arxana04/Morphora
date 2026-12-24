@@ -1,0 +1,15 @@
+# Experiment S5. Needs a copy of p2l-runtime 1.7.0 next to it: `git clone --branch v1.7.0 --depth 1 https://github.com/tsunehimatoi/p2l-runtime`,
+# then `cargo run --release --config 'patch.crates-io.p2l-runtime.path="<that folder>"'`. Default features only.
+[package]
+name = "s5"
+version = "0.0.0"
+edition = "2021"
+publish = false
+[lib]
+crate-type = ["cdylib", "rlib"]
+[dependencies]
+p2l-runtime = "=1.7.0"
+[profile.release]
+lto = true
+codegen-units = 1
+[workspace]
