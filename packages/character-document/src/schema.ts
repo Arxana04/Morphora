@@ -75,7 +75,7 @@ const shape = z.object({
 
 /** A file that asks for adult-only features without a confirmed adult is not a valid document. */
 export const CharacterDocumentV2Schema = shape.superRefine((doc, ctx) => {
-  const access = tissueAccess(doc.identity, doc.body.gender);
+  const access = tissueAccess(doc.identity, { gender: doc.body.gender, template: doc.body.template, version: doc.body.templateVersion });
   if (access.allowed) return;
   if (doc.physics.tissue.enabled || Object.keys(doc.physics.tissue.regions).length > 0)
     ctx.addIssue({ code: 'custom', path: ['physics', 'tissue'], message: access.reason! });

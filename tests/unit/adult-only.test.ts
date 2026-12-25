@@ -1,16 +1,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   characterFileJson, emptySections, isAdultOnlyMeasurement, isBuiltInName, readCharacter, sectionsOf, tissueAccess, toDocument, withinRules, type DocumentSections, type Identity,
 } from '@character-studio/character-document';
 import { createDefaultCharacterConfig } from '@character-studio/shared-types';
 
+// No shipped body has a recorded adult age, so the paths behind that check need an invented one.
+vi.mock('../../packages/character-document/src/adultBodies', () => ({ ADULT_BODIES: { 'body_test_adult@1.0.0': 'Invented for tests' } }));
+
 const ROOT = path.resolve(__dirname, '../..');
 const confirmation = { by: 'user' as const, source: 'My own character, 27 years old', at: '2026-12-26T10:00:00.000Z', gender: 'female' as const };
 const adult: Identity = { name: 'Mira', ageGroup: 'adult', adultConfirmation: confirmation, source: 'original', realPerson: false };
 const settings = { amount: 0.5, firmness: 0.5, weight: 0.5, settle: 0.5, contactSoftness: 0.5 };
-const config = () => ({ ...createDefaultCharacterConfig('female'), name: 'Mira' });
+const body = { gender: 'female', template: 'body_test_adult', version: '1.0.0' };
+const config = () => { const c = createDefaultCharacterConfig('female'); return { ...c, name: 'Mira', body: { ...c.body, assetId: body.template, assetVersion: body.version } }; };
 const sections = (identity: Partial<Identity> = {}): DocumentSections => {
   const { name: _name, ...rest } = { ...adult, ...identity };
   return { ...emptySections(), identity: rest, tissue: { enabled: true, regions: { chest: settings } } };
@@ -36,11 +40,11 @@ const refused: [string, unknown, string][] = [
 
 describe('adult-only rule', () => {
   it('allows a character a person confirmed, and only that', () => {
-    expect(tissueAccess(adult, 'female')).toEqual({ allowed: true });
+    expect(tissueAccess(adult, body)).toEqual({ allowed: true });
   });
 
   it.each(refused)('refuses %s', (_label, identity, refusal) => {
-    const access = tissueAccess(identity, 'female');
+    const access = tissueAccess(identity, body);
     expect(access.allowed).toBe(false);
     expect(access.refusal).toBe(refusal);
     expect(access.reason).toMatch(/\.$/);
@@ -75,6 +79,17 @@ describe('adult-only rule', () => {
     const document = toDocument(config(), { ...sections(), measurements: { 'chest.projection': { cm: 8, from: 'user' } } });
     expect(sectionsOf(document).measurements).toHaveProperty(['chest.projection']);
     expect(() => readCharacter({ ...document, identity: { ...document.identity, ageGroup: 'unknown' }, physics: { ...document.physics, tissue: { enabled: false, regions: {} } } })).toThrow(/chest\.projection/);
+  });
+
+  it('refuses a body without a recorded adult age, whoever confirms the character', () => {
+    for (const other of [{ ...body, template: 'body_female_anya_v2' }, { ...body, version: '2.0.0' }, { ...body, template: undefined }, { gender: 'female', template: 'toString', version: '1.0.0' }]) expect(tissueAccess(adult, other)).toMatchObject({ allowed: false, refusal: 'body' });
+    const file = toDocument(config(), sections());
+    expect(() => readCharacter({ ...file, body: { ...file.body, template: 'body_female_anya_v2', templateVersion: '2.0.0' } })).toThrow(/no recorded adult age/);
+  });
+
+  it('ships no body as an adult until its age is recorded', async () => {
+    const { ADULT_BODIES } = await vi.importActual<typeof import('../../packages/character-document/src/adultBodies')>('../../packages/character-document/src/adultBodies');
+    expect(ADULT_BODIES).toEqual({});
   });
 
   it('knows every character in the rosters by name', () => {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ADULT_BODIES } from './adultBodies.js';
 
 /**
  * Adult-only rules. Soft-tissue motion and detailed chest, hip and glute values are refused unless a person has
@@ -48,7 +49,7 @@ const builtIn = new Set(BUILT_IN_NAMES.map(plain));
 /** "Naruto (Copy)" is still Naruto. */
 export const isBuiltInName = (name: string): boolean => builtIn.has(plain(name.replace(/(\s*\((copy|\d+)\))+\s*$/i, '')));
 
-export type TissueRefusal = 'minor' | 'unknown-age' | 'not-confirmed' | 'body-changed' | 'real-person' | 'library';
+export type TissueRefusal = 'minor' | 'unknown-age' | 'not-confirmed' | 'body-changed' | 'real-person' | 'library' | 'body';
 
 const REASONS: Record<TissueRefusal, string> = {
   minor: 'Soft-tissue motion is for adult characters only. This character is under 18.',
@@ -57,22 +58,27 @@ const REASONS: Record<TissueRefusal, string> = {
   'body-changed': 'The body changed after this character was confirmed as an adult. Confirm it again.',
   'real-person': 'Soft-tissue motion is off until you confirm that the character is not made from a picture of a real person.',
   library: 'Soft-tissue motion stays off for built-in characters, and for characters that carry their names.',
+  body: 'Soft-tissue motion is for adult characters only. This body has no recorded adult age, so it stays off.',
 };
 
 export interface TissueAccess { allowed: boolean; refusal?: TissueRefusal; reason?: string }
 const refuse = (refusal: TissueRefusal): TissueAccess => ({ allowed: false, refusal, reason: REASONS[refusal] });
 
+/** The body a character stands on. */
+export interface BodyInUse { gender: unknown; template: unknown; version: unknown }
+
 /** The one question every caller asks: document, studio, file import, agents and the solver session. */
-export function tissueAccess(identity: unknown, gender: unknown, library = ADULT_LIBRARY): TissueAccess {
+export function tissueAccess(identity: unknown, body: BodyInUse, library = ADULT_LIBRARY): TissueAccess {
   const parsed = IdentitySchema.safeParse(identity);
   if (!parsed.success) return refuse('unknown-age');
   const { name, ageGroup, adultConfirmation, source, libraryId, realPerson } = parsed.data;
   if (ageGroup === 'minor') return refuse('minor');
   const shipped = source === 'library' || libraryId !== undefined || isBuiltInName(name);
   if (shipped && !(libraryId !== undefined && Object.hasOwn(library, libraryId))) return refuse('library');
+  if (!Object.hasOwn(ADULT_BODIES, `${body.template}@${body.version}`)) return refuse('body');
   if (ageGroup !== 'adult') return refuse('unknown-age');
   if (!adultConfirmation) return refuse('not-confirmed');
-  if (adultConfirmation.gender !== gender) return refuse('body-changed');
+  if (adultConfirmation.gender !== body.gender) return refuse('body-changed');
   if (realPerson !== false) return refuse('real-person');
   return { allowed: true };
 }

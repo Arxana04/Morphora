@@ -8,12 +8,19 @@ import { useCreatorStore } from '../../apps/creator/src/store/useCreatorStore';
 import { TOOLS } from '../../packages/morphora-mcp/lib/mcp-server.mjs';
 import { STUDIO_COMMANDS } from '../../packages/morphora-mcp/lib/protocol.mjs';
 
+// No shipped body has a recorded adult age, so the paths behind that check need an invented one.
+vi.mock('../../packages/character-document/src/adultBodies', () => ({ ADULT_BODIES: { 'body_test_adult@1.0.0': 'Invented for tests' } }));
+
 const initial = useCreatorStore.getState();
 const studio = () => useCreatorStore.getState();
 const regions = { chest: { amount: 0.5, firmness: 0.5, weight: 0.5, settle: 0.5, contactSoftness: 0.5 } };
 const on = { enabled: true, regions };
 const OFF = { enabled: false, regions: {} };
 const adult = () => confirmAdult({ source: 'My own character, 27 years old', realPerson: false });
+
+/** Puts the character on a body as its own undo step. */
+const stand = (gender: 'female' | 'male', assetId: string, assetVersion: string) =>
+  useCreatorStore.setState(({ config }) => ({ config: { ...config, gender, body: { ...config.body, assetId, assetVersion } }, lastActionKey: null }));
 
 beforeEach(() => {
   localStorage.clear();
@@ -22,6 +29,7 @@ beforeEach(() => {
   useCreatorStore.setState(initial, true);
   studio().createNewCharacter('female');
   studio().setName('Mira');
+  stand('female', 'body_test_adult', '1.0.0');
 });
 
 describe('soft tissue in the studio', () => {
@@ -52,6 +60,15 @@ describe('soft tissue in the studio', () => {
     expect(useDocument.getState().byCharacter[studio().config.characterId]!.identity.adultConfirmation).toBeUndefined();
   });
 
+  it('stays off on every body the studio offers today, even after a confirmation', () => {
+    for (const [gender, id, version] of [['female', 'body_female_anya', '1.0.0'], ['female', 'body_female_anya_v2', '2.0.0'], ['male', 'body_male_alex', '1.0.0'], ['male', 'body_male_alex_v2', '2.0.0']] as const) {
+      stand(gender, id, version);
+      expect(adult(), id).toMatchObject({ allowed: false, refusal: 'body' });
+      expect(() => setTissue(on), id).toThrow(/no recorded adult age/);
+      expect(tissueNow(), id).toEqual(OFF);
+    }
+  });
+
   it('stops when the name, body or pictures change', () => {
     adult(); setTissue(on);
     studio().setName('Sakura Haruno');
@@ -71,6 +88,7 @@ describe('soft tissue in the studio', () => {
   it('does not follow to another character', () => {
     adult(); setTissue(on);
     studio().createNewCharacter('female');
+    stand('female', 'body_test_adult', '1.0.0');
     expect(tissueNow()).toEqual(OFF);
   });
 

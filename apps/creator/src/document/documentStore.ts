@@ -6,7 +6,7 @@ import { create } from 'zustand';
 
 export const useDocument = create<{ byCharacter: Record<string, DocumentSections> }>(() => ({ byCharacter: {} }));
 
-type Who = Pick<CharacterConfig, 'characterId' | 'name' | 'gender'>;
+type Who = Pick<CharacterConfig, 'characterId' | 'name' | 'gender' | 'body'>;
 
 /** The sections in force now. Adult-only parts are gone whenever the character does not qualify. */
 export const sectionsFor = (config: Who): DocumentSections => withinRules(config, useDocument.getState().byCharacter[config.characterId] ?? emptySections());

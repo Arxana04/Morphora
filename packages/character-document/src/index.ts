@@ -3,6 +3,7 @@ import { isAdultOnlyMeasurement, tissueAccess } from './adult.js';
 import { CharacterDocumentV2Schema, DOCUMENT_VERSION, type CharacterDocument, type ValueOrigin } from './schema.js';
 
 export * from './adult.js';
+export { ADULT_BODIES } from './adultBodies.js';
 export * from './schema.js';
 
 /** Fifteen digits: an exact round trip for every height a slider or preset can produce, under 1e-12 m otherwise. */
@@ -32,15 +33,17 @@ export const emptySections = (): DocumentSections => ({
   looks: { anime: {}, realistic: {} }, puppet: null, evidence: [],
 });
 
+type WithBody = Pick<CharacterConfig, 'name' | 'gender' | 'body'>;
+
 /** Whether this character may use soft-tissue motion right now. */
-export const accessFor = (config: Pick<CharacterConfig, 'name' | 'gender'>, sections: DocumentSections) =>
-  tissueAccess({ ...sections.identity, name: config.name }, config.gender);
+export const accessFor = (config: WithBody, sections: DocumentSections) =>
+  tissueAccess({ ...sections.identity, name: config.name }, { gender: config.gender, template: config.body.assetId, version: config.body.assetVersion });
 
 /**
  * Takes adult-only parts out when the character no longer qualifies, for example after a rename or a change of body.
  * The studio runs this before it saves or simulates. A file is different: one that breaks the rule is refused.
  */
-export function withinRules(config: Pick<CharacterConfig, 'name' | 'gender'>, sections: DocumentSections): DocumentSections {
+export function withinRules(config: WithBody, sections: DocumentSections): DocumentSections {
   if (accessFor(config, sections).allowed) return sections;
   return {
     ...sections,
