@@ -48,9 +48,15 @@ Contact softness is stored but does nothing until P4.3.
 `packages/mo-engine/src/outline.ts` counts edges the way a graphics card does: four samples a pixel, and two are enough.
 `apps/creator/src/outline/softwareStage.ts` feeds it the live character. The photo match does not use it yet.
 
-With the viewport exactly as large as the picture, overlap, landmarks and hair scores of both bodies match today's
-within 0.1% in 36 views and shapes each. At any other size today's own mask changes with the window: two window sizes agree
-with each other by 98.9 to 99.9%, and the software mask agrees with either about as well.
+On the M2's own graphics, with the viewport exactly as large as the picture, overlap and head hair scores of both bodies
+match today's within 0.1% and landmarks are equal, in 36 combinations of view, shape and size each. At any other size today's own mask changes with the window: two window sizes agree
+with each other by 98.9 to 99.8%, and the software mask agrees with either about as well.
+
+Two limits of that proof:
+
+- CI draws with SwiftShader, which rounds corners to 1/16 pixel. The test does the same there, and allows two hair cells of
+  about 1,160 (0.17%) to differ, where hair lies flat on skin. Everything else keeps the 0.1% limit.
+- Hair on whole-body views is not compared. The match does not score it, and it differed by up to 6 cells.
 
 Median ms, Chromium on Metal, one pixel per point:
 
