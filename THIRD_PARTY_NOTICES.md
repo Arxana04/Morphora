@@ -56,6 +56,7 @@ MIT License. The frame stepper, the skin field and the volume correction are Mor
 | Morphora | Adapted from |
 | --- | --- |
 | `packages/mo-engine/src/tissue.ts` | the three-mass model |
+| `crates/mo-sim/src/tissue.rs`, and `mo-engine.wasm` built from it | the same model in Rust |
 
 ```
 MIT License

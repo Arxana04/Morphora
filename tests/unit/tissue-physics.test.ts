@@ -1,21 +1,24 @@
 // The physics tests of docs/studio-next/PHYSICS.md for the game level. The comparison with the hero level waits for P1.5.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  controlsToParams, createTissueSolver, fieldAt, JUMP, moves, sampleSide, SIDE_VALUES, tissuePresets, type MoveId, type TissuePresetId, type TissueSolver,
+  controlsToParams, fieldAt, JUMP, moves, sampleSide, scriptEngine, SIDE_VALUES, tissuePresets, wasmEngine, type MoveId, type TissuePresetId, type TissueSolver,
 } from '@character-studio/mo-engine';
 import { movedSkin, skinVolume, smallestStretch } from '../fixtures/tissue-checks';
 
 const sides = [sampleSide(-1), sampleSide(1)] as const;
-const solver = (preset: TissuePresetId = 'natural') => createTissueSolver([sides[0], sides[1]], controlsToParams(tissuePresets[preset].controls));
 const presetIds = Object.keys(tissuePresets) as TissuePresetId[], moveIds = Object.keys(moves) as MoveId[];
 const front = (s: TissueSolver, side = 1) => [...s.output.subarray(side * SIDE_VALUES + 6, side * SIDE_VALUES + 9)];
 const size = (v: number[]) => Math.hypot(...v);
+
+const engines = [scriptEngine, await wasmEngine(Uint8Array.from(readFileSync('packages/mo-engine/wasm/mo-engine.wasm')))];
 
 function play(s: TissueSolver, move: MoveId, fps: number, seconds: number, each?: (t: number) => void) {
   for (let i = 0; i <= seconds * fps; i++) { const { position, rotation } = moves[move](i / fps); s.advance(position, rotation, i ? 1 / fps : 0); each?.(i / fps); }
 }
 
-describe('game-level tissue', () => {
+describe.each(engines)('game-level tissue, $kind', ({ createTissueSolver }) => {
+  const solver = (preset: TissuePresetId = 'natural') => createTissueSolver([sides[0], sides[1]], controlsToParams(tissuePresets[preset].controls));
   it('stays still on a still character for 60 seconds', () => {
     const s = solver('stylised'); let most = 0;
     play(s, 'still', 60, 60, () => { most = Math.max(most, size(front(s)), size(front(s, 0))); });

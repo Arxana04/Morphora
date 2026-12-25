@@ -23,7 +23,20 @@ const NEAR = 0.1;
  */
 const ACROSS = Float64Array.of(0.625, 0.125, 0.875, 0.375);
 
-export class OutlineCanvas {
+export interface OutlineRenderer {
+  readonly size: number;
+  clear(): void;
+  /** Keeps the figure and takes the second part away. */
+  clearFront(): void;
+  drawSolid(shape: OutlineShape, camera: OutlineCamera): void;
+  /** Marks where the shape is in front of the figure. Draw the figure first. */
+  drawFront(shape: OutlineShape, camera: OutlineCamera): void;
+  /** Pixels, 1 or 0, of the figure with the second part, or of the visible second part alone. `mirror` swaps left and right. */
+  read(part: 'all' | 'front', mirror?: boolean): Uint8Array;
+  dispose(): void;
+}
+
+export class OutlineCanvas implements OutlineRenderer {
   private readonly words: number;
   /** For each sample: is the figure there, how near is it (one over the distance), and is the second part in front. */
   private readonly solid: Int32Array; private readonly depth: Float32Array; private readonly front: Int32Array;
@@ -38,14 +51,12 @@ export class OutlineCanvas {
     this.depth = new Float32Array(32 * n);
   }
   clear() { this.solid.fill(0); this.front.fill(0); this.depth.fill(0); this.bounded = false; }
-  /** Keeps the figure and takes the second part away. */
   clearFront() { this.front.fill(0); }
 
   drawSolid(shape: OutlineShape, camera: OutlineCamera) { this.bounded = false; this.draw(shape, camera, false); }
-  /** Marks where the shape is in front of the figure. Draw the figure first. */
+  dispose() {}
   drawFront(shape: OutlineShape, camera: OutlineCamera) { this.bound(); this.draw(shape, camera, true); }
 
-  /** Pixels, 1 or 0, of the figure with the second part, or of the visible second part alone. `mirror` swaps left and right. */
   read(part: 'all' | 'front', mirror = false, out = new Uint8Array(this.size * this.size)): Uint8Array {
     const { size, words, solid, front } = this, whole = part === 'all' ? -1 : 0;
     for (let j = 0; j < size; j++) for (let w = 0; w < words; w++) {
@@ -125,10 +136,11 @@ export class OutlineCanvas {
           front[o]! |= m & ~behind;
           m &= behind;
           if (m === 0) continue;
-          const qa = q0 + qx * (w === first ? i0 & 31 : 0), qb = q0 + qx * (w === last ? (i1 - 1) & 31 : 31);
+          // Compared at the precision depth is stored with, so equal surfaces count as equal.
+          const qa = Math.fround(q0 + qx * (w === first ? i0 & 31 : 0)), qb = Math.fround(q0 + qx * (w === last ? (i1 - 1) & 31 : 31));
           if (qa > close[o]! && qb > close[o]!) { front[o]! |= m; continue; }
           if (qa <= far[o]! && qb <= far[o]!) continue;
-          for (; m !== 0; m &= m - 1) { const i = 31 - Math.clz32(m & -m); if (q0 + qx * i > depth[32 * o + i]!) front[o]! |= m & -m; }
+          for (; m !== 0; m &= m - 1) { const i = 31 - Math.clz32(m & -m); if (Math.fround(q0 + qx * i) > depth[32 * o + i]!) front[o]! |= m & -m; }
         }
       }
     }
