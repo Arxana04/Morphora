@@ -236,6 +236,9 @@ importers:
       '@character-studio/material-system':
         specifier: workspace:*
         version: link:../../packages/material-system
+      '@character-studio/mo-engine':
+        specifier: workspace:*
+        version: link:../../packages/mo-engine
       '@character-studio/motion-retarget':
         specifier: workspace:*
         version: link:../../packages/motion-retarget
