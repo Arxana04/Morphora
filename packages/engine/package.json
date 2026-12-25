@@ -12,7 +12,7 @@
     }
   },
   "peerDependencies": {
-    "three": "^0.187.0"
+    "three": "^0.188.0"
   },
   "dependencies": {
     "gltf-validator": "2.0.0-dev.3.10",
@@ -22,10 +22,10 @@
   "devDependencies": {
     "@character-studio/character-runtime": "workspace:1.0.0",
     "@character-studio/material-system": "workspace:1.0.0",
-    "@types/three": "^0.187.0",
-    "three": "^0.187.0",
+    "@types/three": "^0.188.0",
+    "three": "^0.188.0",
     "typescript": "^5.9.3",
-    "vite": "^8.4.3"
+    "vite": "^8.4.5"
   },
   "scripts": {
     "build": "vite build && tsc --emitDeclarationOnly",
