@@ -22,10 +22,10 @@
     "@character-studio/shared-types": "workspace:*",
     "fast-png": "7.0.1",
     "gltf-validator": "2.0.0-dev.3.10",
-    "three": "^0.187.0"
+    "three": "^0.188.0"
   },
   "devDependencies": {
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "typescript": "^5.9.3"
   }
 }
