@@ -221,6 +221,9 @@ importers:
       '@character-studio/character-assembler':
         specifier: workspace:*
         version: link:../../packages/character-assembler
+      '@character-studio/character-document':
+        specifier: workspace:*
+        version: link:../../packages/character-document
       '@character-studio/character-exporter':
         specifier: workspace:*
         version: link:../../packages/character-exporter
@@ -425,11 +428,27 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  packages/character-document:
+    dependencies:
+      '@character-studio/shared-types':
+        specifier: workspace:*
+        version: link:../shared-types
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   packages/character-exporter:
     dependencies:
       '@character-studio/character-assembler':
         specifier: workspace:*
         version: link:../character-assembler
+      '@character-studio/character-document':
+        specifier: workspace:*
+        version: link:../character-document
       '@character-studio/material-system':
         specifier: workspace:*
         version: link:../material-system

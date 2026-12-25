@@ -14,6 +14,7 @@
     "@character-studio/asset-loader": "workspace:*",
     "@character-studio/asset-registry": "workspace:*",
     "@character-studio/character-assembler": "workspace:*",
+    "@character-studio/character-document": "workspace:*",
     "@character-studio/character-exporter": "workspace:*",
     "@character-studio/character-runtime": "workspace:*",
     "@character-studio/cloth-engine": "workspace:*",

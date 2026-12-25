@@ -46,7 +46,9 @@ import {
   listSavedCharacters,
   renameCharacterRecord,
   saveCharacterRecord,
+  savedSections,
 } from '../storage/characterDb';
+import { adoptSections } from '../document/documentStore';
 
 const violetTwins = () => ({ assetId: 'anya_low_twins', assetVersion: '1.0.0' });
 
@@ -887,6 +889,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       get().loadNewConfig(record.config, { clearHistory: true });
       return;
     }
+    adoptSections(record.config.characterId, savedSections(record));
     if (import.meta.env.DEV) {
       const saved = record as SavedCharacterRecord & { appliedSculpt?: SculptAppliedSnapshot };
       // The sculpt module is already loaded in dev, so this lands before the character mounts.

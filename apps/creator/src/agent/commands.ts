@@ -52,7 +52,7 @@ import {
   type PoseClip,
   type PosePatch,
 } from '@character-studio/shared-types';
-import { exportCharacterConfigJson } from '@character-studio/character-exporter';
+import { projectJson } from '../runtime/exporting';
 import { exportCurrentCharacterGlb } from '../runtime/runtimeBridge';
 import { GENERATED, seekMotion, useMotion } from '../runtime/alexMotion';
 import { generate, generatorStatus, playSomaMotion } from '../runtime/generators';
@@ -684,7 +684,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
 
   async export_character(args) {
     const { config } = useCreatorStore.getState();
-    if (args.format === 'json') return { json: exportCharacterConfigJson(config) };
+    if (args.format === 'json') return { json: projectJson(config) };
     if (args.format !== 'glb') fail('"format" must be "json" or "glb".');
     await ensureStudio();
     await waitForStudioIdle();

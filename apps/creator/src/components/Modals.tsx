@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { exportCharacterConfigJson, importCharacterConfigJson } from '@character-studio/character-exporter';
+import { readCharacterJson } from '@character-studio/character-document';
+import { exportCharacterConfigJson } from '@character-studio/character-exporter';
 import {
   Check,
   Code2,
@@ -13,7 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import { fileName } from '../runtime/capture';
-import { downloadGlb, downloadJson, gameCodeSnippet, spawnCodeSnippet } from '../runtime/exporting';
+import { downloadGlb, downloadJson, projectJson, gameCodeSnippet, spawnCodeSnippet } from '../runtime/exporting';
+import { adoptSections, useDocument } from '../document/documentStore';
 import { CopyBlock } from './tools/ui';
 import { useCreatorStore } from '../store/useCreatorStore';
 
@@ -182,7 +184,8 @@ export const ImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   const handleImportText = () => {
     try {
-      const config = importCharacterConfigJson(jsonText);
+      const { config, sections } = readCharacterJson(jsonText);
+      adoptSections(config.characterId, sections);
       loadNewConfig(config);
       onClose();
     } catch (err) {
@@ -272,7 +275,10 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [exportingGlb, setExportingGlb] = useState(false);
   const readyForGlb = useCreatorStore((s) => Boolean(s.capabilities) && !s.isLoadingCharacter);
 
-  const jsonString = exportCharacterConfigJson(config);
+  // The game runtime reads version 1. The project file keeps everything.
+  const runtimeJson = exportCharacterConfigJson(config);
+  useDocument((s) => s.byCharacter[config.characterId]);
+  const jsonString = projectJson(config);
 
   const handleCopyJson = async () => {
     await navigator.clipboard.writeText(jsonString);
@@ -358,7 +364,7 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               ? 'Loads the GLB from step 1 and plays its animations. It needs only the three package. Materials are standard, so outlines and painted expressions stay in Morphora.'
               : 'Keeps the character editable, with moving hair, blinking eyes and expressions. The packages are not on npm yet: use them from this repository and copy its assets folder into your game.'}
           </p>
-          <div className="max-h-56 overflow-auto"><CopyBlock id={kind} testId="export-code-text" text={kind === 'game' ? gameCodeSnippet(fileName('glb')) : spawnCodeSnippet(jsonString)} /></div>
+          <div className="max-h-56 overflow-auto"><CopyBlock id={kind} testId="export-code-text" text={kind === 'game' ? gameCodeSnippet(fileName('glb')) : spawnCodeSnippet(runtimeJson)} /></div>
         </section>
 
         {/* Editable project file */}
