@@ -36,8 +36,9 @@ the [results](results/README.md).
 
 ## Phase 1. Rust core and first visible result
 
-**Status:** P1.3 and P1.7 are done. P1.1, P1.2 and P1.9 are built, and wait for their last browser and Linux checks. The
-solver of P1.4 is done. Drawing it, and P1.6, wait for a body recorded as adult. See the [results](results/PHASE_1.md).
+**Status:** P1.2, P1.3 and P1.7 are done. P1.1 is built and waits for its first run on Linux. P1.9 has equal scores and
+meets its speed target in half the cases. The solver of P1.4 is done. Drawing it, and P1.6, wait for a body recorded as
+adult. See the [results](results/PHASE_1.md).
 
 | ID | Work | Size | Depends on | Done when |
 | --- | --- | --- | --- | --- |

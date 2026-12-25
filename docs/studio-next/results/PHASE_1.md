@@ -8,12 +8,15 @@ still open.
 | ID | State | Shown by |
 | --- | --- | --- |
 | P1.1 | **Built.** Every step passes on the Mac. The Linux half runs with the first pull request | `crates` job in `ci.yml` |
-| P1.2 | **Built.** The browser test is written, not run yet | `engine-parity.test.ts`, `engine-loader.spec.ts` |
+| P1.2 | **Done** | `engine-parity.test.ts`, `engine-loader.spec.ts` |
 | P1.3 | **Done** | `character-document.test.ts` |
 | P1.4 | **Solver done** in TypeScript and Rust. The drawing is open | `tissue-physics.test.ts`, on both |
 | P1.6 | **Not started.** Needs a body recorded as adult | – |
 | P1.7 | **Done** | `adult-only.test.ts`, `tissue-gate.test.ts` |
-| P1.9 | **Scores match.** Rust draws the same pixels faster. Its speed in the studio is not measured yet | `software-outline.spec.ts`, `software-outline.test.ts` |
+| P1.9 | **Scores match.** Rust draws the same pixels, 1.8 to 5.9 times faster than today. The target is 3 | `software-outline.spec.ts`, `software-outline.test.ts` |
+
+**Local CI on `53f06f7`:** 798 unit tests and 67 browser tests pass, none skipped or repeated. StyleGuard's browser tests
+were not run. The CI job for Rust has not run on GitHub yet.
 
 ## P1.1 and P1.2: Rust workspace and loader
 
@@ -70,17 +73,24 @@ Two limits of that proof:
   about 1,160 (0.17%) to differ, where hair lies flat on skin. Everything else keeps the 0.1% limit.
 - Hair on whole-body views is not compared. The match does not score it, and it differed by up to 6 cells.
 
-Median ms, Chromium on Metal, one pixel per point:
+Median ms in the studio, Chromium on Metal, one pixel per point. A second run gave the same within 0.7 ms:
 
-| | Today | TypeScript | Faster |
-| --- | --- | --- | --- |
-| New hair, 768 pixels, Alex and Anya | 16.9 and 17.5 | 6.6 and 8.7 | 2.6 and 2.0 times |
-| New body, both masks, 768 pixels | 33.8 and 35.1 | 10.2 and 11.7 | 3.3 and 3.0 times |
-| New hair, 384 pixels, Anya | 5.8 | 4.8 | 1.2 times |
-| New body, both masks, 384 pixels, Anya | 11.6 | 6.1 | 1.9 times |
+| | Today | TypeScript | Rust | Rust against today |
+| --- | --- | --- | --- | --- |
+| New hair, 768 pixels, Alex | 17.2 | 8.5 | 5.3 | 3.2 times |
+| New hair, 768 pixels, Anya | 17.6 | 11.1 | 6.7 | 2.6 times |
+| New body, both masks, 768 pixels, Alex | 34.2 | 14.3 | 5.8 | 5.9 times |
+| New body, both masks, 768 pixels, Anya | 35.2 | 17.1 | 8.0 | 4.4 times |
+| New hair, 384 pixels, Alex | 5.7 | 4.1 | 2.3 | 2.4 times |
+| New hair, 384 pixels, Anya | 5.5 | 5.7 | 3.2 | 1.8 times |
+| New body, both masks, 384 pixels, Alex | 10.8 | 6.6 | 3.3 | 3.3 times |
+| New body, both masks, 384 pixels, Anya | 12.0 | 9.0 | 5.1 | 2.3 times |
 
-The 3 times rule is met only for the body at 768 pixels. The Rust version was measured on the drawing alone, in Node, with
-the same character. The studio also has to work out the moved skin, which is still TypeScript:
+**The 3 times rule is met in four of eight cases**, so P1.9 stays open. The roadmap says to keep Rust for native work only
+if the browser misses it. That decision is still to be made: the large pictures gain most and the small ones least.
+
+For comparison, the drawing alone, in Node with one character. The rest of the time is spent on the moved skin, which is
+still TypeScript:
 
 | Drawing alone, median ms | TypeScript | Rust | Faster |
 | --- | --- | --- | --- |
