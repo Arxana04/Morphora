@@ -21,8 +21,8 @@ for (const gender of ['male', 'female'] as const) test(`software outline scores 
     await expect.poll(canvasHeight).toBe(size);
     const { rows, timing, coarse } = await page.evaluate(async ({ size, timed }) => {
       const load = (file: string) => import(/* @vite-ignore */ file);
-      const [{ CharacterStage }, { SoftwareStage }, { getActiveCharacterInstance, getCreatorAssembler }, { holdMotion }, { board, boardOverlap, scoreView }, { hairGrid, overlap }, { useCreatorStore }] = await Promise.all(
-        ['/src/photo/stage.ts', '/src/outline/softwareStage.ts', '/src/runtime/runtimeBridge.ts', '/src/photo/holdMotion.ts', '/src/photo/score.ts', '/src/photo/compare.ts', '/src/store/useCreatorStore.ts'].map(load));
+      const [{ CharacterStage }, { SoftwareStage }, { getActiveCharacterInstance, getCreatorAssembler }, { holdMotion }, { board, boardOverlap, scoreView }, { hairGrid, overlap }, { useCreatorStore }, { getEngine }] = await Promise.all(
+        ['/src/photo/stage.ts', '/src/outline/softwareStage.ts', '/src/runtime/runtimeBridge.ts', '/src/photo/holdMotion.ts', '/src/photo/score.ts', '/src/photo/compare.ts', '/src/store/useCreatorStore.ts', '/src/engine/index.ts'].map(load));
       const settle = () => new Promise((done) => setTimeout(done, 250));
       const instance = getActiveCharacterInstance(), assembler = await getCreatorAssembler(), release = holdMotion(), { config } = useCreatorStore.getState();
       await settle();
@@ -30,7 +30,7 @@ for (const gender of ['male', 'female'] as const) test(`software outline scores 
       const context = document.createElement('canvas').getContext('webgl2')!, info = context.getExtension('WEBGL_debug_renderer_info');
       const coarse = /SwiftShader/.test(info ? context.getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
       type Masks = { figure: Uint8Array; hair: Uint8Array };
-      const stage = new CharacterStage(instance, 1.2), soft = new SoftwareStage(instance, coarse ? 16 : 0), { height } = config.body, body = { x: 0, y: height / 2, z: 0, half: height * 0.62 };
+      const stage = new CharacterStage(instance, 1.2), engine = await getEngine(), soft = new SoftwareStage(instance, coarse ? 16 : 0), rust = new SoftwareStage(instance, coarse ? 16 : 0, engine), { height } = config.body, body = { x: 0, y: height / 2, z: 0, half: height * 0.62 };
       const straight = { yaw: 0, pitch: 0 };
       const views = [
         { name: 'head', window: stage.head, turn: straight }, { name: 'head turned', window: stage.head, turn: { yaw: 24, pitch: 8 } }, { name: 'back of head', window: stage.head, behind: true, turn: straight },
@@ -58,10 +58,11 @@ for (const gender of ['male', 'female'] as const) test(`software outline scores 
         apply(); await settle();
         for (const [i, view] of views.entries()) {
           instance.hair.reset();
-          const now = today(view), own = ours(view), a = grid(view, now), b = grid(view, own), goal = { view: view.name.includes('head') ? 'headBack' : 'body', board: goals[i]!.board, cells: {}, head: 0.13 };
+          const now = today(view), own = ours(view), fast: Masks = rust.masks(view.window, options(view), view.turn), a = grid(view, now), b = grid(view, own), goal = { view: view.name.includes('head') ? 'headBack' : 'body', board: goals[i]!.board, cells: {}, head: 0.13 };
           const sa = scoreView(goal, a), sb = scoreView(goal, b);
+          const equal = (p: Uint8Array, q: Uint8Array) => p.length === q.length && p.every((v, k) => v === q[k]);
           rows.push({
-            shape, view: view.name, today: boardOverlap(goals[i]!.board, a) as number, ours: boardOverlap(goals[i]!.board, b) as number, hairToday: overlap(goals[i]!.hair, locks(view, now)) as number, hairOurs: overlap(goals[i]!.hair, locks(view, own)) as number,
+            shape, rust: engine.kind === 'wasm' && equal(own.figure, fast.figure) && equal(own.hair, fast.hair), view: view.name, today: boardOverlap(goals[i]!.board, a) as number, ours: boardOverlap(goals[i]!.board, b) as number, hairToday: overlap(goals[i]!.hair, locks(view, now)) as number, hairOurs: overlap(goals[i]!.hair, locks(view, own)) as number,
             same: boardOverlap(a, b) as number, cardToday: sa.overlap as number, cardOurs: sb.overlap as number, pointsToday: JSON.stringify(sa.points), pointsOurs: JSON.stringify(sb.points), hairPixels: a.labels.reduce((s: number, v: number) => s + v, 0) as number, hairCells: goals[i]!.hair.filter((v: number) => v === 1).length as number,
           });
         }
@@ -73,8 +74,9 @@ for (const gender of ['male', 'female'] as const) test(`software outline scores 
         const o = { size };
         stage.turn = straight;
         Object.assign(timing, {
-          'new hair, today': time(() => { changed(true); stage.mask(stage.head, 'hair', o); }), 'new hair, ours': time(() => { changed(true); soft.mask(stage.head, 'hair', o); }),
-          'new body, both masks, today': time(() => { changed(false); today(views[3]!); }), 'new body, both masks, ours': time(() => { changed(false); ours(views[3]!); }),
+          'new hair, today': time(() => { changed(true); stage.mask(stage.head, 'hair', o); }), 'new hair, TypeScript': time(() => { changed(true); soft.mask(stage.head, 'hair', o); }), 'new hair, Rust': time(() => { changed(true); rust.mask(stage.head, 'hair', o); }),
+          'same shapes, new angle, Rust': time(() => { stage.turn = { yaw: stage.turn.yaw + 0.01, pitch: 0 }; rust.mask(stage.head, 'hair', o, stage.turn); }),
+          'new body, both masks, today': time(() => { changed(false); today(views[3]!); }), 'new body, both masks, TypeScript': time(() => { changed(false); ours(views[3]!); }), 'new body, both masks, Rust': time(() => { changed(false); rust.masks(views[3]!.window, o, straight); }),
         });
       }
       assembler.setProportions(config.body.proportions);
@@ -90,6 +92,7 @@ for (const gender of ['male', 'female'] as const) test(`software outline scores 
     for (const r of rows) {
       const where = `${size} pixels, ${r.shape}, ${r.view}`;
       expect(Math.abs(r.ours - r.today), where).toBeLessThan(0.001);
+      expect(r.rust, `${where}, Rust draws the same pixels`).toBe(true);
       expect(r.pointsOurs, `${where}, landmarks`).toBe(r.pointsToday);
       // The match compares hair in the head window only. Alex has about 1,160 hair cells, so 0.1% is one cell. Where hair
       // lies flat on skin, the software renderer of CI rounds depth its own way, which moves up to two cells there.

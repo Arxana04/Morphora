@@ -2,7 +2,7 @@
 // yet: that code is being changed elsewhere, so the hookup comes later.
 import * as THREE from 'three';
 import type { CharacterInstance } from '@character-studio/character-assembler';
-import { OutlineCanvas, type OutlineCamera, type OutlineShape } from '@character-studio/mo-engine';
+import { scriptEngine, type Engine, type OutlineCamera, type OutlineRenderer, type OutlineShape } from '@character-studio/mo-engine';
 import { isHair, type Shooting, type Window } from '../photo/stage';
 
 type Attribute = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
@@ -99,12 +99,13 @@ function cameraFor({ x, y, z, half }: Window, { behind = false, inverse = 0 }: S
 
 export class SoftwareStage {
   private parts = new Map<THREE.Mesh, Part>();
-  private readonly canvases = new Map<string, { canvas: OutlineCanvas; at: string; age: number }>();
+  private readonly canvases = new Map<string, { canvas: OutlineRenderer; at: string; age: number }>();
   /** Counts changes of everything but hair. A search over hair then draws the body once. */
   private bodyAge = 0;
 
   /** `snap`: see OutlineCamera. Only a comparison with one kind of graphics card needs it. */
-  constructor(private readonly instance: CharacterInstance, private readonly snap = 0) {}
+  constructor(private readonly instance: CharacterInstance, private readonly snap = 0, private readonly engine: Engine = scriptEngine) {}
+  dispose() { for (const { canvas } of this.canvases.values()) canvas.dispose(); this.canvases.clear(); }
 
   /** The same answer as CharacterStage.mask: 1 where the figure is, or where hair is in front. */
   mask(window: Window, part: 'hair' | 'figure', options?: Shooting, turn?: { yaw: number; pitch: number }): Uint8Array {
@@ -116,7 +117,7 @@ export class SoftwareStage {
     return { figure: canvas.read('all', options?.behind), hair: canvas.read('front', options?.behind) };
   }
 
-  private draw(window: Window, options: Shooting = {}, turn = { yaw: 0, pitch: 0 }): OutlineCanvas {
+  private draw(window: Window, options: Shooting = {}, turn = { yaw: 0, pitch: 0 }): OutlineRenderer {
     const { size = 384, behind = false } = options, root = this.instance.object3D, camera = cameraFor(window, options, turn, this.snap), kept = new Map<THREE.Mesh, Part>();
     root.updateWorldMatrix(true, true);
     let moved = false;
@@ -134,7 +135,7 @@ export class SoftwareStage {
 
     const key = `${size}:${behind}`, at = JSON.stringify(camera);
     let own = this.canvases.get(key);
-    if (!own) this.canvases.set(key, (own = { canvas: new OutlineCanvas(size), at: '', age: -1 }));
+    if (!own) this.canvases.set(key, (own = { canvas: this.engine.createOutline(size), at: '', age: -1 }));
     const { canvas } = own;
     if (own.at !== at || own.age !== this.bodyAge) {
       canvas.clear();
