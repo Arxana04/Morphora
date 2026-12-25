@@ -36,8 +36,8 @@ the [results](results/README.md).
 
 ## Phase 1. Rust core and first visible result
 
-**Status:** P1.3 and P1.7 are done. P1.4 and P1.9 work in TypeScript, and their Rust versions are open. P1.1 and P1.2 wait
-for a Rust toolchain, P1.6 for a body recorded as adult. See the [results](results/PHASE_1.md).
+**Status:** P1.3 and P1.7 are done. P1.1, P1.2 and P1.9 are built, and wait for their last browser and Linux checks. The
+solver of P1.4 is done. Drawing it, and P1.6, wait for a body recorded as adult. See the [results](results/PHASE_1.md).
 
 | ID | Work | Size | Depends on | Done when |
 | --- | --- | --- | --- | --- |

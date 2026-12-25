@@ -7,13 +7,25 @@ still open.
 
 | ID | State | Shown by |
 | --- | --- | --- |
-| P1.1 | **Not started.** Needs a Rust toolchain | – |
-| P1.2 | **Not started.** Needs P1.1. The TypeScript solver it falls back to is ready | – |
+| P1.1 | **Built.** Every step passes on the Mac. The Linux half runs with the first pull request | `crates` job in `ci.yml` |
+| P1.2 | **Built.** The browser test is written, not run yet | `engine-parity.test.ts`, `engine-loader.spec.ts` |
 | P1.3 | **Done** | `character-document.test.ts` |
-| P1.4 | **Solver done** in TypeScript. The Rust version and the drawing are open | `tissue-physics.test.ts` |
+| P1.4 | **Solver done** in TypeScript and Rust. The drawing is open | `tissue-physics.test.ts`, on both |
 | P1.6 | **Not started.** Needs a body recorded as adult | – |
 | P1.7 | **Done** | `adult-only.test.ts`, `tissue-gate.test.ts` |
-| P1.9 | **Scores match, speed is not there yet.** Needs the Rust version | `software-outline.spec.ts`, `software-outline.test.ts` |
+| P1.9 | **Scores match.** Rust draws the same pixels faster. Its speed in the studio is not measured yet | `software-outline.spec.ts`, `software-outline.test.ts` |
+
+## P1.1 and P1.2: Rust workspace and loader
+
+- `crates/` holds `mo-sim` (tissue), `mo-fit` (outline) and `mo-wasm` (what the page calls). They use no other libraries.
+- The page calls plain functions, so `wasm-bindgen` from the plan is not needed yet. It would add a second tool that has
+  to match exactly.
+- The module is 57 KB, limit 1.5 MB. It is stored in `packages/mo-engine/wasm`, because the website build has no Rust.
+  `pnpm engine:build` makes it, and CI fails when it does not belong to the sources.
+- `getEngine()` fetches it on first use. If it is blocked, missing, damaged, of another version, or the browser cannot run
+  it, the TypeScript engine is used. Nothing in the studio calls it yet.
+- CI builds the module again on each system and compares it with TypeScript: tissue within a thousandth of a micrometer,
+  outlines equal pixel for pixel.
 
 ## P1.3: Document version 2
 
@@ -36,8 +48,8 @@ Three masses a side after `jiggle-sim`, 960 fixed steps a second, and an exact v
 | Test | Result |
 | --- | --- |
 | Still for 60 seconds, 30, 60 and 120 frames a second, volume within 1%, two to three swings after a jump, 10,000 random poses, teleport, smooth edge | Pass, on a sample shape |
-| Average time for both sides, budget 0.1 ms | 0.047 ms, 95% within 0.070 ms |
-| Memory for one character | 87 KB |
+| Median time for both sides, budget 0.1 ms | TypeScript 0.047 ms, Rust 0.023 ms |
+| Memory for one character, TypeScript | 87 KB |
 | Seam in tilted light, clothing, volume on a real body | **Not tested.** Needs a body recorded as adult |
 | Within 15% of the hero level | **Not tested.** Needs P1.5 |
 
@@ -67,7 +79,15 @@ Median ms, Chromium on Metal, one pixel per point:
 | New hair, 384 pixels, Anya | 5.8 | 4.8 | 1.2 times |
 | New body, both masks, 384 pixels, Anya | 11.6 | 6.1 | 1.9 times |
 
-The 3 times rule is met only for the body at 768 pixels, so P1.9 stays open. S3 measured WebAssembly at about twice the
-speed of the same JavaScript. That may not be enough at 384 pixels.
+The 3 times rule is met only for the body at 768 pixels. The Rust version was measured on the drawing alone, in Node, with
+the same character. The studio also has to work out the moved skin, which is still TypeScript:
+
+| Drawing alone, median ms | TypeScript | Rust | Faster |
+| --- | --- | --- | --- |
+| Body, 384 and 768 pixels | 2.9 and 6.1 | 1.7 and 3.3 | 1.8 times |
+| Head behind the hair, 384 and 768 pixels | 3.6 and 8.7 | 1.8 and 4.1 | 2.0 and 2.1 times |
+| Hair, 384 and 768 pixels | 3.3 and 6.2 | 2.3 and 5.4 | 1.4 and 1.2 times |
+
+Hair gains least: its long thin triangles cost a fixed amount for each row they cross, whatever the language.
 
 Run: `CI=true OUTLINE_REPORT=1 pnpm test:e2e software-outline`. For timings, start Chromium with `--use-angle=metal`.
