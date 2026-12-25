@@ -67,6 +67,7 @@ import { navigate, parseRoute } from '../site/router';
 import { analyzePictures, applyCharacter, describeFit, describeScores, planCharacter, scoreViews } from '../photo/photoCharacter';
 import { describeRules } from '../photo/rules';
 import { PICTURE_VIEWS } from '../photo/pictures';
+import { setTissue, tissueAccessNow, tissueNow, type TissuePatch } from '../document/tissueGate';
 import { describeMatch } from '../photo/wardrobe';
 
 type Args = Record<string, unknown>;
@@ -682,6 +683,17 @@ export const COMMANDS: Record<string, CommandHandler> = {
       inPlace: generated?.inPlace, loop: generated?.loop, playing, at: fraction, hint: 'Pass "at" (0..1) and call morphora_screenshot to inspect a moment.' };
   },
 
+  /** Refusals come from the adult-only rule. An age or a confirmation is not an argument here. */
+  async tissue_motion(args) {
+    const unknownKeys = Object.keys(args).filter((key) => key !== 'enabled' && key !== 'regions');
+    if (unknownKeys.length) fail(`Unknown field(s): ${unknownKeys.join(', ')}.${unknownKeys.some((key) => /age|adult|identity|confirm/i.test(key)) ? ' Only the user can state an age, in the studio.' : ''}`);
+    if (args.enabled !== undefined && typeof args.enabled !== 'boolean') fail('"enabled" must be true or false.');
+    if (args.regions !== undefined && (!args.regions || typeof args.regions !== 'object' || Array.isArray(args.regions))) fail('"regions" must be an object.');
+    if (Object.keys(args).length) setTissue(args as TissuePatch);
+    const { allowed, reason } = tissueAccessNow();
+    return { ...tissueNow(), allowed, ...(reason && { reason }) };
+  },
+
   async export_character(args) {
     const { config } = useCreatorStore.getState();
     if (args.format === 'json') return { json: projectJson(config) };
@@ -721,6 +733,8 @@ export function describeCommand(command: string, args: Args): string {
       return args.reset ? 'Reset the face' : 'Shaped the face';
     case 'pose':
       return args.check ? 'Checked every movement' : args.animation ? 'Animated the character' : args.list ? 'Listed joints' : 'Posed the character';
+    case 'tissue_motion':
+      return Object.keys(args).length ? 'Changed soft-tissue motion' : 'Read soft-tissue motion';
     case 'design_outfit':
       return args.remove ? 'Removed designed clothing' : 'Designed clothing';
     case 'play_motion':

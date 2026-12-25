@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createBridgeClient } from './bridge-client.mjs';
+import { TISSUE_COMMAND, TISSUE_TOOL } from './tissue-tool.mjs';
 
 export const SERVER_INFO = { name: 'morphora', title: 'Morphora Character Studio', version: '1.0.0' };
 export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -311,6 +312,7 @@ export const TOOLS = [
       },
     },
   },
+  TISSUE_TOOL,
   {
     name: 'morphora_pose',
     title: 'Pose and animate',
@@ -538,6 +540,9 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
     },
     async morphora_shape_face(args) {
       return [text(await client.command('shape_face', args))];
+    },
+    async morphora_tissue_motion(args) {
+      return [text(await client.command(TISSUE_COMMAND, args))];
     },
     async morphora_pose(args) {
       return [text(await client.command('pose', args))];
