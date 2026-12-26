@@ -72,7 +72,9 @@ interface Moved {
   drawnAt: Float32Array; drawnNormal: Float32Array | null;
   map: { mesh: T.SkinnedMesh; colors: T.BufferAttribute } | null;
 }
-interface Region { name: DrawnRegion; plan: RegionPlan; bone: T.Bone; inverse: T.Matrix4; origin: T.Vector3; shapes: [TissueShape, TissueShape]; scale: number; solver: TissueSolver }
+interface Region {
+  /** World pose of the last frame: place, then turn. */
+  last: number[] | null; name: DrawnRegion; plan: RegionPlan; bone: T.Bone; inverse: T.Matrix4; origin: T.Vector3; shapes: [TissueShape, TissueShape]; scale: number; solver: TissueSolver }
 
 const linear = (m: T.Matrix4) => { const e = m.elements; return Math.abs(e[0]! - 1) + Math.abs(e[5]! - 1) + Math.abs(e[10]! - 1) + Math.abs(e[1]!) + Math.abs(e[2]!) + Math.abs(e[6]!) < 1e-3; };
 
@@ -112,6 +114,32 @@ const mapColor = (kind: TissueMap, value: number, out: T.Color) => {
   const s = T.MathUtils.clamp(value / mapScale.stretch, -1, 1);
   return s > 0 ? out.setRGB(1, 1 - 0.8 * s, 1 - 0.9 * s) : out.setRGB(1 + 0.9 * s, 1 + 0.6 * s, 1);
 };
+
+/** The solver takes a gap over 0.1 s as a pause and starts from rest. */
+const SHORT = 0.08;
+/** Up to here a gap is a slow computer, and the motion goes on. */
+const SLOW = 0.5;
+const before = new T.Quaternion(), after = new T.Quaternion(), between = new T.Quaternion();
+
+/** One frame of motion. A slow frame goes in short steps along the way, so motion does not vanish below 10 frames a second. */
+export function advanceFrame(solver: Pick<Region['solver'], 'advance'>, last: number[] | null, pose: number[], seconds: number): number[] {
+  const steps = last && seconds > SHORT && seconds <= SLOW ? Math.ceil(seconds / SHORT) : 1;
+  if (last && steps > 1) {
+    before.fromArray(last, 3); after.fromArray(pose, 3);
+    // A jump to another place or a sudden turn is a cut. The solver sees it whole and starts from rest.
+    // The solver takes 0.5 m within its 0.1 s as a jump. Here that is the same speed over a longer frame.
+    const cut = Math.hypot(...[0, 1, 2].map((i) => pose[i]! - last[i]!)) > 5 * seconds || before.angleTo(after) > (100 * Math.PI) / 180;
+    if (!cut) {
+      for (let k = 1; k <= steps; k++) {
+        between.slerpQuaternions(before, after, k / steps);
+        solver.advance([0, 1, 2].map((i) => last[i]! + ((pose[i]! - last[i]!) * k) / steps), between.toArray(), seconds / steps);
+      }
+      return pose.slice();
+    }
+  }
+  solver.advance(pose.slice(0, 3), pose.slice(3), seconds);
+  return pose.slice();
+}
 
 export class SoftTissue {
   private regions: Region[] = [];
@@ -174,14 +202,14 @@ export class SoftTissue {
       if (plan.turned) this.rotation.multiply(this.half);
       this.position.toArray(this.pose); this.rotation.toArray(this.turn as [number, number, number, number]);
       const last = Float64Array.from(solver.output);
-      solver.advance(this.pose, this.turn, seconds);
+      region.last = advanceFrame(solver, region.last, [...this.pose, ...this.turn], seconds);
       for (let i = 0; i < last.length; i++) change = Math.max(change, Math.abs(solver.output[i]! - last[i]!));
     }
     if (change > 1e-7) this.solveSkin();
   }
 
   /** Starts from rest, for a pose picked by hand or a cut in the animation. */
-  reset() { for (const { solver } of this.regions) solver.reset(); this.solveSkin(); }
+  reset() { for (const region of this.regions) { region.solver.reset(); region.last = null; } this.solveSkin(); }
 
   dispose() {
     this.clear();
@@ -240,7 +268,7 @@ export class SoftTissue {
         }
         return { shape, skin: { positions, triangles } };
       }) as [SideInput, SideInput];
-      this.regions.push({ name, plan, bone, inverse, origin, shapes, scale, solver: this.engine.createTissueSolver(inputs, regionParams(name, controls, this.male)) });
+      this.regions.push({ name, plan, bone, inverse, origin, shapes, scale, last: null, solver: this.engine.createTissueSolver(inputs, regionParams(name, controls, this.male)) });
     }
     if (this.regions.length) for (const mesh of meshes) this.take(mesh, mesh === skin);
   }

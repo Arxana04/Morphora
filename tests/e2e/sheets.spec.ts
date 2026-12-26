@@ -22,9 +22,8 @@ async function enter(page: Page) {
 }
 async function openSheets(page: Page) {
   await page.getByTestId('category-imageTo3d').click();
-  const panel = page.getByTestId('sheets-panel');
-  if (!(await panel.isVisible())) await page.getByTestId('sheets-open').click();
-  await expect(panel).toBeVisible();
+  await page.getByTestId('sheets-open').click();
+  await expect(page.getByTestId('sheets-panel')).toBeVisible();
 }
 
 test('plans, measures, approves and hands over character sheets', async ({ page }) => {
@@ -59,8 +58,10 @@ test('plans, measures, approves and hands over character sheets', async ({ page 
   await expect(page.getByTestId('sheets-sent')).toContainText('2 pictures'); await expect(page.getByTestId('reference-picture')).toHaveCount(2);
 
   // The set is still there after a reload, and Start over removes it.
+  // Its part opens by itself, because there is something in it.
   await page.reload(); await enter(page);
-  await openSheets(page);
+  await page.getByTestId('category-imageTo3d').click();
+  await expect(page.getByTestId('sheets-panel')).toBeVisible();
   await expect(row(page, 'master')).toHaveAttribute('data-state', 'approved'); await expect(row(page, 'turnaround.back')).toHaveAttribute('data-state', 'approved');
   await page.getByTestId('sheets-clear').click(); await expect(row(page, 'master')).toHaveAttribute('data-state', 'waiting');
   expect(errors).toEqual([]);
