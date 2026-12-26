@@ -152,11 +152,13 @@ export function findLegs(body: Mask, w: number, h: number, axis: number, unit: n
 }
 
 /** The lower edge of the clothes seen from the side: every column ends where the wide shape stops above the legs. */
-export function findHem(body: Mask, w: number, h: number, soles: number, unit: number, colorAt?: (i: number) => Lab, skin?: Lab): Float32Array | null {
+export function findHem(body: Mask, w: number, h: number, soles: number, unit: number, colorAt?: (i: number) => Lab, skin?: Lab, /** The row where the front picture shows the hem. */ near?: number): Float32Array | null {
   const wide = new Float32Array(h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) wide[y]! += body[y * w + x]!;
   const legs: number[] = []; for (let y = Math.round(soles - unit); y < soles - 0.45 * unit; y++) legs.push(wide[y]!); legs.sort((a, b) => a - b); const leg = legs[legs.length >> 1] ?? 0; if (!leg) return null;
   const thin = ankle();
-  return hemAbove(leg, false) ?? (thin ? hemAbove(thin[0], true, thin[1]) : null);
+  return hemAbove(leg, false) ?? (thin ? hemAbove(thin[0], true, thin[1]) : null) ?? stepAt();
+  // A thigh can be nearly as wide as a short skirt. There the front picture tells where to look for the step.
+  function stepAt(): Float32Array | null { if (near === undefined) return null; const gap = Math.round(0.1 * unit); let best = 1.18, row = 0; for (let y = Math.round(near - 0.4 * unit); y < near + 0.4 * unit; y++) { const k = wide[y - gap]! / Math.max(1, wide[y + gap]!); if (k > best) { best = k; row = y; } } return row ? hemAbove((1.1 * wide[row + gap]!) / 1.5, false, row + gap) : null; }
   // From the side a shoe is longer than the leg above it is wide, so the leg is measured where it is narrowest. The clothes must then end in a clear step.
   function ankle(): [number, number] | null { let least = Infinity, row = 0; const size = Math.round(0.4 * unit); for (let y = Math.round(soles - 2.2 * unit); y < soles - 0.45 * unit - size; y += 2) { let most = 0; for (let k = 0; k < size; k++) most = Math.max(most, wide[y + k]!); if (most > 0.2 * unit && most < least) { least = most; row = y; } } return row ? [least, row] : null; }
   function hemAbove(leg: number, step: boolean, from = Math.round(soles - 0.45 * unit)): Float32Array | null {
@@ -185,4 +187,19 @@ export function trimHem(line: Float32Array, body: Mask, w: number, h: number, un
   const edge = line.slice(), wide = Math.round(0.03 * unit), near = Uint8Array.from(below, (_, x) => Number(below.subarray(Math.max(0, x - wide), x + wide + 1).some(Boolean)));
   for (let x = 0; x < w; x++) if (near[x]) { let y = Math.min(h - 1, Math.round(line[x]! + 0.12 * unit)), miss = 0, last = y; const top = Math.max(0, line[x]! - 0.3 * unit); while (y > top && miss < 0.03 * unit) { const i = y * w + x, c = colorAt(i); if (!body[i] || nearest(c, leg) < nearest(c, cloth)) { last = y; miss = 0; } else miss++; y--; } edge[x] = last; }
   const r = Math.round(0.05 * unit); return edge.map((v, x) => { if (!near[x]) return v; const some = [...edge.slice(Math.max(0, x - r), x + r + 1)].sort((p, q) => p - q); return some[some.length >> 1]!; });
+}
+
+/**
+ * How far the hair reaches out in every row, with the gaps closed that an ear or an earring opens for a few rows. `sign` is 1 for the right
+ * edge. Open ground between the head and a hanging tail is no such gap.
+ */
+export function closeGaps(v: (number | null)[], sign: 1 | -1, figure: Mask, w: number, rows: number, /** Widest stretch of ground that is passed over. */ ground: number): (number | null)[] {
+  const R = Math.round(rows), far = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : sign * Math.max(sign * a, sign * b));
+  return v.map((q, y) => {
+    if (q === null) return q;
+    let up: number | null = null, low: number | null = null, bare = 0; for (let d = 0; d <= R; d++) { up = far(up, v[y - d] ?? null); low = far(low, v[y + d] ?? null); }
+    if (up === null || low === null) return q;
+    const to = sign * Math.max(sign * q, Math.min(sign * up, sign * low)); for (let x = q + sign; sign * (to - x) >= 0; x += sign) if (figure[y * w + x]) bare = 0; else if (++bare > ground) return q;
+    return to;
+  });
 }

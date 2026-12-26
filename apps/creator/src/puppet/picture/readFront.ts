@@ -71,6 +71,7 @@ export function flatGround(lab: Float32Array, w: number, h: number): Mask | null
   const figure = new Uint8Array(n), ground = new Uint8Array(n); for (let i = 0; i < n; i++) ground[i] = Number(distance(labAt(lab, i), color) < limit);
   // The soft rim of the drawing still belongs to the ground, but only right beside it.
   const near = grow(ground, w, h, 2); for (let i = 0; i < n; i++) if (near[i] && distance(labAt(lab, i), color) < 4.5) ground[i] = 1;
+  castShadow(ground, lab, color, w, h);
   // A white ground looks like a white shirt, a tinted one like nothing on the figure. Only then gaps inside are open.
   const telling = Math.hypot(color[1], color[2]) > 6;
   if (!telling) keepWhiteCloth(ground, w, h);
@@ -80,6 +81,14 @@ export function flatGround(lab: Float32Array, w: number, h: number): Mask | null
   // Specks on the ground are not part of the figure.
   const pieces = parts(figure, w), main = pieces[0]?.length ?? 0; for (const part of pieces.slice(1)) if (part.length < 0.004 * main) for (const i of part) figure[i] = 0;
   return main > 0.02 * n ? figure : null;
+}
+
+/** The soft shadow at the feet is the ground, only darker. It fades into it without an edge, and that tells it from a shoe. */
+function castShadow(ground: Mask, lab: Float32Array, color: Lab, w: number, h: number): void {
+  let y0 = h, y1 = 0; for (let i = 0; i < ground.length; i++) if (!ground[i]) { const y = Math.floor(i / w); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const from = Math.round(y1 - 0.12 * (y1 - y0)), alike = (i: number) => { const L = lab[3 * i]!, k = Math.max(0.2, L / Math.max(1, color[0])); return L < color[0] + 1 && L > 0.3 * color[0] && Math.hypot(lab[3 * i + 1]! - k * color[1], lab[3 * i + 2]! - k * color[2]) < 3.5; };
+  const queue: number[] = []; for (let i = from * w; i < ground.length; i++) if (ground[i]) queue.push(i);
+  for (let q = 0; q < queue.length; q++) { const i = queue[q]!, x = i % w; for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= from * w && j < ground.length && !ground[j] && alike(j) && Math.abs(lab[3 * j]! - lab[3 * i]!) < 2.5) { ground[j] = 1; queue.push(j); } }
 }
 
 /**

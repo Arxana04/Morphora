@@ -1,6 +1,6 @@
 // Cuts one front picture into layers that can move. A visible pixel always keeps its own colour, so the layers laid
 // back on each other are the picture again. Only what was hidden is filled in, from the colours around it.
-import { chroma, distance, labAt, rgbToLab, type Lab } from '../../photo/color';
+import { typicalColor, chroma, distance, labAt, rgbToLab, type Lab } from '../../photo/color';
 import { couldBeSkin, frameFromLandmarks, fromHead, type FaceFrame, type Point } from '../../photo/regions';
 import { clamp, distanceTo, extend, grow, parts, polygon, spread, touching, type Art, type Mask } from './pixels';
 
@@ -19,7 +19,7 @@ export interface PictureSplit {
   width: number; height: number;
   frame: FaceFrame;
   /** Half the width of the face and of the hair, and where the chin is, in pixels. */
-  half: number; hairHalf: number; chin: number; neck: { x: number; y: number; half: number };
+  half: number; hairHalf: number; /** Shaded hair ends that hang behind the body. */ far?: Mask; chin: number; neck: { x: number; y: number; half: number };
   bottom: number;
   /** Back to front. */
   layers: PictureLayer[];
@@ -88,7 +88,7 @@ export function splitPicture({ art, figure, hair: roughHair, face, clear, soft }
   // Eyes and brows can have the colour of the hair, so nothing near them is added to it.
   const kept = new Uint8Array(n);
   for (const [k, ids] of [...LIDS.map(([a, b]) => [...a, ...[...b].reverse()]), ...BROWS].entries()) { const area = grow(polygon(ids.map((p) => face[p]!), w, h), w, h, (k < 2 ? 0.1 : 0.025) * u); for (let i = 0; i < n; i++) if (area[i]) kept[i] = 1; }
-  const { hair, loose } = hairOf(lab, alpha, roughHair, w, h, Math.max(3, 0.07 * u), kept, skin, frame, face);
+  const { hair, loose, far } = hairOf(lab, alpha, roughHair, w, h, Math.max(3, 0.07 * u), kept, skin, frame, face);
 
   // The head: the jaw as drawn, a rounded skull hidden under the hair, and the ears.
   const jaw = OVAL.map((k) => face[k]!), centre = fromHead(frame, 0, 0.35);
@@ -125,7 +125,8 @@ export function splitPicture({ art, figure, hair: roughHair, face, clear, soft }
   for (let i = 0; i < n; i++) head[i] = Number((headShape[i] && alpha[i]! > 0.98) || ((headShape[i] || ears[i]) && !hair[i] && seen(i)));
   // What is neither hair nor head nor hangs on the body is the outline of the hair.
   const rest = Uint8Array.from(head, (v, i) => Number(!v && !hair[i] && !loose[i] && seen(i))), solid = grow(rest, w, h, -1.5), main = new Uint8Array(n);
-  for (const i of parts(solid, w)[0] ?? []) main[i] = 1;
+  // Long hair can cut an arm off from the body. A big piece that reaches far below the hair of the head is still no hair.
+  parts(solid, w).forEach((part, k) => { if (k === 0 || (part.length > 0.3 * u * u && part.some((i) => Math.floor(i / w) > chin + 1.4 * u))) for (const i of part) main[i] = 1; });
   const trunk = grow(main, w, h, 3);
   for (let i = 0; i < n; i++) if (rest[i] && !trunk[i] && Math.floor(i / w) < chin + 1.2 * u && !(Math.floor(i / w) > chin - 0.1 * u && Math.abs((i % w) - frame.x) < 0.7 * half)) hair[i] = 1;
   // Half-covered pixels along a strand are hair, or they would stay behind on the skin.
@@ -258,7 +259,7 @@ export function splitPicture({ art, figure, hair: roughHair, face, clear, soft }
   for (let y = Math.round(chin); y < h; y++) {
     let a = -1, b = -1;
     for (let x = 0; x < w; x++) if (body[y * w + x]) { if (a < 0) a = x; b = x; }
-    if (a >= 0 && y > neck.y) for (let x = a; x <= b; x++) { const i = y * w + x; if (hair[i] && alpha[i]! > 0.98) under[i] = 1; }
+    if (a >= 0 && y > neck.y) for (let x = a; x <= b; x++) { const i = y * w + x; if (hair[i] && !far[i] && alpha[i]! > 0.98) under[i] = 1; }
   }
   const bodyColors = rgb.slice(), firm = grow(body, w, h, -3);
   const reachable = Uint8Array.from(under, (v, i) => Number(v || (body[i] && !firm[i]) || (visible[i] && !under[i]))); extend(bodyColors, firm, reachable, w, h);
@@ -311,13 +312,13 @@ export function splitPicture({ art, figure, hair: roughHair, face, clear, soft }
   for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) cutout.data[4 * i + k] = Math.round(rgb[3 * i + k]!); cutout.data[4 * i + 3] = Math.round(255 * alpha[i]!); }
   const arms = [findArm(bodyMask, w, h, neck, u, 0), findArm(bodyMask, w, h, neck, u, 1)] as [ArmShape | null, ArmShape | null];
   if (!arms[0] || !arms[1]) notes.push('The arms touch the body or leave the picture, so they stay still. Arms move when they are drawn away from the body.');
-  return { width: w, height: h, frame, half, hairHalf: count > 40 ? Math.max(half, (hairRight - hairLeft) / 2) : half, chin, neck, bottom, layers, eyes, mouth: { x0: mx0, x1: mx1, line, dark: darkRgb }, arms, cutout, notes };
+  return { width: w, height: h, frame, half, hairHalf: count > 40 ? Math.max(half, (hairRight - hairLeft) / 2) : half, chin, neck, bottom, layers, eyes, mouth: { x0: mx0, x1: mx1, line, dark: darkRgb }, arms, cutout, notes, ...(far.some(Boolean) && { far }) };
 }
 
-function hairOf(lab: Float32Array, alpha: Float32Array, rough: Mask, w: number, h: number, reach: number, kept: Mask, skin: Lab, frame: FaceFrame, face: Point[]): { hair: Mask; /** Hair seen behind the neck, apart from the rest. */ loose: Mask } {
+function hairOf(lab: Float32Array, alpha: Float32Array, rough: Mask, w: number, h: number, reach: number, kept: Mask, skin: Lab, frame: FaceFrame, face: Point[]): { hair: Mask; /** Hair seen behind the neck, apart from the rest. */ loose: Mask; /** Shaded ends that hang behind the body. */ far: Mask } {
   const n = w * h, u = frame.unit, hair = hairEdge(lab, alpha, rough, w, h, reach), near = new Uint8Array(n), loose = new Uint8Array(n);
   const half = Math.abs(face[454]!.x - face[234]!.x) / 2, inner = grow(hair, w, h, -reach / 2);
-  if (!inner.some(Boolean)) return { hair, loose };
+  if (!inner.some(Boolean)) return { hair, loose, far: loose };
   // Cel shading gives hair a second, darker colour of the same hue. That only tells hair apart where its hue is far from skin.
   const sureColors: Lab[] = []; for (let i = 0; i < n; i += 5) if (inner[i]) sureColors.push(labAt(lab, i));
   const hue = (c: Lab) => Math.atan2(c[2], c[1]), apartBy = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
@@ -336,7 +337,39 @@ function hairOf(lab: Float32Array, alpha: Float32Array, rough: Mask, w: number, 
   const apart = Uint8Array.from(alike, (v, i) => Number(v && !hair[i] && Math.abs((i % w) - frame.x) < 1.5 * half && i / w > frame.y + 0.3 * u));
   for (const part of parts(apart, w)) if (part.length > 0.03 * u * u) for (const i of part) loose[i] = 1;
   if (loose.some(Boolean)) { const wide = grow(loose, w, h, 2); for (let i = 0; i < n; i++) if (wide[i] && !hair[i] && near[i] && distance(labAt(lab, i), labAt(colors, i), 0.3) < distance(labAt(lab, i), skin, 0.3)) loose[i] = 1; }
-  return { hair, loose };
+  const far = dyedEnds(lab, alpha, hair, loose, kept, w, h, u, Math.max(...OVAL.map((k) => face[k]!.y)));
+  return { hair, loose, far };
+}
+
+/** Hair whose ends fade into another colour. The change is followed down the strand, row by row; cloth beside it begins at an edge. */
+export function dyedEnds(lab: Float32Array, alpha: Float32Array, hair: Mask, loose: Mask, kept: Mask, w: number, h: number, u: number, chin: number): Mask {
+  const shade = new Uint8Array(w * h), n = w * h, near = Math.max(2, Math.round(0.06 * u)), up = Math.max(2, Math.round(0.08 * u)), added = new Uint8Array(n), start = Math.max(0, Math.round(chin)), color = (i: number) => Math.hypot(lab[3 * i + 1]!, lab[3 * i + 2]!);
+  const crown: Lab[] = []; for (let i = 0; i < start * w; i += 5) if (hair[i]) crown.push(labAt(lab, i)); if (crown.length < 20) return shade; const typical = typicalColor(crown);
+  // Sums over the rows above, one column strip at a time, give the mean colour of the strand just above a pixel.
+  let last = start; for (let i = start * w; i < n; i++) if (hair[i]) last = Math.floor(i / w);
+  const sum = new Float32Array(4 * w), change = (y: number, by: number) => { if (y >= start - up && y >= 0) for (let x = 0; x < w; x++) { const i = y * w + x; if ((hair[i] || added[i]) && alpha[i]! > 0.98 && color(i) > 12) { for (let k = 0; k < 3; k++) sum[4 * x + k]! += by * lab[3 * i + k]!; sum[4 * x + 3]! += by; } } };
+  for (let y = Math.max(0, start - up); y < start; y++) change(y, 1);
+  for (let y = start; y < h && y < last + 3 * u; y++) {
+    let any = false; const mean = [0, 0, 0, 0]; for (let x = 0; x < near; x++) for (let k = 0; k < 4; k++) mean[k]! += sum[4 * x + k]!;
+    for (let x = 0; x < w; x++) {
+      if (x + near < w) for (let k = 0; k < 4; k++) mean[k]! += sum[4 * (x + near) + k]!; if (x - near - 1 >= 0) for (let k = 0; k < 4; k++) mean[k]! -= sum[4 * (x - near - 1) + k]!;
+      const i = y * w + x; if (hair[i]) { any = true; continue; } if (mean[3]! < 0.12 * near * up || kept[i] || alpha[i]! < 0.5 || color(i) < 12) continue;
+      if (distance(labAt(lab, i), [mean[0]! / mean[3]!, mean[1]! / mean[3]!, mean[2]! / mean[3]!] as unknown as Lab, 0.6) < 9) { added[i] = 1; any = true; }
+    }
+    if (!any) break; change(y, 1); change(y - up, -1);
+  }
+  // Only a clear change of colour counts. Anything else is cloth that happens to look like the hair.
+  const ends: Lab[] = [], strong = new Uint8Array(n); for (const part of parts(touching(added, added, w), w)) { let far = 0; for (const i of part) if (distance(labAt(lab, i), typical, 0.4) > 16) far++; if (part.length > 0.02 * u * u && far > 0.35 * part.length) for (const i of part) { strong[i] = 1; if (distance(labAt(lab, i), typical, 0.4) > 16) ends.push(labAt(lab, i)); } }
+  if (ends.length < 0.05 * u * u) return shade;
+  // The same colour in shadow, and the drawn lines inside, belong to it.
+  const end = typicalColor(ends), angle = Math.atan2(end[2], end[1]), ys: number[] = []; for (let i = 0; i < n; i += 3) if (strong[i]) ys.push(Math.floor(i / w)); ys.sort((a, b) => a - b); const y0 = ys[0]! - 0.3 * u, y1 = ys.at(-1)! + 0.4 * u, dyed = Uint8Array.from(strong);
+  for (let i = Math.max(0, Math.round(y0)) * w; i < Math.min(h, y1) * w; i++) if (!hair[i] && !kept[i] && alpha[i]! > 0.5 && color(i) > 13 && lab[3 * i]! < end[0] + 8) { const turn = Math.atan2(lab[3 * i + 2]!, lab[3 * i + 1]!) - angle; if (Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < 0.35) dyed[i] = 1; }
+  const all = touching(Uint8Array.from(dyed, (v, i) => Number(v || hair[i])), Uint8Array.from(strong), w), rim = grow(strong, w, h, 0.08 * u);
+  for (const part of parts(dyed, w)) if (part.some((i) => all[i] || rim[i])) for (const i of part) { hair[i] = 1; loose[i] = 0; }
+  const closed = grow(grow(hair, w, h, 0.035 * u), w, h, -0.035 * u); for (let i = Math.max(0, Math.round(y0)) * w; i < n; i++) if (closed[i] && !kept[i] && alpha[i]! > 0.5 && !hair[i] && lab[3 * i]! < 60) hair[i] = 1;
+  for (let i = 0; i < n; i++) if (dyed[i] && hair[i] && !strong[i] && lab[3 * i]! < end[0] - 10) shade[i] = 1;
+  for (const part of parts(shade, w)) if (part.length < 0.02 * u * u) for (const i of part) shade[i] = 0;
+  return grow(shade, w, h, 0.02 * u);
 }
 
 /**

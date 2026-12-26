@@ -62,16 +62,16 @@ export function palette(colors: Lab[], count: number): Lab[] {
   return out;
 }
 
-export interface Colors { hair: Lab[]; other: Lab[] }
+export interface Colors { hair: Lab[]; /** Colours of the hair above the chin. Dyed ends can look like a cheek. */ crown?: Lab[]; other: Lab[] }
 
 /** Finds the hair in a back or side view by the colours the front view gave to hair and to everything else. */
-export function label(art: Art, { hair, other }: Colors, unit: number, chin: number): View {
+export function label(art: Art, { hair, crown = hair, other }: Colors, unit: number, chin: number): View {
   const { width: w, height: h, data } = art, n = w * h, near = new Uint8Array(n), seen = new Uint8Array(n), lab = new Float32Array(3 * n);
   const nearest = (c: Lab, set: Lab[]) => set.reduce((d, p) => Math.min(d, distance(c, p, 0.8)), Infinity);
   for (let i = 0; i < n; i++) {
     if (data[4 * i + 3]! < 128) continue;
     const c = rgbToLab(data[4 * i]!, data[4 * i + 1]!, data[4 * i + 2]!); lab.set(c, 3 * i); seen[i] = 1;
-    near[i] = Number(nearest(c, hair) < nearest(c, other));
+    near[i] = Number(nearest(c, i < (chin + 0.1 * unit) * w ? crown : hair) < nearest(c, other));
   }
   // Hair hangs together and begins at the head. Drawn lines inside and around it belong to it.
   const core = grow(near, w, h, -1), chunks = parts(core, w), main = new Uint8Array(n), top = chunks[0] ?? [];
