@@ -4,14 +4,15 @@ import { fitBody, type View } from '../../apps/creator/src/photo/align/body';
 import { bodyKnobs } from '../../apps/creator/src/photo/align/knobs';
 import { project } from '../../apps/creator/src/photo/align/lens';
 import { improvesOutline, observeProfile, profileOf, readDrawing } from '../../apps/creator/src/photo/align/outline';
-import { HAIR, SKIN, type BackReading } from '../../apps/creator/src/photo/back';
-import { facing, readProfile } from '../../apps/creator/src/photo/profile';
+import { HAIR, SKIN, showsFace, type BackReading } from '../../apps/creator/src/photo/back';
+import { facing, readProfile, readTail } from '../../apps/creator/src/photo/profile';
+import { clipPlanes } from '../../apps/creator/src/photo/stage';
 import { board, scoreView } from '../../apps/creator/src/photo/score';
 import { bare, known, load, random, sheets, torsoDepth } from '../bench/known-shape';
 
 const W = 400, H = 700, FLOOR = 660, EYE = 100, UNIT = 34;
 /** A figure of boxes that looks to the right, with hair down to `hair`. */
-function profile({ left = false, hair = 150, bald = false } = {}): BackReading {
+function profile({ left = false, hair = 150, bald = false, tail = 0, loose = false } = {}): BackReading {
   const mask = new Uint8Array(W * H), labels = new Uint8Array(W * H);
   const box = (x0: number, x1: number, y0: number, y1: number, label = 0) => {
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
@@ -25,6 +26,9 @@ function profile({ left = false, hair = 150, bald = false } = {}): BackReading {
   box(180, 250, FLOOR - 20, FLOOR);
   box(170, 240, 60, 150, SKIN);
   if (!bald) box(150, 200, 40, hair, HAIR);
+  // A tail leaves the back of the head and hangs clear of the neck. Loose hair lies against the back.
+  if (tail) { box(110, 150, 50, 75, HAIR); box(110, 132, 50, 75 + tail, HAIR); }
+  if (loose) box(140, 172, 60, 330, HAIR);
   return { width: W, height: H, lab: new Float32Array(W * H * 3), mask, labels, undercut: null, hairline: null, nape: null, face: { method: 'face landmarks', x: left ? 210 : 190, y: EYE, unit: UNIT, roll: 0, turn: 0, eyes: [], width: 48, confidence: 1 } };
 }
 
@@ -34,6 +38,18 @@ describe('reading a side picture', () => {
     expect(facing(profile({ left: true }))).toBe(-1);
     expect(facing(profile({ bald: true }))).toBeNull();
     expect(readProfile(profile({ bald: true }))).toBeNull();
+  });
+  it('finds a tail that hangs clear of the neck, whichever way the figure looks', () => {
+    for (const left of [false, true]) {
+      const tail = readTail(readProfile(profile({ tail: 200, left }))!)!;
+      expect(tail.tie).toBeCloseTo((EYE - 75) / UNIT, 1);
+      expect(tail.length).toBeCloseTo(200 / UNIT, 0);
+    }
+  });
+  it('takes neither loose hair nor a short tuft for a tail', () => {
+    expect(readTail(readProfile(profile())!)).toBeNull();
+    expect(readTail(readProfile(profile({ loose: true }))!)).toBeNull();
+    expect(readTail(readProfile(profile({ tail: 12 }))!)).toBeNull();
   });
   it('turns every figure to the right', () => {
     const right = readProfile(profile())!, left = readProfile(profile({ left: true }))!;
@@ -112,5 +128,25 @@ describe('depth of a real body', () => {
   it('needs feet in the picture', () => {
     const { mask, labels, face } = profile();
     expect(readDrawing(mask.slice(0, W * 500), labels.slice(0, W * 500), W, 500, face)).toBeNull();
+  });
+});
+
+describe('a face without open eyes', () => {
+  it('is not taken for the back of a head', () => {
+    const w = 100, h = 100, face = { x: 50, y: 50, unit: 30 } as BackReading['face'], mask = new Uint8Array(w * h).fill(1);
+    const labels = (skinFrom: number) => Uint8Array.from({ length: w * h }, (_, i) => (Math.floor(i / w) > skinFrom ? SKIN : HAIR));
+    expect(showsFace({ width: w, height: h, face, mask, labels: labels(45) })).toBe(true);
+    // Only the nape shows under short hair.
+    expect(showsFace({ width: w, height: h, face, mask, labels: labels(64) })).toBe(false);
+  });
+});
+
+describe('the camera that photographs the character', () => {
+  it('keeps the character between its planes, however far away it stands', () => {
+    for (const distance of [2, 16, 143, 5000]) {
+      const [near, far] = clipPlanes(distance, 1.12);
+      expect(near).toBeLessThan(Math.max(0.06, distance - 1.5));
+      expect(far).toBeGreaterThan(distance + 1.5);
+    }
   });
 });

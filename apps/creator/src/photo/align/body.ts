@@ -55,7 +55,7 @@ export const TRUSTED = 0.78;
 const NEAR = 0.74, CLEAR = 0.05;
 /** Only the head tells a larger body from a smaller head. Any less and all limbs settle a few percent too long. */
 const HEAD = 6000;
-const LIMITS = { arm: [-10, 140], elbow: [-75, 150], leg: [-12, 45], knee: [-20, 20] } as const;
+const LIMITS = { arm: [-10, 140], elbow: [-135, 150], leg: [-12, 45], knee: [-20, 20] } as const;
 // Pose settings: four joints on two sides, the lean, and where the middle of the drawing is.
 const flat = (s: Stance, offset: number) => [...JOINTS.flatMap((j) => s[j]), s.lean, offset];
 const stanceOf = (v: number[]): Stance => ({ ...(Object.fromEntries(JOINTS.map((j, k) => [j, [v[2 * k]!, v[2 * k + 1]!]])) as unknown as Omit<Stance, 'lean'>), lean: v[8]! });
@@ -158,7 +158,7 @@ class Sheet {
       const c = cost(next);
       if (c < low * 0.95) [stance, low] = [next, c];
     };
-    for (const side of [0, 1] as const) for (const [arm, elbow] of [[20, 0], [45, 0], [90, 0], [straightArm[side], 0], [15, 135], [45, 60], [15, 45]] as const) {
+    for (const side of [0, 1] as const) for (const [arm, elbow] of [[20, 0], [45, 0], [90, 0], [straightArm[side], 0], [15, 135], [45, 60], [15, 45], [45, -95], [60, -120]] as const) {
       const put = (v: [number, number], x: number) => (side ? [v[0], x] : [x, v[1]]) as [number, number];
       consider({ ...stance, arm: put(stance.arm, arm), elbow: put(stance.elbow, elbow) });
     }

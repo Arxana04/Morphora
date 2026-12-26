@@ -133,6 +133,10 @@ Every provider returns the same checked files, so the builders never know which 
 
 The studio plans only what is missing. A full 3D and puppet set is about 30 pictures.
 
+**In the studio today:** 13 main sheets, 3 of them for adults only, and 37 more that are folded away as extras. The builder
+reads the front, the back, the left side, the face and the back of the head. The others are kept as references for work by
+hand. Every hand sheet that shows the open hand must have five separate fingertips and the thumb on the correct side.
+
 | Group | Pictures | Used for |
 | --- | --- | --- |
 | **Master** | Approved full-body front view, eyes open, arms away from the body, plain background | Identity, palette, style |

@@ -12,7 +12,7 @@ import { bodyKnobs } from './align/knobs';
 import { PosedFigure, type SideStance, type Stance } from './align/figure';
 import { project, type Lens } from './align/lens';
 import { drawnDifference, drawnFrame, mouthLine, readDrawn, type DrawnFace } from './align/drawn';
-import { depthEdge, inkEdge, jawDifference, readJaw, type JawProfile } from './align/jaw';
+import { chinHints, depthEdge, inkEdge, jawDifference, readJaw, type JawProfile } from './align/jaw';
 import { estimateView, fitFace, landmarkFrame, readPortrait, type Portrait } from './align/portrait';
 import { readDrawing, silhouette, type Drawing } from './align/outline';
 import type { PhotoAnalysis, PhotoRegions } from './analyze';
@@ -27,6 +27,7 @@ import { frameFromLandmarks, fromHead, skinColor, toHead, type FaceFrame, type P
 import type { ProfileReading } from './profile';
 import { board, colorScores, hemHeight, partCells, type Board, scoreView, type PartColors, type Sample, type Scorecard, type ScoreGoal, type ViewName, type ViewScore } from './score';
 import { readDrawnLandmarks } from './drawnFace';
+import { sternness } from './faceMarks';
 import { descend } from './search';
 import { CharacterStage, isHair, type Shooting, type Shot, type Window } from './stage';
 
@@ -50,6 +51,8 @@ export interface FitGoal {
   jaw: JawProfile | null;
   /** The whole figure as an outline, from the front and from behind. */
   drawings: BodyView[];
+  /** The head in them was read wrong and corrected, which leaves it a few percent unsure. */
+  rescaled: boolean;
   /** The whole figure from its side, facing to the right. */
   side: Drawing | null;
   /** The hair outline from behind. */
@@ -82,12 +85,12 @@ export function fitGoal(analysis: PhotoAnalysis, { head, body: figure, near, fac
     const p = fromHead(head.face, ...toHead(own!, x, y)), px = Math.round(p.x), py = Math.round(p.y);
     return px >= 0 && py >= 0 && px < head.width && py < head.height && !!head.hair.mask[py * head.width + px];
   };
-  const jaw = drawn && portrait ? readJaw(near.pixels, near.face, inkEdge(near.pixels, hexToLab(analysis.skin.value))) : null;
+  const jaw = drawn && portrait ? readJaw(near.pixels, near.face, inkEdge(near.pixels, hexToLab(analysis.skin.value)), chinHints(near.pixels, hexToLab(analysis.skin.value))) : null;
   const drawing = drawn && portrait && own ? readDrawn(near.pixels, drawnFrame(near.face, frontal ? jaw : null), { skin: hexToLab(analysis.skin.value), iris }, covered) : null;
   const hairOf = (labels: Labels) => Uint8Array.from(labels, (v) => +(v === HAIR || v === UNDERCUT));
   // In a picture of the whole figure the chin is a few pixels off. The larger picture knows how long the face is for its eyes.
-  const seen = faceView && near.drawn && own && figure?.face.eyes.length === 2 ? (faceLength(own) / faceLength(figure.face)) : 1;
-  const sized = (f: FaceFrame): FaceFrame => (Math.abs(seen - 1) < 0.25 ? { ...f, unit: f.unit * seen } : f);
+  const seen = faceView && own && figure?.face.eyes.length === 2 ? closeUpScale(faceLength(own) / faceLength(figure.face), hairScale(head, figure), near.drawn) : 1;
+  const sized = (f: FaceFrame): FaceFrame => ({ ...f, unit: f.unit * seen });
   const drawings: BodyView[] = [];
   const front = figure && readDrawing(figure.foreground.mask, figure.hair.mask, figure.width, figure.height, sized(figure.face));
   if (front) drawings.push({ drawing: front, back: false });
@@ -100,10 +103,32 @@ export function fitGoal(analysis: PhotoAnalysis, { head, body: figure, near, fac
     frontal: frontal && Math.abs(f.roll) < 0.25,
     moved: whole ? (u, v, scale) => goOn(portraitHair(u, v, scale), whole(u, v, scale)) : portraitHair,
     grid: hairGrid(head.hair.mask, head.width, head.height, head.face), shape: analysis.hair.shape.value,
-    hasHair: analysis.hair.found, hair: hexToLab(analysis.hair.base.value), skin: hexToLab(analysis.skin.value), portrait, drawn: drawing, iris, jaw: frontal ? jaw : null, photo: !drawn, landmarks: near.face, measuredFace: !!near.drawn, drawings, side: side?.drawing ?? null, skipped, robed: !!analysis.outfit.design.top?.sashColor, held: { ...(analysis.marks?.frown ? { browAngle: 0.15 } : {}), ...(analysis.marks?.pupil != null ? { irisSize: 0.1, eyeSize: 0.35 } : {}) }, undercut: analysis.hair.undercut.value ? hexToLab(analysis.hair.undercut.value) : null,
+    hasHair: analysis.hair.found, hair: hexToLab(analysis.hair.base.value), skin: hexToLab(analysis.skin.value), portrait, drawn: drawing, iris, jaw: frontal ? jaw : null, photo: !drawn, landmarks: near.face, measuredFace: !!near.drawn, drawings, rescaled: seen !== 1 && !near.drawn, side: side?.drawing ?? null, skipped, robed: !!analysis.outfit.design.top?.sashColor, held: { ...(sternness(analysis.marks?.frown) > 0.25 ? { browAngle: 0.15 } : {}), ...(analysis.marks?.pupil != null ? { irisSize: 0.1, eyeSize: 0.35 } : {}) }, undercut: analysis.hair.undercut.value ? hexToLab(analysis.hair.undercut.value) : null,
     back: behind ? { grid: hairGrid(hairOf(behind.labels), behind.width, behind.height, behind.face), moved: movedBy(hairOf(behind.labels), behind.width, behind.height, behind.face), hairline: behind.hairline } : null,
     scores: scoreGoals(analysis, { head, body: figure, near, faceView, back, side }, front, rear ?? null),
   };
+}
+
+/**
+ * How much longer the face really is than it was read in the small picture of the whole figure, where the chin is often
+ * taken for a point on the neck. The eyes and the width of the hair tell it too. Each can be off alone, so the middle counts.
+ */
+export function closeUpScale(eyes: number, hair: number | null, drawn = false): number {
+  // Our own reading of a drawn face is finer than the detector's.
+  if (drawn) return Math.abs(eyes - 1) < 0.25 ? eyes : 1;
+  const ratio = hair ? [1, eyes, hair].sort((a, b) => a - b)[1]! : Math.abs(eyes - 1) < 0.35 ? eyes : 1;
+  // A few percent are noise.
+  return Math.abs(Math.log(ratio)) > 0.09 ? ratio : 1;
+}
+/** The same from the hair above the eyes, which is equally wide in both pictures. Null when one of them cuts it off. */
+function hairScale(near: PhotoRegions, far: PhotoRegions): number | null {
+  const wide = ({ hair: { mask }, width: w, face }: PhotoRegions) => {
+    let left = w, right = -1;
+    for (let i = 0; i < Math.round(face.y) * w; i++) if (mask[i]) { left = Math.min(left, i % w); right = Math.max(right, i % w); }
+    return left > 1 && right < w - 2 && right - left > 0.8 * face.unit ? (right - left + 1) / face.unit : null;
+  };
+  const a = wide(near), b = wide(far);
+  return a && b ? b / a : null;
 }
 
 /** Real proportions on a drawn head would turn into a caricature. There the first guess compares with typical faces instead. */
@@ -381,8 +406,14 @@ async function findTurn(mirror: Mirror, goal: FitGoal) {
     return mirror.findFace();
   });
   mirror.stage.turn = none;
-  // A few degrees are drawing style.
-  return Math.hypot(view.yaw, view.pitch) > 6 && view.after < 0.9 * view.before ? { yaw: view.yaw, pitch: view.pitch } : none;
+  return isTurned(view, !!goal.photo) ? { yaw: view.yaw, pitch: view.pitch } : none;
+}
+/**
+ * A few degrees are drawing style. On drawn faces the detector tells a turn to the side well, but reads up to 14 degrees of
+ * tilt from a face that looks straight ahead, so a tilt alone has to be larger.
+ */
+export function isTurned({ yaw, pitch, before, after }: { yaw: number; pitch: number; before: number; after: number }, photo: boolean): boolean {
+  return Math.hypot(yaw, pitch) > 6 && after < 0.9 * before && (photo || Math.abs(yaw) > 6 || Math.abs(pitch) > 16);
 }
 
 /** Scores the character as it is now. Changes nothing. */
@@ -563,7 +594,9 @@ async function shapeBody(session: Session): Promise<{ before: ViewScore[]; after
       apply(values);
     };
     let sideTime: (() => boolean) | null = null;
-    const fit = await fitBody(goal.drawings, {
+    // A corrected head tells an ordinary one from a large one, but no tall body from a short one. Then the head stays as it is.
+    const head = goal.rescaled && !resized ? posed.view(project(sideLens, pivot)).head : null;
+    const fit = await fitBody(head ? goal.drawings.map((d) => ({ ...d, drawing: { ...d.drawing, head } })) : goal.drawings, {
       knobs, depth, rest: posed.stance(),
       buildSide(values, stance, yaw): View {
         report.renders++;
@@ -646,11 +679,11 @@ async function shapeHair({ goal, assembler, mirror, patch, report, until, check,
   const cut = (base: HairDesign) => {
   const thick = base.style === 'tousled';
   const design = thick ? { ...base, bulk: base.bulk ?? 0 } : base;
-  const same = !rear && design.sideLength === design.backLength && design.style !== 'twinTails';
+  const same = !rear && design.sideLength === design.backLength && design.style !== 'twinTails' && design.style !== 'ponytail';
   // Few wide strands with straight ends leave gaps between them.
   const straight = design.fringe === 'blunt';
-  const keys: HairControl[] = ['frontLength', 'sideLength', 'volume', 'spike', ...(thick ? ['bulk' as const] : []), ...(same ? [] : ['backLength' as const]), 'density', 'lockWidth', ...(design.fringe === 'swept' || design.fringe === 'curtain' || design.fringe === 'parted' ? ['part' as const] : [])];
-  const steps: Partial<Record<HairControl, [number, number]>> = { frontLength: [2, 0.5], sideLength: [3, 0.5], backLength: [design.backLength > 20 ? 6 : 2, design.backLength > 20 ? 2 : 0.5], volume: [0.2, 0.05], spike: [0.2, 0.05], bulk: [0.3, 0.05], density: [0.2, 0.1], lockWidth: [0.25, 0.1], part: [0.2, 0.1] };
+  const keys: HairControl[] = ['frontLength', 'sideLength', 'volume', 'spike', ...(thick ? ['bulk' as const] : []), ...(same ? [] : ['backLength' as const]), 'density', 'lockWidth', ...(design.style === 'ponytail' ? ['tieHeight' as const] : []), ...(design.fringe === 'swept' || design.fringe === 'curtain' || design.fringe === 'parted' ? ['part' as const] : [])];
+  const steps: Partial<Record<HairControl, [number, number]>> = { frontLength: [2, 0.5], sideLength: [3, 0.5], backLength: [design.backLength > 20 ? 6 : 2, design.backLength > 20 ? 2 : 0.5], volume: [0.2, 0.05], spike: [0.2, 0.05], bulk: [0.3, 0.05], density: [0.2, 0.1], lockWidth: [0.25, 0.1], part: [0.2, 0.1], tieHeight: [0.12, 0.04] };
   // Stay on the slider positions the user can set.
   const shaped = (v: Record<string, number>) => {
     const snapped = Object.fromEntries(Object.entries(v).map(([k, x]) => {
@@ -716,7 +749,8 @@ async function shapeHair({ goal, assembler, mirror, patch, report, until, check,
       const back = read.sideLength * Math.min(1.6, Math.max(0.8, backLength / sideLength));
       return { ...read, style, volume, spike, frontLength, density: read.fringe === 'blunt' ? 1.2 : 1, backLength: read.backLength > 24 ? read.backLength : back };
     };
-    const styles = likeStyles(read);
+    // A tail seen from the side settles the cut.
+    const styles = read.style === 'ponytail' ? [] : likeStyles(read);
     for (const style of [read.style, ...styles]) {
       if (!stop()) tried.push(await attempt(usual(style), false));
       if (style !== read.style && !stop()) tried.push(await attempt({ ...read, style }, style === 'tousled'));

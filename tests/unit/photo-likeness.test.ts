@@ -1,13 +1,15 @@
 // Readings that bring a character closer to a photo-like picture. Each has an original example it must
 // recognize and one it must leave alone.
 import { describe, expect, it } from 'vitest';
-import { hexToLab, type Lab } from '../../apps/creator/src/photo/color';
-import { fringeFrom, isParted } from '../../apps/creator/src/photo/character';
+import { analyzePhoto, combine } from '../../apps/creator/src/photo/analyze';
+import { distance, hexToLab, type Lab } from '../../apps/creator/src/photo/color';
+import { fringeFrom, hairStyleFrom, isParted } from '../../apps/creator/src/photo/character';
 import { goOn } from '../../apps/creator/src/photo/compare';
-import { fitsFace, type FitGoal } from '../../apps/creator/src/photo/fit';
+import { closeUpScale, fitsFace, isTurned, type FitGoal } from '../../apps/creator/src/photo/fit';
 import type { HairShape } from '../../apps/creator/src/photo/measure';
 import { keepShoes } from '../../apps/creator/src/photo/regions';
 import { board, hemHeight } from '../../apps/creator/src/photo/score';
+import { drawFace } from '../fixtures/drawn-face';
 
 const N = 21, shape = (edge: (t: number) => number, more: Partial<HairShape> = {}): HairShape => ({
   crown: 1.1, reach: 0.9, drop: [1.8, 1.8], jagged: 0.008, fringe: Array.from({ length: N }, (_, i) => edge(i / (N - 1))), overSkin: 1, tails: [false, false], lowTails: false, area: 2.8, ...more,
@@ -85,5 +87,88 @@ describe('faces from photographs', () => {
     expect(fitsFace(goal(true), 'body_female_adult_v3')).toBe(true);
     expect(fitsFace(goal(true), 'body_female_anya_v2')).toBe(false);
     expect(fitsFace(goal(false), 'body_female_anya_v2')).toBe(true);
+  });
+});
+
+describe('the color of a shoe with a white sole', () => {
+  const shoes = (color: string, from: number, to: number) => analyzePhoto(drawFace({ fullBody: true, size: 700, background: '#8FA6B8', bottom: '#33507A', shoes: '#ECEAE8', upper: { color, from, to } })).analysis.outfit.design.shoes!;
+  it.each(['#C8443C', '#2F6B4F', '#26242A'])('is the cloth above it, %s', (color) => {
+    expect(distance(hexToLab(shoes(color, 11.8, 12.6).color), hexToLab(color))).toBeLessThan(8);
+  });
+  it('is white when there is only a shadow under the trousers', () => {
+    expect(hexToLab(shoes('#4A2E22', 11.8, 11.95).color)[0]).toBeGreaterThan(85);
+  });
+});
+
+describe('the size of the head', () => {
+  it('follows the close-up where the small picture clearly puts the chin too low', () => {
+    // Eyes and hair agree that the face was read too long.
+    expect(closeUpScale(0.73, 0.76)).toBe(0.76);
+    // Only the eyes say so.
+    expect(closeUpScale(0.85, 1.01)).toBe(1);
+    // A few percent are noise.
+    expect(closeUpScale(0.95, 0.94)).toBe(1);
+    // Without hair, a few percent are noise and far more is another picture.
+    expect(closeUpScale(0.73, null)).toBe(0.73);
+    expect(closeUpScale(1.05, null)).toBe(1);
+    expect(closeUpScale(1.05, null, true)).toBe(1.05);
+    expect(closeUpScale(0.4, null)).toBe(1);
+  });
+});
+
+describe('a tail seen from the side', () => {
+  it('settles the cut, unless two tails were seen from the front', () => {
+    const tail = { tie: 0.6, length: 2 };
+    expect(hairStyleFrom(shape(() => 0.3, { tail }), 'spikes')).toBe('ponytail');
+    expect(hairStyleFrom(shape(() => 0.3, { tail, lowTails: true }), 'spikes')).toBe('twinTails');
+    expect(hairStyleFrom(shape(() => 0.3), 'spikes')).not.toBe('ponytail');
+  });
+});
+
+describe('socks on bare legs', () => {
+  const skirt = (socks?: { color: string; from: number }) => analyzePhoto(drawFace({ fullBody: true, size: 700, background: '#8FA6B8', top: '#31406A', skirt: { color: '#8C2F39', tights: '#E8B99A' }, shoes: '#3A1E16', socks })).analysis.outfit.design.bottom!;
+  it('reads their color, and higher socks as higher', () => {
+    const low = skirt({ color: '#F0F0F4', from: 10.3 }), high = skirt({ color: '#22222A', from: 9.4 });
+    expect(distance(hexToLab(low.sockColor!), hexToLab('#F0F0F4'))).toBeLessThan(6);
+    expect(distance(hexToLab(high.sockColor!), hexToLab('#22222A'))).toBeLessThan(6);
+    expect(high.sockHeight!).toBeGreaterThan(low.sockHeight! + 0.05);
+  });
+  it('claims none on bare legs', () => expect(skirt().sockColor).toBeUndefined());
+});
+
+describe('leather shoes', () => {
+  const read = (look: Parameters<typeof drawFace>[0]) => analyzePhoto(drawFace({ fullBody: true, size: 700, background: '#8FA6B8', top: '#3F5B3A', ...look })).analysis.outfit.design.shoes;
+  it('sees brown boots on a character whose skin is brown too, by their dark sole', () => {
+    const shoes = read({ skin: '#B87F56', bottom: '#2B2B33', shoes: '#8A5A34', sole: '#17120F' })!;
+    expect(distance(hexToLab(shoes.color), hexToLab('#8A5A34'))).toBeLessThan(8);
+  });
+  it('leaves bare feet bare', () => expect(read({ skin: '#B87F56', bottom: '#2B2B33', shoes: '#B87F56' })).toBeUndefined());
+  it('takes very dark brown leather for dress shoes, but not a cloth shoe with a white sole', () => {
+    expect(read({ bottom: '#2B3A67', shoes: '#3A1E16', sole: '#0C0B0E' })!.kind).toBe('dress');
+    expect(read({ bottom: '#2B3A67', shoes: '#C23B6B', sole: '#F4F3F7' })!.kind).toBe('sneakers');
+  });
+});
+
+describe('which way a face looks', () => {
+  it('follows a turn to the side, but no slight tilt of a drawn face', () => {
+    expect(isTurned({ yaw: 12, pitch: 2.5, before: 2.96, after: 1.28 }, false)).toBe(true);
+    expect(isTurned({ yaw: 4, pitch: 13.5, before: 3.6, after: 1.66 }, false)).toBe(false);
+    expect(isTurned({ yaw: 4, pitch: 13.5, before: 3.6, after: 1.66 }, true)).toBe(true);
+    expect(isTurned({ yaw: 3, pitch: 2, before: 2, after: 1 }, true)).toBe(false);
+  });
+});
+
+describe('the neckline', () => {
+  const read = (collar: 'none' | 'crew' | 'stand', closure: 'hidden' | 'open' = 'hidden') => {
+    const { analysis } = analyzePhoto(drawFace({ fullBody: true, size: 700, background: '#8FA6B8' }));
+    Object.assign(analysis.outfit.design.top!, { collar, closure });
+    return analysis;
+  };
+  it('is that of the face picture when it shows a bare neck', () => {
+    expect(combine(read('crew'), read('none')).outfit.design.top!.collar).toBe('none');
+    expect(combine(read('crew'), read('stand')).outfit.design.top!.collar).toBe('crew');
+    expect(combine(read('stand'), read('none')).outfit.design.top!.collar).toBe('stand');
+    // Under an open jacket that is the shirt.
+    expect(combine(read('crew', 'open'), read('none')).outfit.design.top!.collar).toBe('crew');
   });
 });

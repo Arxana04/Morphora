@@ -14,9 +14,15 @@ export interface DrawnFace {
   bottom?: string;
   /** A knee-length skirt over tights, in place of trousers. */
   skirt?: { color: string; tights: string };
+  /** The lowest strip of the shoes. */
+  sole?: string;
+  /** Bare legs under the skirt, with socks up to this height: 5 is the waist and 12.4 the ankle. */
+  socks?: { color: string; from: number };
   /** One cloth in the color of the top down to a wide hem, over thin legs. */
   dress?: { band?: string; legs: string };
   shoes?: string;
+  /** Cloth above the soles, and how far up it goes. The shoes are then only the sole and toe cap. */
+  upper?: { color: string; from: number; to: number };
   background?: string | 'busy' | 'clear';
   cut?: 'short' | 'long' | 'spiky' | 'bald';
   /** Zoomed-out figure with arms, hands, legs and feet. */
@@ -32,7 +38,7 @@ export interface DrawnFace {
 
 /** Returns RGBA pixels. The eyes-to-chin distance is `unit`. */
 export function drawFace({
-  size = 320, skin = '#E8B99A', hair = '#5A3524', tip, iris = '#2F6FC0', top = '#B03030', bottom = '#20304A', shoes = '#181818',
+  size = 320, skin = '#E8B99A', hair = '#5A3524', tip, iris = '#2F6FC0', top = '#B03030', bottom = '#20304A', shoes = '#181818', upper, socks, sole,
   background = '#8FB7A8', cut = 'short', fullBody = false, sleeves = 'long', undercut, trim, skirt, dress, tPose = false,
 }: DrawnFace = {}) {
   const width = tPose ? Math.round(size * 1.5) : size, height = fullBody ? Math.round(size * 1.5) : size;
@@ -75,8 +81,14 @@ export function drawFace({
       paint(top, (u, v) => v > 5 && v < 9.4 && Math.abs(u) < hem(v));
       if (dress.band) paint(dress.band, (u, v) => v > 8.2 && v < 9.4 && Math.abs(u) < hem(v));
     } else paint(skirt?.tights ?? bottom, (u, v) => v > 5.5 && v < 12.4 && Math.abs(u) > 0.12 && Math.abs(u) < 1.15);
+    if (socks) paint(socks.color, (u, v) => v > socks.from && v < 12.4 && Math.abs(u) > 0.12 && Math.abs(u) < 1.15);
     if (skirt) paint(skirt.color, (u, v) => v > 5.5 && v < 8.6 && Math.abs(u) < 1.2 + (v - 5.5) * 0.28);
     paint(shoes, (u, v) => v >= 12.4 && v < 13 && Math.abs(u) > 0.12 && Math.abs(u) < 1.4);
+    if (sole) paint(sole, (u, v) => v >= 12.86 && v < 13 && Math.abs(u) > 0.12 && Math.abs(u) < 1.4);
+    if (upper) {
+      paint(shoes, (u, v) => v > 11.8 && v < 13 && Math.abs(u) > 0.12 && Math.abs(u) < 1.4);
+      paint(upper.color, (u, v) => v > upper.from && v < upper.to && Math.abs(u) > 0.12 && Math.abs(u) < 1.4);
+    }
     if (tPose) {
       paint(top, (u, v) => v > 1.9 && v < 2.7 && Math.abs(u) < 5.4);
       if (trim) paint(trim.collar, (u, v) => v > 1.9 && v < 2.7 && Math.abs(u) > 5 && Math.abs(u) < 5.4);

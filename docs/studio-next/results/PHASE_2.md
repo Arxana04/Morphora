@@ -62,7 +62,7 @@ export (0 errors, with an earlier version of her hair), and a 2D puppet that pas
 Two faults showed up on both V3 bodies and are fixed: the straps of the built-in base layer showed inside the neckline of a
 closed top, and hidden skin showed as notches where a collar stands away from the neck.
 
-The V3 bodies still have no face design sliders, so her face is the V3 face.
+She was made before the V3 bodies had face sliders, so her face is the unchanged V3 face. New characters can use them.
 
 ## Checks
 

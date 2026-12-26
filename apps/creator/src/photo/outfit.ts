@@ -63,6 +63,10 @@ const TOP_HEMS = [0.247, 0.47] as const, COAT_HEMS = [0.495, 0.865] as const, CO
 export const hemStep = TOP_HEMS[1] - TOP_HEMS[0];
 /** The same for trousers. */
 export const legStep = (HEMS.trousers[0] - HEMS.trousers[1]) / 0.864;
+/** Least share of a colored upper above a white sole. */
+const UPPER = 0.15;
+/** Where socks end above the soles, as a part of the way from chin to soles, at height 0 and 1. */
+const SOCKS = [0.207, 0.59] as const;
 const topLength = (hem: number) => {
   const [short, long] = hem > COAT ? COAT_HEMS : TOP_HEMS;
   return unit((hem - short) / (long - short));
@@ -70,7 +74,8 @@ const topLength = (hem: number) => {
 
 /** The collar that leaves this much of the neck bare, from the chin down in face units. Measured on renders of both bodies in eleven collars. */
 export function collarFor(neck: number, tee = false): { collar: 'none' | 'crew' | 'stand' | 'high'; collarHeight: number } {
-  if (neck > 0.7) return { collar: tee ? 'crew' : 'none', collarHeight: 0 };
+  // Even a T-shirt with a band around the neck ends higher than this.
+  if (neck > 0.7) return { collar: tee && neck < 0.88 ? 'crew' : 'none', collarHeight: 0 };
   if (tee || neck > 0.42) return { collar: 'crew', collarHeight: Math.min(0.6, unit((0.6 - neck) / 0.2)) };
   if (neck > 0.08) return { collar: 'stand', collarHeight: unit((0.36 - neck) / 0.27) };
   return { collar: 'high', collarHeight: neck > 0.03 ? 0.35 : 0.65 };
@@ -405,6 +410,8 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
   const thighBand = band(at(0.47), at(0.58), 0.2 * body), hips = whole && !coatHem && thighBand.skin > 0.6 ? band(at(0.38), at(0.45), 0.12 * body) : null;
   const thighs = hips && hips.skin < 0.3 ? hips : coatHem ? band(at(coatHem + 0.03), at(Math.min(0.92, coatHem + 0.25)), 0.2 * body) : thighBand;
   const bottomColors = dress ? [{ color: hexToLab(design.bottom!.color), share: 1 }] : robe ? [] : thighs.seen > 0.5 && thighs.colors.length > u * u * 0.3 ? swatches(thighs.colors) : [];
+  /** What shows between the hem and the shoes, for skirts and shorts. */
+  let below = null as { hem: number; legs: (part: number) => { colors: Lab[]; bare: number }; bareLeg: (c: Lab) => boolean } | null;
   if (bottomColors.length && !dress) {
     const main = bottomColors[0]!.color;
     confidence.bottom = fg.confidence * (whole ? 0.9 : 0.6) * (0.6 + 0.4 * bottomColors[0]!.share);
@@ -452,6 +459,7 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
     measured.push('bottom.color');
     if (whole) measured.push('bottom.kind', 'bottom.length');
     if (skirt) measured.push('bottom.flare');
+    if (whole && design.bottom.kind !== 'trousers') below = { hem: 1 - end, legs, bareLeg };
     // Tights or long socks: cloth of another color right under the hem.
     if (skirtHem) {
       const { colors, bare } = legs(skirtHem + 0.03), color = colors.length > 8 ? typicalColor(colors) : null;
@@ -471,30 +479,51 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
     measured.push('bottom.color');
   }
   if (whole && (visible > 8 || dress)) {
-    const foot = band(feet - 0.055 * body, feet + 1, 0.35 * body);
+    // Brown leather can look like brown skin, but a bare foot does not stand on a dark sole.
+    const ground = band(feet - 0.01 * body, feet - 0.002 * body, 0.35 * body), soled = ground.colors.length > 0.7 * ground.total && typicalColor(ground.colors)[0] < 28;
+    const skinned = soled ? (c: Lab) => distance(c, skin, 0.8) < 7 : isSkin;
+    const foot = band(feet - 0.055 * body, feet + 1, 0.35 * body, undefined, skinned);
     barefoot = foot.skin > 0.6;
     if (foot.skin < 0.35 && foot.colors.length > u * u * 0.1) {
       shoeColors = swatches(foot.colors);
       const low = shoeColors[0]!.color, under = bottomColors[0]?.color;
       // From the front a white rubber sole and toe cap cover more than the cloth above them.
       const rubber = low[0] > 75 && chroma(low) < 15;
-      const upper = rubber ? palette(band(feet - 0.08 * body, feet - 0.035 * body, 0.35 * body, (c) => distance(c, low, 0.6) > 25 && (!under || distance(c, under, 0.6) > 16)).colors, 4, 14, 0.7)
-        // A sock is not part of the shoe, so the color must go on lower down.
-        // Neither is the shadow under a trouser leg, which only touches a white shoe.
-        .find((s) => s.share > 0.2 && chroma(s.color) + Math.abs(s.color[0] - low[0]) > 30 && shoeColors.some((t) => t.share > 0.08 && distance(t.color, s.color, 0.6) < 16)) : undefined;
+      const part = (colors: Lab[], like: Lab) => colors.filter((c) => distance(c, like, 0.6) < 25).length / Math.max(1, colors.length);
+      const above = rubber ? band(feet - 0.08 * body, feet - 0.035 * body, 0.35 * body, (c) => !under || distance(c, under, 0.6) > 16).colors : [];
+      const cloth = above.filter((c) => distance(c, low, 0.6) > 25);
+      // Neither a sock nor the shadow under a trouser leg is part of the shoe. A sock does not go on lower down, and a
+      // shadow covers little of a white shoe, while a real upper covers much of what is above the sole.
+      const upper = cloth.length > UPPER * above.length ? palette(cloth, 4, 14, 0.7).find((s) => s.share > 0.2 && chroma(s.color) + Math.abs(s.color[0] - low[0]) > 30 && part(foot.colors, s.color) > 0.05) : undefined;
       // Seen from the front, a thick dark sole can cover as much as the leather above it.
-      const leather = !upper && low[0] < 20 && chroma(low) < 10 ? palette(band(feet - 0.055 * body, feet - 0.018 * body, 0.35 * body, (c) => c[0] < 80 && distance(c, low, 0.6) > 12 && (!under || distance(c, under, 0.6) > 9)).colors, 4, 14, 0.7).find((s) => s.share > 0.4 && shoeColors.some((t) => distance(t.color, s.color, 0.6) < 12)) : undefined;
+      const leather = !upper && low[0] < 20 && chroma(low) < 10 ? palette(band(feet - 0.055 * body, feet - 0.018 * body, 0.35 * body, (c) => c[0] < 80 && distance(c, low, 0.6) > 12 && (!under || distance(c, under, 0.6) > 9), skinned).colors, 4, 14, 0.7).find((s) => s.share > 0.4 && shoeColors.some((t) => distance(t.color, s.color, 0.6) < 12)) : undefined;
       const color = upper?.color ?? leather?.color ?? low;
       const sole = upper ? low : typicalColor(band(feet - 0.012 * body, feet + 1, 0.35 * body).colors);
-      const dark = color[0] < 30 && chroma(color) < 14;
+      const dark = color[0] < 30 && chroma(color) < 14, polished = dark || (!upper && color[0] < 22 && chroma(color) < 24 && sole[0] < 22);
       // How far up the leg the shoe color goes tells boots from low shoes.
       let shaft = 0;
       for (let part = 0.02; part < 0.4; part += 0.005) {
-        const here = band(feet - part * body, feet - (part - 0.012) * body, 0.35 * body).colors;
+        const here = band(feet - part * body, feet - (part - 0.012) * body, 0.35 * body, undefined, skinned).colors;
         // Skip the sole.
         if (part < 0.05) continue;
         if (!here.length || distance(typicalColor(here), color, 0.5) > 18 || (dark && distance(typicalColor(here), color, 0) > 7)) break;
         shaft = part;
+      }
+      // Socks on bare legs: cloth from the shoe up to where the skin begins.
+      if (!robe && below && design.bottom) {
+        const { hem, legs, bareLeg } = below;
+        let up = 0, bare = 0;
+        for (let part = Math.max(shaft, 0.06) + 0.01; part < hem && bare < 3; part += 0.01) {
+          const here = legs(1 - part);
+          if (here.colors.length < 5) break;
+          if (here.bare < 0.4 && !bare) up = part; else bare++;
+        }
+        const colors = up ? band(feet - up * body, feet - (Math.max(shaft, 0.06) + 0.02) * body, 0.24 * body, (c) => !bareLeg(c), () => false).colors : [];
+        if (bare >= 3 && up > SOCKS[0] - 0.03 && colors.length > 20) {
+          design.bottom.sockColor = labToHex(typicalColor(colors));
+          design.bottom.sockHeight = unit((up - SOCKS[0]) / (SOCKS[1] - SOCKS[0]));
+          measured.push('bottom.sockColor', 'bottom.sockHeight');
+        }
       }
       // On a bare leg or a sock even a low shoe shows up to its opening. Trousers cover that part.
       // A photograph from above shows the toes below the heels, so a white sneaker seems taller. White boots reach clearly higher.
@@ -520,7 +549,7 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
         design.bottom.sockColor = design.bottom.color;
       }
       if (boots) measured.push('shoes.kind');
-      design.shoes = { kind: boots || leather ? 'boots' : dark ? 'dress' : 'sneakers', color: labToHex(color), soleColor: labToHex(sole) };
+      design.shoes = { kind: boots || leather ? 'boots' : polished ? 'dress' : 'sneakers', color: labToHex(color), soleColor: labToHex(sole) };
       // Our plain boots end at about a tenth of the way up. Only clearly taller shafts count.
       if (boots) {
         // Drawn laces, eyelets and buckles break up the leather. A plain shaft is one tone with thin highlights.

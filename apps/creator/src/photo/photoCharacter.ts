@@ -4,14 +4,14 @@ import { createDefaultCharacterConfig, resolveAssetUrl, type CharacterConfig, ty
 import { changeGender, listClothing, preferredBody } from '../runtime/studioActions';
 import { useCreatorStore } from '../store/useCreatorStore';
 import { analyzePhoto, combine, PhotoReadError, withBack, type PhotoAnalysis } from './analyze';
-import { hairBox, readBack, type BackReading } from './back';
+import { hairBox, readBack, showsFace, type BackReading } from './back';
 import { canApply, connectAppearance, hasOutfitDesign, patchFrom, type PhotoPatch } from './character';
 import { hexToLab, toLab } from './color';
 import { fitCharacter, fitGoal, fitsFace, scoreCharacter, type FitGoal, type FitReport } from './fit';
 import { checkRules, missing, shortfall, type Rule } from './rules';
 import { scoreTable } from './score';
 import { backView, figureSize, frontView, isNarrow, isProfile, mergeReadings, shoulderWidth, PICTURE_VIEWS, type Picture, type PictureView } from './pictures';
-import { readProfile, type ProfileReading } from './profile';
+import { readProfile, readTail, type ProfileReading } from './profile';
 import { readPhoto } from './readPhoto';
 import { findForeground, frameFromLandmarks } from './regions';
 import { closestGarment, describeMatch, readGarment, type Garment, type GarmentMatch, type Wanted } from './wardrobe';
@@ -64,12 +64,15 @@ export async function analyzePictures(pictures: Picture[], progress?: (step: str
   const problems: { i: number; error: unknown }[] = [];
   // Pixels are large, so only the best picture for each job is kept.
   type Pick = { i: number; front: Front; score: number };
+  const shoulders = new Map<number, number>();
   let best = null as Pick | null, close = null as Pick | null;
   const add = (i: number, front: Front) => {
     const wish = pictures[i]!.view, view = wish === 'body' || wish === 'face' ? wish : front.view;
     // The detector still finds a face in many profiles. Colors and clothes of those count, their proportions do not.
     found[i] = { view: !wish && front.analysis.face.turned > SIDEWAYS ? 'side' : view, use: 'extra' };
     fronts.push({ i, analysis: front.analysis });
+    const { foreground, width, height, face: frame } = front.regions;
+    if (!wish && view === 'body') shoulders.set(i, shoulderWidth(foreground.mask, width, height, frame.y + frame.unit));
     // Its outline still tells the depth of the body.
     if (found[i]!.view === 'side' && front.view === 'body') behind.push({ i, view: 'side' });
     const body = asBody(front) + (wish === 'body' ? 10 : wish === 'face' ? -10 : 0), face = asFace(front) + (wish === 'face' ? 10 : 0);
@@ -115,6 +118,11 @@ export async function analyzePictures(pictures: Picture[], progress?: (step: str
     throw new Error(broken ? `${pictures[broken.i]!.name}: ${message(broken.error)}` : 'None of these pictures shows a face looking roughly towards the camera. Add one that does. The others can stay.');
   }
   const { front: body, i: bodyAt } = best, near = close;
+  // On a drawn profile the reader can still find a face and take it for a front. Half as wide at the shoulders, it is a side view.
+  if (found[bodyAt]!.view === 'body') for (const [i, width] of shoulders) if (i !== bodyAt && found[i]!.view === 'body' && isNarrow(width, shoulders.get(bodyAt) ?? 0)) {
+    found[i]!.view = 'side';
+    behind.push({ i, view: 'side' });
+  }
   // A turned close-up says less about the face than a figure that looks at the camera.
   const wanted = near && near.i !== bodyAt && (pictures[near.i]!.view === 'face' || near.front.analysis.face.turned <= body.analysis.face.turned + 0.25);
   const face = wanted ? near.front : null;
@@ -171,8 +179,13 @@ export async function analyzePictures(pictures: Picture[], progress?: (step: str
       if (side) analysis.notes.push(`${name}: another picture already shows the side, so this one was not measured.`);
       else if (profile) {
         side = profile;
+        const tail = readTail(profile);
+        if (tail) analysis.hair.shape.value.tail = tail;
         found[i]!.use = 'main';
       } else analysis.notes.push(`${name}: this side view could not be lined up with the front, so depth was not measured. Both pictures must show the whole figure down to the feet.`);
+    } else if (!wish && view === 'headBack' && reading && showsFace(reading)) {
+      found[i] = { view: 'face', use: 'none' };
+      analysis.notes.push(`${name}: this looks like a face whose eyes could not be found, so it was not measured. Use a picture with open eyes.`);
     } else if (reading && back[key]) {
       analysis.notes.push(`${name}: another picture already covers the ${PICTURE_VIEWS[view].toLowerCase()}, so this one was not measured.`);
     } else if (reading) {

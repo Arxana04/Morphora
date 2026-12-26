@@ -203,7 +203,10 @@ export function withBack(front: PhotoAnalysis, { head, body }: { head?: BackRead
 
 /** Face, eyes and hair from a close-up, clothing from the full figure. */
 export function combine(body: PhotoAnalysis, face: PhotoAnalysis): PhotoAnalysis {
-  const { outfit } = body.outfit.design.top || body.outfit.design.bottom ? body : face;
+  const source = body.outfit.design.top || body.outfit.design.bottom ? body : face, top = source.outfit.design.top, near = face.outfit.design.top;
+  // In the small figure the chin is easily taken too low, which turns a wide neckline into a band around the neck.
+  const bare = top?.collar === 'crew' && near?.collar === 'none' && top.closure !== 'open' && near.closure !== 'open';
+  const outfit = bare ? { ...source.outfit, design: { ...source.outfit.design, top: { ...top, collar: 'none' as const, collarHeight: 0 } } } : source.outfit;
   const notes = face.notes.filter((n) => !/legs/.test(n)).map((n) => `Close-up: ${n}`);
   return { ...face, outfit, notes: [...body.notes.filter((n) => !/face|head|hair/i.test(n)), ...notes] };
 }

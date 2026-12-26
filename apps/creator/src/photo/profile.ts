@@ -2,9 +2,10 @@
 // measure by, so the scale comes from the height of the figure in the front view.
 import { HAIR, SKIN, UNDERCUT, type BackReading } from './back';
 import { readDrawing, type Drawing } from './align/outline';
+import type { FaceFrame } from './regions';
 import type { Sample } from './score';
 
-export interface ProfileReading extends Sample { drawing: Drawing }
+export interface ProfileReading extends Sample { drawing: Drawing; face: FaceFrame }
 
 /** Which way a profile looks: 1 to the right, -1 to the left. The face is in front of the hair. */
 export function facing({ labels, width: w, height: h, face }: Pick<BackReading, 'labels' | 'width' | 'height' | 'face'>): 1 | -1 | null {
@@ -21,6 +22,37 @@ export function facing({ labels, width: w, height: h, face }: Pick<BackReading, 
   return Math.abs(ahead) < 0.15 * face.unit ? null : ahead > 0 ? 1 : -1;
 }
 
+/**
+ * One tail tied at the back of the head. From the side open space shows between it and the neck, which loose hair never
+ * leaves. Null when there is none. Lengths are in face units.
+ */
+export function readTail({ mask, labels, width: w, height: h, drawing: { pixels }, face }: ProfileReading): { tie: number; length: number } | null {
+  const u = face.unit, hair = (i: number) => labels[i] === HAIR || labels[i] === UNDERCUT;
+  let from = -1, clear = 0, low = -1;
+  for (let y = Math.max(0, Math.round(face.y - 1.4 * u)); y < Math.min(h, face.y + 9 * u); y++) {
+    // The rearmost piece of the row, and the gap in front of it.
+    let a = 0;
+    while (a < w && !mask[y * w + a]) a++;
+    let b = a, own = 0;
+    while (b < w && mask[y * w + b]) { own += +hair(y * w + b); b++; }
+    let c = b;
+    while (c < w && !mask[y * w + c]) c++;
+    const isHair = own > 0.8 * (b - a) && b > a;
+    if (isHair && b - a > 0.12 * u && c < w && c - b > 0.08 * u && a < pixels.x) {
+      if (from < 0) from = y;
+      clear++;
+      low = y;
+    } else if (from >= 0 && isHair && y - low < 0.4 * u) low = y;
+    else if (from >= 0 && y - low > 0.15 * u) {
+      if (clear > 0.6 * u) break;
+      [from, clear, low] = [-1, 0, -1];
+    }
+  }
+  // Hair that only parts from the back further down is loose.
+  if (from < 0 || clear < 0.6 * u || from > face.y + 0.9 * u) return null;
+  return { tie: (face.y - from) / u, length: (low - from) / u };
+}
+
 /** The outline facing to the right, which is how the character is drawn from its side. Null when that cannot be told. */
 export function readProfile(reading: BackReading): ProfileReading | null {
   const way = facing(reading);
@@ -35,5 +67,5 @@ export function readProfile(reading: BackReading): ProfileReading | null {
     face = { ...face, x: w - 1 - face.x };
   }
   const drawing = readDrawing(mask, Uint8Array.from(labels, (v) => +(v === HAIR || v === UNDERCUT)), w, h, face);
-  return drawing && { width: w, height: h, lab, mask, labels, drawing };
+  return drawing && { width: w, height: h, lab, mask, labels, drawing, face };
 }

@@ -25,6 +25,18 @@ export interface BackReading {
   nape: number | null;
 }
 
+/** Skin where a face would be. From behind, hair covers that place on every head that is not bald or shaved. */
+export function showsFace({ labels, mask, width, height, face: { x, y, unit } }: Pick<BackReading, 'labels' | 'mask' | 'width' | 'height' | 'face'>): boolean {
+  let skin = 0, total = 0;
+  for (let v = y + 0.1 * unit; v < y + 0.65 * unit; v++) for (let u = x - 0.35 * unit; u < x + 0.35 * unit; u++) {
+    const px = Math.round(u), py = Math.round(v), i = py * width + px;
+    if (px < 0 || py < 0 || px >= width || py >= height || !mask[i]) continue;
+    total++;
+    if (labels[i] === SKIN) skin++;
+  }
+  return total > 40 && skin > 0.7 * total;
+}
+
 export interface Box { left: number; right: number; top: number; bottom: number }
 /** The hair without its single longest spikes. */
 export function hairBox(mask: ArrayLike<number>, w: number, h: number, is = (v: number) => !!v): Box | null {

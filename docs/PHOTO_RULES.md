@@ -31,10 +31,36 @@ used for depth. The contour of the chest is never set from a picture.
 the drawing, and the finished character is measured the same way. A head clearly larger than usual sets **headSize**, up
 to twice the normal size.
 
+**Photo-like pictures.** The adult V3 bodies have a modeled face, so eyes, brows, nose, mouth and jaw are matched point by
+point with its sliders. The painted portraits of Alex and Anya can only follow a drawn face that way. Long hair without a
+fringe is read as **Parted**, with the parting on the side where it lies.
+
+**Shoes.** The dark shadow under trousers is not taken for the color of the shoe. White shoes on a white ground are kept
+where the person model is sure of them.
+
 **Not read from pictures.** Hair ornaments, ribbons, a second collar under a dress, patterns, weapons and other carried
 objects, tattoos, and scars or muscle lines on the body. Add props with **Props and video** or `morphora_import_model`.
 
-**Clothes.** Sleeves and hems are measured, and up to three more cuts are tailored to see how loose the clothes are.
+**Ponytails.** A tail that hangs clear of the neck in a side picture settles the haircut and the height of its tie. Loose
+hair lies against the back and never counts as one.
+
+**Socks.** On bare legs, cloth from the shoe up to where the skin begins is a sock, with its color and height.
+
+**Size of the head.** In a small picture of the whole figure the chin is often taken for a point on the neck. The face
+picture corrects that when the eyes and the width of the hair agree. A side view that was read as another front view is
+recognized by its narrow shoulders.
+
+**Brows and eyes.** Arched brows end low at the nose on every face, so only a clearly steeper line is a frown. A brown iris
+has the hue of skin and still counts as an iris.
+
+**Chin.** Without a line of its own the chin ends at its shadow on the neck. When only a collar ends the scan, the jaw is not
+read at all, and its rule is left out of the count.
+
+**Tilt.** On drawn faces a turn to the side is followed, but a slight tilt up or down is not: the detector reads up to 14
+degrees from a face that looks straight ahead.
+
+**Clothes.** Sleeves and hems are measured, and a few more cuts are tailored to see how loose the clothes are, from the
+front, the back and the side.
 Robes keep their cut. One cloth down to a wide hem over two thin legs is read as a dress: a top and a skirt of the same
 color, with a band along the hem and tights where the picture shows them.
 

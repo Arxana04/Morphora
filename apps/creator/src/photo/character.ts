@@ -1,5 +1,6 @@
 // Turns a photo analysis into character settings. This is the only file that
 // knows how the character schema spells them.
+import { sternness } from './faceMarks';
 import {
   CharacterConfigSchema,
   editHairDesign,
@@ -94,7 +95,7 @@ export function faceDesignFrom(analysis: PhotoAnalysis, body: Gender): FaceDesig
   })) as Record<(typeof faceMeasureNames)[number], number>;
   const seen = analysis.marks;
   // A brow drawn as one slanted line says more about the slope than its average direction.
-  if (seen?.frown) values.browAngle = Math.max(values.browAngle, Math.round(clamp(seen.frown / 0.36, 0, 1) * 100) / 100);
+  values.browAngle = Math.max(values.browAngle, Math.round(sternness(seen?.frown) * 100) / 100);
   // A pinpoint pupil in a white eye is an iris without color.
   const pinpoint = seen?.pupil != null && seen.pupil < 0.4;
   const marks = [
@@ -194,6 +195,7 @@ export function hairStyleFrom(shape: HairShape, fringe: HairFringeId): HairStyle
   // Short strands stand up on their own. Any longer cut would lie flat like a cap.
   if (hasTousled && isCropped(shape) && shape.jagged > 0.015) return 'tousled' as HairStyleId;
   if ((shape.tails[0] && shape.tails[1] && drop > 1.4 && shape.jagged < 0.045 && shape.reach > 1.5) || (shape.lowTails && drop > 1.7)) return 'twinTails';
+  if (shape.tail) return 'ponytail';
   if (drop > 1.9) return fringe === 'blunt' ? 'hime' : 'long';
   if (shape.jagged > 0.045) return drop > 1.5 ? 'wolf' : hasTousled ? ('tousled' as HairStyleId) : 'spiky';
   if (drop > 0.8 && shape.jagged < 0.02) return 'bob';
@@ -239,6 +241,11 @@ export function hairDesignFrom(analysis: PhotoAnalysis): HairDesign {
   if (style === 'bob') settings.spike = Math.min(settings.spike!, 0.15);
   if (fringe === 'blunt') settings.density = Math.max(settings.density ?? 1, 1.2);
   if (style === 'twinTails') Object.assign(settings, { sideLength: 12, backLength: clamp(13.7 * drop + 6, 25, 80), tieHeight: shape.lowTails ? 0.08 : 0.6, volume: 0.45 });
+  if (style === 'ponytail' && shape.tail) {
+    // The tie sits on a head about 1.1 face units in radius, a little above the point where the tail leaves it.
+    const angle = (Math.asin(clamp((shape.tail.tie + 0.25) / 1.1, -1, 1)) * 180) / Math.PI;
+    Object.assign(settings, { tieHeight: clamp((angle + 22) / 84, 0, 1), sideLength: 13, backLength: clamp(13.7 * shape.tail.length + 8, 15, 90), volume: Math.min(settings.volume!, 0.4) });
+  }
   if ((style as string) === 'tousled') {
     const wide = analysis.ratios.value?.cheekWidth;
     // Only a face seen from the front says how long it is for its width.
