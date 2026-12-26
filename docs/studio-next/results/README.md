@@ -9,7 +9,7 @@ and is not part of the product.
 | ID | Question | Answer |
 | --- | --- | --- |
 | [S1](#s1-studio-in-a-mac-window) | Studio in a Tauri window | **Pass**, when served from a local address |
-| [S2](#s2-and-s4-not-run) | Antigravity saves pictures | **Not run.** `agy` is not installed |
+| [S2](PHASE_2.md#s2-antigravity) | Antigravity saves pictures | **Yes, in its own folder.** 8 of 15 drawing runs gave a picture |
 | [S3](#s3-rust-scoring) | Rust at least 3 times faster | **Pass**, but in the browser most of the gain is the method |
 | [S4](#s2-and-s4-not-run) | AI models by Mac size | **Not run.** Needs disk space, licences and larger Macs |
 | [S5](#s5-puppet-runtime) | Use `p2l-runtime` | **No.** Speed passes, licence history does not |
@@ -145,7 +145,7 @@ Run: `node run.mjs <work folder>` in `s7`.
 
 | | What is missing | What it needs |
 | --- | --- | --- |
-| S2 | Only the Antigravity editor is installed, not the `agy` command | Install Google's command-line tool and sign in yourself. Then 10 requests can be tested |
+| S2 | Nothing. It ran on 26 December 2026: see [phase 2](PHASE_2.md#s2-antigravity) | |
 | S4 | About 9 GB of free disk. Pixal3D alone is 8.4 GB. HairDeck depends on models whose licences you must accept | Around 60 GB free, your acceptance of those licences, and access to 24 and 32 GB Macs |
 
 Until they run, connecting Antigravity to Morphora over MCP stays the first route, and 16 GB Macs keep the parametric route.
