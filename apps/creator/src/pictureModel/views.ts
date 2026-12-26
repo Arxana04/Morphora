@@ -13,7 +13,9 @@ export type Span = [number, number] | null;
 export function extent(mask: Mask, w: number, h: number): Extent {
   const wide = new Float32Array(h); let most = 0, bottom = 0;
   for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) wide[y]! += mask[y * w + x]!; most = Math.max(most, wide[y]!); if (wide[y]! > 1) bottom = y; }
-  let top = 0; while (top < h && wide[top]! < 0.2 * most) top++;
+  // Arms and skirts can be far wider than a small head, so the head is measured by itself.
+  const first = wide.findIndex((v) => v > 1); let head = 0; for (let y = Math.max(0, first); y < first + (bottom - first) / 8; y++) head = Math.max(head, wide[y]!);
+  let top = 0; while (top < h && wide[top]! < 0.2 * Math.min(most, 1.6 * head)) top++;
   return { top, bottom };
 }
 

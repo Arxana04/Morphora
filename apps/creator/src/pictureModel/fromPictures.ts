@@ -9,6 +9,7 @@ import { faceReader, flatGround, openPockets, readFront } from '../puppet/pictur
 import { splitPicture } from '../puppet/picture/split';
 import { extend, grow, type Art, type Mask } from '../puppet/picture/pixels';
 import { anyaPreviewClips, clonePreviewClips } from '../runtime/alexMotion';
+import { lowerArms, outArms, trimmed, withoutFist, type OutArms } from './arms';
 import { buildPictureModel, type OtherViews, type PictureModel, type Texture } from './build';
 import { overlay, register } from './sharpen';
 import { extent, place, spans } from './views';
@@ -45,11 +46,11 @@ async function sharper(full: Art, close: Art, rough: { scale: number; x: number;
 }
 
 /** The front picture, with a close-up of the face laid over it when there is one. */
-export async function sharpFront(pictures: Picture[], progress: (step: string) => void = () => {}): Promise<{ front: Art; plain: number; found: FoundView[] }> {
+export async function sharpFront(pictures: Picture[], progress: (step: string) => void = () => {}): Promise<{ front: Art; plain: number; found: FoundView[]; /** Set when the arms were held out and have been lowered. */ arms: OutArms | null }> {
   progress('Looking at the pictures'); await faceReader(); const { found } = await analyzePictures(pictures);
   const of = (view: FoundView['view']) => pictures.filter((_, i) => found[i]!.view === view), body = of('body')[0] ?? of('face')[0];
   if (!body) throw new Error('Add a picture of the whole character from the front.');
-  progress('Joining close-ups with full pictures'); let front = await artOf(body.blob); const plain = front.width, face = of('face').find((p) => p !== body);
+  progress('Joining close-ups with full pictures'); let front = await artOf(body.blob), plain = front.width; const face = of('face').find((p) => p !== body);
   if (face) {
     const close = await artOf(face.blob), [ra, rb] = [await readPhoto(body.blob), await readPhoto(face.blob)], [a, b] = [ra.evidence.face, rb.evidence.face];
     if (a && b) {
@@ -57,15 +58,21 @@ export async function sharpFront(pictures: Picture[], progress: (step: string) =
       front = await sharper(front, close, { scale, x: a[168]!.x * ka - (b[168]!.x * kb) / scale, y: a[168]!.y * ka - (b[168]!.y * kb) / scale });
     }
   }
-  return { front, plain, found };
+  const { mask } = figureOf(front), arms = outArms(mask, front.width, front.height);
+  if (arms) {
+    front = lowerArms(front, mask, arms); const cut = trimmed(front, figureOf(front).mask); plain *= cut.width / front.width; front = cut;
+    // Arms held out make a figure wide from the front and from behind. Seen from its side it stays narrow.
+    for (const [i, p] of pictures.entries()) if (!p.view && p !== body && /^body/.test(found[i]!.view)) { const art = await artOf(p.blob), f = figureOf(art), e = extent(f.mask, art.width, art.height), s = spans(f.mask, art.width, art.height); let a = art.width, b = 0; for (const v of s) if (v) { a = Math.min(a, v[0]); b = Math.max(b, v[1]); } if (b - a < 0.5 * (e.bottom - e.top) * (arms.width / (arms.bottom - arms.top))) found[i] = { view: 'side', use: 'extra' }; }
+  }
+  return { front, plain, found, arms };
 }
 export const pictureOf = blobOf;
 
 export async function modelFromPictures(pictures: Picture[], progress: (step: string) => void = () => {}): Promise<PictureModelFile> {
-  const began = performance.now(), pause = () => new Promise((r) => setTimeout(r)), { front, plain, found } = await sharpFront(pictures, progress);
+  const began = performance.now(), pause = () => new Promise((r) => setTimeout(r)), { front, plain, found, arms } = await sharpFront(pictures, progress);
   const of = (view: FoundView['view']) => pictures.filter((_, i) => found[i]!.view === view);
   progress('Cutting out hair, face, clothes and limbs'); await pause(); const split = splitPicture({ ...(await readFront(await blobOf(front))), soft: 1 + front.width / plain }), { width: w, height: h } = split, own = new Uint8Array(w * h); for (let i = 0; i < own.length; i++) own[i] = Number(split.cutout.data[4 * i + 3]! > 127);
-  const target = extent(own, w, h), others: OtherViews = {}, backs = of('bodyBack')[0];
+  const target = extent(own, w, h), others: OtherViews = { openSides: !!arms }, backs = of('bodyBack')[0];
   if (backs) {
     let art = await artOf(backs.blob); const close = of('headBack')[0];
     if (close) {
@@ -75,10 +82,12 @@ export async function modelFromPictures(pictures: Picture[], progress: (step: st
       for (let k = 1.3; k < 3.6; k *= 1.09) { let miss = 0, c = 0, dx = 0; for (let y = 4; y < 0.6 * (eb.bottom - eb.top); y += 6) { const q = sb[eb.top + y], p = sa[Math.round(ea.top + y / k)]; if (p && q) { miss += Math.abs((p[1] - p[0]) * k - (q[1] - q[0])); dx += (p[0] + p[1]) / 2 - (q[0] + q[1]) / 2 / k; c++; } } if (c > 8 && miss / c < best.error) best = { scale: k, x: dx / c, y: ea.top - eb.top / k, error: miss / c }; }
       if (best.scale) art = await sharper(art, near, best);
     }
-    const f = figureOf(art); others.back = place(art, f.mask, f.clear, target, w, h, true);
+    let f = figureOf(art); const out = arms && outArms(f.mask, art.width, art.height); if (out) { art = lowerArms(art, f.mask, out); f = figureOf(art); }
+    others.back = place(art, f.mask, f.clear, target, w, h, true);
   }
   for (const p of of('side')) {
-    const art = await artOf(p.blob), f = figureOf(art), e = extent(f.mask, art.width, art.height), s = spans(f.mask, art.width, art.height), mid = (a: number, b: number) => { let sum = 0, c = 0; for (let y = Math.round(e.bottom - b * (e.bottom - e.top)); y <= e.bottom - a * (e.bottom - e.top); y++) if (s[y]) { sum += (s[y]![0] + s[y]![1]) / 2; c++; } return sum / Math.max(1, c); };
+    let art = await artOf(p.blob); const f = figureOf(art); if (arms) art = withoutFist(art, f.mask, arms);
+    const e = extent(f.mask, art.width, art.height), s = spans(f.mask, art.width, art.height), mid = (a: number, b: number) => { let sum = 0, c = 0; for (let y = Math.round(e.bottom - b * (e.bottom - e.top)); y <= e.bottom - a * (e.bottom - e.top); y++) if (s[y]) { sum += (s[y]![0] + s[y]![1]) / 2; c++; } return sum / Math.max(1, c); };
     // Toes point to the front.
     const facesLeft = mid(0, 0.025) < mid(0.08, 0.16), key = facesLeft ? 'left' : 'right'; others[key] ??= place(art, f.mask, f.clear, target, w, h, facesLeft);
   }

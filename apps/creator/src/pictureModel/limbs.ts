@@ -178,6 +178,8 @@ export function trimHem(line: Float32Array, body: Mask, w: number, h: number, un
   const below = Uint8Array.from(line, (y, x) => { let c = 0; for (let k = 0.1; k < 0.4; k += 0.03) c += Number(y > 0 && !!body[Math.min(h - 1, Math.round(y + k * unit)) * w + x]); return Number(c > 7); });
   const pick = (from: number, to: number) => { const out: Lab[] = []; for (let x = 0; x < w; x += 2) if (below[x]) for (let y = Math.max(0, Math.round(line[x]! + from * unit)); y < Math.min(h, line[x]! + to * unit); y += 2) if (body[y * w + x]) out.push(colorAt(y * w + x)); return out.length ? palette(out, 5) : []; };
   const leg = pick(0.12, 0.4), cloth = pick(-0.6, -0.25), nearest = (c: Lab, set: Lab[]) => Math.min(...set.map((p) => distance(c, p, 0.7))); if (!leg.length || !cloth.length) return line;
+  // Trousers in the colour of the jacket above them tell nothing about where it ends.
+  if (leg.map((c) => nearest(c, cloth)).sort((a, b) => a - b)[leg.length >> 1]! < 5) return line;
   // Bare skin may show in a narrow band between the hem and a stocking.
   if (skin && nearest(skin, cloth) > 18) leg.push(skin);
   const edge = line.slice(), wide = Math.round(0.03 * unit), near = Uint8Array.from(below, (_, x) => Number(below.subarray(Math.max(0, x - wide), x + wide + 1).some(Boolean)));
