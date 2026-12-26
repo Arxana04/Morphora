@@ -8,9 +8,10 @@ import { hairBox, readBack, type BackReading } from './back';
 import { canApply, connectAppearance, hasOutfitDesign, patchFrom, type PhotoPatch } from './character';
 import { hexToLab, toLab } from './color';
 import { fitCharacter, fitGoal, scoreCharacter, type FitGoal, type FitReport } from './fit';
-import { checkRules, shortfall, type Rule } from './rules';
+import { checkRules, missing, shortfall, type Rule } from './rules';
 import { scoreTable } from './score';
-import { backView, figureSize, frontView, isProfile, mergeReadings, PICTURE_VIEWS, type Picture, type PictureView } from './pictures';
+import { backView, figureSize, frontView, isNarrow, isProfile, mergeReadings, shoulderWidth, PICTURE_VIEWS, type Picture, type PictureView } from './pictures';
+import { readProfile, type ProfileReading } from './profile';
 import { readPhoto } from './readPhoto';
 import { findForeground, frameFromLandmarks } from './regions';
 import { closestGarment, describeMatch, readGarment, type Garment, type GarmentMatch, type Wanted } from './wardrobe';
@@ -44,7 +45,7 @@ async function readFront(image: Blob) {
   }
   if (modelNote) result.analysis.notes.unshift(modelNote);
   const { foreground, width, height, face } = result.regions, size = figureSize(foreground.mask, width, height);
-  const near = evidence.face ? evidence.closeUp ?? { pixels, face: evidence.face } : null;
+  const near = evidence.face ? evidence.closeUp ?? { pixels, face: evidence.face, drawn: evidence.drawn } : null;
   // With the models running, a face known only by its color is more likely the back of a head.
   return { ...result, near, size, sure: !!evidence.face || !!modelNote, view: frontView(size.height, face.unit) };
 }
@@ -59,7 +60,7 @@ const asFace = (f: Front) => 2 * steady(f) + Math.min(1, (f.near ? frameFromLand
 const SIDEWAYS = 0.45;
 export async function analyzePictures(pictures: Picture[], progress?: (step: string) => void): Promise<PhotoReading & { found: FoundView[] }> {
   const found: FoundView[] = pictures.map(({ view }) => ({ view: view ?? 'side', use: 'none' }));
-  const fronts: { i: number; analysis: PhotoAnalysis }[] = [], doubtful: { i: number; front: Front }[] = [], behind: { i: number; view: 'headBack' | 'bodyBack' }[] = [];
+  const fronts: { i: number; analysis: PhotoAnalysis }[] = [], doubtful: { i: number; front: Front }[] = [], behind: { i: number; view: 'headBack' | 'bodyBack' | 'side' }[] = [];
   const problems: { i: number; error: unknown }[] = [];
   // Pixels are large, so only the best picture for each job is kept.
   type Pick = { i: number; front: Front; score: number };
@@ -69,13 +70,15 @@ export async function analyzePictures(pictures: Picture[], progress?: (step: str
     // The detector still finds a face in many profiles. Colors and clothes of those count, their proportions do not.
     found[i] = { view: !wish && front.analysis.face.turned > SIDEWAYS ? 'side' : view, use: 'extra' };
     fronts.push({ i, analysis: front.analysis });
+    // Its outline still tells the depth of the body.
+    if (found[i]!.view === 'side' && front.view === 'body') behind.push({ i, view: 'side' });
     const body = asBody(front) + (wish === 'body' ? 10 : wish === 'face' ? -10 : 0), face = asFace(front) + (wish === 'face' ? 10 : 0);
     if (!best || body > best.score) best = { i, front, score: body };
     if (view === 'face' && (!close || face > close.score)) close = { i, front, score: face };
   };
   for (const [i, { blob, view }] of pictures.entries()) {
-    if (view === 'skip' || view === 'side' || view === 'detail') continue;
-    if (view === 'headBack' || view === 'bodyBack') {
+    if (view === 'skip' || view === 'detail') continue;
+    if (view === 'headBack' || view === 'bodyBack' || view === 'side') {
       behind.push({ i, view });
       continue;
     }
@@ -126,6 +129,7 @@ export async function analyzePictures(pictures: Picture[], progress?: (step: str
   const head = face ?? body;
 
   const back: { head?: BackReading; body?: BackReading } = {};
+  let side: ProfileReading | null = null;
   const top = analysis.outfit.design.top;
   const colors = {
     hair: hexToLab(analysis.hair.base.value), shade: analysis.hair.shade.value ? hexToLab(analysis.hair.shade.value) : null,
@@ -136,8 +140,8 @@ export async function analyzePictures(pictures: Picture[], progress?: (step: str
   behind.sort((a, b) => +!!pictures[b.i]!.view - +!!pictures[a.i]!.view);
   for (const { i, view } of behind) {
     const { name, blob, view: wish } = pictures[i]!, key = view === 'headBack' ? 'head' : 'body';
-    found[i] = { view, use: 'none' };
-    progress?.('Reading the back');
+    found[i] = { view, use: fronts.some((f) => f.i === i) ? 'extra' : 'none' };
+    progress?.(view === 'side' ? 'Reading the side' : 'Reading the back');
     let input: Awaited<ReturnType<typeof readPhoto>>;
     try {
       input = await readPhoto(blob, { behind: true });
@@ -161,9 +165,14 @@ export async function analyzePictures(pictures: Picture[], progress?: (step: str
         return { x: (hair.left + hair.right) / 2, y: hair.top + (f.y - box.top) * scale, unit: f.unit * scale };
       }) : null;
     }
-    if (reading && !wish && isProfile(reading)) {
+    if (view === 'side' || (reading && !wish && (isProfile(reading) || (view === 'bodyBack' && isNarrow(shoulderWidth(reading.mask, reading.width, reading.height, reading.face.y + reading.face.unit), shoulderWidth(body.regions.foreground.mask, body.regions.width, body.regions.height, body.regions.face.y + body.regions.face.unit)))))) {
       found[i]!.view = 'side';
-      analysis.notes.push(`${name} looks like a side view. Side views are not measured yet.`);
+      const profile = reading && view !== 'headBack' ? readProfile(reading) : null;
+      if (side) analysis.notes.push(`${name}: another picture already shows the side, so this one was not measured.`);
+      else if (profile) {
+        side = profile;
+        found[i]!.use = 'main';
+      } else analysis.notes.push(`${name}: this side view could not be lined up with the front, so depth was not measured. Both pictures must show the whole figure down to the feet.`);
     } else if (reading && back[key]) {
       analysis.notes.push(`${name}: another picture already covers the ${PICTURE_VIEWS[view].toLowerCase()}, so this one was not measured.`);
     } else if (reading) {
@@ -178,7 +187,7 @@ export async function analyzePictures(pictures: Picture[], progress?: (step: str
   }
   if (back.head || back.body) analysis = withBack(analysis, back);
   analysis.notes = [...new Set(analysis.notes)];
-  const goal = head.near ? fitGoal(analysis, { head: head.regions, body: body.near ? body.regions : null, near: head.near, faceView: !!face, back }) : null;
+  const goal = head.near ? fitGoal(analysis, { head: head.regions, body: body.near ? body.regions : null, near: head.near, faceView: !!face, back, side }) : null;
   return { analysis, goal, found };
 }
 
@@ -316,7 +325,7 @@ export async function applyCharacter({ body, patch, clothing }: PhotoCharacter, 
     oneStep();
     tried++;
     const rules = analysis && report.scores ? checkRules(analysis, report, store().config.appearance) : null;
-    const round: Round = { patch: fitted, fit: report, rules, short: rules ? shortfall(rules) : 0, config: store().config };
+    const round: Round = { patch: fitted, fit: report, rules, short: !analysis ? 0 : missing(rules, best?.rules) ? Infinity : shortfall(rules!), config: store().config };
     if (best && round.short >= best.short) {
       // No closer than before, so the better round stays.
       store().patchCharacter('photo:' + Date.now(), { appearance: best.config.appearance, slots: {}, body: best.config.body });
@@ -340,6 +349,7 @@ export function describeFit(fit: FitReport): string {
     fit.jaw && `jaw outline off by ${percent(fit.jaw[0])} → ${percent(fit.jaw[1])} of the face width`,
     fit.drawnFace && `drawn eyes, brows and mouth ${percent(1 - fit.drawnFace[0])} → ${percent(1 - fit.drawnFace[1])} alike`,
     ...fit.body.map((v) => v.used && `${v.back ? 'back' : 'front'} body outline overlap ${percent(v.overlap[1])} → ${percent(v.overlap[2])} in the pose of the picture`),
+    fit.side?.used && `side body outline overlap ${percent(fit.side.overlap[0])} → ${percent(fit.side.overlap[1])}`,
     fit.backHair && `hair outline from behind ${percent(fit.backHair[0])} → ${percent(fit.backHair[1])}`,
     fit.hairColor && `hair color difference ${fit.hairColor[0].toFixed(0)} → ${fit.hairColor[1].toFixed(0)}`,
   ].filter(Boolean);

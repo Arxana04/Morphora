@@ -36,8 +36,11 @@ export function figureSize(mask: ArrayLike<number>, w: number, h: number) {
 /** A figure to the knees is about nine times as tall as the distance from eyes to chin. */
 export const frontView = (height: number, faceUnit: number): 'body' | 'face' => (height > 9 * faceUnit ? 'body' : 'face');
 
-/** From behind there is no face to measure by. A head with shoulders is about as wide as it is tall. */
-export const backView = ({ width, height, usual = width }: { width: number; height: number; usual?: number }): 'bodyBack' | 'headBack' => (height > 1.45 * width || height > 2.4 * usual ? 'bodyBack' : 'headBack');
+/**
+ * From behind there is no face to measure by. A head with shoulders is about as wide as it is tall. Arms held out hide
+ * that, so the usual row counts too. Cut off at the chest, a head on its neck is already well over twice as tall as that.
+ */
+export const backView = ({ width, height, usual = width, cropped = false }: { width: number; height: number; usual?: number; cropped?: boolean }): 'bodyBack' | 'headBack' => (height > 1.45 * width || height > (cropped ? 3.3 : 2.4) * usual ? 'bodyBack' : 'headBack');
 
 /** From behind, skin shows at both sides of the neck or not at all. In profile the face is on one side. */
 export function isProfile({ labels, width: w, height: h, face }: Pick<BackReading, 'labels' | 'width' | 'height' | 'face'>): boolean {
@@ -52,6 +55,17 @@ export function isProfile({ labels, width: w, height: h, face }: Pick<BackReadin
   // A whole cheek and ear are far more skin than any neck shows, even when they reach past the middle.
   return (all > 0.25 * u * u && uneven > 0.7 * all) || (all > u * u && uneven > 0.2 * all);
 }
+
+/** How wide a whole figure is at its shoulders, as a part of its height. The chin tells where they are on figures with large heads. */
+export function shoulderWidth(mask: Uint8Array, w: number, h: number, chin?: number): number {
+  const rows = Array.from({ length: h }, (_, y) => mask.subarray(y * w, (y + 1) * w).reduce((n, v) => n + (v ? 1 : 0), 0));
+  const filled = rows.flatMap((n, y) => (n > 2 ? [y] : [])), top = filled[0] ?? 0, tall = (filled.at(-1) ?? 0) - top;
+  const from = chin === undefined ? top + 0.19 * tall : Math.max(top + 0.19 * tall, chin + 0.05 * tall);
+  const band = rows.slice(Math.round(from), Math.round(from + 0.07 * tall) + 1).sort((a, b) => a - b);
+  return tall < 20 ? 0 : band[band.length >> 1]! / tall;
+}
+/** From its side a figure is about half as wide as from the front, from behind just as wide. */
+export const isNarrow = (width: number, front: number): boolean => width > 0 && width < 0.65 * front;
 
 /** The reading the others agree with most. The first one counts double. */
 export function agreed(readings: { value: string | null; confidence: number }[]): number {

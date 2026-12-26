@@ -131,7 +131,7 @@ export const TOOLS = [
         skinTone: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
         look: { type: 'string', enum: ['anime', 'realistic'], description: 'anime: cel shading with outlines (default). realistic: physically based skin, hair, eyes and cloth without outlines.' },
         morphs: numberMap('Body morph values 0..1 keyed by morph name (bodyMass, muscularity, shoulderWidth, chestWidth, waistWidth, hipWidth, neckThickness).'),
-        proportions: numberMap('Skeletal multipliers 0.75..1.3 keyed by torsoProportion, armProportion, legProportion, neckProportion, handSize, footSize.'),
+        proportions: numberMap('Skeletal multipliers 0.75..1.3 keyed by torsoProportion, armProportion, legProportion, neckProportion, handSize, footSize, and headSize 0.75..2.'),
         upperClothing: { type: ['string', 'null'], description: 'Asset id, or null for the default top.' },
         lowerClothing: { type: ['string', 'null'], description: 'Asset id, or null for the default shorts.' },
       },
@@ -197,6 +197,7 @@ export const TOOLS = [
         facePath: { type: 'string', description: 'Optional close-up of the same face, looking at the camera. Face, eyes and hair are read from it, clothing and proportions from path.' },
         headBackPath: { type: 'string', description: 'Optional picture of the back of the same head. Shows a shaved nape and where the hair ends.' },
         bodyBackPath: { type: 'string', description: 'Optional picture of the whole figure from behind, down to the feet. The pose may differ from the front. Checks proportions a second time and shows a hanging hood.' },
+        sidePath: { type: 'string', description: 'Optional picture of the whole figure straight from its left or right side, down to the feet. Measures how deep the torso and neck are, which no other view shows. Not a three-quarter view.' },
         scoreOnly: { type: 'boolean', description: 'Only compare the current character with the pictures and return scores per view. Changes nothing.' },
         fitSeconds: { type: 'number', minimum: 0, maximum: 60, description: 'Time limit for comparing the character with the picture and refining it. Default 20 to 40, more with more pictures. 0 turns it off.' },
         rounds: { type: 'integer', minimum: 1, maximum: 3, description: 'Fit again from the last result, up to this many times, while rules are missed and it still gets closer. Each round takes one to two minutes, and a round that would not fit in the time of one call is not started. Default 1.' },
@@ -372,6 +373,8 @@ export const TOOLS = [
           fit: unit('Slim to loose.'),
           flare: unit('Straight to wide at the hem.'),
           sockColor: optionalColor('Adds socks. Boots with a shaft hide calf socks, so raise sockHeight with them. null removes them.'),
+          hemColor: optionalColor('Skirts only: a band of another color along the hem. null removes it.'),
+          hemWidth: unit('With hemColor: 0 is a narrow trim, 1 is half of the skirt.'),
           sockHeight: unit('With sockColor: 0 ends at the calf, about 0.4 is over the knee, 1 is tights that end under the skirt.'),
         }),
         shoes: piece(['dress', 'boots', 'sneakers'], { soleColor: hexColor, height: unit('Boots only: shaft from the ankle to just below the knee. Long trousers tuck in.'), laces: { type: 'boolean', description: 'Boots only: false for a plain shaft.' } }),
@@ -504,13 +507,13 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
     async morphora_set_reference_image(args) {
       return [text(await client.command('set_reference_image', await uploadImage(args.path)))];
     },
-    async morphora_character_from_image({ path: file, paths, facePath, headBackPath, bodyBackPath, ...rest }) {
+    async morphora_character_from_image({ path: file, paths, facePath, headBackPath, bodyBackPath, sidePath, ...rest }) {
       if (paths && file !== undefined) throw new Error('Pass either path or paths, not both.');
       // One at a time: the bridge only holds a few files.
       for (const [i, item] of (paths ?? []).entries()) await client.command('set_reference_image', { ...(await uploadImage(item)), add: i > 0 });
       const image = file === undefined ? {} : await uploadImage(file);
       const views = {};
-      for (const [key, view] of Object.entries({ faceBlobId: facePath, headBackBlobId: headBackPath, bodyBackBlobId: bodyBackPath })) {
+      for (const [key, view] of Object.entries({ faceBlobId: facePath, headBackBlobId: headBackPath, bodyBackBlobId: bodyBackPath, sideBlobId: sidePath })) {
         if (view !== undefined) views[key] = (await uploadImage(view)).blobId;
       }
       return [text(await client.command('character_from_image', { ...rest, ...image, ...views }))];

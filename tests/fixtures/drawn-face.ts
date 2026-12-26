@@ -14,6 +14,8 @@ export interface DrawnFace {
   bottom?: string;
   /** A knee-length skirt over tights, in place of trousers. */
   skirt?: { color: string; tights: string };
+  /** One cloth in the color of the top down to a wide hem, over thin legs. */
+  dress?: { band?: string; legs: string };
   shoes?: string;
   background?: string | 'busy' | 'clear';
   cut?: 'short' | 'long' | 'spiky' | 'bald';
@@ -31,7 +33,7 @@ export interface DrawnFace {
 /** Returns RGBA pixels. The eyes-to-chin distance is `unit`. */
 export function drawFace({
   size = 320, skin = '#E8B99A', hair = '#5A3524', tip, iris = '#2F6FC0', top = '#B03030', bottom = '#20304A', shoes = '#181818',
-  background = '#8FB7A8', cut = 'short', fullBody = false, sleeves = 'long', undercut, trim, skirt, tPose = false,
+  background = '#8FB7A8', cut = 'short', fullBody = false, sleeves = 'long', undercut, trim, skirt, dress, tPose = false,
 }: DrawnFace = {}) {
   const width = tPose ? Math.round(size * 1.5) : size, height = fullBody ? Math.round(size * 1.5) : size;
   const data = new Uint8ClampedArray(width * height * 4);
@@ -67,7 +69,12 @@ export function drawFace({
   // Neck, then clothes, so long hair in front is painted last.
   paint(skin, box(-0.3, 0.7, 0.3, 1.7));
   if (fullBody) {
-    paint(skirt?.tights ?? bottom, (u, v) => v > 5.5 && v < 12.4 && Math.abs(u) > 0.12 && Math.abs(u) < 1.15);
+    if (dress) {
+      const hem = (v: number) => 1.2 + (v - 5) * 0.4;
+      paint(dress.legs, (u, v) => v > 5.5 && v < 12.4 && Math.abs(u) > 0.35 && Math.abs(u) < 0.95);
+      paint(top, (u, v) => v > 5 && v < 9.4 && Math.abs(u) < hem(v));
+      if (dress.band) paint(dress.band, (u, v) => v > 8.2 && v < 9.4 && Math.abs(u) < hem(v));
+    } else paint(skirt?.tights ?? bottom, (u, v) => v > 5.5 && v < 12.4 && Math.abs(u) > 0.12 && Math.abs(u) < 1.15);
     if (skirt) paint(skirt.color, (u, v) => v > 5.5 && v < 8.6 && Math.abs(u) < 1.2 + (v - 5.5) * 0.28);
     paint(shoes, (u, v) => v >= 12.4 && v < 13 && Math.abs(u) > 0.12 && Math.abs(u) < 1.4);
     if (tPose) {

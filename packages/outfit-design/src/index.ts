@@ -163,7 +163,8 @@ function bottomDyes(design: OutfitDesign): Dye[] {
     const a = new T.Color(design.top.color).convertLinearToSRGB(), b = base.clone().convertLinearToSRGB();
     if (Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b) < 0.09) cloth = dye(base, new T.Color(design.top.accentColor));
   }
-  return [cloth, { ...cloth, base: cloth.light }];
+  const { hemColor } = design.bottom!;
+  return [cloth, { ...cloth, base: cloth.light }, ...(hemColor ? [dye(new T.Color(hemColor))] : [])];
 }
 
 type Find = (name: string) => number;

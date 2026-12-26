@@ -234,9 +234,31 @@ describe.each(['male', 'female'] as const)('generated clothing on the %s body', 
     assembler.dispose();
   }, 180_000);
 
+  it('paints a hem band low on a skirt and nowhere else', async () => {
+    const band = new T.Color('#20C040');
+    const heights = async (bottom: object) => {
+      const { root, assembler } = await load(gender, { version: 1, bottom: { ...outfitPresets.bottom.skirt, color: '#8A2030', ...bottom } } as OutfitDesign);
+      const { color, position } = (root.getObjectByName('DesignedBottom') as T.SkinnedMesh).geometry.attributes, own: number[] = [], all: number[] = [];
+      for (let i = 0; i < position!.count; i++) {
+        all.push(position!.getY(i));
+        if (color!.getY(i) > 1.5 * color!.getX(i) && color!.getY(i) > 0.3 * band.g) own.push(position!.getY(i));
+      }
+      assembler.dispose();
+      const low = Math.min(...all), tall = Math.max(...all) - low;
+      return own.map((y) => (y - low) / tall);
+    };
+    expect(await heights({})).toHaveLength(0);
+    const narrow = await heights({ hemColor: '#20C040', hemWidth: 0 }), wide = await heights({ hemColor: '#20C040', hemWidth: 1 });
+    expect(narrow.length).toBeGreaterThan(20);
+    expect(Math.max(...narrow)).toBeLessThan(0.2);
+    expect(Math.max(...wide)).toBeGreaterThan(0.35);
+    expect(Math.max(...wide)).toBeLessThan(0.65);
+  }, 60_000);
+
   it.each([...topKinds.flatMap((kind, i) => topClosures.map((closure, k) => ({ top: { ...outfitPresets.top[kind], closure, collar: topCollars[(i + k) % 5]! } }))),
     { top: { ...outfitPresets.top.coat, closure: 'open' as const, opening: 1, underlayer: 'none' as const, flare: 1, sleeve: 0.7, sashColor: '#8A2F3C' } },
     { top: { ...outfitPresets.top.coat, closure: 'wrap' as const, opening: 0.5, underlayer: 'none' as const, flare: 0.4, sleeve: 0.6, length: 0.8, buttonColor: '#C9A060', sashColor: '#8A2F3C', sashTail: 0.5, armband: { side: 'left' as const, color: '#17161C' } }, shoes: { ...outfitPresets.shoes.boots, laces: false } },
+    { bottom: { ...outfitPresets.bottom.skirt, hemColor: '#C09A38', hemWidth: 0.6 } },
     { bottom: { ...outfitPresets.bottom.skirt, sockColor: '#3A3A42', sockHeight: 1 }, shoes: { ...outfitPresets.shoes.boots, height: 0.5 } },
     { top: { ...outfitPresets.top.jacket, sashColor: '#8A2F3C' }, bottom: outfitPresets.bottom.trousers, shoes: { ...outfitPresets.shoes.boots, height: 1 } },
     ...bottomKinds.map((kind) => ({ bottom: outfitPresets.bottom[kind] })), ...shoeKinds.map((kind) => ({ shoes: outfitPresets.shoes[kind] }))])('cuts sound cloth for %j', async (pieces) => {

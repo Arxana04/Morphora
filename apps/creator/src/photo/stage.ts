@@ -37,9 +37,9 @@ export class CharacterStage {
     instance.object3D.updateWorldMatrix(true, true);
     const at = (instance.boneMap.Head ?? instance.object3D).getWorldPosition(new THREE.Vector3());
     // Long hair needs a taller window. The face stays above the middle.
-    const half = 0.36 + 0.055 * Math.min(4, Math.max(0, tall - 1.2));
-    this.head = { x: at.x, y: at.y + 0.36 - half + 0.03, z: at.z, half };
-    this.face = { x: at.x, y: at.y + 0.09, z: at.z, half: 0.2 };
+    const half = 0.36 + 0.055 * Math.min(4, Math.max(0, tall - 1.2)), size = instance.config.body.proportions.headSize ?? 1;
+    this.head = { x: at.x, y: at.y + size * (0.36 - half + 0.03), z: at.z, half: size * half };
+    this.face = { x: at.x, y: at.y + size * 0.09, z: at.z, half: size * 0.2 };
   }
 
   /** The character as it looks, on white. */

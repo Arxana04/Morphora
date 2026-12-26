@@ -6,7 +6,7 @@ The limits live in `apps/creator/src/photo/rules.ts`.
 
 | Rule | Limit |
 | --- | --- |
-| Outline from the front and the back | at least 88% overlap in the pose of the picture |
+| Outline from the front, the back and the side | at least 88% overlap in the pose of the picture |
 | Outline of the face with hair | at least 92% overlap |
 | Outline of the back of the head | at least 90% overlap |
 | Hair outline | at least 85% overlap |
@@ -23,10 +23,26 @@ stage then runs until it stops improving, so a round takes one to two minutes. A
 fitting stops. Calls from an agent start no round that would not fit in the time of one call.
 
 **Pictures that help most.** One of the whole figure from the front, one close-up of the face from the front, and one from
-behind. Side views add colors and clothing. Their outlines are not compared yet.
+behind. Add one straight from the side for the depth of the torso and neck, which no other view shows. It must show the
+whole figure down to the feet and some hair, which tells which way it faces. A three-quarter view is recognized and not
+used for depth. The contour of the chest is never set from a picture.
 
-**Not read from pictures.** Weapons and other carried objects, tattoos, and scars or muscle lines on the body. Add props
-with **Props and video** or `morphora_import_model`.
+**Large heads and eyes.** The face detector knows people. Where it is unsure, eyes, nose, mouth and chin are measured on
+the drawing, and the finished character is measured the same way. A head clearly larger than usual sets **headSize**, up
+to twice the normal size.
+
+**Not read from pictures.** Hair ornaments, ribbons, a second collar under a dress, patterns, weapons and other carried
+objects, tattoos, and scars or muscle lines on the body. Add props with **Props and video** or `morphora_import_model`.
+
+**Clothes.** Sleeves and hems are measured, and up to three more cuts are tailored to see how loose the clothes are.
+Robes keep their cut. One cloth down to a wide hem over two thin legs is read as a dress: a top and a skirt of the same
+color, with a band along the hem and tights where the picture shows them.
+
+## Measuring the fit
+
+`pnpm bench:body` draws 24 characters of known shape, rebuilds them from the outlines alone and prints the error in
+millimetres. Run it before and after changing anything in `apps/creator/src/photo/align`. See the
+[results](studio-next/results/README.md#p01-and-p03-known-shapes).
 
 ## Changing the rules
 

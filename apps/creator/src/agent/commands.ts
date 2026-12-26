@@ -432,7 +432,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
     if (![1, 2, 3].includes(rounds)) fail('"rounds" must be 1, 2 or 3.');
     if (args.blobId !== undefined) await COMMANDS.set_reference_image!(args);
     if (args.scoreOnly !== undefined && typeof args.scoreOnly !== 'boolean') fail('"scoreOnly" must be true or false.');
-    const labeled = { face: args.faceBlobId, headBack: args.headBackBlobId, bodyBack: args.bodyBackBlobId };
+    const labeled = { face: args.faceBlobId, headBack: args.headBackBlobId, bodyBack: args.bodyBackBlobId, side: args.sideBlobId };
     const files = await Promise.all((Object.keys(labeled) as (keyof typeof labeled)[]).filter((view) => labeled[view] !== undefined)
       .map(async (view) => ({ view, name: PICTURE_VIEWS[view], blob: await fetchBlob(labeled[view]) })));
     // A second call with the same views replaces them.

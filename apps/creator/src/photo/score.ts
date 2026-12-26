@@ -8,7 +8,7 @@ import { landmarkDistance } from './align/portrait';
 
 export const scoreParts = ['skin', 'hair', 'undercut', 'jacket', 'collar', 'trousers', 'boots'] as const;
 export type ScorePart = (typeof scoreParts)[number];
-export const viewNames = { body: 'Front body', face: 'Face', headBack: 'Back of head', bodyBack: 'Back body' } as const;
+export const viewNames = { body: 'Front body', face: 'Face', headBack: 'Back of head', bodyBack: 'Back body', bodySide: 'Side body' } as const;
 export type ViewName = keyof typeof viewNames;
 
 /** One picture or render: colors, what belongs to the figure, and hair labels where known. */
@@ -80,13 +80,17 @@ export function partCells(goal: Board, colors: PartColors, chin: number): Partia
 }
 
 export interface PartScore { picture: Lab; render: Lab; difference: number }
-/** Compares typical colors over the same places. */
-export function colorScores(goal: Board, got: Board, cells: Partial<Record<ScorePart, number[]>>): Partial<Record<ScorePart, PartScore>> {
+/**
+ * Compares typical colors over the same places. `sole` is the color of rubber and laces next to the upper of a shoe:
+ * they lie a cell or two beside it, and the cells of the picture never include them. A shoe that shows little else counts whole.
+ */
+export function colorScores(goal: Board, got: Board, cells: Partial<Record<ScorePart, number[]>>, sole?: Lab): Partial<Record<ScorePart, PartScore>> {
   return Object.fromEntries(Object.entries(cells).flatMap(([part, list]) => {
     const shared = list.filter((k) => got.mask[k] === 1);
     // The part is somewhere else on the character, so there is nothing to compare.
     if (shared.length < 0.25 * list.length) return [];
-    const picture = typicalColor(shared.map((k) => labAt(goal.lab, k)), 0.1, 0.9), render = typicalColor(shared.map((k) => labAt(got.lab, k)), 0.1, 0.9);
+    const upper = part === 'boots' && sole ? shared.filter((k) => distance(labAt(got.lab, k), sole, 0.5) > 20) : shared, own = upper.length >= 0.3 * shared.length ? upper : shared;
+    const picture = typicalColor(shared.map((k) => labAt(goal.lab, k)), 0.1, 0.9), render = typicalColor(own.map((k) => labAt(got.lab, k)), 0.1, 0.9);
     return [[part, { picture, render, difference: distance(picture, render) }]];
   }));
 }
@@ -113,13 +117,23 @@ export function outlinePoints(b: Board): Record<string, [number, number]> {
     if (nape !== null) out.nape = [0, nape];
     return out;
   }
-  // Fingertips: the outermost point on each side above the knees.
-  for (const [name, from, to, by] of [['handLeft', 0, b.w, 1], ['handRight', b.w - 1, -1, -1]] as const) {
-    for (let i = from; i !== to && !out[name]; i += by) {
-      const rows: number[] = [];
-      for (let j = 0; j < b.h; j++) if (on(i, j) && place(b, j * b.w)[1] > 0.3) rows.push(j);
-      if (rows.length > 1) out[name] = at(i, rows[rows.length >> 1]!);
+  // Fingertips: follow the outer edge down from the shoulder. Below the hand it jumps in to the legs. The
+  // tip is the point before that farthest from the shoulder, so a wide cuff or elbow is not taken for a hand.
+  for (const [name, from, side] of [['handLeft', 0, 1], ['handRight', b.w - 1, -1]] as const) {
+    let far = 0, last: number | null = null, tip: [number, number] | null = null;
+    for (let j = 0; j < b.h; j++) {
+      const y = place(b, j * b.w)[1];
+      if (y > 0.86) continue;
+      if (y < 0.3) { tip = null; break; }
+      let i = from;
+      while (i >= 0 && i < b.w && !on(i, j)) i += side;
+      if (i < 0 || i >= b.w) break;
+      if (last !== null && side * (i - last) * step > 0.035) break;
+      last = i;
+      const p = at(i, j), d = Math.hypot(p[0] + side * 0.1, p[1] - 0.8);
+      if (d > far) [far, tip] = [d, p];
     }
+    if (tip) out[name] = tip;
   }
   // Where the legs part: the highest background enclosed by both legs.
   let j = b.h - Math.round(0.14 / step);
@@ -158,8 +172,8 @@ export interface ViewScore {
   colors: Partial<Record<ScorePart, number>>;
 }
 
-export interface ScoreGoal { view: ViewName; board: Board; cells: Partial<Record<ScorePart, number[]>>; /** Eyes to chin on this grid. */ head: number; face?: Point[] }
-export function scoreView({ view, board: goal, cells, head, face }: ScoreGoal, got: Board, seen?: Point[] | null): ViewScore {
+export interface ScoreGoal { view: ViewName; board: Board; cells: Partial<Record<ScorePart, number[]>>; /** Color of the soles, where it differs clearly from the shoe. */ sole?: Lab; /** Eyes to chin on this grid. */ head: number; face?: Point[] }
+export function scoreView({ view, board: goal, cells, head, face, sole }: ScoreGoal, got: Board, seen?: Point[] | null): ViewScore {
   const round = (v: number, by: number) => Math.round(v * by) / by;
   const points: Record<string, number> = {};
   let landmarks: number | null = null;
@@ -168,7 +182,8 @@ export function scoreView({ view, board: goal, cells, head, face }: ScoreGoal, g
       landmarks = landmarkDistance(face, seen) * 100;
       points.face = round(landmarks, 10);
     }
-  } else {
+  } else if (view !== 'bodySide') {
+    // Hands, crotch and feet cannot be told apart in a profile.
     const a = outlinePoints(goal), b = outlinePoints(got);
     for (const name of Object.keys(a)) if (b[name]) points[name] = round((100 * Math.hypot(a[name]![0] - b[name][0], a[name]![1] - b[name][1])) / (2 * head), 10);
     const all = Object.values(points);
@@ -176,7 +191,7 @@ export function scoreView({ view, board: goal, cells, head, face }: ScoreGoal, g
   }
   return {
     view, overlap: round(boardOverlap(goal, got), 1000), landmarks: landmarks === null ? null : round(landmarks, 10), points,
-    colors: Object.fromEntries(Object.entries(colorScores(goal, got, cells)).map(([k, v]) => [k, round(v.difference, 10)])),
+    colors: Object.fromEntries(Object.entries(colorScores(goal, got, cells, sole)).map(([k, v]) => [k, round(v.difference, 10)])),
   };
 }
 

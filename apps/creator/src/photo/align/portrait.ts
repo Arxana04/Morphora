@@ -165,7 +165,11 @@ export async function fitFace(goal: Portrait, knobs: FaceKnob[], see: (values: R
   // Stay near the first guess. Extremes look worse than they measure.
   const params: Param[] = knobs.map(({ start }) => ({ lo: Math.max(-1, start - 0.6) / UNIT, hi: Math.min(1, start + 0.6) / UNIT }));
   const read = (x: number[]) => Object.fromEntries(knobs.map((k, i) => [k.key, Math.round(x[i]! * UNIT * 100) / 100]));
-  let size = 0, before: number | null = null, best: { values: Record<string, number>; gap: number } | null = null;
+  // Without a view of the start there is nothing to compare a step with.
+  const first = await see(read(knobs.map((k) => k.start / UNIT)));
+  if (!first) return null;
+  const size = portraitResidual(goal, first.portrait, first.scale).residual.length;
+  let before: number | null = null, best: { values: Record<string, number>; gap: number } | null = null;
   await solve<number | null>({
     params, initial: knobs.map((k) => k.start / UNIT), probe: 10, penalty: 0.02, quantum: 1, iterations: 14, refresh: 7, secant: true, stop,
     valid: (_, gap) => gap !== null,
@@ -174,9 +178,8 @@ export async function fitFace(goal: Portrait, knobs: FaceKnob[], see: (values: R
     },
   }, async (x) => {
     const seen = await see(read(x));
-    if (!seen) return { model: null, residual: new Array<number>(size || 1).fill(20) };
+    if (!seen) return { model: null, residual: new Array<number>(size).fill(20) };
     const { residual, gap } = portraitResidual(goal, seen.portrait, seen.scale);
-    size = residual.length;
     before ??= gap;
     return { model: gap, residual };
   });

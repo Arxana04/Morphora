@@ -24,6 +24,7 @@
     "presets:generate": "node scripts/presets.mjs --write",
     "test:watch": "vitest",
     "test:engine": "node scripts/check-engine.mjs",
+    "bench:body": "node tests/bench/run.mjs",
     "test:sdk": "node apps/creator/tests/sdk.mjs && cd styleguard && node --import tsx check-runtime.mjs",
     "test:e2e": "playwright test",
     "check": "pnpm typecheck && pnpm test",

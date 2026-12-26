@@ -81,6 +81,7 @@ import {
   OutfitPiece,
   RigidTransform,
   SECURITY_LIMITS,
+  proportionLimits,
 } from '@character-studio/shared-types';
 
 export interface BodyReference {
@@ -445,7 +446,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         discoveredMorphs,
         supportedMorphs,
         unsupportedMorphs,
-        supportedProportions: [...bodyMeta.supportedProportions],
+        // Every body has a head bone, also those registered before this setting existed.
+        supportedProportions: [...new Set([...bodyMeta.supportedProportions, 'headSize' as const])],
         triangleCount: acquiredBody.triangleCount,
         meshCount: acquiredBody.meshCount,
         materialCount: acquiredBody.materialCount,
@@ -1224,21 +1226,22 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     const next = (key: BodyProportionKey): number => {
       const value = proportions?.[key];
       return typeof value === 'number' && Number.isFinite(value)
-        ? clamp(value, SECURITY_LIMITS.minProportionMultiplier, SECURITY_LIMITS.maxProportionMultiplier)
-        : current[key];
+        ? clamp(value, ...proportionLimits(key))
+        : current[key] ?? 1;
     };
     const clamped: Record<BodyProportionKey, number> = {
       torsoProportion: next('torsoProportion'),
       armProportion: next('armProportion'),
       legProportion: next('legProportion'),
       neckProportion: next('neckProportion'),
+      headSize: next('headSize'),
       handSize: next('handSize'),
       footSize: next('footSize'),
     };
     this.visibility.clear(OUTFIT_MASK);
     this.customShape = true;
     // An unrelated edit must not drop an animated character back to its rest pose.
-    if (!this.shapeChanged && (Object.keys(clamped) as BodyProportionKey[]).every((key) => clamped[key] === current[key])) return;
+    if (!this.shapeChanged && (Object.keys(clamped) as BodyProportionKey[]).every((key) => clamped[key] === (current[key] ?? 1))) return;
     this.hairFitChanged();
     this.config.body.proportions = clamped;
     this.applyProportionsAndHeight();

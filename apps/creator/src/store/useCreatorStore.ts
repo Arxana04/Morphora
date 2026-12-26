@@ -40,6 +40,7 @@ import {
   SavedCharacterRecord,
   sanitizeDisplayText,
   SECURITY_LIMITS,
+  proportionLimits,
 } from '@character-studio/shared-types';
 import {
   deleteCharacterRecord,
@@ -708,8 +709,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     set((state) => {
       const next = normalizeSliderValue(
         value,
-        SECURITY_LIMITS.minProportionMultiplier,
-        SECURITY_LIMITS.maxProportionMultiplier,
+        ...proportionLimits(key),
         3,
       );
       if (next === null) return {};

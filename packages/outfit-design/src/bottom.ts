@@ -6,6 +6,8 @@ import { pressFolds, Sheet, sweep, type Fold } from './sheet.js';
 import { LINE } from './top.js';
 import { drapeOutline } from './top.js';
 
+/** Palette entry of the band along a skirt's hem. */
+export const HEM = 2;
 const V = T.Vector3;
 const { lerp, smoothstep } = T.MathUtils;
 
@@ -77,7 +79,9 @@ export function cutBottom(design: BottomDesign, body: BodyForm, shoes: Surface |
     const p = d.clone().multiplyScalar(radius).setY(y);
     return sheet.add(p, held[r]![c] ?? trunk.nearest(p).anchor, d, { part: 'hips', s: angleArc(a) * size, t: y }, [c / N, drop / 1.1]);
   }));
-  sheet.weave(rings, true, (row) => (skirt && row === rings.length - 2 ? LINE : 0));
+  const trim = skirt && design.hemColor ? hem + lerp(0.02 * size, 0.5 * (waist - hem), design.hemWidth ?? 0.2) : -Infinity;
+  // Quads take one color each, so the band ends at the nearest row.
+  sheet.weave(rings, true, (row) => ((levels[row]! + levels[row + 1]!) / 2 < trim ? HEM : skirt && row === rings.length - 2 ? LINE : 0));
 
   if (!skirt) {
     const last = rings.at(-1)!;

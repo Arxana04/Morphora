@@ -115,9 +115,9 @@ describe('MCP tool handlers', () => {
     await handlers.morphora_character_from_image({ apply: false });
     expect(client.command).toHaveBeenLastCalledWith('character_from_image', { apply: false });
     expect(client.upload).toHaveBeenCalledTimes(1);
-    await handlers.morphora_character_from_image({ path: file, facePath: file, headBackPath: file, bodyBackPath: file, scoreOnly: true });
+    await handlers.morphora_character_from_image({ path: file, facePath: file, headBackPath: file, bodyBackPath: file, sidePath: file, scoreOnly: true });
     const id = '00000000-0000-0000-0000-000000000000';
-    expect(client.command).toHaveBeenLastCalledWith('character_from_image', { name: 'hero.png', blobId: id, faceBlobId: id, headBackBlobId: id, bodyBackBlobId: id, scoreOnly: true });
+    expect(client.command).toHaveBeenLastCalledWith('character_from_image', { name: 'hero.png', blobId: id, faceBlobId: id, headBackBlobId: id, bodyBackBlobId: id, sideBlobId: id, scoreOnly: true });
     client.command.mockClear();
     await handlers.morphora_character_from_image({ paths: Array(20).fill(file), body: 'male' });
     expect(client.command).toHaveBeenCalledTimes(21);

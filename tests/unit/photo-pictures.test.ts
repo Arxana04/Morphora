@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { analyzePhoto, type PhotoAnalysis } from '../../apps/creator/src/photo/analyze';
 import { SKIN } from '../../apps/creator/src/photo/back';
-import { agreed, backView, figureSize, frontView, isProfile, mergeReadings } from '../../apps/creator/src/photo/pictures';
+import { agreed, backView, figureSize, frontView, isNarrow, isProfile, mergeReadings, shoulderWidth } from '../../apps/creator/src/photo/pictures';
 import { drawFace } from '../fixtures/drawn-face';
 
 const read = (options: Parameters<typeof drawFace>[0]): PhotoAnalysis => analyzePhoto(drawFace({ background: 'clear', size: 512, ...options })).analysis;
@@ -19,6 +19,9 @@ describe('any number of character pictures', () => {
     // Arms held out make a figure as wide as it is tall.
     for (let y = 22; y < 28; y++) for (let x = 5; x < 95; x++) mask[y * 100 + x] = 1;
     expect(backView(figureSize(mask, 100, 100))).toBe('bodyBack');
+    // The back of a head, cut off at the chest, with both arms held out.
+    expect(backView({ width: 100, height: 78, usual: 31, cropped: true })).toBe('headBack');
+    expect(backView({ width: 100, height: 98, usual: 25, cropped: true })).toBe('bodyBack');
   });
 
   it('knows a profile from the back of a head', () => {
@@ -33,6 +36,17 @@ describe('any number of character pictures', () => {
     // A whole cheek and ear that reach past the middle, unlike any neck.
     expect(isProfile(picture(24, 60))).toBe(true);
     expect(isProfile(picture(0, 0))).toBe(false);
+  });
+
+  it('tells a side view by its narrow shoulders', () => {
+    /** A head on a body with shoulders of this width. */
+    const figure = (wide: number) => Uint8Array.from({ length: 100 * 200 }, (_, i) => +(Math.floor(i / 100) >= 10 && Math.floor(i / 100) < 190 && Math.abs((i % 100) - 50) < (Math.floor(i / 100) < 38 ? 10 : wide / 2)));
+    const width = (wide: number) => shoulderWidth(figure(wide), 100, 200);
+    expect(isNarrow(width(24), width(52))).toBe(true);
+    expect(isNarrow(width(50), width(52))).toBe(false);
+    // Three quarters.
+    expect(isNarrow(width(41), width(52))).toBe(false);
+    expect(shoulderWidth(new Uint8Array(100), 10, 10)).toBe(0);
   });
 
   it('lets several agreeing pictures outvote one, but not a single one', () => {

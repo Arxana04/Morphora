@@ -1,7 +1,8 @@
 // Browser side: decodes the photo, runs the on-device models and hands plain
 // pixels to analyze.ts. Nothing here sends the image anywhere.
 import { toLab, type Pixels } from './color';
-import { faceScore, frameFromLandmarks, type Evidence, type Point } from './regions';
+import { readDrawnLandmarks } from './drawnFace';
+import { faceScore, findForeground, frameFromLandmarks, type Evidence, type Point } from './regions';
 import type { PhotoModels } from './models';
 
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -129,6 +130,20 @@ function findLandmarks(models: PhotoModels, canvas: HTMLCanvasElement, pixels: P
   return best;
 }
 
+/** Below this the detector saw a face in hair or cloth. */
+const BELIEVABLE = 0.25, CERTAIN = 0.6;
+/**
+ * The detector's landmarks, unless it is unsure and the drawing itself says that the eyes are elsewhere. `mask` is the figure.
+ */
+function settle(found: Point[] | undefined, pixels: Pixels, mask: Uint8Array, inside?: Uint8Array): { face: Point[]; drawn: boolean } | undefined {
+  const lab = toLab(pixels), score = found ? faceScore(found, pixels, lab, inside) : 0, model = found && score >= BELIEVABLE ? { face: found, drawn: false } : undefined;
+  if (score >= CERTAIN) return model;
+  const own = readDrawnLandmarks(pixels, lab, mask), drawn = own && { face: own, drawn: true };
+  if (!model || !drawn) return model ?? drawn;
+  const a = frameFromLandmarks(model.face), b = frameFromLandmarks(drawn.face), span = Math.hypot(b.eyes[1]!.x - b.eyes[0]!.x, b.eyes[1]!.y - b.eyes[0]!.y);
+  return Math.max(...a.eyes.map((eye, i) => Math.hypot(eye.x - b.eyes[i]!.x, eye.y - b.eyes[i]!.y))) > 0.2 * span ? drawn : model;
+}
+
 /** Reads the head again from the original when the working copy had to shrink it. */
 function closeUp(models: PhotoModels, bitmap: ImageBitmap, area: Area, scale: number, face: Point[]): Evidence['closeUp'] {
   if (scale < 1.25) return undefined;
@@ -139,9 +154,8 @@ function closeUp(models: PhotoModels, bitmap: ImageBitmap, area: Area, scale: nu
   const { canvas, ctx } = raster(bitmap, head, WORK_SIDE, '#fff');
   const found = models.face.detect(canvas).faceLandmarks[0];
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  if (!found) return undefined;
-  const points = found.map((p) => ({ x: p.x * canvas.width, y: p.y * canvas.height, z: p.z * canvas.width }));
-  return faceScore(points, pixels, toLab(pixels)) > 0 ? { pixels, face: points } : undefined;
+  const read = settle(found?.map((p) => ({ x: p.x * canvas.width, y: p.y * canvas.height, z: p.z * canvas.width })), pixels, findForeground(pixels, toLab(pixels)).mask);
+  return read && { pixels, ...read };
 }
 
 export interface PhotoInput {
@@ -181,7 +195,10 @@ export async function readPhoto(blob: Blob, { useModels = true, behind = false }
     const alpha = Uint8Array.from({ length: sw * sh }, (_, i) => preview.data[i * 4 + 3]!);
     const transparent = alpha.reduce((n, a) => n + (a < 40 ? 1 : 0), 0) > alpha.length * 0.02;
     const rough = transparent ? alpha : models ? personMask(models, small.canvas, sw, sh) : undefined;
-    const area = rough ? figureArea(rough, sw, sh, full) : full;
+    // On a plain background everything else is the figure. The person model can miss half of a large drawn head.
+    const plain = rough && !transparent ? findForeground(preview, toLab(preview), rough) : null;
+    const seen = rough && plain?.method === 'plain background' ? rough.map((v, i) => (plain.mask[i] ? 255 : v)) : rough;
+    const area = seen ? figureArea(seen, sw, sh, full) : full;
 
     const { canvas, ctx } = raster(bitmap, area, WORK_SIDE, undefined, behind);
     const w = canvas.width, h = canvas.height;
@@ -195,7 +212,7 @@ export async function readPhoto(blob: Blob, { useModels = true, behind = false }
         evidence.person = person;
         if (behind) return { pixels, evidence, modelNote };
         evidence.hair = hairMask(models, flat, w, h);
-        evidence.face = findLandmarks(models, flat, pixels, inside);
+        Object.assign(evidence, settle(findLandmarks(models, flat, pixels, inside), pixels, findForeground(pixels, toLab(pixels), person, evidence.hair).mask, inside));
         if (evidence.face) evidence.closeUp = closeUp(models, bitmap, area, area.w / w, evidence.face);
       } catch {
         modelNote = 'The face models could not run in this browser. Colors and shapes were read from the pixels alone, which is less accurate.';

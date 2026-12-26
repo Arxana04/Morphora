@@ -12,8 +12,8 @@ Size: **S** one focused pull request, **M** two to four, **L** five or more, spl
 Short experiments with a yes or no answer. Results go in `docs/studio-next/results/` with the machine, commit, command
 and raw numbers. Experiment code is not merged into the product.
 
-**Status:** S1, S3 and S7 pass. S5 fails on licence history. S6 is partly answered. S2, S4 and P0.1 to P0.4 are open. See
-the [results](results/README.md).
+**Status:** S1, S3 and S7 pass. S5 fails on licence history. S6 is partly answered. P0.1 and P0.3 are done for body
+outlines. S2, S4, P0.2 and P0.4 are open. See the [results](results/README.md).
 
 | ID | Question | Pass | If it fails |
 | --- | --- | --- | --- |

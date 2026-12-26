@@ -5,7 +5,7 @@
 ## What we have
 
 `apps/creator/src/photo` already finds the face, hair, clothes and colours, fits the character and scores it against
-[fixed rules](../PHOTO_RULES.md). It stays as the fast route. It does not yet compare side views or read
+[fixed rules](../PHOTO_RULES.md). It stays as the fast route. It compares side views, but does not yet read
 hands, weapons, tattoos, body scars and muscle lines.
 
 ## The method

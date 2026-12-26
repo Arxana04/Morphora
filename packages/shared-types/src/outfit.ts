@@ -57,6 +57,10 @@ export const bottomDesignSchema = z.strictObject({
   sockColor: hex.optional(),
   /** From calf socks to tights that end under the skirt. Absent: calf socks. */
   sockHeight: unit.optional(),
+  /** Skirts only: a band of another color along the hem. */
+  hemColor: hex.optional(),
+  /** With `hemColor`: from a narrow trim to half of the skirt. Absent: a narrow band. */
+  hemWidth: unit.optional(),
 });
 export const shoeDesignSchema = z.strictObject({
   kind: z.enum(shoeKinds),

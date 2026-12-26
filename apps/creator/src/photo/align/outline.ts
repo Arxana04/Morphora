@@ -57,7 +57,7 @@ export function readDrawing(figure: Uint8Array, hair: Uint8Array | null, w: numb
   bottom++;
   const unit = bottom - face.y;
   // The whole figure must be in the picture.
-  if (bottom >= h - 1 || unit < 8 * face.unit || unit < 60) return null;
+  if (bottom >= h - 1 || unit < 7 * face.unit || unit < 60) return null;
 
   const row = (j: number): Runs => {
     const out: Runs = [];
@@ -146,6 +146,9 @@ export function silhouette(drawing: Drawing, { rows = 360, top = 1, cuts = [0.72
     }
     for (let i = 0; i < triangles.length; i += 3) {
       let a = 2 * triangles[i]!, b = 2 * triangles[i + 1]!, c = 2 * triangles[i + 2]!;
+      const row = Math.ceil(pixels[a + 1]!);
+      // Most triangles are smaller than a row and lie between two of them.
+      if (row === Math.ceil(pixels[b + 1]!) && row === Math.ceil(pixels[c + 1]!)) continue;
       if (pixels[a + 1]! > pixels[b + 1]!) [a, b] = [b, a];
       if (pixels[b + 1]! > pixels[c + 1]!) [b, c] = [c, b];
       if (pixels[a + 1]! > pixels[b + 1]!) [a, b] = [b, a];
@@ -167,9 +170,16 @@ export function silhouette(drawing: Drawing, { rows = 360, top = 1, cuts = [0.72
   };
 }
 
-/** A better outline overall that does not spoil a region which already agreed. */
-export function improvesOutline(before: Score, after: Score, least = 0.0005): boolean {
-  return after.full - before.full > least && before.bands.every((v, i) => v === null || v < 0.9 || (after.bands[i] ?? 0) >= v - 0.005);
+/** From here on a region of the body agrees with the drawing. */
+const AGREES = 0.9;
+/**
+ * A better outline overall that does not spoil a region which already agreed. Such a region still has to agree
+ * and may lose no more than the whole figure gains: thin bands like the feet move by a percent from noise alone.
+ * `shared` is the mean gain of all views, because one body has to explain all of them.
+ */
+export function improvesOutline(before: Score, after: Score, least = 0.0005, shared = 0): boolean {
+  const gain = after.full - before.full, slack = Math.max(0.005, gain, shared);
+  return gain > least && before.bands.every((v, i) => v === null || v < AGREES || (after.bands[i] ?? 0) >= Math.max(v - slack, Math.min(v - 0.005, AGREES)));
 }
 
 export type Field = 'inner' | 'outer' | 'armIn' | 'armOut' | 'span' | 'over' | 'under' | 'gap';
@@ -241,12 +251,30 @@ export function observe(drawing: Drawing, pitch: number, top: number): Stations 
   return { pitch, rows, columns, list };
 }
 
+const known = new WeakMap<Uint32Array, Uint32Array>();
+/** Every edge once. Neighboring triangles share most of them. The list of triangles never changes while fitting. */
+function edgesOf(triangles: Uint32Array): Uint32Array {
+  let edges = known.get(triangles);
+  if (!edges) {
+    const seen = new Set<number>(), list: number[] = [];
+    for (let e = 0; e < triangles.length; e++) {
+      const a = triangles[e]!, b = triangles[e % 3 === 2 ? e - 2 : e + 1]!, key = Math.min(a, b) * 0x4000000 + Math.max(a, b);
+      if (a === b || seen.has(key)) continue;
+      seen.add(key);
+      list.push(a, b);
+    }
+    known.set(triangles, edges = Uint32Array.from(list));
+  }
+  return edges;
+}
+
 /** Measures the character at the same cuts, in one pass over the edges of its triangles. */
 export function sections({ points: p, arm, leg, triangles: t }: Figure, { pitch, rows, columns, list }: Stations): number[] {
   const low = (n: number) => new Float32Array(n).fill(Infinity), high = (n: number) => new Float32Array(n).fill(-Infinity);
   const sides = [0, 1].map(() => ({ inner: low(rows), outer: high(rows), armIn: low(rows), armOut: high(rows), span: high(rows), under: low(columns), over: high(columns) }));
-  for (let e = 0; e < t.length; e++) {
-    const a = t[e]!, b = t[e % 3 === 2 ? e - 2 : e + 1]!;
+  const edges = edgesOf(t);
+  for (let e = 0; e < edges.length; e += 2) {
+    const a = edges[e]!, b = edges[e + 1]!;
     const ax = p[2 * a]!, ay = p[2 * a + 1]!, bx = p[2 * b]!, by = p[2 * b + 1]!;
     for (let j = Math.max(1, Math.ceil(Math.min(ay, by) / pitch)), end = Math.max(ay, by) / pitch; j < rows && j < end; j++) {
       const f = (j * pitch - ay) / (by - ay), x = ax + f * (bx - ax), u = Math.abs(x), s = sides[+(x >= 0)]!;
@@ -273,4 +301,37 @@ export function sections({ points: p, arm, leg, triangles: t }: Figure, { pitch,
     }
   }
   return list.map(({ field, side, i }) => (field === 'gap' ? Math.max(0, sides[0]!.inner[i]! + sides[1]!.inner[i]!) : sides[side]![field][i]!));
+}
+
+/** Front and rear edge of a figure seen from its side, per row. NaN where the drawing does not show it. */
+export interface ProfileStations { pitch: number; rows: { front: number; rear: number; weight: number }[] }
+export function observeProfile(drawing: Drawing, pitch: number, top: number): ProfileStations {
+  const rows = Array.from({ length: Math.floor(top / pitch) }, (_, i) => {
+    const y = i * pitch, runs = i ? drawing.cuts(y) : [];
+    // Feet and shins say little about depth, and both legs overlap there.
+    if (!runs.length) return { front: NaN, rear: NaN, weight: 0 };
+    // Where hair is the outermost thing, the body ends somewhere behind it.
+    const bare = (x: number) => (drawing.inside(x, y) === null ? NaN : x), hair = 0.004;
+    return { front: Number.isNaN(bare(runs.at(-1)![1] - hair)) ? NaN : runs.at(-1)![1], rear: Number.isNaN(bare(runs[0]![0] + hair)) ? NaN : runs[0]![0], weight: y < 0.06 ? 0.3 : y < 0.45 ? 0.5 : 0.8 };
+  });
+  // Steep places, such as under a raised hand, count by their normal distance.
+  for (let i = 2; i < rows.length; i++) {
+    const a = rows[i - 1]!, b = rows[i]!, jump = Math.max(Math.abs(a.front - b.front) || 0, Math.abs(a.rear - b.rear) || 0) / pitch;
+    if (jump > 1) b.weight /= Math.min(8, jump);
+  }
+  return { pitch, rows };
+}
+/** The same edges on the character. */
+export function profileOf({ points: p, triangles: t }: Pick<Figure, 'points' | 'triangles'>, { pitch, rows }: ProfileStations) {
+  const front = new Float32Array(rows.length).fill(-Infinity), rear = new Float32Array(rows.length).fill(Infinity), edges = edgesOf(t);
+  for (let e = 0; e < edges.length; e += 2) {
+    const a = edges[e]!, b = edges[e + 1]!;
+    const ay = p[2 * a + 1]!, by = p[2 * b + 1]!, ax = p[2 * a]!, bx = p[2 * b]!;
+    for (let j = Math.max(1, Math.ceil(Math.min(ay, by) / pitch)), end = Math.max(ay, by) / pitch; j < rows.length && j < end; j++) {
+      const x = ax + ((j * pitch - ay) / (by - ay)) * (bx - ax);
+      if (x > front[j]!) front[j] = x;
+      if (x < rear[j]!) rear[j] = x;
+    }
+  }
+  return { front, rear };
 }

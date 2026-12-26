@@ -29,9 +29,9 @@ const controls: Record<OutfitPiece, PieceControls> = {
   bottom: {
     title: 'Bottom', kinds: bottomKinds,
     colors: [['color', 'Cloth']],
-    extras: [['sockColor', 'Socks', 'color']],
+    extras: [['sockColor', 'Socks', 'color'], ['hemColor', 'Hem band', 'color']],
     choices: [],
-    sliders: [['length', 'Length'], ['fit', 'Fit'], ['flare', 'Flare'], ['sockHeight', 'Sock height']],
+    sliders: [['length', 'Length'], ['fit', 'Fit'], ['flare', 'Flare'], ['sockHeight', 'Sock height'], ['hemWidth', 'Hem band width']],
   },
   shoes: {
     title: 'Shoes', kinds: shoeKinds,
@@ -63,6 +63,8 @@ function shown(piece: OutfitPiece, key: string, worn: Record<string, unknown>): 
   if (key === 'opening') return worn.closure === 'open' || worn.closure === 'wrap';
   if (key === 'sashTail') return !!worn.sashColor;
   if (key === 'sockHeight') return !!worn.sockColor;
+  if (key === 'hemColor') return worn.kind === 'skirt';
+  if (key === 'hemWidth') return worn.kind === 'skirt' && !!worn.hemColor;
   if (key === 'height') return worn.kind === 'boots';
   return key !== 'flare' || piece !== 'top' || worn.kind === 'coat';
 }
