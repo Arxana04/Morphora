@@ -75,20 +75,25 @@ export function findArm(body: Mask, skin: Mask, w: number, h: number, axis: numb
   let end = low, closed = 0; const outer = (y: number) => runs(y).at(-1)?.[1] ?? 0;
   const apart = (runs(low + 2)[0]?.[1] ?? 0) - last < 0.05 * unit;
   if (!apart) for (let y = low + 1; y < Math.min(h, low + 1.6 * unit); y++) { const want = last + slope * (y - low); closed = outer(y) < want + 0.05 * unit ? closed + 1 : 0; end = y; if (closed > 0.05 * unit) { end = y - closed; break; } }
-  let shoulder = top; for (let y = top; y > neckY - 0.3 * unit; y--) { if (outer(y) < pit + 0.02 * unit) break; shoulder = y; }
+  // An arm that reaches out begins on a line across it, from the armpit up to the shoulder. The cap of the shoulder is body.
+  const centre = (y: number) => { const r = runs(y)[1]; return r ? (r[0] + r[1]) / 2 : null; }, ya = Math.min(low, Math.round(top + 0.15 * unit)), yb = Math.min(low, Math.round(top + 0.9 * unit)), ca = centre(ya), cb = centre(yb);
+  const out = ca !== null && cb !== null && yb > ya ? Math.max(0, (cb - ca) / (yb - ya)) : 0, lean = out > 0.25 ? Math.min(0.9, out) : 0, cut = (y: number) => pit + lean * (top - y);
+  let shoulder = top; for (let y = top; y > neckY - 0.3 * unit; y--) { if (outer(y) < cut(y) + 0.02 * unit) break; shoulder = y; }
   const mask = new Uint8Array(w * h), edge = new Map<number, number>();
   for (let y = shoulder; y <= end; y++) {
-    const e = y < top ? pit : inner.get(y) ?? (y > low ? last + slope * (y - low) : pit); edge.set(y, e);
+    const e = y < top ? cut(y) : inner.get(y) ?? (y > low ? last + slope * (y - low) : pit); edge.set(y, e);
     for (let d = Math.ceil(e); d < w; d++) { const x = axis + side * d; if (x < 0 || x >= w) break; if (body[y * w + x]) mask[y * w + x] = 1; }
   }
   // Fingers that lie on the clothes.
   const bare = new Uint8Array(w * h); for (let y = Math.max(0, low - Math.round(0.5 * unit)); y < Math.min(h, end + 0.4 * unit); y++) for (let d = Math.max(0, Math.round(last - 0.7 * unit)); d < last + unit; d++) { const x = axis + side * d, i = y * w + x; if (x >= 0 && x < w && skin[i] && body[i]) bare[i] = 1; }
   const hand = grow(touching(bare, grow(mask, w, h, 0.05 * unit), w), w, h, 0.015 * unit); for (let i = 0; i < mask.length; i++) if (hand[i] && body[i]) mask[i] = 1;
-  const wide = (outer(Math.round((shoulder + top) / 2)) - pit) || 0.4 * unit, start = { x: axis + side * pit, y: shoulder + 0.4 * (top - shoulder) }, line = trace(mask, w, start);
+  const wide = lean ? Math.hypot(cut(shoulder) - pit, top - shoulder) : (outer(Math.round((shoulder + top) / 2)) - pit) || 0.4 * unit, start = lean ? { x: axis + side * (pit + cut(shoulder)) / 2, y: (shoulder + top) / 2 } : { x: axis + side * pit, y: shoulder + 0.4 * (top - shoulder) }, line = trace(mask, w, start);
   if (!line || line.long < 0.8 * unit) return null;
   void neckHalf;
   // The sleeve begins inside the body, so no gap opens at the shoulder.
-  const first = { x: start.x - side * 0.22 * unit, y: start.y };
+  const long = Math.hypot(1, out), first = lean ? { x: start.x - (side * 0.3 * unit * out) / long, y: start.y - (0.3 * unit) / long } : { x: start.x - side * 0.22 * unit, y: start.y };
+  // The last slice ends at its middle. The fingertips reach on from there.
+  { const p = line.line.at(-1)!, q = line.line.at(-4)!, l = Math.hypot(p.x - q.x, p.y - q.y) || 1, dx = (p.x - q.x) / l, dy = (p.y - q.y) / l; let far = 0; for (let i = 0; i < mask.length; i++) if (mask[i]) { const x = (i % w) - p.x, y = Math.floor(i / w) - p.y, d = x * dx + y * dy; if (d > far && Math.abs(x * dy - y * dx) < 0.4 * unit) far = d; } if (far > 0.02 * unit && far < unit) line.line.push({ x: p.x + dx * far, y: p.y + dy * far }); }
   return { ...limbOf(mask, w, [first, start, ...line.line.slice(1)], Math.max(0.2 * unit, Math.min(0.7 * unit, wide))), edge };
 }
 

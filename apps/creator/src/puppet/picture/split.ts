@@ -385,8 +385,11 @@ function neckOf(body: Mask, w: number, h: number, frame: FaceFrame, chin: number
   const widths: { y: number; a: number; b: number }[] = [];
   for (let y = Math.round(chin + 0.06 * u); y < Math.min(h, chin + 1.4 * u); y++) {
     const x0 = clamp(Math.round(frame.x), 0, w - 1); if (!body[y * w + x0]) continue;
-    let a = x0, b = x0; while (a > 0 && body[y * w + a - 1]) a--; while (b < w - 1 && body[y * w + b + 1]) b++;
+    // Dark cloth and folds can look like hair and leave holes. The row goes on behind them.
+    const reach = (way: 1 | -1) => { let last = x0; for (let x = x0, gap = 0; x > 0 && x < w - 1 && gap < 0.45 * u; ) { x += way; if (body[y * w + x]) { last = x; gap = 0; } else gap++; } return last; }, a = reach(-1), b = reach(1);
     widths.push({ y, a, b });
+    // Below the shoulders nothing can be the neck any more.
+    if (b - a > 3.4 * half) break;
   }
   if (!widths.length) return { x: frame.x, y: chin + 0.4 * u, half: 0.5 * half };
   const narrow = widths.reduce((s, r) => (r.b - r.a < s.b - s.a ? r : s)), wide = Math.min(narrow.b - narrow.a, 1.5 * half), base = widths.find((r) => r.y > narrow.y && r.b - r.a > 1.7 * wide)?.y ?? chin + 0.5 * u;
