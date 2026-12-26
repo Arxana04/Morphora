@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createBridgeClient } from './bridge-client.mjs';
+import { SHEET_TOOLS, sheetHandlers } from './sheet-tools.mjs';
 import { TISSUE_COMMAND, TISSUE_TOOL } from './tissue-tool.mjs';
 
 export const SERVER_INFO = { name: 'morphora', title: 'Morphora Character Studio', version: '1.0.0' };
@@ -19,6 +20,8 @@ Image → 3D (img2threejs): when the user wants an object from a photo added to 
 Photo → character: morphora_character_from_image reads skin, hair, eyes, face and clothing from a picture of one person or drawn character and applies the closest settings in one undo step. The picture stays on this computer. Ask the user which body to use; never infer it. Then compare the photo with fullBody and face screenshots and refine with morphora_design_hair and morphora_update_character. Tell the user what was only estimated and which clothing has no exact match.
 
 Description → character: when the user describes an original character and you can generate images, first settle its body, colors, hair, clothing and props in a short written sheet. Generate separate pictures of that one design on a plain light background: the face close up, the full body from the front, and the full body from the back, arms slightly away from the body, nothing cropped. Keep the sheet identical in every prompt. Save them as PNG and pass all paths together to morphora_character_from_image. Then compare every view with morphora_screenshot and fix hair, face, clothing and colors one group at a time. Build held or worn objects as separate GLB files and import them with a placement, rotation and offset. Model weapons and staffs upright (+Y towards the tip) and pass grip, so the hand closes around the handle. Finish with morphora_play_motion and check that nothing breaks while moving. Report what still differs.
+
+Character sheets: for a new character, morphora_sheet_plan gives a fixed set of pictures and prompts. Draw each with your own image tool and hand it in with morphora_sheet_submit, or use morphora_generate_sheet when you have none. The user approves the master in the studio before the rest. Build only from approved sheets.
 
 Hair: morphora_design_hair grows an editable hairstyle that fits the current head. Start from the closest style, adjust lengths, volume, fringe and colors, then add hand-placed locks for details a preset cannot give (a signature spike, a braid-like strand, an antenna). Check front, side and back screenshots.
 
@@ -411,6 +414,7 @@ export const TOOLS = [
       },
     },
   },
+  ...SHEET_TOOLS,
 ];
 
 const text = (value) => ({ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) });
@@ -466,6 +470,7 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
     return { blobId: await client.upload(data, type, name), name };
   };
   return {
+    ...sheetHandlers({ client, uploadImage, text, tmpDir }),
     async morphora_status() {
       const health = await client.health();
       return [

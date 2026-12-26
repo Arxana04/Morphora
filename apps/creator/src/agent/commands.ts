@@ -1,6 +1,7 @@
 // Studio commands invoked by AI agents through the MCP bridge. Every handler
 // validates its arguments, goes through the same store actions as the UI, and
 // returns plain JSON.
+import { sheetCommands } from '../sheets/commands';
 import {
   BODY_MORPH_DEFINITIONS,
   BODY_PRESETS,
@@ -695,6 +696,8 @@ export const COMMANDS: Record<string, CommandHandler> = {
     return { ...tissueNow(), allowed, ...(reason && { reason }) };
   },
 
+  ...sheetCommands(fetchBlob, blobToDataUrl),
+
   async export_character(args) {
     const { config } = useCreatorStore.getState();
     if (args.format === 'json') return { json: projectJson(config) };
@@ -736,6 +739,12 @@ export function describeCommand(command: string, args: Args): string {
       return args.check ? 'Checked every movement' : args.animation ? 'Animated the character' : args.list ? 'Listed joints' : 'Posed the character';
     case 'tissue_motion':
       return Object.keys(args).length ? 'Changed soft-tissue motion' : 'Read soft-tissue motion';
+    case 'sheet_plan':
+      return 'Read the character sheets';
+    case 'sheet_submit':
+      return 'Handed in a character sheet';
+    case 'sheet_task':
+      return 'Started drawing a character sheet';
     case 'design_outfit':
       return args.remove ? 'Removed designed clothing' : 'Designed clothing';
     case 'play_motion':

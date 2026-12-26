@@ -4,6 +4,7 @@ import { MAX_PROP_SIZE, MIN_PROP_SIZE, PROP_PLACEMENTS, propManager } from '../.
 import { useCreatorStore, type PropPlacement } from '../../store/useCreatorStore';
 import { PICTURE_VIEWS, type PictureView } from '../../photo/pictures';
 import { PhotoToCharacter } from './PhotoToCharacter';
+import { SheetsPanel } from './SheetsPanel';
 import { VideoTo4D } from './VideoTo4D';
 import { AssistantPanel } from './AssistantPanel';
 import { Card, CopyBlock, DropZone, Folding, PanelHeader, StatusDot } from './ui';
@@ -156,6 +157,8 @@ export const CreatePanel: React.FC = () => {
             </div>
           )}
         </Card>
+
+        <SheetsPanel />
 
         <div role="tablist" aria-label="Who builds the character" className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper)] p-1">
           {([['here', 'On this computer', Cpu], ['assistant', 'AI assistant', BotMessageSquare]] as const).map(([id, label, Icon]) => (
