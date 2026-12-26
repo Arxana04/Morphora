@@ -63,3 +63,21 @@ Two faults showed up on both V3 bodies and are fixed: the straps of the built-in
 closed top, and hidden skin showed as notches where a collar stands away from the neck.
 
 The V3 bodies still have no face design sliders, so her face is the V3 face.
+
+## Checks
+
+26 December 2026, on the final code of this branch, on a computer in use:
+
+| Check | Result |
+| --- | --- |
+| Unit tests | 862 of 862 pass with 3 workers. With 9 workers, 6 ran out of time |
+| Browser tests | All 71 pass, but **not in one clean run**. In the full run 65 passed, 1 passed on its second try, 2 `ninja` tests failed and held back the 3 assistant tests. All five `ninja` tests and all three assistant tests then passed on their own |
+| StyleGuard, AniGuard | 75 and 25 pass |
+| Type check, builds, presets, engine, production bundles | Pass |
+| StyleGuard browser tests, Rust on Linux | **Not run** |
+
+Two real faults came out of these runs and are fixed:
+
+- Soft-tissue motion vanished below 10 frames a second, because the solver took every slow frame as a pause.
+- The V3 face shading had been written into a shader file that StyleGuard's Alex and Anya reviews are tied to. That file
+  is back to its reviewed bytes, and the V3 shading is in `packages/material-system/src/modeled.ts`.
