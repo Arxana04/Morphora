@@ -134,7 +134,6 @@ function paint(
   inspection: { value: number },
   anya: boolean,
   outfit: { value: T.Vector3 },
-  modeled = false,
 ) {
   const [, , low, mid, soft, spec, threshold] = ramps[kind];
   // The Shinobi set shares one charcoal fabric across the waist. Use the
@@ -149,7 +148,7 @@ function paint(
     key = mat.customProgramCacheKey;
   const baseKey = key.call(mat);
   mat.customProgramCacheKey = () =>
-    'morphora-anime-v2.1-' + (anya ? 'anya-' : modeled ? 'modeled-' : '') + kind + mat.name + baseKey;
+    'morphora-anime-v2.1-' + (anya ? 'anya-' : '') + kind + mat.name + baseKey;
   mat.onBeforeCompile = (shader, renderer) => {
     // Keep fitted skin masks. Classic Lambert actors have a competing toon pass.
     if (mat.isMeshStandardMaterial) previous.call(mat, shader, renderer);
@@ -208,13 +207,12 @@ function paint(
       vec2 q=vec2(abs(atlas.x-.5),atlas.y);
       vec2 orbit=(q-vec2(.19,.35))/vec2(.158,.115);
       eye=face*(1.-smoothstep(.63,1.07,length(orbit)));
-      tone=mix(diffuse,${modeled ? 'diffuse*.5+.36' : 'diffuse*.74+.18'},face);
-      ${modeled ? 'eye=0.;' : ''}
+      tone=mix(diffuse,diffuse*.74+.18,face);
       ${anya ? 'tone=max(tone,mix(-1.,-.16,face));' : ''}
       shade=mix(vec3(1.,.74,.79),vec3(1.,.85,.88),face);
       float joint=min(abs(bindPoint.y-.472),abs(bindPoint.y-.995));
       tone-=.12*(1.-smoothstep(.002,.015,joint));
-      if(${anya || modeled ? 'false' : 'true'} && bindPoint.y<.705 && abs(bindPoint.x)>.19){
+      if(${anya ? 'false' : 'true'} && bindPoint.y<.705 && abs(bindPoint.x)>.19){
         float crease=min(abs(bindPoint.y-.668),abs(bindPoint.y-.65));
         inkMark+=.32*(1.-smoothstep(.0004,.0015,crease));
       }
@@ -297,8 +295,6 @@ function paint(
 // Outlines live outside the asset subtree so bounds, saves and exports stay clean.
 export function illustrate(root: T.Object3D, parent: T.Object3D) {
   const anya = Boolean(root.getObjectByName('AnyaBody'));
-  // V3 bodies have modeled features. Drawn light on them stays calm, or every curve of the nose casts a band.
-  const modeled = ['AdultFemale', 'AdultMale'].some((name) => root.getObjectByName(name));
   const inspection = { value: 0 };
   const outfit = { value: new T.Vector3() };
   const tee = root.getObjectByName('AnyaCrewTee');
@@ -321,7 +317,7 @@ export function illustrate(root: T.Object3D, parent: T.Object3D) {
     const hulls = mats.map((mat: T.MeshStandardMaterial) => {
       const kind = profile(mat.name);
       if (!restore.has(mat))
-        restore.set(mat, paint(mat, kind, inspection, anya, outfit, modeled));
+        restore.set(mat, paint(mat, kind, inspection, anya, outfit));
       const [ink, width] = ramps[kind];
       return new T.ShaderMaterial({
         defines: kind === 'skin' ? { FACE_HULL: 1, ANYA_FACE: anya } : {},

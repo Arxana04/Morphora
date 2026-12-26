@@ -228,17 +228,19 @@ export function hasHardware({ closure, collar, buttonColor }: TopDesign): boolea
 /** Skin that no camera can reach: under the cloth and away from every opening. */
 function cover(body: BodyForm, sheet: Sheet, margin: number, floor: number): number[] {
   const shell = new Surface(sheet.position.flatMap((p) => [p.x, p.y, p.z]), sheet.triangles());
-  const edges = new Map<string, T.Vector3[]>();
-  const cell = 0.04, key = (x: number, y: number, z: number) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
+  const edges = new Map<string, { at: T.Vector3; reach: number }[]>();
+  const cell = 0.06, key = (x: number, y: number, z: number) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
   for (const [a, b] of sheet.border()) for (const t of [0, 0.5]) {
     const p = sheet.position[a]!.clone().lerp(sheet.position[b]!, t), k = key(p.x, p.y, p.z);
-    edges.set(k, [...(edges.get(k) ?? []), p]);
+    // An edge that stands away from the body lets a camera see further in.
+    const reach = margin + 0.012 + Math.min(0.016, Math.max(0, body.skin.nearest(p).distance - 0.012));
+    edges.set(k, [...(edges.get(k) ?? []), { at: p, reach }]);
   }
   const p = new V(), n = new V();
   const nearEdge = () => {
     for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++)
       for (const q of edges.get(key(p.x + x * cell, p.y + y * cell, p.z + z * cell)) ?? [])
-        if (q.distanceTo(p) < margin + 0.012) return true;
+        if (q.at.distanceTo(p) < q.reach) return true;
     return false;
   };
   const covered = new Uint8Array(body.count);

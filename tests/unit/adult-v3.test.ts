@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { illustrate } from '@character-studio/material-system';
 import { adultBodies, bodyMorphDefinitions, isAdultTemplate, isRiggedBody } from '@character-studio/shared-types';
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -13,7 +15,7 @@ function readGlb(file: string) {
   const accessor = (index: number) => {
     const a = json.accessors[index], view = json.bufferViews[a.bufferView];
     const width = ({ SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 } as Record<string, number>)[a.type]!;
-    const Type = ({ 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array } as Record<number, Float32ArrayConstructor>)[a.componentType]!;
+    const Type = ({ 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array } as unknown as Record<number, Float32ArrayConstructor>)[a.componentType]!;
     const start = (view.byteOffset ?? 0) + (a.byteOffset ?? 0);
     return { width, count: a.count as number, values: new Type(new Uint8Array(bin.subarray(start, start + a.count * width * Type.BYTES_PER_ELEMENT)).buffer) };
   };
@@ -67,5 +69,26 @@ expect(adultBodies[sex]).toBe(record.id);
     const names = mesh(skin).extras.targetNames as string[];
     for (const { key } of bodyMorphDefinitions(adultBodies[sex])) expect(names, key).toContain(key);
     for (const face of ['blinkLeft', 'blinkRight', 'smile', 'frown', 'jawOpen', 'browUp', 'browDown', 'visemeO', 'visemeM']) expect(names).toContain(face);
+  });
+});
+
+describe('the drawn look on a V3 body', () => {
+  const skinShader = (bodyName: string) => {
+    const root = new THREE.Group(), mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'mat_body_skin' })), parent = new THREE.Group();
+    mesh.name = bodyName; root.add(mesh); parent.add(root);
+    const before = mesh.material.onBeforeCompile, effect = illustrate(root, parent);
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    mesh.material.onBeforeCompile(shader as never, {} as never);
+    const key = mesh.material.customProgramCacheKey();
+    effect.dispose();
+    expect(mesh.material.onBeforeCompile).toBe(before);
+    return { key, code: shader.fragmentShader };
+  };
+  it('calms the face, and leaves the reviewed bodies as they are', () => {
+    const v3 = skinShader('AdultFemale'), alex = skinShader('AlexBody');
+    expect(v3.code).toContain('diffuse*.5+.36');
+    expect(alex.code).toContain('diffuse*.74+.18');
+    expect(alex.code).not.toContain('diffuse*.5+.36');
+    expect(v3.key).not.toBe(alex.key);
   });
 });
