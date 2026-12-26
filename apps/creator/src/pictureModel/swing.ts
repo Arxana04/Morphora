@@ -69,7 +69,7 @@ export function addSwing(pieces: Piece[], rig: Rig, height: number): Swing {
 }
 
 /** Limbs are felt as a row of balls. A limb lifts a chain fully up to the first angle to its side, and less and less up to the second. */
-const BEADS = 8, FULL = Math.cos(0.56), NONE = Math.cos(1.2), ACROSS = 1.09, HIGHEST = 1.5, KEEP = 0.35, SINK = 13, SHARE = 0.42, GATHER = 0.8, HEM = 1.15;
+const BEADS = 8, FULL = Math.cos(0.56), NONE = Math.cos(1.2), ACROSS = 1.09, HIGHEST = 1.5, KEEP = 0.35, SINK = 13, SHARE = 0.42, GATHER = 0.8, /** How sharply the cloth may fold outwards at a joint. */ FOLD = 0.5, HEM = 1.15;
 const DOWN = new T.Vector3(0, -1, 0);
 
 interface Strand { chain: Chain; feel: Feel; rest: T.Quaternion[]; reach: T.Vector3[]; length: number[]; at: T.Vector3[]; speed: T.Vector3[]; upright: T.Quaternion; hub: T.Vector3; made: number[]; lift: number[]; beside: number[][]; /** Distance of every joint from the middle of the head and of the neck. */ off: [number, number][] }
@@ -131,7 +131,7 @@ export class Springs {
   }
   /** Which way is out for a chain of a skirt, and how far each of its bones has to turn outwards to clear the legs. */
   private feel(s: Strand, upright: T.Quaternion, base: T.Vector3, balls: [T.Vector3, number, boolean][]) {
-    const up = new T.Vector3(0, 1, 0).applyQuaternion(upright), out = s.chain.out.clone().applyQuaternion(upright), hinge = new T.Vector3().crossVectors(out, up), hub = s.chain.parent.localToWorld(s.hub.clone()), to = base.clone().sub(hub), root = { x: to.dot(out), y: to.dot(up) }, near: [number, number, number, number, boolean][] = [];
+    const up = new T.Vector3(0, 1, 0).applyQuaternion(upright), out = s.chain.out.clone().applyQuaternion(upright), hinge = new T.Vector3().crossVectors(out, up), hub = s.chain.parent.localToWorld(s.hub.clone()), to = base.clone().sub(hub), root = { x: to.dot(out), y: to.dot(up) }; let above = HIGHEST; const near: [number, number, number, number, boolean][] = [];
     for (const [p, r, first] of balls) { to.copy(p).sub(hub); const y = to.dot(up), far = to.addScaledVector(up, -y).length(), x = to.dot(out); if (x > NONE * far) near.push([Math.min(far, x * ACROSS), y, r, smooth(NONE, FULL, x / far), first]); }
     return { hinge, lift: (i: number, here: T.Vector3, dt: number): number => {
       const last = i === s.at.length - 1, long = s.length[i]! * (last ? HEM : 1), gap = this.swing.clear * (i === 0 ? GATHER : 1), flat = here.dot(out), drop = -here.dot(up), free = Math.atan2(flat, drop); let need = i === 0 ? 0 : s.lift[i - 1]! * KEEP;
@@ -143,8 +143,8 @@ export class Springs {
         // The top of the leg stays where it is in the hips, and the cloth was drawn lying on it.
         if (first) turn = Math.min(turn, s.made[i]!); need = Math.max(need, (turn - free) * share * smooth(0, 0.35 * long, along) * Math.min(1, (long + r - far) / r));
       }
-      need = Math.max(0, Math.min(HIGHEST - free, need)); s.lift[i] = need + Math.max(0, s.lift[i]! - need) * Math.exp(-SINK * dt);
-      const turn = free + s.lift[i]!, reach = Math.hypot(flat, drop) * s.length[i]!; root.x += Math.sin(turn) * reach; root.y -= Math.cos(turn) * reach; return s.lift[i]!;
+      need = Math.max(0, Math.min(HIGHEST - free, above + FOLD - free, need)); s.lift[i] = need + Math.max(0, s.lift[i]! - need) * Math.exp(-SINK * dt);
+      const turn = free + s.lift[i]!, reach = Math.hypot(flat, drop) * s.length[i]!; root.x += Math.sin(turn) * reach; root.y -= Math.cos(turn) * reach; above = turn; return s.lift[i]!;
     } };
   }
 }
