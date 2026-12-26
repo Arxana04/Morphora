@@ -5,7 +5,7 @@ export const savePuppet = ({ header, layers, pictures }: Puppet) => {
   const { format: _format, version: _version, parts: _parts, textures, ...rest } = header;
   return writePuppet({
     ...rest,
-    layers: layers.map(({ part, sway, ...data }) => ({ ...data, id: part.id, role: part.role, texture: part.texture, visible: part.visible, ...(part.eye !== undefined && { eye: part.eye }), ...(part.ink && { ink: part.ink }), ...(sway && { sway }) })),
+    layers: layers.map(({ part, sway, limb, ...data }) => ({ ...data, id: part.id, role: part.role, texture: part.texture, visible: part.visible, ...(part.eye !== undefined && { eye: part.eye }), ...(part.ink && { ink: part.ink }), ...(part.clip && { clip: part.clip }), ...(sway && { sway }), ...(limb && { limb }) })),
     pictures: pictures.map((p, i) => ({ bytes: p.bytes, type: textures[i]!.type, size: textures[i]!.size })),
   });
 };

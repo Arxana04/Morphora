@@ -11,16 +11,22 @@ export const safetyPoses: Record<string, Values> = {
   'body against head': { 'head.yaw': 30, 'head.roll': -20, 'body.yaw': -15, 'body.lean': 10, 'body.breath': 1 },
   everything: { 'head.yaw': -30, 'head.pitch': -20, 'head.roll': 20, 'body.yaw': -15, 'body.lean': -10, 'body.breath': 1, 'gaze.x': -1, 'gaze.y': -1, 'mouth.open': 0.6, 'mouth.smile': 0.7, 'brow.up': 1, 'eye.left': 0.5 },
 };
+/** For puppets with arms that move. */
+export const armPoses: Record<string, Values> = {
+  'arms up': { 'arm.left': 75, 'arm.right': 75 }, 'arms bent': { 'elbow.left': 100, 'elbow.right': 100 }, waving: { 'arm.right': 60, 'elbow.right': 80 },
+};
 
 export interface PuppetFinding { pose: string; problem: string }
 const length = (a: Float32Array, i: number, j: number) => Math.hypot(a[3 * i]! - a[3 * j]!, a[3 * i + 1]! - a[3 * j + 1]!, a[3 * i + 2]! - a[3 * j + 2]!);
+
+const area = (p: Float32Array, t: Uint32Array, i: number) => { const a = 3 * t[i]!, b = 3 * t[i + 1]!, c = 3 * t[i + 2]!; return (p[b]! - p[a]!) * (p[c + 1]! - p[a + 1]!) - (p[c]! - p[a]!) * (p[b + 1]! - p[a + 1]!); };
 
 /** Runs every safety pose and reports what breaks: bad numbers, torn triangles, eyes outside the face, loose hair. */
 export function checkPuppet(puppet: Puppet): PuppetFinding[] {
   const found: PuppetFinding[] = [], rooms = puppet.layers.map(roomFor), still = noSway();
   const face = puppet.layers.findIndex((l) => l.part.role === 'face'), hair = puppet.layers.map((l, i) => [l, i] as const).filter(([l]) => l.part.role === 'hair');
   const headPoint = (layer: PuppetLayer, i: number) => layer.weights[3 * i + 2]! > 250;
-  for (const [pose, values] of Object.entries(safetyPoses)) {
+  for (const [pose, values] of Object.entries({ ...safetyPoses, ...(puppet.header.arms?.some(Boolean) && armPoses) })) {
     const v = clampValues(values, puppet.header.limits);
     puppet.layers.forEach((layer, k) => {
       const { points } = moveLayer(puppet, layer, v, still, rooms[k]!);
@@ -30,6 +36,12 @@ export function checkPuppet(puppet: Puppet): PuppetFinding[] {
         const a = layer.triangles[i + e]!, b = layer.triangles[i + ((e + 1) % 3)]!, before = length(layer.points, a, b);
         // Lids and lips may stretch a lot. Nothing may be pulled across the picture.
         if (length(points, a, b) > before * 4 + 0.02) { torn++; break; }
+      }
+      if (puppet.header.drawing === 'painted') {
+        // Flat art that folds over shows its back. Lids and lips may close to nothing, but not turn round.
+        let folded = 0;
+        for (let i = 0; i < layer.triangles.length; i += 3) { const before = area(layer.points, layer.triangles, i), now = area(points, layer.triangles, i); if (Math.abs(before) > 1e-9 && now * Math.sign(before) < -0.05 * Math.abs(before)) folded++; }
+        if (folded > 0.002 * (layer.triangles.length / 3)) found.push({ pose, problem: `"${layer.part.id}" folds over in ${folded} places` });
       }
       if (torn) found.push({ pose, problem: `"${layer.part.id}" is torn in ${torn} places` });
     });

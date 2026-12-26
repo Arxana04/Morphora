@@ -18,7 +18,7 @@ export interface Evidence {
   /** Non-zero where the model saw hair. */
   hair?: Uint8Array;
   /** The head again at higher resolution, for eyes and skin. */
-  closeUp?: { pixels: Pixels; face: Point[]; drawn?: boolean };
+  closeUp?: { pixels: Pixels; face: Point[]; drawn?: boolean; /** Where the head lies in the original image. */ area?: { x: number; y: number; w: number; h: number } };
 }
 
 export interface Foreground {

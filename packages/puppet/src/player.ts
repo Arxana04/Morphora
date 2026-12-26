@@ -21,7 +21,7 @@ void main() {
   vec4 c = texture(art, st);
   // Thin folds of a face turn away for a moment. Only its outline is drawn.
   if (line.a > 0.) { if (facing > .65) discard; color = vec4(line.rgb, 1.); return; }
-  if (soft) { if (c.a < .02) discard; color = c; return; }
+  if (soft) { if (c.a < .004) discard; color = c; return; }
   if (c.a < .5) discard;
   // The picture's colour is already multiplied by its edge.
   color = vec4(c.rgb / c.a, 1.);
@@ -52,7 +52,7 @@ export class PuppetPlayer {
   }
 
   private constructor(readonly canvas: HTMLCanvasElement | OffscreenCanvas, readonly puppet: Puppet, pictures: ImageBitmap[]) {
-    const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true }) as WebGL2RenderingContext | null;
+    const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, stencil: true, premultipliedAlpha: true, preserveDrawingBuffer: true }) as WebGL2RenderingContext | null;
     if (!gl) throw new Error('This browser cannot draw puppets. It needs WebGL 2.');
     this.gl = gl; this.springs = new HairSprings(puppet);
     const { left, right, bottom, top } = puppet.header.canvas;
@@ -102,6 +102,7 @@ export class PuppetPlayer {
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.useProgram(this.program);
     const sy = 2 / this.view.height, sx = (sy * height) / width;
     gl.uniform4f(this.spot.view!, this.view.x, this.view.y, sx, sy); gl.uniform2f(this.spot.pixels!, width, height); gl.uniform1i(this.spot.art!, 0);
+    if (puppet.header.drawing === 'painted') return this.paint(v, frames);
     const shown = this.layers.filter(({ layer }) => (this.shown ? this.shown.has(layer.part.id) : layer.part.visible));
     for (const d of shown) {
       moveLayer(puppet, d.layer, v, this.sway, d.moved, frames);
@@ -131,6 +132,30 @@ export class PuppetPlayer {
     }
     gl.depthMask(true); gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
+  }
+
+  /** Soft-edged art, laid on each other from back to front. A clipped layer shows only on the one that holds it. */
+  private paint(v: Required<Values>, frames: ReturnType<typeof jointFrames>) {
+    const { gl, puppet } = this, by = new Map(this.layers.map((d) => [d.layer.part.id, d]));
+    for (const d of this.layers) {
+      moveLayer(puppet, d.layer, v, this.sway, d.moved, frames);
+      gl.bindBuffer(gl.ARRAY_BUFFER, d.at); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d.moved.points);
+    }
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1f(this.spot.ink!, 0); gl.uniform4f(this.spot.line!, 0, 0, 0, 0);
+    const lay = (d: Drawn) => { gl.bindVertexArray(d.array); gl.bindTexture(gl.TEXTURE_2D, this.textures[d.layer.part.texture]!); gl.drawElements(gl.TRIANGLES, d.count, gl.UNSIGNED_INT, 0); };
+    for (const d of this.layers) {
+      const { id, visible, clip } = d.layer.part, holder = clip === undefined ? undefined : by.get(clip);
+      if (!(this.shown ? this.shown.has(id) : visible)) continue;
+      if (holder) {
+        gl.enable(gl.STENCIL_TEST); gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT); gl.colorMask(false, false, false, false);
+        gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.uniform1i(this.spot.soft!, 0); lay(holder);
+        gl.colorMask(true, true, true, true); gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+      }
+      gl.uniform1i(this.spot.soft!, 1); lay(d);
+      if (holder) gl.disable(gl.STENCIL_TEST);
+    }
+    gl.disable(gl.BLEND); gl.bindVertexArray(null);
   }
 
   /** Shows only these layers, or every visible one again. Exports use it to draw one layer at a time. */

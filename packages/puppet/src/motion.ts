@@ -7,6 +7,9 @@ export function seeded(seed: number): () => number {
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+/** 0 at both ends, 1 in between. */
+const rise = (t: number, seconds: number) => { const e = (x: number) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); }; return Math.min(e(t / 0.35), e((seconds - t) / 0.35)); };
+
 const BLINK = [0.07, 0.04, 0.12] as const;
 /** Lids shut quickly, hold for a moment and open more slowly. `t` is seconds since the blink began. */
 export function blinkAt(t: number): number {
@@ -98,6 +101,16 @@ export const expressions = {
   wink: { label: 'Wink', values: { 'eye.left': 1, 'mouth.smile': 0.6 } },
 } as const satisfies Record<string, { label: string; values: Values }>;
 export type ExpressionId = keyof typeof expressions;
+
+/** Short movements of the arms with the face to match. Each is a function of the seconds since it began. */
+export const gestures = {
+  wave: { label: 'Wave', seconds: 2.6, at: (t: number): Values => { const e = rise(t, 2.6); return { 'arm.right': 48 * e, 'elbow.right': e * (78 + 20 * Math.sin(t * 10)), 'mouth.smile': 0.7 * e, 'head.roll': 4 * e }; } },
+  shrug: { label: 'Shrug', seconds: 1.8, at: (t: number): Values => { const e = rise(t, 1.8); return { 'arm.left': 14 * e, 'arm.right': 14 * e, 'elbow.left': 62 * e, 'elbow.right': 62 * e, 'brow.up': 0.8 * e, 'head.roll': -7 * e }; } },
+  nod: { label: 'Nod', seconds: 1.4, at: (t: number): Values => ({ 'head.pitch': -11 * rise(t, 1.4) * Math.abs(Math.sin(t * 6.5)) }) },
+  shake: { label: 'Shake head', seconds: 1.5, at: (t: number): Values => ({ 'head.yaw': 15 * rise(t, 1.5) * Math.sin(t * 9) }) },
+  cheer: { label: 'Cheer', seconds: 2.2, at: (t: number): Values => { const e = rise(t, 2.2), beat = 6 * Math.sin(t * 12); return { 'arm.left': (66 + beat) * e, 'arm.right': (66 + beat) * e, 'elbow.left': 42 * e, 'elbow.right': 42 * e, 'mouth.smile': 0.9 * e, 'mouth.open': 0.35 * e, 'brow.up': 0.5 * e }; } },
+} as const;
+export type GestureId = keyof typeof gestures;
 
 export const vowels = {
   a: { 'mouth.open': 0.6 }, i: { 'mouth.open': 0.12, 'mouth.smile': 0.5 }, u: { 'mouth.open': 0.12, 'mouth.o': 0.9 }, e: { 'mouth.open': 0.3, 'mouth.smile': 0.35 }, o: { 'mouth.open': 0.4, 'mouth.o': 0.75 },

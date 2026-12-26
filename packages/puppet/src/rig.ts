@@ -60,6 +60,20 @@ export function moveLayer(puppet: Puppet, layer: PuppetLayer, v: Required<Values
     if (!amount) continue;
     for (let i = 0; i < index.length; i++) { const o = 3 * index[i]!; to[o]! += amount * offsets[3 * i]!; to[o + 1]! += amount * offsets[3 * i + 1]!; to[o + 2]! += amount * offsets[3 * i + 2]!; }
   }
+  if (layer.limb && puppet.header.arms) puppet.header.arms.forEach((arm, side) => {
+    const up = v[side ? 'arm.right' : 'arm.left'], bend = v[side ? 'elbow.right' : 'elbow.left'];
+    if (!arm || (!up && !bend)) return;
+    // Both arms rise away from the body. Each point turns by its own share, so sleeves bend instead of breaking.
+    const [[sx, sy], [ex, ey]] = arm, turn = side ? RAD : -RAD;
+    for (let i = 0; i < count; i++) {
+      const a = layer.limb![4 * i + 2 * side]! / 255, b = layer.limb![4 * i + 2 * side + 1]! / 255, o = 3 * i;
+      if (!a && !b) continue;
+      for (const [angle, x, y] of [[b * bend * turn, ex, ey], [a * up * turn, sx, sy]] as const) {
+        const c = Math.cos(angle), s = Math.sin(angle), dx = to[o]! - x, dy = to[o + 1]! - y;
+        to[o] = x + c * dx - s * dy; to[o + 1] = y + s * dx + c * dy;
+      }
+    }
+  });
   const eye = part.eye === undefined ? null : turnAbout((v['gaze.x'] * EYE_YAW) / RAD, (v['gaze.y'] * EYE_PITCH) / RAD, 0, puppet.header.eyes[part.eye]!), ground = identity();
   const middle = puppet.header.joints[2][0], wide = 0.09, [body, neck, head] = frames, m = new Float64Array(12);
   for (let i = 0; i < count; i++) {

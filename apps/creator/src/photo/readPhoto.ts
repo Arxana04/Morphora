@@ -155,12 +155,14 @@ function closeUp(models: PhotoModels, bitmap: ImageBitmap, area: Area, scale: nu
   const found = models.face.detect(canvas).faceLandmarks[0];
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const read = settle(found?.map((p) => ({ x: p.x * canvas.width, y: p.y * canvas.height, z: p.z * canvas.width })), pixels, findForeground(pixels, toLab(pixels)).mask);
-  return read && { pixels, ...read };
+  return read && { pixels, ...read, area: head };
 }
 
 export interface PhotoInput {
   pixels: Pixels;
   evidence: Evidence;
+  /** The part of the original image that `pixels` shows. */
+  area: { x: number; y: number; w: number; h: number };
   /** Set when the models could not be used and only pixels were read. */
   modelNote?: string;
 }
@@ -210,7 +212,7 @@ export async function readPhoto(blob: Blob, { useModels = true, behind = false }
         const person = personMask(models, flat, w, h);
         const inside = transparent ? Uint8Array.from({ length: w * h }, (_, i) => pixels.data[i * 4 + 3]!) : person;
         evidence.person = person;
-        if (behind) return { pixels, evidence, modelNote };
+        if (behind) return { pixels, evidence, area, modelNote };
         evidence.hair = hairMask(models, flat, w, h);
         Object.assign(evidence, settle(findLandmarks(models, flat, pixels, inside), pixels, findForeground(pixels, toLab(pixels), person, evidence.hair).mask, inside));
         if (evidence.face) evidence.closeUp = closeUp(models, bitmap, area, area.w / w, evidence.face);
@@ -218,7 +220,7 @@ export async function readPhoto(blob: Blob, { useModels = true, behind = false }
         modelNote = 'The face models could not run in this browser. Colors and shapes were read from the pixels alone, which is less accurate.';
       }
     }
-    return { pixels, evidence, modelNote };
+    return { pixels, evidence, area, modelNote };
   } finally {
     bitmap.close();
   }
