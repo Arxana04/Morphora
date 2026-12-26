@@ -7,6 +7,8 @@ export interface DrawOptions {
   /** Where Antigravity keeps its conversations. */
   brain?: string;
   timeoutMs?: number;
+  /** Ends the command when the user presses Stop. */
+  signal?: AbortSignal;
 }
 
 export function findAgy(env?: NodeJS.ProcessEnv, home?: string): string | null;

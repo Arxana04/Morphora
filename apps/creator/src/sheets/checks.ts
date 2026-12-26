@@ -3,7 +3,7 @@ import { couldBeSkin } from '../photo/regions';
 import { distance, labAt, palette, toLab, typicalColor, type Lab, type Pixels, type Swatch } from '../photo/color';
 import type { CheckId, SheetRecipe } from './recipes';
 
-export const limits = { heightLines: 0.015, outline: 0.93, colour: 6, secondFigure: 0.02, unevenBackground: 0.05 } as const;
+export const limits = { heightLines: 0.015, outline: 0.93, colour: 6, secondFigure: 0.02, unevenBackground: 0.05, finger: 0.06 } as const;
 
 /** One figure, cut from a plain background and measured in shares of its own height. */
 export interface Figure {
@@ -109,8 +109,9 @@ export function overlap(a: Figure, b: Figure, mirror: boolean): number {
 }
 
 /** Where skin shows in the head: its share, and how far to the right of the middle it lies, -1 to 1. */
-export function headSkin(f: Figure): { share: number; side: number } {
-  const end = f.top + 0.13 * tall(f);
+export function headSkin(f: Figure, close = false): { share: number; side: number } {
+  // A close-up is all head down to the chin, so there the top eighth would only show hair.
+  const end = f.top + (close ? 0.65 : 0.13) * tall(f);
   let left = f.width, right = 0, skin = 0, all = 0, sum = 0;
   for (let y = f.top; y < end; y++) for (let x = f.left; x <= f.right; x++) {
     const i = y * f.width + x;
@@ -121,20 +122,64 @@ export function headSkin(f: Figure): { share: number; side: number } {
   return { share: all ? skin / all : 0, side: skin ? (2 * (sum / skin - left)) / Math.max(1, right - left) - 1 : 0 };
 }
 
+/** Fingertips, going down from the top: a tip is a piece that starts by itself and stands clear for a while before it joins a longer one. */
+export function fingertips(f: Figure): { x: number; at: number }[] {
+  const least = limits.finger * tall(f), out: { x: number; at: number }[] = [];
+  let open: { x: number; y: number; a: number; b: number }[] = [];
+  for (let y = f.top; y <= f.bottom; y++) {
+    const now: typeof open = [];
+    for (let x = f.left, start = -1; x <= f.right + 1; x++) {
+      const on = x <= f.right && f.mask[y * f.width + x] === 1;
+      if (on && start < 0) start = x;
+      if (on || start < 0) continue;
+      const from = open.filter((p) => p.a < x && p.b > start).sort((m, n) => m.y - n.y);
+      for (const p of from.slice(1)) if (y - p.y >= least) out.push({ x: p.x, at: (p.y - f.top) / tall(f) });
+      now.push({ x: from[0]?.x ?? (start + x) / 2, y: from[0]?.y ?? y, a: start, b: x });
+      start = -1;
+    }
+    for (const p of open) if (!now.some((q) => p.a < q.b && p.b > q.a) && y - p.y >= least) out.push({ x: p.x, at: (p.y - f.top) / tall(f) });
+    open = now;
+  }
+  for (const p of open) out.push({ x: p.x, at: (p.y - f.top) / tall(f) });
+  return out.sort((a, b) => a.x - b.x);
+}
+
 export interface CheckResult { id: CheckId; label: string; ok: boolean; /** Not measured: something needed is not there yet. */ skipped?: boolean; detail: string }
-const names: Record<CheckId, string> = { 'one-figure': 'One whole figure', background: 'Plain background', 'height-lines': 'Heights match the front', 'outline-back': 'Outline matches the front', 'outline-sides': 'Both sides match', colours: 'Same colours', 'facing-left': 'Faces left', 'facing-right': 'Faces right', 'facing-away': 'Seen from behind' };
+const names: Record<CheckId, string> = { 'one-figure': 'One whole figure', background: 'Plain background', 'height-lines': 'Heights match the front', 'outline-back': 'Outline matches the front', 'outline-sides': 'Both sides match', colours: 'Same colours', 'facing-left': 'Faces left', 'facing-right': 'Faces right', 'facing-away': 'Seen from behind', 'one-object': 'One whole object', 'same-head': 'Same head as the front', 'five-fingers': 'Five fingers', 'thumb-left': 'Thumb on the left', 'thumb-right': 'Thumb on the right', fabric: 'Colour of the clothes' };
 const percent = (v: number) => (100 * v).toFixed(1) + '%';
 
-export function checkSheet(r: SheetRecipe, image: Pixels, others: { master?: Pixels; opposite?: Pixels }): CheckResult[] {
-  const f = readFigure(image), master = others.master && readFigure(others.master);
+export function checkSheet(r: SheetRecipe, image: Pixels, others: { master?: Pixels; opposite?: Pixels; head?: Pixels }): CheckResult[] {
+  const f = readFigure(image), master = others.master && readFigure(others.master), close = r.shape === 'square';
   const run = (id: CheckId): Omit<CheckResult, 'id' | 'label'> => {
-    if (f.bottom < 0) return { ok: false, detail: 'No figure was found on the background.' };
+    if (f.bottom < 0 && id !== 'fabric') return { ok: false, detail: 'No figure was found on the background.' };
     const share = tall(f) / f.height, wait = (what: string) => ({ ok: true, skipped: true, detail: `Waits for ${what}.` });
     switch (id) {
       case 'one-figure':
         if (f.touches) return { ok: false, detail: 'The figure touches the edge of the picture. Leave space on every side.' };
         if (f.loose > limits.secondFigure) return { ok: false, detail: f.second > limits.secondFigure ? `Something as large as ${percent(f.second)} of the figure stands apart from it. Show one figure only.` : `Shadows or marks on the background add up to ${percent(f.loose)} of the drawing. Keep the background one flat colour with no shadow on the floor.` };
         return share < 0.6 ? { ok: false, detail: `The figure fills only ${percent(share)} of the height. Make it larger.` } : { ok: true, detail: `Fills ${percent(share)} of the height.` };
+      case 'one-object':
+        if (f.touches) return { ok: false, detail: 'It touches the edge of the picture. Leave space on every side.' };
+        if (f.loose > limits.secondFigure) return { ok: false, detail: f.second > limits.secondFigure ? `Something as large as ${percent(f.second)} of it stands apart. Show one object only.` : `Shadows or marks on the background add up to ${percent(f.loose)} of the drawing. Keep the background one flat colour.` };
+        return Math.max(share, (f.right - f.left + 1) / f.width) < 0.5 ? { ok: false, detail: 'It fills less than half of the picture. Make it larger.' } : { ok: true, detail: 'One object, nothing cropped.' };
+      case 'same-head': {
+        if (!others.head) return wait('the face from the front');
+        const same = overlap(readFigure(others.head), f, false);
+        return { ok: same >= limits.outline, detail: `${percent(same)} overlap with the outline of the neutral face. At least ${percent(limits.outline)}.` };
+      }
+      case 'five-fingers': { const n = fingertips(f).length; return { ok: n === 5, detail: `${n} separate ${n === 1 ? 'fingertip' : 'fingertips'} found.` }; }
+      case 'thumb-left': case 'thumb-right': {
+        const tips = fingertips(f);
+        if (tips.length < 2) return { ok: false, detail: 'The fingers are not clear enough to find the thumb.' };
+        // With the fingers pointing up, the thumb starts lowest.
+        const thumb = tips.reduce((m, t) => (t.at > m.at ? t : m)), left = thumb === tips[0], right = thumb === tips[tips.length - 1];
+        return { ok: id === 'thumb-left' ? left : right, detail: left || right ? `The thumb is on the ${left ? 'left' : 'right'}.` : 'The lowest fingertip is not at the edge of the hand.' };
+      }
+      case 'fabric': {
+        if (!master) return wait('the master');
+        const cloth = typicalColor(Array.from({ length: 2000 }, (_, k) => labAt(f.lab, Math.floor((k * f.width * f.height) / 2000)))), off = Math.min(...master.colours.filter((c) => c.share >= 0.05).map((c) => distance(c.color, cloth)));
+        return { ok: off <= limits.colour, detail: `Difference ${off.toFixed(1)} from the closest main colour. Limit ${limits.colour}.` };
+      }
       case 'background': return f.uneven > (r.shape === 'square' ? 0.4 : limits.unevenBackground) ? { ok: false, detail: `${percent(f.uneven)} of the border is not the background colour. Use one flat colour.` } : { ok: true, detail: 'One flat colour.' };
       case 'height-lines': {
         if (!master) return wait('the master');
@@ -158,11 +203,11 @@ export function checkSheet(r: SheetRecipe, image: Pixels, others: { master?: Pix
         return { ok: worst <= limits.colour, detail: `Largest difference ${worst.toFixed(1)} over ${main.length} main colours. Limit ${limits.colour}.` };
       }
       case 'facing-left': case 'facing-right': {
-        const { share: skin, side } = headSkin(f), want = id === 'facing-left' ? -1 : 1;
+        const { share: skin, side } = headSkin(f, close), want = id === 'facing-left' ? -1 : 1;
         return { ok: skin > 0.05 && side * want > 0.05, detail: skin <= 0.05 ? 'No face is visible.' : `The face is on the ${side < 0 ? 'left' : 'right'} of the head.` };
       }
       case 'facing-away': {
-        const now = headSkin(f).share, front = master ? headSkin(master).share : 0.4;
+        const now = headSkin(f, close).share, front = master ? headSkin(master).share : 0.4;
         return { ok: now < 0.35 * front, detail: `Skin covers ${percent(now)} of the head${master ? `, and ${percent(front)} from the front` : ''}.` };
       }
     }

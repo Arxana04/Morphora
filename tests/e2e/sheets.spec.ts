@@ -39,6 +39,10 @@ test('plans, measures, approves and hands over character sheets', async ({ page 
   await expect(row(page, 'body.front')).toHaveCount(0);
   await page.getByTestId('sheets-age').selectOption('adult'); await expect(row(page, 'body.front')).toBeVisible();
 
+  // Pictures nobody has to draw stay folded away.
+  await expect(row(page, 'hand.left-back')).toBeHidden();
+  await page.getByTestId('sheets-group-hands').locator('summary').click(); await expect(row(page, 'hand.left-back')).toBeVisible();
+
   // Two figures miss a check. One figure passes, and still waits for a person.
   await page.getByTestId('sheet-drop-master').locator('input').setInputFiles(await picture(page, 'front', true));
   await expect(row(page, 'master')).toHaveAttribute('data-state', 'failed'); await expect(row(page, 'master')).toContainText('Show one figure only');

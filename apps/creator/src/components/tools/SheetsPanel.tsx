@@ -1,6 +1,6 @@
 import React from 'react';
-import { Check, Copy, Trash2 } from 'lucide-react';
-import { allowAntigravity, approveSheet, clearSheets, loadSheets, MAX_TRIES, plan, promptOf, removeSheet, setBrief, submitSheet, useApproved as handOver, useSheets, type SheetState } from '../../sheets/sheetStore';
+import { Check, Copy, Square, Trash2 } from 'lucide-react';
+import { allowAntigravity, approveSheet, clearSheets, loadSheets, MAX_TRIES, plan, promptOf, removeSheet, runningJob, setBrief, stopJob, submitSheet, useApproved as handOver, useSheets, type PlanItem, type SheetState } from '../../sheets/sheetStore';
 import type { SheetAge, SheetBrief } from '../../sheets/recipes';
 import { DropZone, Folding, useCopy } from './ui';
 
@@ -13,10 +13,40 @@ const tones: Record<SheetState, string> = { missing: 'text-[#A19CB5]', waiting: 
 export const SheetsPanel: React.FC = () => {
   const set = useSheets(), [open, setOpen] = React.useState('master'), [busy, setBusy] = React.useState(''), [error, setError] = React.useState(''), [copied, copy] = useCopy(), [sent, setSent] = React.useState(0);
   React.useEffect(() => { void loadSheets(); }, []);
-  const items = plan(set), done = items.filter((i) => i.state === 'approved').length;
+  const items = plan(set), main = items.filter((i) => !i.extra), done = main.filter((i) => i.state === 'approved').length;
+  const groups = [...new Set(items.filter((i) => i.extra).map((i) => i.group))];
+  // The clock only runs while something is drawn, so a helper that went away disappears from here too.
+  const [, tick] = React.useState(0), job = runningJob();
+  React.useEffect(() => { if (!set.job) return; const t = window.setInterval(() => tick((n) => n + 1), 1000); return () => window.clearInterval(t); }, [set.job]);
   const take = async (id: string, file: File) => { setBusy(id); setError(''); try { await submitSheet(id, file, 'Added by hand'); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(''); } };
+  const row = (item: PlanItem) => {
+      const sheet = set.sheets[item.id], shown = open === item.id;
+      return (
+        <li key={item.id} data-testid={`sheet-${item.id}`} data-state={item.state} className="rounded-md border border-[var(--line)] bg-[var(--paper)]">
+          <button type="button" aria-expanded={shown} onClick={() => setOpen(shown ? '' : item.id)} className="flex w-full cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-left"><span>{item.label}</span><span className={`text-[10px] ${tones[item.state]}`}>{busy === item.id ? 'Measuring…' : words[item.state]}</span></button>
+          {shown && (
+            <div className="space-y-2 border-t border-[var(--line)] p-2">
+              {sheet && <img src={sheet.url} alt={`${item.label} of the character`} className="max-h-64 w-full object-contain" />}
+              {sheet && <ul className="space-y-1">{sheet.checks.map((c) => <li key={c.id} className="flex gap-1.5"><span className={c.skipped ? 'text-[#7E7994]' : c.ok ? 'text-[#A5E3B8]' : 'text-[#FFB4A8]'}>{c.skipped ? 'Not measured' : c.ok ? 'Pass' : 'Miss'}</span><span className="text-[var(--muted)]">{c.label}. {c.detail}</span></li>)}</ul>}
+              {item.blocked && <p className="text-[var(--muted)]">{item.blocked}</p>}
+              {item.state === 'failed' && item.tries >= MAX_TRIES && <p className="text-[#FFD59A]">{item.tries} tries missed a check. Look at the picture and decide.</p>}
+              {!item.blocked && item.state !== 'approved' && (
+                <>
+                  <button type="button" data-testid={`sheet-copy-${item.id}`} className={button} onClick={() => copy(item.id, promptOf(item.id))}><Copy className="mr-1 inline size-3" />{copied === item.id ? 'Copied' : 'Copy the prompt'}</button>
+                  <DropZone compact testId={`sheet-drop-${item.id}`} accept="image/png,image/jpeg,image/webp" title={sheet ? 'Replace the picture' : 'Drop the finished picture'} hint="PNG, JPEG or WebP" onFile={(f) => void take(item.id, f)} />
+                </>
+              )}
+              {sheet && <div className="flex gap-1.5">
+                {!sheet.approved && <button type="button" data-testid={`sheet-approve-${item.id}`} className={button} onClick={() => approveSheet(item.id, true)}><Check className="mr-1 inline size-3" />{item.state === 'failed' ? 'Use it anyway' : 'Approve'}</button>}
+                <button type="button" data-testid={`sheet-remove-${item.id}`} className={button} onClick={() => removeSheet(item.id)}><Trash2 className="mr-1 inline size-3" />Remove</button>
+              </div>}
+            </div>
+          )}
+        </li>
+      );
+  };
   return (
-    <Folding testId="sheets-open" title={`No pictures yet? Character sheets${done ? ` (${done} of ${items.length})` : ''}`} open={Object.keys(set.sheets).length > 0}>
+    <Folding testId="sheets-open" title={`No pictures yet? Character sheets${done ? ` (${done} of ${main.length})` : ''}`} open={Object.keys(set.sheets).length > 0}>
       <div data-testid="sheets-panel" className="space-y-2.5 text-[11px] text-[var(--ink)]">
         <p className="leading-relaxed text-[var(--muted)]">Describe a character, have each picture drawn, and check that every view shows the same person before anything is built.</p>
         <label className="block space-y-1">Your character
@@ -29,32 +59,16 @@ export const SheetsPanel: React.FC = () => {
         <label className="flex items-start gap-2 leading-relaxed"><input type="checkbox" data-testid="sheets-antigravity" checked={set.antigravity} onChange={(e) => allowAntigravity(e.target.checked)} className="mt-0.5" />
           <span>Let a connected assistant draw with Antigravity on this computer. The description and approved pictures then go to Google through your own account, and use its limits. Google may use them to improve its products unless you turn that off in Antigravity.</span></label>
         {(error || set.error) && <p role="alert" data-testid="sheets-error" className="text-[#FFB4A8]">{error || set.error}</p>}
-        <ul className="space-y-1">{items.map((item) => {
-          const sheet = set.sheets[item.id], shown = open === item.id;
-          return (
-            <li key={item.id} data-testid={`sheet-${item.id}`} data-state={item.state} className="rounded-md border border-[var(--line)] bg-[var(--paper)]">
-              <button type="button" aria-expanded={shown} onClick={() => setOpen(shown ? '' : item.id)} className="flex w-full cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-left"><span>{item.label}</span><span className={`text-[10px] ${tones[item.state]}`}>{busy === item.id ? 'Measuring…' : words[item.state]}</span></button>
-              {shown && (
-                <div className="space-y-2 border-t border-[var(--line)] p-2">
-                  {sheet && <img src={sheet.url} alt={`${item.label} of the character`} className="max-h-64 w-full object-contain" />}
-                  {sheet && <ul className="space-y-1">{sheet.checks.map((c) => <li key={c.id} className="flex gap-1.5"><span className={c.skipped ? 'text-[#7E7994]' : c.ok ? 'text-[#A5E3B8]' : 'text-[#FFB4A8]'}>{c.skipped ? 'Not measured' : c.ok ? 'Pass' : 'Miss'}</span><span className="text-[var(--muted)]">{c.label}. {c.detail}</span></li>)}</ul>}
-                  {item.blocked && <p className="text-[var(--muted)]">{item.blocked}</p>}
-                  {item.state === 'failed' && item.tries >= MAX_TRIES && <p className="text-[#FFD59A]">{item.tries} tries missed a check. Look at the picture and decide.</p>}
-                  {!item.blocked && item.state !== 'approved' && (
-                    <>
-                      <button type="button" data-testid={`sheet-copy-${item.id}`} className={button} onClick={() => copy(item.id, promptOf(item.id))}><Copy className="mr-1 inline size-3" />{copied === item.id ? 'Copied' : 'Copy the prompt'}</button>
-                      <DropZone compact testId={`sheet-drop-${item.id}`} accept="image/png,image/jpeg,image/webp" title={sheet ? 'Replace the picture' : 'Drop the finished picture'} hint="PNG, JPEG or WebP" onFile={(f) => void take(item.id, f)} />
-                    </>
-                  )}
-                  {sheet && <div className="flex gap-1.5">
-                    {!sheet.approved && <button type="button" data-testid={`sheet-approve-${item.id}`} className={button} onClick={() => approveSheet(item.id, true)}><Check className="mr-1 inline size-3" />{item.state === 'failed' ? 'Use it anyway' : 'Approve'}</button>}
-                    <button type="button" data-testid={`sheet-remove-${item.id}`} className={button} onClick={() => removeSheet(item.id)}><Trash2 className="mr-1 inline size-3" />Remove</button>
-                  </div>}
-                </div>
-              )}
-            </li>
-          );
-        })}</ul>
+        {job && <div role="status" data-testid="sheets-job" className="flex items-center justify-between gap-2 rounded-md border border-[#7C5CFF] p-2">
+          <span>{job.stop ? 'Stopping…' : `Antigravity is drawing “${items.find((i) => i.id === job.sheet)?.label ?? job.sheet}”, ${Math.round((Date.now() - job.since) / 1000)} s`}</span>
+          <button type="button" data-testid="sheets-stop" className={button} disabled={job.stop} onClick={stopJob}><Square className="mr-1 inline size-3" />Stop</button>
+        </div>}
+        <ul className="space-y-1">{main.map(row)}</ul>
+        <p className="leading-relaxed text-[var(--muted)]">More pictures, if you want them. The builder uses the ones above. These are kept as references for work by hand.</p>
+        {groups.map((g) => {
+          const own = items.filter((i) => i.extra && i.group === g), kept = own.filter((i) => i.state === 'approved').length;
+          return <details key={g} data-testid={`sheets-group-${g.toLowerCase().replaceAll(' ', '-')}`} className="rounded-md border border-[var(--line)] p-2"><summary className="cursor-pointer">{g} <span className="text-[var(--muted)]">{kept} of {own.length}</span></summary><ul className="mt-2 space-y-1">{own.map(row)}</ul></details>;
+        })}
         <div className="flex flex-wrap gap-1.5">
           <button type="button" data-testid="sheets-use" disabled={!set.sheets.master?.approved} className={button} onClick={() => setSent(handOver())}>Use the approved pictures</button>
           <button type="button" data-testid="sheets-clear" className={button} disabled={!Object.keys(set.sheets).length && !set.brief.description} onClick={() => { if (window.confirm('Remove this description and all its pictures?')) clearSheets(); }}>Start over</button>

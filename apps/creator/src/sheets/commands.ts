@@ -1,7 +1,7 @@
 // What an agent may do with character sheets: read the plan, start a set, hand in a picture. Approval is not here.
 import { passed } from './checks';
 import { recipe } from './recipes';
-import { loadSheets, MAX_TRIES, plan, promptOf, setBrief, submitSheet, useSheets } from './sheetStore';
+import { loadSheets, MAX_TRIES, plan, promptOf, reportJob, setBrief, startJob, submitSheet, useSheets } from './sheetStore';
 
 type Args = Record<string, unknown>;
 const only = (args: Args, ...keys: string[]) => {
@@ -43,6 +43,12 @@ export const sheetCommands = (fetchBlob: (id: unknown) => Promise<Blob>, toDataU
     if (item.blocked) throw new Error(item.blocked);
     if (item.state === 'approved' || item.state === 'ready') throw new Error('This sheet has a picture that passed. Ask the user to look at it.');
     if (item.tries >= MAX_TRIES) throw new Error(`${item.tries} tries missed a check. Ask the user to look at it in the studio.`);
+    startJob(id);
     return { prompt: promptOf(id), references: await Promise.all(item.references.map(async (r) => ({ sheet: r, dataUrl: await toDataUrl(sheets[r]!.blob) }))) };
+  },
+  /** The drawing helper reports in every few seconds and learns whether the user pressed Stop. */
+  async sheet_job(args) {
+    only(args, 'sheet', 'done');
+    return reportJob(String(args.sheet), args.done === true);
   },
 });

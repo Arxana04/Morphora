@@ -47,13 +47,30 @@ describe('drawing with the Antigravity command', () => {
     await expect(drawWithAntigravity({ prompt: 'x', folder, command: agy(done), brain })).rejects.toThrow('One runs at a time');
     await slow;
   });
+  it('ends the command when the user stops it, and can draw again', async () => {
+    const pid = path.join(base, 'pid'), halt = new AbortController();
+    const run = drawWithAntigravity({ prompt: 'x', folder, command: agy(`fs.writeFileSync(${JSON.stringify(pid)}, String(process.pid)); setInterval(() => {}, 1000)`), brain, signal: halt.signal });
+    await vi.waitFor(() => expect(fs.readFileSync(pid, 'utf8')).not.toBe(''), 4000);
+    halt.abort();
+    await expect(run).rejects.toThrow('The user stopped');
+    expect(() => process.kill(Number(fs.readFileSync(pid, 'utf8')), 0)).toThrow();
+    await expect(drawWithAntigravity({ prompt: 'x', folder, command: agy(`fs.writeFileSync(brain + '/again.png', png); ${done}`), brain })).resolves.toBeDefined();
+  });
+  it('asks the studio while drawing, and hands nothing in after a stop', async () => {
+    const command = vi.fn(async (name: string) => (name === 'sheet_task' ? { prompt: 'P', references: [] } : { stop: true }));
+    const draw = ({ signal }: { signal: AbortSignal }) => new Promise((_, fail) => signal.addEventListener('abort', () => fail(new Error('The user stopped this picture'))));
+    const tools = sheetHandlers({ client: { command }, uploadImage: async () => ({ blobId: 'b' }), text: (v: unknown) => v, tmpDir: folder, draw, every: 10 } as never);
+    await expect(tools.morphora_generate_sheet({ sheet: 'master' })).rejects.toThrow('stopped');
+    expect(command).toHaveBeenLastCalledWith('sheet_job', { sheet: 'master', done: true });
+    expect(command.mock.calls.some(([name]) => name === 'sheet_submit')).toBe(false);
+  });
   it('hands the result to the studio and clears the job folder', async () => {
     const made = path.join(base, 'made.png'); fs.writeFileSync(made, PNG);
     const command = vi.fn(async (name: string) => (name === 'sheet_task' ? { prompt: 'P', references: [{ dataUrl: `data:image/png;base64,${PNG.toString('base64')}` }] } : { passed: true }));
     const draw = vi.fn(async ({ references }: { references: string[] }) => { expect(fs.readFileSync(references[0]!)).toEqual(PNG); return { file: made, seconds: 1 }; });
     const tools = sheetHandlers({ client: { command }, uploadImage: async () => ({ blobId: 'b' }), text: (v: unknown) => ({ type: 'text', text: JSON.stringify(v) }), tmpDir: folder, draw } as never);
     const result = await tools.morphora_generate_sheet({ sheet: 'master' });
-    expect(command).toHaveBeenLastCalledWith('sheet_submit', { sheet: 'master', blobId: 'b', source: 'Drawn with Antigravity' });
+    expect(command).toHaveBeenCalledWith('sheet_submit', { sheet: 'master', blobId: 'b', source: 'Drawn with Antigravity' });
     expect(result[0]).toMatchObject({ type: 'image', mimeType: 'image/png' });
     expect(fs.readdirSync(folder)).toEqual([]);
   });

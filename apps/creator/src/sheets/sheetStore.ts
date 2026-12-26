@@ -11,10 +11,12 @@ export interface SheetSet {
   /** The user lets agents on this computer run Antigravity for this set. */
   antigravity: boolean;
   loaded: boolean; error: string;
+  /** The picture Antigravity is drawing now. `seen` is the last time its helper asked whether to go on. */
+  job: { sheet: string; since: number; seen: number; stop: boolean } | null;
 }
 /** A failed picture gets two more tries, then a person decides. */
 export const MAX_TRIES = 3;
-const EMPTY: SheetSet = { brief: { description: '', style: 'semi-realistic', age: 'unknown' }, sheets: {}, antigravity: false, loaded: false, error: '' };
+const EMPTY: SheetSet = { brief: { description: '', style: 'semi-realistic', age: 'unknown' }, sheets: {}, antigravity: false, loaded: false, error: '', job: null };
 export const useSheets = create<SheetSet>(() => EMPTY);
 
 // ---- Storage ----------------------------------------------------------------
@@ -44,13 +46,31 @@ export const loadSheets = () => (loading ??= (async () => {
   useSheets.setState({ loaded: true });
 })());
 
+// ---- One picture at a time ---------------------------------------------------
+/** The helper asks every few seconds. After this long without a word it is gone. */
+export const JOB_SILENCE = 15_000;
+export const runningJob = (now = Date.now()) => { const { job } = useSheets.getState(); return job && now - job.seen < JOB_SILENCE ? job : null; };
+export function startJob(sheet: string) {
+  const other = runningJob();
+  if (other) throw new Error('Another picture is being drawn. One runs at a time.');
+  useSheets.setState({ job: { sheet, since: Date.now(), seen: Date.now(), stop: false } });
+}
+/** The helper reports in, and learns whether the user pressed Stop. */
+export function reportJob(sheet: string, done: boolean): { stop: boolean } {
+  const { job } = useSheets.getState();
+  if (job?.sheet !== sheet) return { stop: true };
+  useSheets.setState({ job: done ? null : { ...job, seen: Date.now() } });
+  return { stop: job.stop };
+}
+export function stopJob() { useSheets.setState(({ job }) => ({ job: job && { ...job, stop: true } })); }
+
 // ---- Plan -------------------------------------------------------------------
-export interface PlanItem { id: string; label: string; group: SheetRecipe['group']; state: SheetState; /** Why it cannot be drawn yet. */ blocked?: string; references: string[]; shape: SheetRecipe['shape']; tries: number; checks: CheckResult[] }
+export interface PlanItem { id: string; label: string; group: SheetRecipe['group']; state: SheetState; /** Why it cannot be drawn yet. */ blocked?: string; references: string[]; shape: SheetRecipe['shape']; tries: number; checks: CheckResult[]; /** Not needed to build a character. */ extra?: boolean }
 export function plan({ brief, sheets }: Pick<SheetSet, 'brief' | 'sheets'> = useSheets.getState()): PlanItem[] {
   return recipes.filter((r) => !r.adultsOnly || brief.age === 'adult').map((r) => {
     const s = sheets[r.id], open = r.references.filter((id) => !sheets[id]?.approved);
     const blocked = !brief.description.trim() ? 'Describe the character first.' : open.length ? `Waits for your approval of ${open.map((id) => recipe(id)!.label.toLowerCase()).join(' and ')}.` : undefined;
-    return { id: r.id, label: r.label, group: r.group, state: !s ? (blocked ? 'waiting' : 'missing') : s.approved ? 'approved' : passed(s.checks) ? 'ready' : 'failed', ...(blocked && { blocked }), references: r.references, shape: r.shape, tries: s?.tries ?? 0, checks: s?.checks ?? [] };
+    return { id: r.id, label: r.label, group: r.group, state: !s ? (blocked ? 'waiting' : 'missing') : s.approved ? 'approved' : passed(s.checks) ? 'ready' : 'failed', ...(blocked && { blocked }), references: r.references, shape: r.shape, tries: s?.tries ?? 0, checks: s?.checks ?? [], ...(r.extra && { extra: true }) };
   });
 }
 export function promptOf(id: string): string {
@@ -90,8 +110,7 @@ export async function submitSheet(id: string, blob: Blob, source: string): Promi
   const prompt = promptOf(id), { sheets } = useSheets.getState(), pixels = (key: string) => (sheets[key] ? readPixels(sheets[key].blob) : undefined);
   let image: Pixels;
   try { image = await readPixels(blob); } catch { throw new Error('This file could not be read as a picture.'); }
-  const opposite = id === 'turnaround.left' ? 'turnaround.right' : id === 'turnaround.right' ? 'turnaround.left' : '';
-  const checks = checkSheet(r, image, { master: id === 'master' ? undefined : await pixels('master'), opposite: await pixels(opposite) });
+  const checks = checkSheet(r, image, { master: id === 'master' ? undefined : await pixels('master'), opposite: r.pair ? await pixels(r.pair) : undefined, head: r.checks.includes('same-head') ? await pixels('head.front') : undefined });
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())), (b) => b.toString(16).padStart(2, '0')).join('');
   const old = useSheets.getState().sheets[id];
   if (old?.approved) throw new Error('The user has approved this picture already. Only they can remove it.');
@@ -109,7 +128,7 @@ export function approveSheet(id: string, despiteMisses = false) {
   useSheets.setState((state) => ({ sheets: { ...state.sheets, [id]: { ...s, approved: true } } })); void keep();
 }
 
-const views = { master: 'body', 'head.front': 'face', 'head.back': 'headBack', 'turnaround.back': 'bodyBack' } as const;
+const views = { master: 'body', 'head.front': 'face', 'head.back': 'headBack', 'turnaround.back': 'bodyBack', 'turnaround.left': 'side' } as const;
 /** Hands the approved pictures to the character builder. */
 export function useApproved(): number {
   const { sheets } = useSheets.getState(), studio = useCreatorStore.getState(), ready = Object.entries(views).filter(([id]) => sheets[id]?.approved);

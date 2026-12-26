@@ -5,11 +5,11 @@ import { drawWithAntigravity } from './antigravity.mjs';
 
 const sheet = { type: 'string', maxLength: 40, description: 'Sheet id from morphora_sheet_plan, for example "master" or "turnaround.back".' };
 const object = (properties, required = []) => ({ type: 'object', additionalProperties: false, properties, ...(required.length && { required }) });
-export const SHEET_COMMANDS = ['sheet_plan', 'sheet_submit', 'sheet_task'];
+export const SHEET_COMMANDS = ['sheet_plan', 'sheet_submit', 'sheet_task', 'sheet_job'];
 export const SHEET_TOOLS = [
   {
     name: 'morphora_sheet_plan', title: 'Plan the character sheets',
-    description: 'List the reference pictures one character needs, with the exact prompt for each one that can be drawn now, and what blocks the rest. Pass a description to start a set when the user has none yet. The first picture, the master, needs the user’s approval in the studio before any other is drawn. The user states the age group there. You cannot.',
+    description: 'List the reference pictures one character needs, with the exact prompt for each one that can be drawn now, and what blocks the rest. Pass a description to start a set when the user has none yet. The first picture, the master, needs the user’s approval in the studio before any other is drawn. The user states the age group there. You cannot. Sheets marked extra are not needed to build: draw them only when the user asks, and skip details the character does not have.',
     inputSchema: object({ description: { type: 'string', maxLength: 1200, description: 'An original character in plain words: build, hair, eyes, clothes, shoes, one-sided details. Refused when a set has pictures already.' }, style: { type: 'string', enum: ['anime', 'semi-realistic', 'realistic'] } }),
   },
   {
@@ -28,7 +28,7 @@ export const SHEET_TOOLS = [
   },
 ];
 
-export function sheetHandlers({ client, uploadImage, text, tmpDir, draw = drawWithAntigravity }) {
+export function sheetHandlers({ client, uploadImage, text, tmpDir, draw = drawWithAntigravity, every = 2000 }) {
   const submit = async (args) => client.command('sheet_submit', args);
   return {
     async morphora_sheet_plan(args) { return [text(await client.command('sheet_plan', args))]; },
@@ -38,6 +38,10 @@ export function sheetHandlers({ client, uploadImage, text, tmpDir, draw = drawWi
       // The studio checks the user's permission and what may be drawn, and hands back the prompt and approved pictures.
       const task = await client.command('sheet_task', { sheet: id });
       // The real path: Antigravity only opens files inside the folder it was started in.
+      const halt = new AbortController();
+      // The studio shows the running picture. This asks it whether the user pressed Stop.
+      const report = (done) => client.command('sheet_job', { sheet: id, ...(done && { done }) }).then((r) => { if (r?.stop) halt.abort(); }, () => undefined);
+      const watch = setInterval(() => void report(false), every);
       const folder = fs.realpathSync(fs.mkdtempSync(path.join(tmpDir, 'morphora-sheet-')));
       try {
         const references = task.references.map(({ dataUrl }, i) => {
@@ -47,11 +51,13 @@ export function sheetHandlers({ client, uploadImage, text, tmpDir, draw = drawWi
           fs.writeFileSync(file, Buffer.from(data, 'base64'), { mode: 0o600, flag: 'wx' });
           return file;
         });
-        const { file, seconds } = await draw({ prompt: task.prompt, references, folder });
+        const { file, seconds } = await draw({ prompt: task.prompt, references, folder, signal: halt.signal });
+        await report(false);
+        if (halt.signal.aborted) throw new Error('The user stopped this picture in the studio. Do not start it again unless they ask.');
         const result = await submit({ sheet: id, ...(await uploadImage(file)), source: 'Drawn with Antigravity' });
         const picture = fs.readFileSync(file), type = /png$/i.test(file) ? 'image/png' : /webp$/i.test(file) ? 'image/webp' : 'image/jpeg';
         return [{ type: 'image', data: picture.toString('base64'), mimeType: type }, text({ ...result, seconds })];
-      } finally { fs.rmSync(folder, { recursive: true, force: true }); }
+      } finally { clearInterval(watch); await report(true); fs.rmSync(folder, { recursive: true, force: true }); }
     },
   };
 }

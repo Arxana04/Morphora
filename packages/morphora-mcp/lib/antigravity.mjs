@@ -7,6 +7,7 @@ import path from 'node:path';
 
 const PICTURE = /\.(png|jpe?g|webp)$/i, CONVERSATION = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const MAX_OUTPUT = 4 * 1024 * 1024;
+const STOPPED = 'The user stopped this picture in the studio. Do not start it again unless they ask.';
 let running = false;
 
 /** The command, from PATH or its usual place. Agents often start servers with a short PATH. */
@@ -53,7 +54,7 @@ function explain(words) {
  * Draws one picture. `references` are absolute paths inside `folder`.
  * @returns {Promise<{ file: string, seconds: number }>}
  */
-export async function drawWithAntigravity({ prompt, references = [], folder, command = findAgy(), brain = path.join(os.homedir(), '.gemini/antigravity-cli/brain'), timeoutMs = 240_000 }) {
+export async function drawWithAntigravity({ prompt, references = [], folder, command = findAgy(), brain = path.join(os.homedir(), '.gemini/antigravity-cli/brain'), timeoutMs = 240_000, signal }) {
   if (!command) throw new Error('The "agy" command is not installed. The user can install Antigravity’s command-line tool, or you can draw the picture another way and pass it to morphora_sheet_submit.');
   if (running) throw new Error('Another picture is being drawn. One runs at a time.');
   running = true;
@@ -67,15 +68,19 @@ export async function drawWithAntigravity({ prompt, references = [], folder, com
     ].filter(Boolean).join('\n\n');
     const until = since + timeoutMs;
     const run = (words, extra = []) => new Promise((resolve, reject) => {
+      if (signal?.aborted) return reject(new Error(STOPPED));
       const left = Math.max(10_000, until - Date.now());
       const child = spawn(command, [...extra, '-p', words, '--sandbox', '--mode', 'accept-edits', '--output-format', 'json', '--print-timeout', `${Math.round(left / 1000)}s`], { cwd: folder, stdio: ['ignore', 'pipe', 'pipe'] });
-      let out = '', err = '';
+      let out = '', err = '', kill;
+      const stop = () => { child.kill('SIGTERM'); kill = setTimeout(() => child.kill('SIGKILL'), 3000); };
+      signal?.addEventListener('abort', stop, { once: true });
       const timer = setTimeout(() => { child.kill('SIGTERM'); reject(new Error('Antigravity took too long. Nothing was changed.')); }, left + 10_000);
       child.stdout.on('data', (d) => { out += d; if (out.length > MAX_OUTPUT) child.kill('SIGTERM'); });
       child.stderr.on('data', (d) => { err = (err + d).slice(-8000); });
       child.on('error', (e) => { clearTimeout(timer); reject(new Error(`Antigravity could not start: ${e.message}`)); });
       child.on('close', (code) => {
-        clearTimeout(timer);
+        clearTimeout(timer); clearTimeout(kill); signal?.removeEventListener('abort', stop);
+        if (signal?.aborted) return reject(new Error(STOPPED));
         if (code) return reject(new Error(explain(err + out) ?? `Antigravity stopped with code ${code}.`));
         try { resolve(JSON.parse(out.slice(out.indexOf('{')))); } catch { resolve({}); }
       });

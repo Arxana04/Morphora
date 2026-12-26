@@ -11,5 +11,7 @@ export function sheetHandlers(options: {
   uploadImage(file: string): Promise<{ blobId: string }>;
   text(value: unknown): Content;
   tmpDir: string;
+  /** How often to ask the studio whether to go on, in milliseconds. */
+  every?: number;
   draw?: (options: DrawOptions) => Promise<{ file: string; seconds: number }>;
 }): Record<'morphora_sheet_plan' | 'morphora_sheet_status' | 'morphora_sheet_submit' | 'morphora_generate_sheet', SheetHandler>;
