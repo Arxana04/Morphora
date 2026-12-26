@@ -22,6 +22,8 @@ import { composedPortrait } from './alexEyes.js';
 import { FaceShaper } from './faceDesign.js';
 import { changesPaint, FacePainter, paintsColor, planFace } from './facePaint.js';
 export { FaceShaper } from './faceDesign.js';
+import { isModeledFace, ModeledFace } from './modeledFace.js';
+export { isModeledFace, ModeledFace } from './modeledFace.js';
 export { paintFace, planFace } from './facePaint.js';
 import { FacialAnimation } from './blink.js';
 import { rigFace } from './faceRig.js';
@@ -244,6 +246,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private growthRest = new WeakMap<THREE.Mesh, number[]>();
   private shaper: FaceShaper | null = null;
   private painter: FacePainter | null = null;
+  /** The V3 bodies have a face of geometry instead of a painted one. */
+  private modeled: ModeledFace | null = null;
   private earrings: Earrings | null = null;
   private outfit: DesignedOutfit | null = null;
 
@@ -380,7 +384,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.bodyInstance = acquiredBody;
       this.reference = this.newReference();
       if (bodyMeta.id === 'body_male_alex_v2') fitAlexArms(acquiredBody.scene, ownedGeometry(acquiredBody));
-      else if (FaceShaper.supports(bodyMeta.id) && !headFit) this.ownSkin(acquiredBody);
+      else if ((FaceShaper.supports(bodyMeta.id) && !headFit) || isModeledFace(bodyMeta.id)) this.ownSkin(acquiredBody);
       acquiredBody.scene.updateMatrixWorld(true);
       acquiredBody.scene.traverse(node => {
         if (node instanceof THREE.Bone) this.reference.bindWorld.set(node, node.matrixWorld.clone());
@@ -625,8 +629,14 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   }
 
   /** Returns true if the head surface moved. */
-  private shapeFace(design: FaceDesign | undefined): boolean {
+  private shapeFace(design: FaceDesign | undefined, express = true): boolean {
     const id = this.bodyInstance?.metadata.id;
+    if (id && isModeledFace(id)) {
+      if (!design && !this.modeled) return false;
+      const modeled = (this.modeled ??= this.modelFace(id)), moved = modeled.shape(design), shapes = express && modeled.express();
+      if (moved || shapes) this.visibility.follow(shapes);
+      return moved;
+    }
     if (!id || !FaceShaper.supports(id)) return false;
     if (!this.shaper) {
       const [skin] = this.reference.sources.values();
@@ -639,6 +649,19 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.pushHair(design);
     }
     return moved;
+  }
+
+  private modelFace(id: string): ModeledFace {
+    const body = this.bodyInstance!, owned = ownedGeometry(body);
+    return new ModeledFace(body.scene, id, (mesh) => {
+      // Skin under clothes is drawn from a copy. Its original already belongs to this character.
+      const source = this.reference.sources.get(mesh) ?? mesh.geometry;
+      if (owned.includes(source)) return source;
+      const copy = source.clone();
+      owned.push(copy);
+      mesh.geometry = copy;
+      return copy;
+    });
   }
 
   /** Moves side locks of hair assets out with the cheeks. Designed hair regrows instead. */
@@ -697,6 +720,13 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   private paintFace(design: FaceDesign | undefined): void {
     const body = this.bodyInstance;
+    if (body && isModeledFace(body.metadata.id)) {
+      if (!design && !this.modeled) return;
+      this.face?.wear(design);
+      this.hangEarrings(design);
+      (this.modeled ??= this.modelFace(body.metadata.id)).apply(design);
+      return;
+    }
     if (!body || !FaceShaper.supports(body.metadata.id)) return;
     this.face?.wear(design);
     this.hangEarrings(design);
@@ -715,7 +745,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     if (JSON.stringify(parsed) === JSON.stringify(this.config.appearance.faceDesign)) return;
     if (parsed) this.config.appearance.faceDesign = parsed;
     else delete this.config.appearance.faceDesign;
-    const moved = this.shapeFace(parsed);
+    const moved = this.shapeFace(parsed, refit);
     this.paintFace(parsed);
     if (!moved) return;
     invalidateSkinnedBounds(this.bodyInstance.scene);
@@ -967,6 +997,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   /** Regrows generated hair if the body or clothes changed since it was fitted. */
   refitHair(): void {
+    if (this.modeled?.express()) this.visibility.follow(true);
     const design = this.config?.appearance.hairDesign;
     if (this.designedHair?.stale && design) this.growDesignedHair(design);
     const universal = this.config?.appearance.universalHairDesign;
@@ -1462,6 +1493,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private releaseCurrentResources(): void {
     this.painter?.dispose();
     this.painter = null;
+    this.modeled?.dispose();
+    this.modeled = null;
     this.rig = null;
     this.lastPose = [undefined];
     this.shaper = null;

@@ -531,7 +531,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
     const patch: Args = { ...rest, ...numberRecord(args, 'settings') };
     await ensureStudio();
     const store = useCreatorStore.getState();
-    if (!supportsFaceDesign(store.config.body.assetId)) fail('Face shaping needs the Alex V2 or Anya V2 body.');
+    if (!supportsFaceDesign(store.config.body.assetId)) fail('Face shaping needs the Alex V2, Anya V2 or an adult V3 body.');
     if (reset === true && !Object.keys(patch).length) {
       store.setFaceDesign(null, 'agent:reset');
       await waitForStudioIdle();

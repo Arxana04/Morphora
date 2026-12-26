@@ -65,14 +65,18 @@ export class BodyVisibility {
     if (this.masks.size !== before) this.refresh();
   }
 
-  /** Masked skin is drawn from a copy. Call this after moving vertices of the original. */
-  follow() {
+  /** Masked skin is drawn from a copy. Call this after moving vertices of the original. `shapes` includes its morph targets. */
+  follow(shapes = false) {
     for (const [mesh, original] of this.originals) if (mesh.geometry !== original) for (const name of ['position', 'normal'] as const) {
       const from = original.getAttribute(name) as BufferAttribute, to = mesh.geometry.getAttribute(name) as BufferAttribute;
       to.array.set(from.array);
       to.needsUpdate = true;
       mesh.geometry.computeBoundingBox();
       mesh.geometry.computeBoundingSphere();
+      if (!shapes) continue;
+      original.morphAttributes.position?.forEach((shape, k) => mesh.geometry.morphAttributes.position![k]!.array.set(shape.array));
+      // The renderer packs shapes only once per geometry.
+      mesh.geometry.dispose();
     }
   }
 
