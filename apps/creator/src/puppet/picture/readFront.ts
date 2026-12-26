@@ -5,7 +5,7 @@ import { photoModels } from '../../photo/models';
 import { analyzePhoto } from '../../photo/analyze';
 import { readPhoto } from '../../photo/readPhoto';
 import { findForeground } from '../../photo/regions';
-import { grow, parts, type Art, type Mask } from './pixels';
+import { distanceTo, grow, parts, type Art, type Mask } from './pixels';
 import { PictureSplitError, type SplitInput } from './split';
 
 /** Longest side that is worked on. Larger pictures are made smaller first. */
@@ -42,10 +42,20 @@ export async function readFront(blob: Blob): Promise<SplitInput> {
   const hair = enlarge(regions.hair.mask), clear = found.method === 'transparency';
   if (!clear && !flat) openPockets(figure, hair, lab, w, h);
   const near = evidence.closeUp, [points, from, size] = near?.area ? [near.face, near.area, near.pixels] as const : [evidence.face, area, pixels] as const;
-  return {
-    art, figure, hair, clear,
-    face: points.map((p) => ({ x: (from.x + (p.x * from.w) / size.width) * scale - 0.5, y: (from.y + (p.y * from.h) / size.height) * scale - 0.5, z: p.z })),
-  };
+  const face = points.map((p) => ({ x: (from.x + (p.x * from.w) / size.width) * scale - 0.5, y: (from.y + (p.y * from.h) / size.height) * scale - 0.5, z: p.z }));
+  if (flat) openTails(figure, hair, lab, w, h, face);
+  return { art, figure, hair, clear, face };
+}
+
+/** Between a tail of hair, the cheek and the shoulder the ground shows, closed in on all sides. It lies beside the face, begins above the chin and borders on hair. */
+export function openTails(figure: Mask, hair: Mask, lab: Float32Array, w: number, h: number, face: { x: number; y: number }[]): void {
+  const ground: Lab[] = []; for (let i = 0; i < figure.length; i += 7) if (!figure[i]) ground.push(labAt(lab, i)); if (!ground.length || !face.length) return;
+  const color = typicalColor(ground), xs = face.map((p) => p.x), left = Math.min(...xs), right = Math.max(...xs), wide = right - left, chin = Math.max(...face.map((p) => p.y)), beside = grow(hair, w, h, Math.max(3, 0.006 * h));
+  for (const part of parts(Uint8Array.from(figure, (v, i) => Number(v && !hair[i] && distance(labAt(lab, i), color) < 2)), w)) {
+    if (part.length < 0.02 * wide * wide) continue;
+    let x = 0, top = h, near = 0; for (const i of part) { x += (i % w) / part.length; top = Math.min(top, Math.floor(i / w)); near += beside[i]!; }
+    if (top < chin && (x < left || x > right) && near > 0.02 * part.length) for (const i of part) figure[i] = 0;
+  }
 }
 
 /**
@@ -63,12 +73,33 @@ export function flatGround(lab: Float32Array, w: number, h: number): Mask | null
   const near = grow(ground, w, h, 2); for (let i = 0; i < n; i++) if (near[i] && distance(labAt(lab, i), color) < 4.5) ground[i] = 1;
   // A white ground looks like a white shirt, a tinted one like nothing on the figure. Only then gaps inside are open.
   const telling = Math.hypot(color[1], color[2]) > 6;
+  if (!telling) keepWhiteCloth(ground, w, h);
   figure.fill(1);
   for (const part of parts(ground, w)) { const outside = part.some((i) => { const x = i % w, y = Math.floor(i / w); return x < 2 || y < 2 || x > w - 3 || y > h - 3; }); if (outside || (telling && part.length > 0.00003 * n)) for (const i of part) figure[i] = 0; }
   if (!telling) openGaps(figure, ground, w, h);
   // Specks on the ground are not part of the figure.
   const pieces = parts(figure, w), main = pieces[0]?.length ?? 0; for (const part of pieces.slice(1)) if (part.length < 0.004 * main) for (const i of part) figure[i] = 0;
   return main > 0.02 * n ? figure : null;
+}
+
+/**
+ * Where white cloth has lost its outline, the white of the ground runs into it. What lies behind such a narrow opening,
+ * at the middle of the upper body and long enough for a shirt, is cloth. The way between the legs opens below, and an arm's gap lies to one side.
+ */
+function keepWhiteCloth(ground: Mask, w: number, h: number): void {
+  let x0 = w, x1 = 0, y0 = h, y1 = 0; for (let i = 0; i < ground.length; i++) if (!ground[i]) { const x = i % w, y = Math.floor(i / w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const tall = y1 - y0, middle = (x0 + x1) / 2; if (tall < 40) return;
+  const drawn = Uint8Array.from(ground, (v) => Number(!v)), far = distanceTo(drawn, w, h), edge = (i: number) => { const x = i % w, y = Math.floor(i / w); return x < 2 || y < 2 || x > w - 3 || y > h - 3; };
+  /** Ground that is reached from the rim through openings of more than twice this width. */
+  const reach = (r: number) => { const open = new Uint8Array(ground.length); for (const part of parts(Uint8Array.from(ground, (v, i) => Number(v && far[i]! > r)), w)) if (part.some(edge)) for (const i of part) open[i] = 1; return grow(open, w, h, r + 1.5); };
+  const free = reach(0.045 * tall), fine = reach(0.006 * tall);
+  for (const part of parts(Uint8Array.from(ground, (v, i) => Number(v && !free[i])), w)) {
+    if (part.length < 0.003 * tall * tall) continue;
+    let near = Infinity, top = h, end = 0; for (const i of part) { near = Math.min(near, Math.abs((i % w) - middle)); const y = Math.floor(i / w); top = Math.min(top, y); end = Math.max(end, y); }
+    if (near > 0.03 * tall || end - top < 0.13 * tall || top < y0 + 0.08 * tall || end > y0 + 0.62 * tall) continue;
+    // Beside the neck the ground itself is caught behind the opening. The other shoulder shows where it ends.
+    for (const i of part) { const y = Math.floor(i / w), x = Math.round(2 * middle - (i % w)); if (y > top + 0.5 * (end - top) || x < 0 || x >= w || !ground[y * w + x] || !fine[y * w + x]) ground[i] = 0; }
+  }
 }
 
 /**
