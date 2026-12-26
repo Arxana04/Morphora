@@ -45,7 +45,8 @@ export function across(line: Point[], k: number): [number, number] {
 function limbOf(mask: Mask, w: number, line: Point[], fallback: number): Limb {
   const even = evenly(soft(line, 3), 34), middle: Point[] = [], half: number[] = [];
   even.forEach((p, k) => {
-    const [ax, ay] = across(even, k), reach = (way: 1 | -1) => { let gap = 0, last = 0; for (let d = 0; d < 3 * fallback; d++) { if (mask[Math.round(p.y + way * ay * d) * w + Math.round(p.x + way * ax * d)]) { last = d; gap = 0; } else if (++gap > 3) break; } return last; };
+    // Between spread fingers and beside the thumb there is ground, and still they are one hand.
+    const [ax, ay] = across(even, k), open = k > 27 ? 0.5 * fallback : 3, reach = (way: 1 | -1) => { let gap = 0, last = 0; for (let d = 0; d < 3 * fallback; d++) { if (mask[Math.round(p.y + way * ay * d) * w + Math.round(p.x + way * ax * d)]) { last = d; gap = 0; } else if (++gap > open) break; } return last; };
     const a = reach(1), b = reach(-1); middle.push({ x: p.x + (ax * (a - b)) / 2, y: p.y + (ay * (a - b)) / 2 }); half.push((a + b) / 2 + 1.5);
   });
   // The first points lie inside the body, where nothing can be measured.
