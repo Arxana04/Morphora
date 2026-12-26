@@ -1,5 +1,5 @@
 import React from 'react';
-import { resolveAssetUrl, type EquippedSlotRef } from '@character-studio/shared-types';
+import { resolveAssetUrl, type EquippedSlotRef, isRiggedBody } from '@character-studio/shared-types';
 import outfits from '../store/outfits.json';
 import { listClothing } from '../runtime/studioActions';
 import { OutfitDesigner } from './OutfitDesigner';
@@ -45,7 +45,7 @@ export const OutfitsPanel: React.FC<{ width: number }> = ({ width }) => {
           );
         })}
       </div>
-      {['body_male_alex_v2', 'body_female_anya_v2'].includes(body.assetId) && <OutfitDesigner />}
+      {isRiggedBody(body.assetId) && <OutfitDesigner />}
     </aside>
   );
 };

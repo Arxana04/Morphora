@@ -8,8 +8,8 @@ import { useCreatorStore } from '../../apps/creator/src/store/useCreatorStore';
 import { TOOLS } from '../../packages/morphora-mcp/lib/mcp-server.mjs';
 import { STUDIO_COMMANDS } from '../../packages/morphora-mcp/lib/protocol.mjs';
 
-// No shipped body has a recorded adult age, so the paths behind that check need an invented one.
-vi.mock('../../packages/character-document/src/adultBodies', () => ({ ADULT_BODIES: { 'body_test_adult@1.0.0': 'Invented for tests' } }));
+// An invented body keeps most checks apart from the bodies Morphora ships.
+vi.mock('../../packages/character-document/src/adultBodies', async (original) => ({ ADULT_BODIES: { ...(await original<typeof import('../../packages/character-document/src/adultBodies')>()).ADULT_BODIES, 'body_test_adult@1.0.0': 'Invented for tests' } }));
 
 const initial = useCreatorStore.getState();
 const studio = () => useCreatorStore.getState();
@@ -60,12 +60,24 @@ describe('soft tissue in the studio', () => {
     expect(useDocument.getState().byCharacter[studio().config.characterId]!.identity.adultConfirmation).toBeUndefined();
   });
 
-  it('stays off on every body the studio offers today, even after a confirmation', () => {
+  it('stays off on Alex and Anya, even after a confirmation', () => {
     for (const [gender, id, version] of [['female', 'body_female_anya', '1.0.0'], ['female', 'body_female_anya_v2', '2.0.0'], ['male', 'body_male_alex', '1.0.0'], ['male', 'body_male_alex_v2', '2.0.0']] as const) {
       stand(gender, id, version);
       expect(adult(), id).toMatchObject({ allowed: false, refusal: 'body' });
       expect(() => setTissue(on), id).toThrow(/no recorded adult age/);
       expect(tissueNow(), id).toEqual(OFF);
+    }
+  });
+
+  it('works on the V3 bodies, and only after a person confirms', () => {
+    for (const gender of ['female', 'male'] as const) {
+      stand(gender, `body_${gender}_adult_v3`, '3.0.0');
+      setAgeGroup('unknown');
+      expect(() => setTissue(on)).toThrow(/no age group/);
+      expect(adult()).toEqual({ allowed: true });
+      expect(setTissue(on)).toEqual(on);
+      stand(gender, `body_${gender}_adult_v3`, '3.0.1');
+      expect(tissueNow()).toEqual(OFF);
     }
   });
 

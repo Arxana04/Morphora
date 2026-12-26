@@ -42,9 +42,9 @@ function faceColour([x, y, z], eye, inner, spec) {
   // Soft warmth on the cheeks and nose.
   blend([246, 165, 145], 0.34 * Math.exp(-(((ax - 0.036) / 0.02) ** 2) - ((y - (eye.y - 0.033)) / 0.014) ** 2));
   // Lips: a bow above the line where they meet, a fuller curve below.
-  const across = ax / 0.0212, off = y - (eye.y - spec.mouth);
+  const across = ax / (0.0212 * spec.lips + 0.0006), off = y - (eye.y - spec.mouth);
   if (across < 1) {
-    const upper = 0.0108 * (1 - across ** 2) ** 0.85 * (1 - 0.17 * Math.exp(-((x / 0.0032) ** 2))), lower = 0.0108 * (1 - across ** 2.4);
+    const upper = 0.0102 * spec.lips * (1 - across ** 2) ** 0.85 * (1 - 0.17 * Math.exp(-((x / 0.0032) ** 2))), lower = 0.0108 * spec.lips * (1 - across ** 2.4);
     const edge = off > 0 ? off / Math.max(1e-4, upper) : -off / Math.max(1e-4, lower);
     blend(spec.lip, 0.66 * (1 - step(0.82, 1.08, edge)));
     blend([150, 70, 72], 0.4 * Math.exp(-((off / 0.0011) ** 2)) * (1 - across ** 4));
@@ -52,7 +52,7 @@ function faceColour([x, y, z], eye, inner, spec) {
   // Brow: a tapered arch of short strokes.
   const start = 0.0115, end = 0.053, t = (ax - start) / (end - start);
   if (t > -0.05 && t < 1.02) {
-    const arch = eye.y + 0.0205 + 0.006 * Math.sin(Math.min(1, Math.max(0, t)) * 2.2) - 0.004 * step(0.6, 1, t);
+    const arch = eye.y + 0.0185 + 0.0053 * spec.eyes * spec.tall + 0.006 * Math.sin(Math.min(1, Math.max(0, t)) * 2.2) - 0.004 * step(0.6, 1, t);
     const half = 0.0031 * spec.brow * (1 - 0.75 * step(0.45, 1.02, t)) * step(-0.05, 0.12, t);
     blend([84, 58, 52], 0.82 * (1 - step(half - 0.0011, half + 0.0008, Math.abs(y - arch))));
   }
@@ -68,7 +68,7 @@ export function eyeTexture(size = 512) {
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const u = (x + 0.5) / size * 2 - 1, v = 1 - (y + 0.5) / size * 2, r = Math.hypot(u, v), a = Math.atan2(v, u);
     let c = [246, 243, 241];
-    const iris = 0.52, pupil = 0.2;
+    const iris = 0.6, pupil = 0.23;
     if (r < iris) {
       const fibre = 0.5 + 0.5 * Math.sin(a * 46 + 3 * Math.sin(a * 11)), shade = step(-0.45, 0.5, v), deep = [46, 74, 92], light = [118, 172, 178];
       const t = 0.25 + 0.6 * (1 - shade) + 0.15 * fibre * step(pupil, iris, r);

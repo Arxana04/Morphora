@@ -3,6 +3,7 @@ import { BookmarkPlus, CheckCircle2, CircleAlert, Copy, FlipHorizontal2, Hand, M
 import {
   anatomyJoints, bodyPoseIds, bodyPoses, copySide, expressionIds, expressions, faceChannels, FINGERS, handJoints, handPoseIds, handPoses, isRestPose, jointGroups, jointIds, mirrorPose, restPose,
   type FaceChannel, type JointGroup, type Motion,
+  isRiggedBody,
 } from '@character-studio/shared-types';
 import { getViewport } from '../agent/viewportHandle';
 import { deletePose, libraryPose, patchPose, posedCharacter, runMovementCheck, savePoseAs, setPose, currentPose, stopCheck, usePoseLibrary, usePosing } from '../runtime/posing';
@@ -212,7 +213,7 @@ export const PosePanel: React.FC = () => {
     return () => usePosing.setState({ open: false, joint: null });
   }, []);
   const pose = currentPose();
-  if (!['body_male_alex_v2', 'body_female_anya_v2'].includes(config.body.assetId)) return <p className="p-4 text-xs text-[var(--muted)]">Posing needs the Alex V2 or Anya V2 body. Pick one under Base body.</p>;
+  if (!isRiggedBody(config.body.assetId)) return <p className="p-4 text-xs text-[var(--muted)]">Posing needs the Alex V2, Anya V2 or an adult V3 body. Pick one under Base body.</p>;
   if (!ready) return <p className="p-4 text-xs text-[var(--muted)]">Loading the character…</p>;
   return (
     <div data-testid="pose-panel" className="pb-4">

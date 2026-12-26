@@ -25,7 +25,7 @@
     "scale": 0.08776342405788105
   },
   "review": "unverified",
-  "sha256": "1e65e890adf2d6c3735ff8db42e9707cb04bc6b7a2aa7345ee4adde699991dd7",
+  "sha256": "b023a586a69566c20c5d39b03865f6a52a8c260ca34cb509ec0b0a5e856927bf",
   "parts": {
     "skin": {
       "vertices": 14517,
@@ -83,12 +83,13 @@
         "bodyMass",
         "muscularity",
         "neckThickness",
+        "jawOpen",
         "visemeO"
       ]
     },
     "baseTop": {
-      "vertices": 1370,
-      "triangles": 2348,
+      "vertices": 1462,
+      "triangles": 2534,
       "shapes": [
         "bodyMass",
         "muscularity",

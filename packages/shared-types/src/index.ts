@@ -2,6 +2,7 @@ import { authoredHairEditSchema, hairDesignSchema } from './hair.ts';
 import { universalHairDesignSchema } from './universalHair.ts';
 import { faceDesignSchema } from './face.ts';
 import { outfitDesignSchema } from './outfit.ts';
+import { isAdultTemplate } from './bodies.ts';
 import { poseClipSchema, poseSchema } from './pose.ts';
 import { z } from 'zod';
 export const headCuts = [
@@ -222,7 +223,7 @@ export const ANYA_MORPH_DEFINITIONS: typeof BODY_MORPH_DEFINITIONS = [
 ];
 
 export function bodyMorphDefinitions(assetId: string) {
-  return assetId === 'body_female_anya_v2' ? ANYA_MORPH_DEFINITIONS : BODY_MORPH_DEFINITIONS;
+  return assetId === 'body_female_anya_v2' || isAdultTemplate(assetId) ? ANYA_MORPH_DEFINITIONS : BODY_MORPH_DEFINITIONS;
 }
 
 // Presets describe the saved shape. Each revision explicitly declares which
@@ -1041,5 +1042,6 @@ export * from './portable.ts';
 export * from './hair.ts';
 export * from './universalHair.ts';
 export * from './face.ts';
+export * from './bodies.ts';
 export * from './outfit.ts';
 export * from './pose.ts';

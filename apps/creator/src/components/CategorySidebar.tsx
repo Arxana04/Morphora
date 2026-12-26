@@ -1,3 +1,4 @@
+import { isRiggedBody } from '@character-studio/shared-types';
 import { HairIcon } from './HairIcon';
 import { Trousers } from "./Trousers";
 import React, { useState } from 'react';
@@ -211,7 +212,7 @@ const NavItem: React.FC<{
 
 export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
   const alex = useCreatorStore(s => s.config.body.assetId === 'body_male_alex_v2');
-  const supportsV2 = useCreatorStore((s) => ['body_male_alex_v2','body_female_anya_v2'].includes(s.config.body.assetId));
+  const supportsV2 = useCreatorStore((s) => isRiggedBody(s.config.body.assetId));
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const setSelectedCategory = useCreatorStore((s) => s.setSelectedCategory);
   const group = useCreatorStore(s => s.accessoryGroup);

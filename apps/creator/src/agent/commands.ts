@@ -51,6 +51,7 @@ import {
   type HairStyleId,
   type PoseClip,
   type PosePatch,
+  isRiggedBody,
 } from '@character-studio/shared-types';
 import { projectJson } from '../runtime/exporting';
 import { exportCurrentCharacterGlb } from '../runtime/runtimeBridge';
@@ -549,7 +550,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
     await ensureStudio();
     await waitForStudioIdle();
     const { assetId } = useCreatorStore.getState().config.body;
-    if (!supportsFaceDesign(assetId)) fail('Posing needs the Alex V2 or Anya V2 body.');
+    if (!isRiggedBody(assetId)) fail('Posing needs the Alex V2, Anya V2 or an adult V3 body.');
     // The rig follows a newly loaded body on the next drawn frame.
     for (let tries = 0; tries < 150; tries++) {
       await sleep(100);

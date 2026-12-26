@@ -66,6 +66,8 @@ import {
   getPresetById,
   defaultUpperClothing,
   FaceDesign,
+  isAdultTemplate,
+  isRiggedBody,
   faceDesignSchema,
   HairDesign,
   hairDesignSchema,
@@ -386,7 +388,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.boneMap = rigCheck.boneMap;
       this.allBones = rigCheck.allBones;
       this.restPoseMap = captureRestBoneTransforms(rigCheck.boneMap);
-      if (bodyMeta.id === 'body_female_anya_v2') {
+      if (bodyMeta.id === 'body_female_anya_v2' || isAdultTemplate(bodyMeta.id)) {
         const preset = getPresetById(config.body.preset);
         for (const [key, value] of Object.entries(bodyMeta.defaultMorphs)) {
           config.body.morphs[key] ??= preset?.morphs[key as BodyMorphKey] ?? value;
@@ -466,7 +468,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       }
       applySkinTone(rootGroup, config.appearance.skinTone);
       if (config.appearance.faceDesign) this.paintFace(config.appearance.faceDesign);
-      if (bodyMeta.id === 'body_male_alex_v2' || bodyMeta.id === 'body_female_anya_v2') {
+      if (isRiggedBody(bodyMeta.id)) {
         this.rig = new PoseRig(acquiredBody.scene, (node) => this.reference.locals.get(node) ?? node.matrix);
         if (config.pose) this.holdPose(config.pose);
       }

@@ -503,6 +503,10 @@ vec3 rlVisible(int index, vec3 N, vec3 L, RL_SHADOW_MAP map, vec2 size, float in
           broad+=texture(map,vec3(o.xy,o.z+bias));
         }
         broad=mix(1.,broad*.125,intensity);
+        #ifndef RL_PORTRAIT
+          // Beside thin locks the lit side would lose so much red that it turns green.
+          broad=max(broad,s-.12);
+        #endif
         return max(vec3(0.),vec3(s)+(broad-s)*vec3(.85,.30,.14)*smoothstep(0.,.35,nl));
       }
       #endif
@@ -870,12 +874,14 @@ export function realize(root: T.Object3D) {
   const tissue = new Map<T.Mesh, T.BufferGeometry>();
 
   function hook(material: T.MeshStandardMaterial, mesh: T.Mesh) {
+    // Modeled eyes, lashes and teeth are finished as they are. Cloth fibres do not belong on them.
+    if (/^mat_(eyes|lashes|mouth)$/.test(material.name)) return;
     const kind = surfaceKind(material.name);
     const portrait = kind === 'skin' && !!material.map && !!mesh.geometry.getAttribute('uv');
     const blink = mesh.userData.blinkAtlas as string | undefined;
     const profile: PortraitProfile = root.getObjectByName('AlexBody') || blink === 'alex' ? 'alex' : 'anya';
     // The first Anya atlas is twice as tall and does not follow the shared layout.
-    const mapped = portrait && blink !== 'anyaTall' && (blink !== undefined || !!mesh.geometry.getAttribute('_facezone'));
+    const mapped = portrait && blink !== 'anyaTall' && (blink !== undefined || (!!mesh.geometry.getAttribute('_facezone') && !mesh.userData.expressions));
     const uv = kind === 'hair' || /^mat_outfit_(tshirt|shorts)$/.test(material.name);
     const hem = profile === 'alex' && /^mat_outfit_(tshirt|shorts)$/.test(material.name);
     // Frayed tips need discard, which makes the GPU shade every hidden lock as well.

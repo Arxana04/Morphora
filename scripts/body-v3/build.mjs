@@ -19,8 +19,8 @@ const src = openSource(dir);
 /** Hip height every humanoid_v1 clip is written for. The studio scales the finished body to the chosen height. */
 const HIPS = 0.82;
 const SEXES = {
-  female: { id: 'body_female_adult_v3', node: 'AdultFemale', name: 'Adult woman', muscle: 0.42, weight: 0.36, ideal: 0.75, brow: 0.85, lip: [214, 112, 108], eyes: 1.24, nose: 0.86, jaw: 0.07, mouth: 0.0602 },
-  male: { id: 'body_male_adult_v3', node: 'AdultMale', name: 'Adult man', muscle: 0.5, weight: 0.42, ideal: 0.7, brow: 1.3, lip: [222, 146, 126], eyes: 1.14, nose: 0.93, jaw: 0.02, mouth: 0.0625 },
+  female: { id: 'body_female_adult_v3', node: 'AdultFemale', name: 'Adult woman', muscle: 0.42, weight: 0.36, ideal: 0.75, brow: 0.85, lip: [214, 112, 108], eyes: 1.36, tall: 1.28, nose: 0.78, jaw: 0.15, lips: 0.86, mouth: 0.0602 },
+  male: { id: 'body_male_adult_v3', node: 'AdultMale', name: 'Adult man', muscle: 0.5, weight: 0.42, ideal: 0.7, brow: 1.3, lip: [222, 146, 126], eyes: 1.24, tall: 1.08, nose: 0.84, jaw: 0.06, lips: 0.94, mouth: 0.0625 },
 };
 export const MORPHS = ['bodyMass', 'muscularity', 'shoulderWidth', 'chestWidth', 'waistWidth', 'hipWidth', 'neckThickness', 'waistDefinition', 'shoulderSlope', 'torsoDepth', 'chestContour'];
 
@@ -129,14 +129,19 @@ function make(sex) {
 
   // Drawn-style face on adult proportions: larger eyes, a smaller nose, a finer jaw. Head size stays as measured.
   const warp = (out, from) => {
-    const eyes = [world.LeftEye, world.RightEye], eyeY = eyes[0].y, nose = new Vector3(0, eyeY - 0.036, eyes[0].z + 0.022);
-    const pull = (p, c, k, near, far) => { const d = p.distanceTo(c), w = 1 - smooth(near, far, d); return w > 0 ? p.sub(c).multiplyScalar(1 + (k - 1) * w).add(c) : p; };
+    const eyes = [world.LeftEye, world.RightEye], eyeY = eyes[0].y, nose = new Vector3(0, eyeY - 0.036, eyes[0].z + 0.022), lips = new Vector3(0, eyeY - spec.mouth, eyes[0].z + 0.02);
+    const pull = (p, c, k, near, far, tall = 1) => { const d = p.distanceTo(c), w = 1 - smooth(near, far, d); if (w > 0) { p.sub(c).multiplyScalar(1 + (k - 1) * w); p.y *= 1 + (tall - 1) * w; p.add(c); } return p; };
     for (let v = 0; v < src.count; v++) {
       const p = new Vector3(from[v * 3], from[v * 3 + 1], from[v * 3 + 2]);
       if (p.y > world.Neck.y && p.y < eyeY + 0.07) {
         p.x *= 1 - spec.jaw * smooth(eyeY - 0.03, eyeY - 0.085, p.y) * smooth(world.Neck.z + 0.01, world.Neck.z + 0.05, p.z);
-        pull(p, nose, spec.nose, 0.008, 0.026);
-        for (const c of eyes) pull(p, c, spec.eyes, 0.0165, 0.036);
+        pull(p, nose, spec.nose, 0.008, 0.03);
+        pull(p, lips, spec.lips, 0.018, 0.034);
+        // Eyes grow across the face only. Growing them forward too would leave a ridge around each one.
+        for (const c of eyes) {
+          const dx = p.x - c.x, dy = p.y - c.y, w = (1 - smooth(0.0165, 0.046, Math.hypot(dx, dy))) * smooth(c.z - 0.045, c.z - 0.02, p.z) * smooth(0.003, 0.017, Math.abs(p.x));
+          p.x = c.x + dx * (1 + (spec.eyes - 1) * w); p.y = c.y + dy * (1 + (spec.eyes * spec.tall - 1) * w);
+        }
       }
       p.toArray(out, v * 3);
     }
@@ -144,7 +149,18 @@ function make(sex) {
   };
   const before = Float64Array.from(at);
   warp(at, before);
-  const onFace = (delta) => less(warp(new Float64Array(at.length), add(scaled(delta), before)), at);
+  const warped = Float64Array.from(at), onFace = (delta) => less(warp(new Float64Array(at.length), add(scaled(delta), before)), warped);
+  // Growing the eyes crowds the cheekbone and the brow bone. Ease both, and leave the lids and the nose alone.
+  const ease = [];
+  for (let v = 0; v < 13380; v++) {
+    const d = Math.min(...[world.LeftEye, world.RightEye].map((c) => Math.hypot(at[v * 3] - c.x, at[v * 3 + 1] - c.y)));
+    const w = smooth(0.021, 0.03, d) * (1 - smooth(0.05, 0.066, d)) * Math.max(smooth(0.013, 0.021, Math.abs(at[v * 3])), smooth(world.LeftEye.y + 0.004, world.LeftEye.y + 0.018, at[v * 3 + 1])) * smooth(world.LeftEye.z - 0.05, world.LeftEye.z - 0.02, at[v * 3 + 2]) * smooth(world.LeftEye.y - spec.mouth + 0.004, world.LeftEye.y - spec.mouth + 0.02, at[v * 3 + 1]);
+    if (w > 0.001) ease.push([v, w]);
+  }
+  for (let round = 0; round < 14; round++) {
+    const next = ease.map(([v, w]) => [0, 1, 2].map((k) => at[v * 3 + k] + 0.6 * w * (neighbours[v].reduce((sum, n) => sum + at[n * 3 + k], 0) / neighbours[v].length - at[v * 3 + k])));
+    ease.forEach(([v], i) => at.set(next[i], v * 3));
+  }
 
   const shapes = {};
   const field = (move) => {
@@ -192,6 +208,9 @@ function make(sex) {
   };
   for (const [name, units] of Object.entries(expressions)) shapes[name] = onFace(face(...units));
   for (const d of Object.values(shapes)) relax(d, patch);
+  // An open jaw shows the lower teeth, so the tongue lies down behind them.
+  const tongue = [...new Set(src.groups['helper-tongue'].flat().map(([v]) => v))], front = Math.max(...tongue.map((v) => at[v * 3 + 2])), back = Math.min(...tongue.map((v) => at[v * 3 + 2]));
+  for (const v of tongue) { const w = smooth(back, front, at[v * 3 + 2]); shapes.jawOpen[v * 3 + 1] -= 0.011 * w; shapes.jawOpen[v * 3 + 2] -= 0.012 * w; }
 
   // The mouth lining: skin with the face well in front of it, and everything hidden that it connects to.
   const line = world.LeftEye.y - spec.mouth, head = [], inner = new Float64Array(src.count);
@@ -330,7 +349,7 @@ function write(body) {
     part.skin.forEach((list, i) => list.forEach(([b, w], k) => { joints[i * 4 + k] = b; weights[i * 4 + k] = w; }));
     const kept = names.map((n) => [n, part.shape(n)]).filter(([, d]) => d.some((x) => Math.abs(x) > 1e-5));
     const primitive = {
-      attributes: { POSITION: glb.accessor(part.position, 'VEC3', { bounds: true }), NORMAL: glb.accessor(part.normal, 'VEC3'), TEXCOORD_0: glb.accessor(Float32Array.from(part.uv), 'VEC2'), JOINTS_0: glb.accessor(joints, 'VEC4'), WEIGHTS_0: glb.accessor(weights, 'VEC4') },
+      attributes: { POSITION: glb.accessor(part.position, 'VEC3', { bounds: true }), NORMAL: glb.accessor(part.normal, 'VEC3'), TEXCOORD_0: glb.accessor(Float32Array.from(part.uv), 'VEC2'), JOINTS_0: glb.accessor(joints, 'VEC4'), WEIGHTS_0: glb.accessor(weights, 'VEC4'), ...(part.zone && { _FACEZONE: glb.accessor(part.zone, 'SCALAR') }) },
       indices: glb.accessor(Uint16Array.from(part.tris), 'SCALAR', { index: true }), material: mat, ...(kept.length && { targets: kept.map(([, d]) => ({ POSITION: glb.shape(d) })) }),
     };
     json.meshes.push({ name: name + 'Mesh', primitives: [primitive], ...(kept.length && { weights: kept.map(() => 0) }), extras: { ...(kept.length && { targetNames: kept.map(([n]) => n) }), ...extras } });
@@ -344,6 +363,9 @@ function write(body) {
   const adult = { ageGroup: 'adult', years: src.manifest.age.years, record: src.manifest.age.record };
   const parts = {};
   const skinPart = plain(body, ['body']);
+  // How much of the drawn face light a point gets: all of it on the front of the face, none behind the ears.
+  const eyeAt = world.LeftEye;
+  skinPart.zone = Float32Array.from(skinPart.verts, (_, i) => { const [x, h, z] = skinPart.position.slice(i * 3); return smooth(eyeAt.z - 0.075, eyeAt.z - 0.02, z) * smooth(eyeAt.y - 0.13, eyeAt.y - 0.095, h) * (1 - smooth(0.062, 0.076, Math.abs(x))); });
   parts.skin = mesh(spec.node, skinPart, material('mat_body_skin', glb.image('skin', skinTexture(skinPart, body, spec))), all, { bodyVersion: spec.id + '@3.0.0', design: adult, node: { morphoraBody: 'v3', expressions: true } });
 
   // Eyes take a flat map across the iris, centred on the pupil.
@@ -371,7 +393,7 @@ function write(body) {
     // A round neckline, open straight up between the straps.
     const rim = neckline + 0.035, drop = Math.max(0, rim - h) / (behind ? 0.03 : 0.085);
     const neck = (Math.hypot(ax / strapInner, drop) - 1) * 0.05;
-    return Math.min(h - (under - 0.055), arm, neck, sh.y + 0.07 - h);
+    return Math.min(h - (under - (sex === 'female' ? 0.055 : 0.085)), arm, neck, sh.y + 0.07 - h);
   };
   const legEnd = hip - 0.13;
   const shorts = (x, h, z, v) => Math.min(h - legEnd, y('Spine') + 0.035 - h, weightOf(v, 'Hips', 'Spine', 'Chest', 'LeftUpperLeg', 'RightUpperLeg') - 0.5);

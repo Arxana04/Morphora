@@ -6,7 +6,7 @@ import {
 } from '@character-studio/character-document';
 import { createDefaultCharacterConfig } from '@character-studio/shared-types';
 
-// No shipped body has a recorded adult age, so the paths behind that check need an invented one.
+// An invented body keeps these checks apart from the bodies Morphora ships.
 vi.mock('../../packages/character-document/src/adultBodies', () => ({ ADULT_BODIES: { 'body_test_adult@1.0.0': 'Invented for tests' } }));
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -87,9 +87,17 @@ describe('adult-only rule', () => {
     expect(() => readCharacter({ ...file, body: { ...file.body, template: 'body_female_anya_v2', templateVersion: '2.0.0' } })).toThrow(/no recorded adult age/);
   });
 
-  it('ships no body as an adult until its age is recorded', async () => {
+  it('ships only the two V3 bodies as adults, each with its source', async () => {
     const { ADULT_BODIES } = await vi.importActual<typeof import('../../packages/character-document/src/adultBodies')>('../../packages/character-document/src/adultBodies');
-    expect(ADULT_BODIES).toEqual({});
+    expect(Object.keys(ADULT_BODIES).sort()).toEqual(['body_female_adult_v3@3.0.0', 'body_male_adult_v3@3.0.0']);
+    // The recorded age has to be what the body was built from.
+    const { age } = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/body-v3/manifest.json'), 'utf8'));
+    expect(age).toMatchObject({ years: 25, shape: 'young' });
+    for (const source of Object.values(ADULT_BODIES)) expect(source).toContain('25 years');
+    for (const [sex, id] of [['female', 'body_female_adult_v3'], ['male', 'body_male_adult_v3']]) {
+      const made = JSON.parse(fs.readFileSync(path.join(ROOT, `assets/bodies/${sex}/${sex}_adult_v3.json`), 'utf8'));
+      expect(made).toMatchObject({ id, version: '3.0.0', design: { ageGroup: 'adult', years: 25 } });
+    }
   });
 
   it('knows every character in the rosters by name', () => {

@@ -25,7 +25,7 @@
     "scale": 0.09728118158260965
   },
   "review": "unverified",
-  "sha256": "e3b03afe40089055a1e9dd07b9c1dfd8d31347dc47f630e8f0365d323c0b1397",
+  "sha256": "e4de2920ab2894276a9229c506aad1427d6ca54f61a6c6839fd9cd9e2c7a57cd",
   "parts": {
     "skin": {
       "vertices": 14517,
@@ -85,6 +85,7 @@
         "bodyMass",
         "muscularity",
         "neckThickness",
+        "jawOpen",
         "visemeO"
       ]
     },

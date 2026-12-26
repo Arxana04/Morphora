@@ -15,6 +15,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { registerViewport } from '../agent/viewportHandle';
 import { propManager } from '../runtime/props';
 import { afterMotion, beforeMotion, usePosing } from '../runtime/posing';
+import { bindTissue, moveTissue } from '../runtime/tissueView';
 import { ReferenceOverlay } from './ReferenceOverlay';
 import {
   Grid,
@@ -183,7 +184,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       }),
     [gl, scene, getThree],
   );
-  useEffect(() => () => propManager.bind(null, null), []);
+  useEffect(() => () => { propManager.bind(null, null); bindTissue(null); }, []);
 
   // Load or update character cleanly through ModularCharacterAssembler (never procedural!)
   const motion = useRef<ReturnType<typeof previewMotion> | null>(null);
@@ -312,6 +313,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
           characterMountRef.current.clear();
           characterMountRef.current.add(inst.object3D, inst.hair.debug);
           propManager.bind(characterMountRef.current, inst.boneMap, inst.rig);
+          bindTissue(inst.object3D, scene);
           if (isIllustratedBody(config.body.assetId)) {
             motion.current = previewMotion(inst.object3D, setErrorMessage);
             headPreview.current = createHeadView(inst.object3D, characterMountRef.current);
@@ -412,6 +414,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       afterMotion(instance, delta, false);
       instance?.face.update(delta);
       if (instance) updateMovingHair(instance.hair, instance.object3D, delta, _.camera.position.length(), sprintSpeed(instance.object3D));
+      moveTissue(delta);
     } else {
       if (useMotion.getState().clip) motion.current?.update(delta);
       afterMotion(instance, delta, true);

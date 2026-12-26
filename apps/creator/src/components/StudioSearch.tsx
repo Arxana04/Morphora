@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
-import { bodyPoseIds, bodyPoses, expressionIds, expressions, faceChannels, restPose } from '@character-studio/shared-types';
+import { bodyPoseIds, bodyPoses, expressionIds, expressions, faceChannels, restPose, isRiggedBody } from '@character-studio/shared-types';
 import { copyGameCode, copyRuntimeCode, downloadGlb, downloadJson } from '../runtime/exporting';
 import { savePicture, saveTurntable } from '../runtime/capture';
 import { libraryPose, patchPose, playPoses, setPose } from '../runtime/posing';
@@ -16,7 +16,7 @@ const SHORTCUTS: Array<[string, string]> = [
 ];
 
 function commands(actions: { save: () => void; openExport: () => void; openLibrary: () => void; openImport: () => void }): Command[] {
-  const studio = useCreatorStore.getState(), v2 = ['body_male_alex_v2', 'body_female_anya_v2'].includes(studio.config.body.assetId);
+  const studio = useCreatorStore.getState(), v2 = isRiggedBody(studio.config.body.assetId);
   const view = (name: string, id: CameraViewPreset, keys?: string): Command => ({ group: 'View', name, keys, run: () => studio.triggerCameraPreset(id) });
   return [
     ...TOOLS.filter((t) => t.id !== 'pose' || v2).map((t) => ({ group: 'Go to', name: t.label, also: t.summary + (t.id === 'imageTo3d' ? ' photo image 3d reference' : ' animate keyframe rig bones'), run: () => studio.setSelectedCategory(t.id) })),

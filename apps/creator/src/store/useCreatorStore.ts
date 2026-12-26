@@ -1,4 +1,4 @@
-import { newStudioConfig } from './newStudioConfig';
+import { newStudioConfig, onBody } from './newStudioConfig';
 
 import outfits from './outfits.json';
 import { create } from 'zustand';
@@ -22,6 +22,7 @@ import {
   getPresetById,
   FaceDesign,
   faceDesignSchema,
+  isAdultTemplate,
   HairDesign,
   hairDesignSchema,
   AuthoredHairEdit,
@@ -237,6 +238,7 @@ interface CreatorState {
   setHeadView: (view:string) => void;
   setShirt: (assetId: string, assetVersion: string) => void;
   setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string, resetShirt?: boolean, reset?: { hair: boolean; pants: boolean }) => void;
+  setBodyTemplate: (assetId: string, assetVersion: string) => void;
   setHeight: (height: number) => void;
   setMorph: (key: BodyMorphKey, value: number) => void;
   resetMorph: (key: BodyMorphKey) => void;
@@ -657,6 +659,9 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       }),
     ),
 
+  setBodyTemplate: (assetId, assetVersion) =>
+    set((state) => state.config.body.assetId === assetId ? {} : applyWithHistory(state, 'body:' + assetId, (prev) => onBody(prev, assetId, assetVersion))),
+
   setHeight: (height) =>
     set((state) => {
       const next = normalizeSliderValue(height, SECURITY_LIMITS.minHeightMeters, SECURITY_LIMITS.maxHeightMeters, 2);
@@ -802,6 +807,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       fresh.slots.upperClothing = { assetId: 'anya_crew_tee_v2', assetVersion: '2.0.0' };
       fresh.slots.lowerClothing = { assetId: 'anya_shorts_v2', assetVersion: '2.0.0' };
     }
+    if (bodyAssetId && isAdultTemplate(bodyAssetId)) Object.assign(fresh, onBody(fresh, bodyAssetId, fresh.body.assetVersion));
     set({
       hasEnteredStudio: true,
       selectedCategory: 'body',
