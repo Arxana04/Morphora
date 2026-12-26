@@ -310,7 +310,7 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
       if (!v) return null; const mask = maskOf(v), own = Uint8Array.from(mask, (q, i) => Number(q && !v.hair[i] && !v.extra[i])), low = findHem(own, w, h, soles, u, (i) => labOf(v, i), skin); if (!low) return null;
       let hand = 0; for (let y = Math.round(neck.y + 0.5 * u); y < Math.min(...low.filter((q) => q > 0)) - 0.3 * u; y++) { let c = 0; for (let x = 0; x < w; x++) if (own[y * w + x] && couldBeSkin(labOf(v, y * w + x)) && distance(labOf(v, y * w + x), skin, 0.4) < 16) c++; if (c > 0.05 * u) hand = y; }
       const arms = [armL, armR].map((a) => (a ? a.line.at(-1)!.y : 0)), from = Math.max(hand, ...arms) + 0.12 * u, far = grow(mask, w, h, -0.05 * u), drop = (x: number) => low[clamp(Math.round(x), 0, w - 1)]!, shown = Uint8Array.from(own, (q, i) => Number(q && far[i] && Math.floor(i / w) > from && Math.floor(i / w) < drop(i % w) - 1)), cover = new Uint8Array(n);
-      if (shown.reduce((s, q) => s + q, 0) < 0.3 * u * u) return null;
+      if (shown.reduce((s, q) => s + q, 0) < 0.3 * u * u || Math.min(...low.filter((q) => q > 0)) - from < 0.35 * u) return null;
       for (let y = start; y < h; y++) for (let x = Math.max(0, Math.floor(bz0[y]! + zero)); x < Math.min(w, bz1[y]! + zero); x++) if (y <= drop(x) + 0.4 * u) cover[y * w + x] = 1;
       const tex = paint(fillArt(v, shown, cover), cover, false), end = Math.max(...low);
       return { id: tex.id, look: ((p) => tex.at(p[2] + zero, p[1])) as Look, hem: (z: number) => drop(z + zero), end, from };
@@ -319,7 +319,7 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
     // Rows close to the hem follow its drawn line, which is not level.
     // Above the hands the side cloth goes on from below. That is right for one long piece, not for a shirt over a skirt.
     if (any) {
-      const from = Math.max(sideL!.from, sideR!.from), top: Lab[] = [], low: Lab[] = []; for (let y = Math.round(chestY + 0.3 * u); y < Math.min(torsoEnd, from + 0.4 * u); y += 3) for (let x = Math.round(axis - 0.35 * u); x < axis + 0.35 * u; x += 3) { const i = y * w + x; if (seenBody[i]) (y < from - 0.3 * u ? top : y > from ? low : []).push(labOf(front, i)); }
+      const from = Math.max(sideL!.from, sideR!.from), top: Lab[] = [], low: Lab[] = []; for (let y = Math.round(chestY + 0.3 * u); y < torsoEnd; y += 3) for (let x = Math.round(axis - 0.35 * u); x < axis + 0.35 * u; x += 3) { const i = y * w + x; if (seenBody[i]) (y < from - 0.3 * u ? top : y > Math.min(from, torsoEnd - 0.4 * u) && y < from + 0.4 * u ? low : []).push(labOf(front, i)); }
       if (top.length > 20 && low.length > 20 && distance(typicalColor(top), typicalColor(low), 0.6) > 14) for (const r of rings) r.rim = RIM * smooth(from, from + 0.1 * u, r.y);
     }
     const t = tube(rings, { steps: 48, power: 2.25, rim: any ? RIM : 0, charts: { front: upright(tf), back: look, ...(any && { left: sideL!.look, right: sideR!.look }) } });

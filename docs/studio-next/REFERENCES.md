@@ -34,7 +34,10 @@ Read on 24 and 25 December 2026. Licences come from each repository. Check them 
 - **Shows:** a detailed stylised character built by an agent without a paid 3D generator.
 - **We take:** capture, make a target from the same camera, compare, fix. Close-ups of the face from several angles.
   A last pass for shadow and contrast.
-- **Limits:** one character by a skilled user. The project code is not published in the thread.
+- **Limits:** one character by a skilled user. The code was published later as
+  [Anime Pilot](https://github.com/andrewtdiz/anime-pilot) (MIT). Its reference pictures are not covered by that license.
+- **Used:** the computed paces and the springs for hair and cloth, see [Picture models](PICTURE_MODELS.md#movement).
+  Its toon lighting and drawn eyes were left out: a picture model already carries the shading and eyes of the picture.
 - **Goes to:** [Images to 3D](IMAGE_TO_3D.md#9-the-improvement-loop), P3.13.
 
 ### 4. Back physics: [SattyEth](https://x.com/SattyEth/status/2135684369608028252)
