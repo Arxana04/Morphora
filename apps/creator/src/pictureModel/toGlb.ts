@@ -1,10 +1,12 @@
 // Puts the pieces on the studio's own skeleton, so every studio movement plays on them, and writes one GLB file.
 import * as T from 'three';
+import { paceClips } from './paces';
+import { addSwing, bakeSwing } from './swing';
 import { JOINTS, type Joint, type PictureModel, type Texture, type Vec } from './build';
 
-const PARENT: Partial<Record<Joint, Joint>> = { Spine: 'Hips', Chest: 'Spine', UpperChest: 'Chest', Neck: 'UpperChest', Head: 'Neck', LeftShoulder: 'UpperChest', LeftUpperArm: 'LeftShoulder', LeftLowerArm: 'LeftUpperArm', LeftHand: 'LeftLowerArm', RightShoulder: 'UpperChest', RightUpperArm: 'RightShoulder', RightLowerArm: 'RightUpperArm', RightHand: 'RightLowerArm', LeftUpperLeg: 'Hips', LeftLowerLeg: 'LeftUpperLeg', LeftFoot: 'LeftLowerLeg', LeftToes: 'LeftFoot', RightUpperLeg: 'Hips', RightLowerLeg: 'RightUpperLeg', RightFoot: 'RightLowerLeg', RightToes: 'RightFoot' };
+export const PARENT: Partial<Record<Joint, Joint>> = { Spine: 'Hips', Chest: 'Spine', UpperChest: 'Chest', Neck: 'UpperChest', Head: 'Neck', LeftShoulder: 'UpperChest', LeftUpperArm: 'LeftShoulder', LeftLowerArm: 'LeftUpperArm', LeftHand: 'LeftLowerArm', RightShoulder: 'UpperChest', RightUpperArm: 'RightShoulder', RightLowerArm: 'RightUpperArm', RightHand: 'RightLowerArm', LeftUpperLeg: 'Hips', LeftLowerLeg: 'LeftUpperLeg', LeftFoot: 'LeftLowerLeg', LeftToes: 'LeftFoot', RightUpperLeg: 'Hips', RightLowerLeg: 'RightUpperLeg', RightFoot: 'RightLowerLeg', RightToes: 'RightFoot' };
 /** Where the arms of the studio's bodies rest: the joint's turn and the direction of its bone, for the left side. */
-const REST: Partial<Record<Joint, { turn: [number, number, number, number]; to: Vec }>> = {
+export const REST: Partial<Record<Joint, { turn: [number, number, number, number]; to: Vec }>> = {
   LeftUpperArm: { turn: [0.045, -0.056, 0.451, 0.89], to: [0.181, -0.133, -0.007] },
   LeftLowerArm: { turn: [-0.073, -0.069, 0.002, 0.995], to: [0.163, -0.126, 0.023] },
   LeftHand: { turn: [-0.018, -0.028, -0.009, 0.999], to: [0.163, -0.126, 0.03] },
@@ -64,7 +66,7 @@ function solidPoints(g: T.BufferGeometry, t: Texture): Uint8Array {
 }
 
 export function assemble(model: PictureModel, clips: T.AnimationClip[], textureOf: (t: Texture) => T.Texture): { root: T.Group; clips: T.AnimationClip[]; rig: Rig } {
-  const root = new T.Group(); root.name = 'Character'; const rig = makeRig(model), list = JOINTS.map((n) => rig.bones[n]); root.add(rig.bones.Hips); root.updateMatrixWorld(true);
+  const root = new T.Group(); root.name = 'Character'; const rig = makeRig(model), list: T.Bone[] = JOINTS.map((n) => rig.bones[n]); root.add(rig.bones.Hips); root.updateMatrixWorld(true); const swing = addSwing(model.pieces, rig, model.height); list.push(...swing.bones); root.updateMatrixWorld(true);
   const skeleton = new T.Skeleton(list), materials = model.textures.map((t, i) => { const map = textureOf(t); map.colorSpace = T.SRGBColorSpace; map.flipY = false; map.name = `Picture ${i + 1}`; const mat = new T.MeshBasicMaterial({ map, alphaTest: 0.5, side: T.DoubleSide, toneMapped: false }); smoothEdges(mat); mat.name = `Picture ${i + 1}`; return mat; });
   // A slightly larger copy turned inside out shows only as a line around the shape, from every side.
   const inks = new Map<number, T.MeshBasicMaterial>(), [r, g0, b0] = model.ink.color;
@@ -86,7 +88,11 @@ export function assemble(model: PictureModel, clips: T.AnimationClip[], textureO
     root.add(mesh); mesh.bind(skeleton, new T.Matrix4());
     if (p.outline) root.add(outlineOf(mesh, p.texture, p.outline));
   }
-  const fitted = fitClips(clips, rig); for (const c of fitted) c.tracks.push(...blinkTrack(faces, c.duration));
+  // The computed paces take the place of recorded walking and running, which was made for longer legs.
+  const fitted = fitClips(clips.filter((c) => !/^(Walk|Run|Sprint)/.test(c.name)), rig), paces = paceClips(rig); for (const c of fitted) bakeSwing(c, root, rig, swing);
+  for (const p of paces) { bakeSwing(p.clip, root, rig, swing, p.speed); fitted.push(p.clip); }
+  // A blink with every step would look nervous.
+  for (const c of fitted) if (c.duration > 1.5) c.tracks.push(...blinkTrack(faces, c.duration));
   return { root, clips: fitted, rig };
 }
 
