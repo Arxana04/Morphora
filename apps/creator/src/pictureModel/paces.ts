@@ -1,7 +1,7 @@
 // Six paces from a stroll to a sprint, computed from a short table of numbers instead of recorded. They fit legs of any length.
 //
 // The table and the walking model come from Anime Pilot (https://github.com/andrewtdiz/anime-pilot, models/gait.ts, gaits.ts and
-// poser.ts). Copyright (c) 2026 Andrew DiZenzo, MIT licence, see docs/licenses/anime-pilot-MIT.txt.
+// poser.ts). Copyright (c) 2026 Andrew DiZenzo, MIT licence, see apps/creator/THIRD_PARTY_NOTICES.md.
 // Changed here: no fingers and no bending toes, arms are given as directions, and the steps are fitted to the character's own legs.
 import * as T from 'three';
 import { JOINTS, type Joint } from './build';

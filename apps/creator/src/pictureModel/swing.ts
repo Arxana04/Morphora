@@ -3,7 +3,7 @@
 // movement, so it also plays in other programs that open the file.
 //
 // The spring and the way cloth is laid over the legs come from Anime Pilot (https://github.com/andrewtdiz/anime-pilot,
-// src/player/springs.ts). Copyright (c) 2026 Andrew DiZenzo, MIT licence, see docs/licenses/anime-pilot-MIT.txt.
+// src/player/springs.ts). Copyright (c) 2026 Andrew DiZenzo, MIT licence, see apps/creator/THIRD_PARTY_NOTICES.md.
 // Changed here: the chains are found from the shape of the picture model, and the movement is baked instead of run live.
 import * as T from 'three';
 import { JOINTS, type Joint, type Piece } from './build';

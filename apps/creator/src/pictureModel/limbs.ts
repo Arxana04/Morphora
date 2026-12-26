@@ -127,6 +127,8 @@ export function findLegs(body: Mask, w: number, h: number, axis: number, unit: n
     lowest[x] = y;
   }
   for (let x = 0; x < w; x++) for (const k of [0, 1] as const) { const c = line[k]!.m * (lowest[x]! > 0 ? Math.min(lowest[x]!, crotch + 0.3 * unit) : crotch) + line[k]!.b; if (lowest[x]! > crotch + 0.55 * unit || Math.abs(x - c) < 0.62 * usual[k]) inLeg[x] = 1; }
+  // A thigh is wider than the calf below it, so the columns right under the clothes are looked at too.
+  for (const k of [0, 1] as const) for (let y = crotch; y < Math.min(soles, crotch + 0.5 * unit); y++) { const r = rows[y]?.[k]; if (r && r[1] - r[0] < 1.5 * usual[k]) for (let x = Math.max(0, r[0] - Math.round(0.04 * unit)); x < Math.min(w, r[1] + 0.04 * unit); x++) inLeg[x] = 1; }
   // Where a column runs down the side of a leg its end jumps from one to the next. A hem does not.
   const d = Math.max(2, Math.round(0.02 * unit)), between = [line[0]!.m * crotch + line[0]!.b, line[1]!.m * crotch + line[1]!.b] as const, steep = (x: number) => { if (x < between[0] || x > between[1]) return false; const a = lowest[x - d] ?? -1, b = lowest[x + d] ?? -1; return a > 0 && b > 0 && Math.abs(a - b) > 1.8 * d; };
   const known: number[] = []; for (let x = 0; x < w; x++) if (lowest[x]! > 0 && !inLeg[x] && !steep(x)) known.push(x);
@@ -150,25 +152,34 @@ export function findLegs(body: Mask, w: number, h: number, axis: number, unit: n
 }
 
 /** The lower edge of the clothes seen from the side: every column ends where the wide shape stops above the legs. */
-export function findHem(body: Mask, w: number, h: number, soles: number, unit: number, colorAt?: (i: number) => Lab): Float32Array | null {
+export function findHem(body: Mask, w: number, h: number, soles: number, unit: number, colorAt?: (i: number) => Lab, skin?: Lab): Float32Array | null {
   const wide = new Float32Array(h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) wide[y]! += body[y * w + x]!;
   const legs: number[] = []; for (let y = Math.round(soles - unit); y < soles - 0.45 * unit; y++) legs.push(wide[y]!); legs.sort((a, b) => a - b); const leg = legs[legs.length >> 1] ?? 0; if (!leg) return null;
-  let y0 = Math.round(soles - 0.45 * unit); // A second shoe is wide too, but only for a few rows.
+  const thin = ankle();
+  return hemAbove(leg, false) ?? (thin ? hemAbove(thin[0], true, thin[1]) : null);
+  // From the side a shoe is longer than the leg above it is wide, so the leg is measured where it is narrowest. The clothes must then end in a clear step.
+  function ankle(): [number, number] | null { let least = Infinity, row = 0; const size = Math.round(0.4 * unit); for (let y = Math.round(soles - 2.2 * unit); y < soles - 0.45 * unit - size; y += 2) { let most = 0; for (let k = 0; k < size; k++) most = Math.max(most, wide[y + k]!); if (most > 0.2 * unit && most < least) { least = most; row = y; } } return row ? [least, row] : null; }
+  function hemAbove(leg: number, step: boolean, from = Math.round(soles - 0.45 * unit)): Float32Array | null {
+  let y0 = from; // A second shoe is wide too, but only for a few rows.
   const long = Math.round(0.6 * unit), held = (y: number) => { let c = 0; for (let k = 0; k < long; k++) if (wide[y - k]! >= 1.5 * leg) c++; return c > 0.95 * long; }; while (y0 > long && !held(y0)) y0--; if (y0 <= long || soles - y0 < 0.4 * unit) return null;
+  if (step && wide[y0 - Math.round(0.12 * unit)]! < 1.35 * wide[y0 + Math.round(0.25 * unit)]!) return null;
   // The legs keep their columns; around them the clothes end at the ground.
   let a = w, b = -1; for (let y = y0 + Math.round(0.1 * unit); y < y0 + 0.3 * unit; y++) for (let x = 0; x < w; x++) if (body[y * w + x]) { a = Math.min(a, x); b = Math.max(b, x); }
   const top = Math.max(0, y0 - Math.round(1.1 * unit)), low = new Float32Array(w).fill(-1), known: number[] = [];
   for (let x = 0; x < w; x++) { if (x >= a - 0.04 * unit && x <= b + 0.04 * unit) continue; let y = Math.min(h - 1, y0 + Math.round(0.4 * unit)); while (y > top && !body[y * w + x]) y--; if (y > top) { low[x] = y + 1; known.push(x); } }
   if (known.length < 0.3 * unit) return null;
   let k = 0; const line = low.map((_, x) => { while (k < known.length - 1 && known[k + 1]! <= x) k++; const p = known[k]!, q = known[Math.min(known.length - 1, k + 1)]!; return x <= p ? low[p]! : x >= q ? low[q]! : low[p]! + ((x - p) / (q - p)) * (low[q]! - low[p]!); });
-  return colorAt && b >= a ? trimHem(line, body, w, h, unit, colorAt) : line;
+  return colorAt && b >= a ? trimHem(line, body, w, h, unit, colorAt, skin) : line;
+  }
 }
 
 /** Where a leg shows below the clothes there is no gap to see, so the clothes end where the colours of the leg begin. */
-export function trimHem(line: Float32Array, body: Mask, w: number, h: number, unit: number, colorAt: (i: number) => Lab): Float32Array {
+export function trimHem(line: Float32Array, body: Mask, w: number, h: number, unit: number, colorAt: (i: number) => Lab, skin?: Lab): Float32Array {
   const below = Uint8Array.from(line, (y, x) => { let c = 0; for (let k = 0.1; k < 0.4; k += 0.03) c += Number(y > 0 && !!body[Math.min(h - 1, Math.round(y + k * unit)) * w + x]); return Number(c > 7); });
   const pick = (from: number, to: number) => { const out: Lab[] = []; for (let x = 0; x < w; x += 2) if (below[x]) for (let y = Math.max(0, Math.round(line[x]! + from * unit)); y < Math.min(h, line[x]! + to * unit); y += 2) if (body[y * w + x]) out.push(colorAt(y * w + x)); return out.length ? palette(out, 5) : []; };
   const leg = pick(0.12, 0.4), cloth = pick(-0.6, -0.25), nearest = (c: Lab, set: Lab[]) => Math.min(...set.map((p) => distance(c, p, 0.7))); if (!leg.length || !cloth.length) return line;
+  // Bare skin may show in a narrow band between the hem and a stocking.
+  if (skin && nearest(skin, cloth) > 18) leg.push(skin);
   const edge = line.slice(), wide = Math.round(0.03 * unit), near = Uint8Array.from(below, (_, x) => Number(below.subarray(Math.max(0, x - wide), x + wide + 1).some(Boolean)));
   for (let x = 0; x < w; x++) if (near[x]) { let y = Math.min(h - 1, Math.round(line[x]! + 0.12 * unit)), miss = 0, last = y; const top = Math.max(0, line[x]! - 0.3 * unit); while (y > top && miss < 0.03 * unit) { const i = y * w + x, c = colorAt(i); if (!body[i] || nearest(c, leg) < nearest(c, cloth)) { last = y; miss = 0; } else miss++; y--; } edge[x] = last; }
   const r = Math.round(0.05 * unit); return edge.map((v, x) => { if (!near[x]) return v; const some = [...edge.slice(Math.max(0, x - r), x + r + 1)].sort((p, q) => p - q); return some[some.length >> 1]!; });

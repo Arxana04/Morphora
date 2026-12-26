@@ -60,9 +60,10 @@ function outward(g: T.BufferGeometry): 1 | -1 {
   const p = g.attributes.position!, n = g.attributes.normal!, mid = [0, 0, 0]; for (let i = 0; i < p.count; i++) for (let k = 0; k < 3; k++) mid[k]! += p.array[3 * i + k]! / p.count;
   let sum = 0; for (let i = 0; i < p.count; i++) for (let k = 0; k < 3; k++) sum += (p.array[3 * i + k]! - mid[k]!) * n.array[3 * i + k]!; return sum >= 0 ? 1 : -1;
 }
-/** Points where the picture is not cut away. */
-function solidPoints(g: T.BufferGeometry, t: Texture): Uint8Array {
-  const uv = g.attributes.uv!, out = new Uint8Array(uv.count); for (let i = 0; i < uv.count; i++) { const x = Math.min(t.width - 1, Math.max(0, Math.floor(uv.getX(i) * t.width))), y = Math.min(t.height - 1, Math.max(0, Math.floor(uv.getY(i) * t.height))); out[i] = Number(t.data[4 * (y * t.width + x) + 3]! > 127); } return out;
+/** Tells whether the picture is there all over a triangle, also between its corners: next to a finger there may be ground. */
+function solidParts(g: T.BufferGeometry, t: Texture): (a: number, b: number, c: number) => boolean {
+  const uv = g.attributes.uv!, clear = (u: number, v: number) => t.data[4 * (Math.min(t.height - 1, Math.max(0, Math.floor(v * t.height))) * t.width + Math.min(t.width - 1, Math.max(0, Math.floor(u * t.width)))) + 3]! <= 127, N = 4;
+  return (a, b, c) => { for (let i = 0; i <= N; i++) for (let k = 0; k <= N - i; k++) { const p = i / N, q = k / N, r = 1 - p - q; if (clear(p * uv.getX(a) + q * uv.getX(b) + r * uv.getX(c), p * uv.getY(a) + q * uv.getY(b) + r * uv.getY(c))) return false; } return true; };
 }
 
 export function assemble(model: PictureModel, clips: T.AnimationClip[], textureOf: (t: Texture) => T.Texture): { root: T.Group; clips: T.AnimationClip[]; rig: Rig } {
@@ -74,8 +75,8 @@ export function assemble(model: PictureModel, clips: T.AnimationClip[], textureO
     let ink = inks.get(texture); if (!ink) { ink = new T.MeshBasicMaterial({ color: new T.Color().setRGB(r / 255, g0 / 255, b0 / 255, T.SRGBColorSpace), alphaMap: null, side: T.FrontSide, toneMapped: false }); ink.name = 'Ink'; inks.set(texture, ink); }
     const from = mesh.geometry, g = new T.BufferGeometry(), at = from.attributes.position!, normal = from.attributes.normal!, points = new Float32Array(3 * at.count), index = from.index!, flipped: number[] = [], out = outward(from);
     for (let i = 0; i < at.count; i++) for (let k = 0; k < 3; k++) points[3 * i + k] = at.array[3 * i + k]! + out * model.ink.width * normal.array[3 * i + k]!;
-    const solid = solidPoints(from, model.textures[texture]!);
-    for (let i = 0; i < count; i += 3) { const [a, b, c] = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]; if (solid[a] && solid[b] && solid[c]) flipped.push(...(out > 0 ? [a, c, b] : [a, b, c])); }
+    const solid = solidParts(from, model.textures[texture]!);
+    for (let i = 0; i < count; i += 3) { const [a, b, c] = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]; if (solid(a, b, c)) flipped.push(...(out > 0 ? [a, c, b] : [a, b, c])); }
     g.setAttribute('position', new T.BufferAttribute(points, 3)); for (const key of ['skinIndex', 'skinWeight'] as const) g.setAttribute(key, from.attributes[key]!); g.setIndex(flipped);
     const line = new T.SkinnedMesh(g, ink); line.name = `${mesh.name}_line`; line.frustumCulled = false; line.bind(skeleton, new T.Matrix4()); return line;
   };

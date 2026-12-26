@@ -269,7 +269,7 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
   let backLine: Float32Array | null = null;
   // The lowest edge of the clothes, with what shows of the inside, before the front is trimmed to its own hem.
   const outerHem = legs ? steady([...legs.hem], Math.round(0.07 * u)) : null;
-  if (legs) legs.hem.set(trimHem(Float32Array.from(legs.hem), trunk, w, h, u, (i) => labOf(bodyArt, i)));
+  if (legs) legs.hem.set(trimHem(Float32Array.from(legs.hem), trunk, w, h, u, (i) => labOf(bodyArt, i), skin));
   if (legs) legs.hem.set(steady([...legs.hem], Math.round(0.14 * u)));
   // A slanted hem ends one side of the clothes before the other. Each side keeps its width down to the last row, and the
   // hem line cuts it off where it was drawn.
@@ -278,7 +278,7 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
     if (best > 0 && Math.abs(ends(edge[best]! - sign * 0.06 * u) - best) < 0.3 * u) for (let y = best + 1; y < edge.length; y++) edge[y] = edge[best]!;
   };
   if (legs) { const at = (x: number) => legs.hem[clamp(Math.round(x), 0, w - 1)]!; hold(tx0, -1, at); hold(tx1, 1, at); }
-  if (legs && side && sideMask) { const low = findHem(Uint8Array.from(sideMask, (v, i) => Number(v && !side.hair[i] && !side.extra[i])), w, h, soles, u, (i) => labOf(side, i)); if (low) { const at = (z: number) => low[clamp(Math.round(z + zero), 0, w - 1)]!; hold(bz0, -1, at); hold(bz1, 1, at); } }
+  if (legs && side && sideMask) { const low = findHem(Uint8Array.from(sideMask, (v, i) => Number(v && !side.hair[i] && !side.extra[i])), w, h, soles, u, (i) => labOf(side, i), skin); if (low) { const at = (z: number) => low[clamp(Math.round(z + zero), 0, w - 1)]!; hold(bz0, -1, at); hold(bz1, 1, at); } }
   const hem = (x: number) => (legs ? legs.hem[clamp(Math.round(x), 0, w - 1)]! : soles), area = new Uint8Array(n); for (let y = start; y <= torsoEnd; y++) for (let x = Math.max(0, Math.floor(tx0[y]!)); x < Math.min(w, tx1[y]!); x++) if (y <= hem(x)) area[y * w + x] = 1;
   // Only what the front really shows is copied. Under hair and hands the clothes go on.
   const nearArm = grow(Uint8Array.from(trunk, (v, i) => Number(!!v && Math.floor(i / w) > neck.y + 1.2 * u && !!(armL?.mask[i] || armR?.mask[i]))), w, h, 0.1 * u), lowHands = (m: Mask) => grow(Uint8Array.from(grow(m, w, h, -0.02 * u), (v, i) => Number(v && Math.floor(i / w) > neck.y + 1.2 * u)), w, h, 0.09 * u), hands = lowHands(bare), nearHair = grow(hairAll, w, h, 0.045 * u), inset = (all: Mask) => { const far = grow(all, w, h, -0.055 * u); return (m: Mask) => Uint8Array.from(m, (v, i) => Number(v && far[i])); }, seenBody = inset(figure)(Uint8Array.from(torso, (v, i) => Number(v && !nearHair[i] && !hands[i] && !nearArm[i] && front.data[4 * i + 3]! > 200))), chestY = neck.y + 0.35 * u, hipsY = legs ? Math.min(legs.crotch - 0.1 * u, soles - 0.36 * (soles - neck.y)) : soles - 0.5 * (soles - neck.y);
@@ -290,8 +290,11 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
     if (back) {
       // The same row on the back may be a little wider or narrower, so its own outline is laid on the ring.
       const backBody = Uint8Array.from(maskOf(back), (v, i) => Number(v && !back.hair[i] && !back.extra[i])), backLegs = findLegs(backBody, w, h, axis, u, soles, neck.y), bareB = new Uint8Array(n); for (let i = 0; i < n; i++) if (backBody[i]) { const c = labOf(back, i); bareB[i] = Number(couldBeSkin(c) && distance(c, skin, 0.4) < 14); }
-      const backHands = lowHands(bareB), bl = findArm(backBody, bareB, w, h, axis, neck.y, neck.half, u, 1), br = findArm(backBody, bareB, w, h, axis, neck.y, neck.half, u, -1), only = Uint8Array.from(backBody, (v, i) => Number(v && !bl?.mask[i] && !br?.mask[i] && (!backLegs || Math.floor(i / w) <= backLegs.hem[i % w]!))), own = spans(only, w, h);
-      for (const [arm, sign] of [[bl, 1], [br, -1]] as const) arm?.edge.forEach((e, y) => { const s = own[y]; if (s) s[sign > 0 ? 1 : 0] = axis + sign * e; });
+      if (backLegs) backLegs.hem.set(trimHem(Float32Array.from(backLegs.hem), backBody, w, h, u, (i) => labOf(back, i), skin));
+      const backHands = lowHands(bareB), bl = findArm(backBody, bareB, w, h, axis, neck.y, neck.half, u, 1), br = findArm(backBody, bareB, w, h, axis, neck.y, neck.half, u, -1), 
+        // An arm that cannot be told from the clothes on the back hangs where the front shows it.
+        past = (i: number) => { const x = (i % w) - axis, own = x > 0 ? bl : br, e = own ? undefined : (x > 0 ? armL : armR)?.edge.get(Math.floor(i / w)); return e !== undefined && Math.abs(x) > e; }, only = Uint8Array.from(backBody, (v, i) => Number(v && !past(i) && !bl?.mask[i] && !br?.mask[i] && (!backLegs || Math.floor(i / w) <= backLegs.hem[i % w]!))), own = spans(only, w, h);
+      for (const [arm, sign] of [[bl ?? armL, 1], [br ?? armR, -1]] as const) arm?.edge.forEach((e, y) => { const s = own[y]; if (s) s[sign > 0 ? 1 : 0] = axis + sign * e; });
       const from = Math.round(chestY), b0 = steady(own.map((s, y) => (y >= from ? s?.[0] ?? null : null)), 2), b1 = steady(own.map((s, y) => (y >= from ? s?.[1] ?? null : null)), 2), cover = new Uint8Array(n), end = Math.max(torsoEnd, own.reduce((e, s, y) => (s ? y : e), 0));
       const drop = (x: number) => (backLegs ? backLegs.hem[clamp(Math.round(x), 0, w - 1)]! : soles);
       for (let y = start; y <= Math.min(h - 1, end); y++) for (let x = Math.max(0, Math.floor(b0[y]!) - 1); x < Math.min(w, b1[y]! + 1); x++) if (y <= drop(x)) cover[y * w + x] = 1;
@@ -304,7 +307,7 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
     }
     // The side pictures show the clothes below the hand. Above it an arm covers them, so the cloth goes on from below.
     const sideCloth = (v: View | null) => {
-      if (!v) return null; const mask = maskOf(v), own = Uint8Array.from(mask, (q, i) => Number(q && !v.hair[i] && !v.extra[i])), low = findHem(own, w, h, soles, u, (i) => labOf(v, i)); if (!low) return null;
+      if (!v) return null; const mask = maskOf(v), own = Uint8Array.from(mask, (q, i) => Number(q && !v.hair[i] && !v.extra[i])), low = findHem(own, w, h, soles, u, (i) => labOf(v, i), skin); if (!low) return null;
       let hand = 0; for (let y = Math.round(neck.y + 0.5 * u); y < Math.min(...low.filter((q) => q > 0)) - 0.3 * u; y++) { let c = 0; for (let x = 0; x < w; x++) if (own[y * w + x] && couldBeSkin(labOf(v, y * w + x)) && distance(labOf(v, y * w + x), skin, 0.4) < 16) c++; if (c > 0.05 * u) hand = y; }
       const arms = [armL, armR].map((a) => (a ? a.line.at(-1)!.y : 0)), from = Math.max(hand, ...arms) + 0.12 * u, far = grow(mask, w, h, -0.05 * u), drop = (x: number) => low[clamp(Math.round(x), 0, w - 1)]!, shown = Uint8Array.from(own, (q, i) => Number(q && far[i] && Math.floor(i / w) > from && Math.floor(i / w) < drop(i % w) - 1)), cover = new Uint8Array(n);
       if (shown.reduce((s, q) => s + q, 0) < 0.3 * u * u) return null;
