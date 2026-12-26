@@ -5,7 +5,7 @@ import { analyzePictures, type FoundView } from '../photo/photoCharacter';
 import type { Picture } from '../photo/pictures';
 import { findForeground } from '../photo/regions';
 import { readPhoto } from '../photo/readPhoto';
-import { flatGround, openPockets, readFront } from '../puppet/picture/readFront';
+import { faceReader, flatGround, openPockets, readFront } from '../puppet/picture/readFront';
 import { splitPicture } from '../puppet/picture/split';
 import type { Art, Mask } from '../puppet/picture/pixels';
 import { anyaPreviewClips, clonePreviewClips } from '../runtime/alexMotion';
@@ -35,16 +35,26 @@ async function sharper(full: Art, close: Art, rough: { scale: number; x: number;
   return m.scale > 1.15 && m.error < 18 ? overlay(full, close, m) : full;
 }
 
-export async function modelFromPictures(pictures: Picture[], progress: (step: string) => void = () => {}): Promise<PictureModelFile> {
-  const began = performance.now(), pause = () => new Promise((r) => setTimeout(r));
-  progress('Looking at the pictures'); const { found } = await analyzePictures(pictures);
+/** The front picture, with a close-up of the face laid over it when there is one. */
+export async function sharpFront(pictures: Picture[], progress: (step: string) => void = () => {}): Promise<{ front: Art; plain: number; found: FoundView[] }> {
+  progress('Looking at the pictures'); await faceReader(); const { found } = await analyzePictures(pictures);
   const of = (view: FoundView['view']) => pictures.filter((_, i) => found[i]!.view === view), body = of('body')[0] ?? of('face')[0];
   if (!body) throw new Error('Add a picture of the whole character from the front.');
-  progress('Joining close-ups with full pictures'); let front = await artOf(body.blob); const plain = front.width; const face = of('face').find((p) => p !== body);
+  progress('Joining close-ups with full pictures'); let front = await artOf(body.blob); const plain = front.width, face = of('face').find((p) => p !== body);
   if (face) {
-    const close = await artOf(face.blob), [a, b] = [(await readPhoto(body.blob)).evidence.face, (await readPhoto(face.blob)).evidence.face], ea = (await readPhoto(body.blob)).pixels, eb = (await readPhoto(face.blob)).pixels;
-    if (a && b) { const eye = (p: typeof a, k: number) => p[k]!, ka = front.width / ea.width, kb = close.width / eb.width, wide = (p: typeof a) => Math.hypot(eye(p, 263).x - eye(p, 33).x, eye(p, 263).y - eye(p, 33).y), scale = (wide(b) * kb) / (wide(a) * ka); front = await sharper(front, close, { scale, x: eye(a, 168).x * ka - (eye(b, 168).x * kb) / scale, y: eye(a, 168).y * ka - (eye(b, 168).y * kb) / scale }); }
+    const close = await artOf(face.blob), [ra, rb] = [await readPhoto(body.blob), await readPhoto(face.blob)], [a, b] = [ra.evidence.face, rb.evidence.face];
+    if (a && b) {
+      const ka = front.width / ra.pixels.width, kb = close.width / rb.pixels.width, wide = (p: typeof a) => Math.hypot(p[263]!.x - p[33]!.x, p[263]!.y - p[33]!.y), scale = (wide(b) * kb) / (wide(a) * ka);
+      front = await sharper(front, close, { scale, x: a[168]!.x * ka - (b[168]!.x * kb) / scale, y: a[168]!.y * ka - (b[168]!.y * kb) / scale });
+    }
   }
+  return { front, plain, found };
+}
+export const pictureOf = blobOf;
+
+export async function modelFromPictures(pictures: Picture[], progress: (step: string) => void = () => {}): Promise<PictureModelFile> {
+  const began = performance.now(), pause = () => new Promise((r) => setTimeout(r)), { front, plain, found } = await sharpFront(pictures, progress);
+  const of = (view: FoundView['view']) => pictures.filter((_, i) => found[i]!.view === view);
   progress('Cutting out hair, face, clothes and limbs'); await pause(); const split = splitPicture({ ...(await readFront(await blobOf(front))), soft: 1 + front.width / plain }), { width: w, height: h } = split, own = new Uint8Array(w * h); for (let i = 0; i < own.length; i++) own[i] = Number(split.cutout.data[4 * i + 3]! > 127);
   const target = extent(own, w, h), others: OtherViews = {}, backs = of('bodyBack')[0];
   if (backs) {

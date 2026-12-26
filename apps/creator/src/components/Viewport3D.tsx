@@ -1,3 +1,4 @@
+import { usePictureModel } from '../pictureModel/session';
 import { updateMovingHair } from '@character-studio/character-exporter';
 import { ATTACK } from '../aniguard/attack';
 import { useStudioWheel } from './useStudioWheel';
@@ -565,6 +566,7 @@ interface Viewport3DProps {
   onDevInstanceChange?: (inst: CharacterInstance | null) => void;
 }
 
+const PictureModelStage = React.lazy(() => import('../pictureModel/PictureModelStage').then((m) => ({ default: m.PictureModelStage })));
 const PuppetStage = React.lazy(() => import('../puppet/PuppetStage').then((m) => ({ default: m.PuppetStage })));
 
 export const Viewport3D: React.FC<Viewport3DProps> = ({
@@ -580,6 +582,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const puppetOpen = useCreatorStore((s) => s.selectedCategory === 'puppet');
+  const pictureModelOpen = usePictureModel((s) => s.open), creating = useCreatorStore((s) => s.selectedCategory === 'imageTo3d');
   const instanceRef = useRef<CharacterInstance | null>(null);
   const [devActiveInst, setDevActiveInst] = useState<CharacterInstance | null>(null);
   const [devViewportMods, setDevViewportMods] = useState<null | {
@@ -756,6 +759,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         )}
 
         <ReferenceOverlay />
+        {!cast && creating && pictureModelOpen && <React.Suspense fallback={null}><PictureModelStage /></React.Suspense>}
         {!cast && puppetOpen && <React.Suspense fallback={null}><PuppetStage /></React.Suspense>}
         {/* Loading Indicator */}
         {!cast && isLoadingCharacter && (

@@ -1,7 +1,8 @@
 import { create } from 'zustand';
-import { checkPuppet, readPuppet, type ExpressionId, type Puppet, type PuppetFinding, type Values } from '@character-studio/puppet';
+import { checkPuppet, gestures, readPuppet, type ExpressionId, type GestureId, type Puppet, type PuppetFinding, type Values } from '@character-studio/puppet';
 import { getActiveCharacterInstance } from '../runtime/runtimeBridge';
 import { useCreatorStore } from '../store/useCreatorStore';
+import type { Picture } from '../photo/pictures';
 import { bakePuppet } from './bake';
 
 export type PuppetFrame = 'face' | 'bust' | 'body';
@@ -18,15 +19,19 @@ interface PuppetState {
   values: Values; expression: ExpressionId;
   drive: PuppetDrive; frame: PuppetFrame; physics: boolean; seed: number; microphone: boolean;
   findings: PuppetFinding[];
+  /** What a picture did not show well enough. */
+  notes: string[];
+  /** The movement that plays now. `count` lets the same one start again. */
+  gesture: { id: GestureId; count: number } | null;
 }
 export const usePuppet = create<PuppetState>(() => ({
-  puppet: null, edition: 0, source: '', busy: '', error: '', values: {}, expression: 'neutral', drive: 'pointer', frame: 'bust', physics: true, seed: 1, microphone: false, findings: [],
+  puppet: null, edition: 0, source: '', busy: '', error: '', values: {}, expression: 'neutral', drive: 'pointer', frame: 'bust', physics: true, seed: 1, microphone: false, findings: [], notes: [], gesture: null,
 }));
 
 export const characterKey = () => JSON.stringify(useCreatorStore.getState().config);
 
-function show(puppet: Puppet, source: string) {
-  usePuppet.setState((s) => ({ puppet, source, edition: s.edition + 1, findings: checkPuppet(puppet), values: {}, expression: 'neutral', busy: '', error: '' }));
+function show(puppet: Puppet, source: string, notes: string[] = []) {
+  usePuppet.setState((s) => ({ puppet, source, edition: s.edition + 1, findings: checkPuppet(puppet), values: {}, expression: 'neutral', busy: '', error: '', notes, gesture: null }));
 }
 const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -40,6 +45,18 @@ export async function makePuppet(): Promise<void> {
     show(readPuppet(file), source);
   } catch (e) { usePuppet.setState({ busy: '', error: said(e) }); }
 }
+/** Cuts the front picture into layers and gives them the same movements. Everything runs in this browser. */
+export async function makePuppetFromPictures(pictures: Picture[]): Promise<void> {
+  if (usePuppet.getState().busy) return;
+  usePuppet.setState({ busy: 'Starting', error: '' });
+  try {
+    const progress = (busy: string) => usePuppet.setState({ busy }), [{ pictureOf, sharpFront }, { puppetFromPicture }] = await Promise.all([import('../pictureModel/fromPictures'), import('./picture/fromPicture')]);
+    const { front, plain } = await sharpFront(pictures, progress), { file, notes } = await puppetFromPicture(await pictureOf(front), 'Character from pictures', progress, front.width / plain);
+    show(readPuppet(file), '', notes); usePuppet.setState({ frame: 'body' });
+  } catch (e) { usePuppet.setState({ busy: '', error: said(e) }); }
+}
+export const hasArms = (puppet: Puppet) => !!puppet.header.arms?.some(Boolean);
+export const gesturesOf = (puppet: Puppet) => (Object.keys(gestures) as GestureId[]).filter((id) => hasArms(puppet) || id === 'nod' || id === 'shake');
 export async function openPuppet(file: Blob): Promise<void> {
   try { show(readPuppet(await file.arrayBuffer()), ''); } catch (e) { usePuppet.setState({ error: said(e) }); }
 }

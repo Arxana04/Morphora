@@ -118,7 +118,7 @@ export function findLegs(body: Mask, w: number, h: number, axis: number, unit: n
   }
   for (let x = 0; x < w; x++) for (const k of [0, 1] as const) { const c = line[k]!.m * (lowest[x]! > 0 ? Math.min(lowest[x]!, crotch + 0.3 * unit) : crotch) + line[k]!.b; if (lowest[x]! > crotch + 0.55 * unit || Math.abs(x - c) < 0.62 * usual[k]) inLeg[x] = 1; }
   // Where a column runs down the side of a leg its end jumps from one to the next. A hem does not.
-  const d = Math.max(2, Math.round(0.02 * unit)), steep = (x: number) => { const a = lowest[x - d] ?? -1, b = lowest[x + d] ?? -1; return a > 0 && b > 0 && Math.abs(a - b) > 1.8 * d; };
+  const d = Math.max(2, Math.round(0.02 * unit)), between = [line[0]!.m * crotch + line[0]!.b, line[1]!.m * crotch + line[1]!.b] as const, steep = (x: number) => { if (x < between[0] || x > between[1]) return false; const a = lowest[x - d] ?? -1, b = lowest[x + d] ?? -1; return a > 0 && b > 0 && Math.abs(a - b) > 1.8 * d; };
   const known: number[] = []; for (let x = 0; x < w; x++) if (lowest[x]! > 0 && !inLeg[x] && !steep(x)) known.push(x);
   if (known.length) { let k = 0; for (let x = 0; x < w; x++) { while (k < known.length - 1 && known[k + 1]! <= x) k++; const a = known[k]!, b = known[Math.min(known.length - 1, k + 1)]!; hem[x] = x <= a ? lowest[a]! : x >= b ? lowest[b]! : lowest[a]! + ((x - a) / (b - a)) * (lowest[b]! - lowest[a]!); } }
   // Below the lowest point of the hem above it, a leg stands free.

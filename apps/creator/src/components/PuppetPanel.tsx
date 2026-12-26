@@ -1,8 +1,8 @@
 import React from 'react';
 import { Layers, Eye, EyeOff } from 'lucide-react';
-import { expressions, parameters, parameterIds, vowels, type ExpressionId, type ParameterId, type Values } from '@character-studio/puppet';
+import { armPoses, expressions, gestures, parameters, safetyPoses, parameterIds, vowels, type ExpressionId, type ParameterId, type Values } from '@character-studio/puppet';
 import { isAdultTemplate } from '@character-studio/shared-types';
-import { characterKey, closePuppet, editPuppet, makePuppet, openPuppet, usePuppet, type PuppetDrive, type PuppetFrame } from '../puppet/session';
+import { characterKey, closePuppet, editPuppet, gesturesOf, hasArms, makePuppet, makePuppetFromPictures, openPuppet, usePuppet, type PuppetDrive, type PuppetFrame } from '../puppet/session';
 import { savePuppetFile, savePuppetPicture, savePuppetPsd, savePuppetSequence, savePuppetSprites, savePuppetVideo } from '../puppet/exports';
 import { useCreatorStore } from '../store/useCreatorStore';
 import { Card, PanelHeader } from './tools/ui';
@@ -11,7 +11,7 @@ const button = 'cursor-pointer rounded border border-[#2A2638] bg-[#1A1724] px-2
 const main = 'w-full cursor-pointer rounded bg-[#7C5CFF] px-3 py-2 text-xs font-semibold text-white hover:bg-[#8D70FF] disabled:cursor-not-allowed disabled:opacity-50';
 /** A vowel sets the whole mouth. */
 const shut: Values = { 'mouth.open': 0, 'mouth.o': 0, 'mouth.smile': 0 };
-const groups: [string, string][] = [['head', 'Head'], ['gaze', 'Eyes'], ['eye', 'Eyelids'], ['brow', 'Brows'], ['mouth', 'Mouth'], ['body', 'Body']];
+const groups: [string, string][] = [['head', 'Head'], ['gaze', 'Eyes'], ['eye', 'Eyelids'], ['brow', 'Brows'], ['mouth', 'Mouth'], ['body', 'Body'], ['arm', 'Arms'], ['elbow', 'Elbows']];
 const drives: [PuppetDrive, string][] = [['pointer', 'Follow pointer'], ['idle', 'Idle'], ['sliders', 'Sliders only']];
 const frames: [PuppetFrame, string][] = [['face', 'Face'], ['bust', 'Upper body'], ['body', 'Whole body']];
 
@@ -24,7 +24,7 @@ const Slider: React.FC<{ label: string; value: number; min: number; max: number;
 
 /** Makes a 2D puppet from the character on stage, moves it and saves it. */
 export const PuppetPanel: React.FC = () => {
-  const s = usePuppet(), { puppet } = s, config = useCreatorStore((c) => c.config), file = React.useRef<HTMLInputElement>(null), [saving, setSaving] = React.useState(''), [share, setShare] = React.useState(0);
+  const s = usePuppet(), { puppet } = s, config = useCreatorStore((c) => c.config), pictures = useCreatorStore((c) => c.pictures), create = useCreatorStore((c) => c.setSelectedCategory), file = React.useRef<HTMLInputElement>(null), [saving, setSaving] = React.useState(''), [share, setShare] = React.useState(0);
   const fits = isAdultTemplate(config.body.assetId), stale = !!puppet && !!s.source && s.source !== characterKey();
   React.useEffect(() => () => { usePuppet.setState({ microphone: false }); }, []);
   const set = (id: ParameterId, v: number) => usePuppet.setState({ values: { ...s.values, [id]: v } });
@@ -38,7 +38,8 @@ export const PuppetPanel: React.FC = () => {
       <PanelHeader icon={<Layers className="h-4 w-4" />} title="2D puppet" subtitle="Layered 2D art of this character that turns, blinks and talks." />
       <div className="space-y-2">
         <button type="button" data-testid="puppet-make" className={main} disabled={!!s.busy || !fits} onClick={() => void makePuppet()}>{s.busy ? `${s.busy}…` : puppet ? 'Make it again' : 'Make a puppet of this character'}</button>
-        {!fits && <p data-testid="puppet-needs-v3" className="text-[11px] leading-relaxed text-[#A19CB5]">Puppets need modeled eyelids and lips. Choose an Adult V3 body under Base body. Alex and Anya have painted eyes.</p>}
+        <button type="button" data-testid="puppet-from-picture" className={main} disabled={!!s.busy} onClick={() => (pictures.length ? void makePuppetFromPictures(pictures) : create('imageTo3d'))}>{pictures.length ? 'Make a puppet from my pictures' : 'Add a picture to make a puppet from'}</button>
+        {!fits && <p data-testid="puppet-needs-v3" className="text-[11px] leading-relaxed text-[#A19CB5]">Puppets of a studio character need modeled eyelids and lips. Choose an Adult V3 body under Base body. Alex and Anya have painted eyes.</p>}
         {stale && <p data-testid="puppet-stale" role="status" className="text-[11px] text-[#FFD59A]">The character has changed since this puppet was made.</p>}
         <div className="grid grid-cols-2 gap-1.5">
           <button type="button" className={button} onClick={() => file.current?.click()}>Open puppet file</button>
@@ -61,8 +62,11 @@ export const PuppetPanel: React.FC = () => {
             <div className="grid grid-cols-3 gap-1.5">{(Object.keys(expressions) as ExpressionId[]).map((id) => <button key={id} type="button" data-testid={`puppet-expression-${id}`} aria-pressed={s.expression === id} className={button} onClick={() => usePuppet.setState({ expression: id })}>{expressions[id].label}</button>)}</div>
             <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[#A19CB5]">Vowels{Object.entries(vowels).map(([id, v]) => <button key={id} type="button" data-testid={`puppet-vowel-${id}`} className={button} onClick={() => usePuppet.setState({ values: { ...s.values, ...shut, ...v } })}>{id.toUpperCase()}</button>)}</div>
           </Card>
+          <Card title="Gestures">
+            <div className="grid grid-cols-3 gap-1.5">{gesturesOf(puppet).map((id) => <button key={id} type="button" data-testid={`puppet-gesture-${id}`} aria-pressed={s.gesture?.id === id} className={button} onClick={() => usePuppet.setState({ gesture: { id, count: (s.gesture?.count ?? 0) + 1 + Date.now() } })}>{gestures[id].label}</button>)}</div>
+          </Card>
           <Card title="Movement" aside={<button type="button" data-testid="puppet-reset" className={button} onClick={() => usePuppet.setState({ values: {}, expression: 'neutral' })}>Reset</button>}>
-            {groups.map(([group, title]) => (
+            {groups.filter(([group]) => hasArms(puppet) || (group !== 'arm' && group !== 'elbow')).map(([group, title]) => (
               <details key={group} open={group === 'head'} className="border-t border-white/[0.06] py-1.5 first:border-0">
                 <summary className="cursor-pointer text-[11px] text-[#F5F3FB]">{title}</summary>
                 <div className="space-y-1.5 pt-1.5">{parameterIds.filter((id) => id.split('.')[0] === group).map((id) => <Slider key={id} label={parameters[id].label} unit={parameters[id].unit} min={parameters[id].min} max={parameters[id].max} value={s.values[id] ?? 0} testId={`puppet-${id}`} onChange={(v) => set(id, v)} />)}</div>
@@ -85,8 +89,9 @@ export const PuppetPanel: React.FC = () => {
           </Card>
           <Card title="Checks">
             {s.findings.length ? <ul data-testid="puppet-findings" className="space-y-1 text-[11px] text-[#FFD59A]">{s.findings.map((f, i) => <li key={i}>{f.pose}: {f.problem}</li>)}</ul>
-              : <p data-testid="puppet-passed" className="text-[11px] text-[#A5E3B8]">All 13 test poses hold: nothing torn, eyes in the face, hair on the head.</p>}
+              : <p data-testid="puppet-passed" className="text-[11px] text-[#A5E3B8]">All {Object.keys(safetyPoses).length + (hasArms(puppet) ? Object.keys(armPoses).length : 0)} test poses hold: nothing torn, eyes in the face, hair on the head.</p>}
           </Card>
+          {s.notes.length > 0 && <Card title="About the picture"><ul data-testid="puppet-notes" className="list-disc space-y-1 pl-4 text-[11px] text-[#FFD59A]">{s.notes.map((n) => <li key={n}>{n}</li>)}</ul></Card>}
           <Card title="Save">
             <div className="grid grid-cols-2 gap-1.5">{exports.map(([id, label, work]) => <button key={id} type="button" data-testid={`puppet-save-${id}`} disabled={!!saving} className={button} onClick={() => void save(id, work)}>{saving === id ? `${share ? Math.round(share * 100) + '%' : 'Saving'}…` : label}</button>)}</div>
             <p className="mt-2 text-[10px] leading-relaxed text-[#A19CB5]">Pictures and video have a transparent background and use the framing chosen above. Video, sequence and sprites hold one loop of idle motion.</p>

@@ -124,7 +124,7 @@ export const PhotoToCharacter: React.FC = () => {
   const a = review?.analysis;
 
   return (
-    <Card step={2} title="Make my character from these pictures">
+    <Card step={3} title="Or match an editable studio character">
       <div role="radiogroup" aria-label="Body" className="grid grid-cols-2 gap-1.5">
         {BODIES.map(({ id, label }) => (
           <button

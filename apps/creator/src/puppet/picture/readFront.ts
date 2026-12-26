@@ -1,6 +1,7 @@
 // Reads a front picture with the same on-device models the photo builder uses, at the picture's own size.
 import { toLab } from '../../photo/color';
 import { distance, labAt, typicalColor, type Lab } from '../../photo/color';
+import { photoModels } from '../../photo/models';
 import { analyzePhoto } from '../../photo/analyze';
 import { readPhoto } from '../../photo/readPhoto';
 import { findForeground } from '../../photo/regions';
@@ -10,7 +11,13 @@ import { PictureSplitError, type SplitInput } from './split';
 /** Longest side that is worked on. Larger pictures are made smaller first. */
 const LONGEST = 2400;
 
+/** Without its models the reader finds no face at all, which would blame the picture for a lost connection. */
+export async function faceReader(): Promise<void> {
+  try { await photoModels(); } catch { throw new PictureSplitError('The face reader could not be downloaded. Check your internet connection and try again. It is only needed the first time.'); }
+}
+
 export async function readFront(blob: Blob): Promise<SplitInput> {
+  await faceReader();
   const { pixels, evidence, area } = await readPhoto(blob);
   if (!evidence.face) throw new PictureSplitError('No face was found. Use a picture of one character who looks straight at you.');
   const { regions } = analyzePhoto(pixels, evidence);
