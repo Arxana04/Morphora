@@ -255,3 +255,20 @@ describe.each(['male', 'female'] as const)('generated clothing on the %s body', 
     assembler.dispose();
   }, 60_000);
 });
+
+describe('adult V3 base layer under a designed top', () => {
+  it.each(['female', 'male'] as const)('hides only the %s straps, and only under a closed top', async (gender) => {
+    const wear = (closure: 'hidden' | 'open') => load(gender, { version: 1, top: { ...outfitPresets.top.shirt, closure } }, (c) => {
+      c.body.assetId = `body_${gender}_adult_v3`; c.body.assetVersion = '3.0.0'; c.slots.upperClothing = null;
+    });
+    const look = ({ root }: Awaited<ReturnType<typeof load>>) => {
+      const top = root.getObjectByName(gender === 'female' ? 'AdultFemale_BaseTop' : 'AdultMale_BaseTop') as T.Mesh, { index } = top.geometry, at = top.geometry.getAttribute('position');
+      const heights = Array.from(index!.array, (i) => at.getY(i));
+      return { faces: heights.length / 3, high: heights.reduce((a, b) => Math.max(a, b)), low: heights.reduce((a, b) => Math.min(a, b)) };
+    };
+    const open = look(await wear('open')), closed = look(await wear('hidden'));
+    expect(closed.high).toBeLessThan(open.high - 0.04);
+    expect(closed.low).toBe(open.low);
+    expect(closed.faces).toBeGreaterThan(0.6 * open.faces);
+  });
+});

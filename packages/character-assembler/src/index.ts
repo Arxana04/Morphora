@@ -231,6 +231,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private activeController: AbortController | null = null;
   private generation = 0;
   private readonly visibility = new BodyVisibility();
+  /** A body's own base top, for the straps a closed top hides. */
+  private readonly baseTop = new BodyVisibility((_material, mesh) => mesh.name.endsWith('_BaseTop'));
   private customShape = false;
   /** A morph changed since the height was last measured. */
   private shapeChanged = false;
@@ -719,6 +721,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     if (this.outfit && this.config.appearance.outfitDesign && neck !== (parsed?.neckWidth ?? 0)) {
       // Skin hidden by the clothes is missing from the drawn mesh. Measure the whole body.
       this.visibility.remove(OUTFIT_MASK);
+      this.baseTop.clear();
       this.outfit.remeasure();
       this.tailorOutfit(this.config.appearance.outfitDesign);
     }
@@ -818,6 +821,13 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       preset: '', asset: OUTFIT_MASK, version: '1', bodyHash: '', assetHash: '',
       counts: skins.map(([, g]) => (g.index?.count ?? g.getAttribute('position').count) / 3),
       faces: skins.map(([mesh]) => (mesh === outfit.body ? outfit.covers : [])),
+    });
+    this.baseTop.clear();
+    body.traverse((node) => {
+      if (!(node instanceof THREE.Mesh) || !node.name.endsWith('_BaseTop')) return;
+      this.baseTop.apply(body, OUTFIT_MASK, {
+        preset: '', asset: OUTFIT_MASK, version: '1', bodyHash: '', assetHash: '', counts: [node.geometry.index.count / 3], faces: [outfit.straps(node.geometry, design)],
+      });
     });
   }
 
@@ -1457,6 +1467,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.eyeMap = undefined;
     this.headFit = undefined;
     this.visibility.clear();
+    this.baseTop.clear();
     this.customShape = false;
     if (this.bodyInstance) {
       this.hair?.dispose();

@@ -16,13 +16,16 @@ export class BodyVisibility {
   private originals = new Map<Mesh, BufferGeometry>();
   private masks = new Map<string, BodyMask>();
 
+  /** Which meshes this one governs. The skin, unless told otherwise. */
+  constructor(private readonly governs: (material: string, mesh: Mesh) => boolean = (material) => material === 'mat_body_skin') {}
+
   apply(body: Object3D, slot: string, mask: BodyMask) {
     const meshes: Mesh[] = [];
     body.traverse((o) => {
       if (
         o instanceof Mesh &&
         !Array.isArray(o.material) &&
-        o.material.name === 'mat_body_skin'
+        this.governs(o.material.name, o)
       )
         meshes.push(o);
     });
