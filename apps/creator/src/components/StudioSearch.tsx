@@ -19,7 +19,7 @@ function commands(actions: { save: () => void; openExport: () => void; openLibra
   const studio = useCreatorStore.getState(), v2 = isRiggedBody(studio.config.body.assetId);
   const view = (name: string, id: CameraViewPreset, keys?: string): Command => ({ group: 'View', name, keys, run: () => studio.triggerCameraPreset(id) });
   return [
-    ...TOOLS.filter((t) => t.id !== 'pose' || v2).map((t) => ({ group: 'Go to', name: t.label, also: t.summary + (t.id === 'imageTo3d' ? ' photo image 3d reference' : ' animate keyframe rig bones'), run: () => studio.setSelectedCategory(t.id) })),
+    ...TOOLS.filter((t) => (t.id !== 'pose' && t.id !== 'puppet') || v2).map((t) => ({ group: 'Go to', name: t.label, also: t.summary + (t.id === 'imageTo3d' ? ' photo image 3d reference' : t.id === 'puppet' ? ' live 2d vtuber avatar layers psd' : ' animate keyframe rig bones'), run: () => studio.setSelectedCategory(t.id) })),
     { group: 'Go to', name: 'AI assistant', also: 'mcp claude codex antigravity opencode', run: () => studio.setSelectedCategory('assistant') },
     ...CUSTOMIZATION_CATEGORIES.filter((c) => c.implemented || (v2 && ['hair', 'outfits', 'footwear', 'accessories', 'animations'].includes(c.id))).map((c) => ({ group: 'Go to', name: c.label, also: c.summary, run: () => studio.setSelectedCategory(c.id) })),
     { group: 'Character', name: 'Save', keys: '⌘S', run: actions.save },

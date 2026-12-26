@@ -565,6 +565,8 @@ interface Viewport3DProps {
   onDevInstanceChange?: (inst: CharacterInstance | null) => void;
 }
 
+const PuppetStage = React.lazy(() => import('../puppet/PuppetStage').then((m) => ({ default: m.PuppetStage })));
+
 export const Viewport3D: React.FC<Viewport3DProps> = ({
   cast,
   onQuickExport,
@@ -577,6 +579,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   onDevInstanceChange,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const puppetOpen = useCreatorStore((s) => s.selectedCategory === 'puppet');
   const instanceRef = useRef<CharacterInstance | null>(null);
   const [devActiveInst, setDevActiveInst] = useState<CharacterInstance | null>(null);
   const [devViewportMods, setDevViewportMods] = useState<null | {
@@ -753,6 +756,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         )}
 
         <ReferenceOverlay />
+        {!cast && puppetOpen && <React.Suspense fallback={null}><PuppetStage /></React.Suspense>}
         {/* Loading Indicator */}
         {!cast && isLoadingCharacter && (
           <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded border border-[#2A2638] bg-[#110F18]/95 px-3 py-1.5 text-xs text-[#F5F3FB]">

@@ -242,6 +242,9 @@ importers:
       '@character-studio/motion-retarget':
         specifier: workspace:*
         version: link:../../packages/motion-retarget
+      '@character-studio/puppet':
+        specifier: workspace:*
+        version: link:../../packages/puppet
       '@character-studio/rigging':
         specifier: workspace:*
         version: link:../../packages/rigging
@@ -626,6 +629,16 @@ importers:
       '@types/three':
         specifier: ^0.187.0
         version: 0.187.0
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+  packages/puppet:
+    dependencies:
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+    devDependencies:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3

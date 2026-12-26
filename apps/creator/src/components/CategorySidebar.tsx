@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   Layers,
+  Layers2,
   Shield,
   Check,
   SwatchBook,
@@ -154,12 +155,13 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
 export const TOOLS: Array<{ id: StudioTool; label: string; icon: CategoryMeta['icon']; summary: string }> = [
   { id: 'imageTo3d', label: 'From pictures', icon: ScanLine, summary: 'Build a character or prop from pictures, here or with an AI assistant.' },
   { id: 'pose', label: 'Pose & rig', icon: PersonStanding, summary: 'Move every joint, finger and part of the face, and animate with keys.' },
+  { id: 'puppet', label: '2D puppet', icon: Layers2, summary: 'Turn the character into layered 2D art that turns, blinks and talks.' },
 ];
 const GROUPS: Array<{ title: string; ids: string[] }> = [
   { title: 'Create', ids: ['imageTo3d'] },
   { title: 'Character', ids: ['body', 'face', 'eyes', 'hair', 'skin'] },
   { title: 'Wardrobe', ids: ['outfits', 'upperClothing', 'lowerClothing', 'footwear', 'accessories', 'weapons', 'materials'] },
-  { title: 'Motion', ids: ['pose', 'animations', 'physics'] },
+  { title: 'Motion', ids: ['pose', 'puppet', 'animations', 'physics'] },
 ];
 
 interface CategorySidebarProps {
@@ -255,7 +257,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({ width }) => {
     >
       <nav className="flex-1 overflow-y-auto px-1.5 pb-2">
         {GROUPS.map(({ title, ids }) => {
-          const items = [...TOOLS, ...available].filter((item) => ids.includes(item.id) && (item.id !== 'pose' || supportsV2));
+          const items = [...TOOLS, ...available].filter((item) => ids.includes(item.id) && ((item.id !== 'pose' && item.id !== 'puppet') || supportsV2));
           items.sort((x, y) => ids.indexOf(x.id) - ids.indexOf(y.id));
           return items.length > 0 && (
             <div key={title}>

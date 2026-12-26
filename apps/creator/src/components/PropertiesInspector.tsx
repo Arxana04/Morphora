@@ -365,6 +365,8 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
   );
 };
 
+const PuppetPanel = React.lazy(() => import('./PuppetPanel').then((m) => ({ default: m.PuppetPanel })));
+
 export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width }) => {
   const setEyes = useCreatorStore(s => s.setAlexEyes);
   const focus = useCreatorStore(s => s.triggerCameraPreset);
@@ -399,6 +401,13 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
     return (
       <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
         <CreatePanel />
+      </aside>
+    );
+  }
+  if (selectedCategory === 'puppet') {
+    return (
+      <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
+        <React.Suspense fallback={null}><PuppetPanel /></React.Suspense>
       </aside>
     );
   }

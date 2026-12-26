@@ -21,6 +21,7 @@
     "@character-studio/material-system": "workspace:*",
     "@character-studio/mo-engine": "workspace:*",
     "@character-studio/motion-retarget": "workspace:*",
+    "@character-studio/puppet": "workspace:*",
     "@character-studio/rigging": "workspace:*",
     "@character-studio/shared-types": "workspace:*",
     "@fontsource-variable/geist": "^5.3.1",

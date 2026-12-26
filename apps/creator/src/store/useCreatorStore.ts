@@ -84,7 +84,7 @@ export type LightingPreset =
 export type CameraProjection = 'perspective' | 'orthographic';
 
 /** Sidebar sections: asset categories plus studio tools that are not assets. */
-export type StudioTool = 'imageTo3d' | 'assistant' | 'pose';
+export type StudioTool = 'imageTo3d' | 'assistant' | 'pose' | 'puppet';
 export type StudioSection = AssetCategory | StudioTool | 'outfits';
 
 export type PropPlacement = 'ground' | 'hand_r' | 'hand_l' | 'back' | 'head_top' | 'hips_l' | 'hips_r';
