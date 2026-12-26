@@ -48,9 +48,30 @@ function blinkTrack(meshes: T.SkinnedMesh[], seconds: number): T.KeyframeTrack[]
   const at = Math.max(0.3, 0.62 * seconds); return meshes.flatMap((mesh) => { const d = mesh.morphTargetDictionary!; return ['blinkLeft', 'blinkRight'].filter((n) => n in d).map((n) => new T.NumberKeyframeTrack(`${mesh.name}.morphTargetInfluences[${n}]`, [0, at, at + 0.07, at + 0.12, at + 0.25, Math.max(seconds, at + 0.3)], [0, 0, 1, 1, 0, 0])); });
 }
 
+/** 1 when the normals point away from the middle of the piece, -1 when they point inwards. */
+function outward(g: T.BufferGeometry): 1 | -1 {
+  const p = g.attributes.position!, n = g.attributes.normal!, mid = [0, 0, 0]; for (let i = 0; i < p.count; i++) for (let k = 0; k < 3; k++) mid[k]! += p.array[3 * i + k]! / p.count;
+  let sum = 0; for (let i = 0; i < p.count; i++) for (let k = 0; k < 3; k++) sum += (p.array[3 * i + k]! - mid[k]!) * n.array[3 * i + k]!; return sum >= 0 ? 1 : -1;
+}
+/** Points where the picture is not cut away. */
+function solidPoints(g: T.BufferGeometry, t: Texture): Uint8Array {
+  const uv = g.attributes.uv!, out = new Uint8Array(uv.count); for (let i = 0; i < uv.count; i++) { const x = Math.min(t.width - 1, Math.max(0, Math.floor(uv.getX(i) * t.width))), y = Math.min(t.height - 1, Math.max(0, Math.floor(uv.getY(i) * t.height))); out[i] = Number(t.data[4 * (y * t.width + x) + 3]! > 127); } return out;
+}
+
 export function assemble(model: PictureModel, clips: T.AnimationClip[], textureOf: (t: Texture) => T.Texture): { root: T.Group; clips: T.AnimationClip[]; rig: Rig } {
   const root = new T.Group(); root.name = 'Character'; const rig = makeRig(model), list = JOINTS.map((n) => rig.bones[n]); root.add(rig.bones.Hips); root.updateMatrixWorld(true);
   const skeleton = new T.Skeleton(list), materials = model.textures.map((t, i) => { const map = textureOf(t); map.colorSpace = T.SRGBColorSpace; map.flipY = false; map.name = `Picture ${i + 1}`; const mat = new T.MeshBasicMaterial({ map, alphaTest: 0.5, side: T.DoubleSide, toneMapped: false }); mat.name = `Picture ${i + 1}`; return mat; });
+  // A slightly larger copy turned inside out shows only as a line around the shape, from every side.
+  const inks = new Map<number, T.MeshBasicMaterial>(), [r, g0, b0] = model.ink.color;
+  const outlineOf = (mesh: T.SkinnedMesh, texture: number, count: number): T.SkinnedMesh => {
+    let ink = inks.get(texture); if (!ink) { ink = new T.MeshBasicMaterial({ color: new T.Color().setRGB(r / 255, g0 / 255, b0 / 255, T.SRGBColorSpace), alphaMap: null, side: T.FrontSide, toneMapped: false }); ink.name = 'Ink'; inks.set(texture, ink); }
+    const from = mesh.geometry, g = new T.BufferGeometry(), at = from.attributes.position!, normal = from.attributes.normal!, points = new Float32Array(3 * at.count), index = from.index!, flipped: number[] = [], out = outward(from);
+    for (let i = 0; i < at.count; i++) for (let k = 0; k < 3; k++) points[3 * i + k] = at.array[3 * i + k]! + out * model.ink.width * normal.array[3 * i + k]!;
+    const solid = solidPoints(from, model.textures[texture]!);
+    for (let i = 0; i < count; i += 3) { const [a, b, c] = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]; if (solid[a] && solid[b] && solid[c]) flipped.push(...(out > 0 ? [a, c, b] : [a, b, c])); }
+    g.setAttribute('position', new T.BufferAttribute(points, 3)); for (const key of ['skinIndex', 'skinWeight'] as const) g.setAttribute(key, from.attributes[key]!); g.setIndex(flipped);
+    const line = new T.SkinnedMesh(g, ink); line.name = `${mesh.name}_line`; line.frustumCulled = false; line.bind(skeleton, new T.Matrix4()); return line;
+  };
   const faces: T.SkinnedMesh[] = [], used = new Set<string>();
   for (const p of model.pieces) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p.positions, 3)); g.setAttribute('uv', new T.BufferAttribute(p.uvs, 2)); g.setAttribute('skinIndex', new T.BufferAttribute(p.joints, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(p.weights, 4)); g.setIndex(p.indices); g.computeVertexNormals();
@@ -58,6 +79,7 @@ export function assemble(model: PictureModel, clips: T.AnimationClip[], textureO
     const mesh = new T.SkinnedMesh(g, materials[p.texture]); let name = p.name.replace(/[^A-Za-z0-9]+/g, '_'); while (used.has(name)) name += '_2'; used.add(name); mesh.name = name; mesh.frustumCulled = false;
     if (p.shapes.length) { mesh.morphTargetDictionary = Object.fromEntries(p.shapes.map((s, i) => [s.name, i])); mesh.morphTargetInfluences = p.shapes.map(() => 0); faces.push(mesh); }
     root.add(mesh); mesh.bind(skeleton, new T.Matrix4());
+    if (p.outline) root.add(outlineOf(mesh, p.texture, p.outline));
   }
   const fitted = fitClips(clips, rig); for (const c of fitted) c.tracks.push(...blinkTrack(faces, c.duration));
   return { root, clips: fitted, rig };

@@ -50,14 +50,20 @@ function mesh(l: PictureLayer, step: number): { at: Float32Array; triangles: Uin
 const curve = (values: number[], x0: number, x1: number, x: number) => { const t = clamp((x - x0) / Math.max(1e-6, x1 - x0)) * (values.length - 1), k = Math.min(values.length - 2, Math.floor(t)); return values[k]! + (t - k) * (values[k + 1]! - values[k]!); };
 
 type Move = (x: number, y: number) => [number, number];
-/** How far a point goes when the eye closes: the upper lid comes down to the lower one and takes the lashes with it. */
+/** Where the closed lids meet, a little above the lower one. */
+const lidLine = (eye: EyeShape, x: number) => { const low = curve(eye.lower, eye.x0, eye.x1, x); return low - 0.12 * (low - Math.min(low, curve(eye.upper, eye.x0, eye.x1, x))); };
+/** How far a point goes when the eye closes: all of the open eye folds into the line of the closed lid, which is a layer of its own. */
 export function lidMove(eye: EyeShape): Move {
-  return (x, y) => {
-    const low = curve(eye.lower, eye.x0, eye.x1, x), up = Math.min(low, curve(eye.upper, eye.x0, eye.x1, x)), open = low - up;
-    // The two lids meet a little above the lower one.
-    const meet = low - 0.12 * open;
-    return [0, y >= meet ? 0.92 * (meet - y) * Number(y <= low) : y > up ? meet - y : meet - up];
-  };
+  return (x, y) => [0, 0.985 * (lidLine(eye, x) - y)];
+}
+
+/** The line of a closed eye in the colour of its lashes. It has no height until the eye closes. */
+function closedLid(split: PictureSplit, side: 0 | 1): PictureLayer {
+  const dark: [number, number][] = [], lashes = split.layers.filter((l) => l.kind === 'lashes' && l.side === side), color = [52, 34, 34];
+  lashes.forEach((l, k) => { for (let i = 0; i < l.width * l.height; i++) if (l.data[4 * i + 3]! > 200) dark.push([l.data[4 * i]! + l.data[4 * i + 1]! + l.data[4 * i + 2]!, k * 1e8 + i]); });
+  dark.sort((a, b) => a[0] - b[0]); const some = dark.slice(0, Math.ceil(0.35 * dark.length)); if (some.length) for (let c = 0; c < 3; c++) color[c] = some.reduce((s, [, i]) => s + lashes[Math.floor(i / 1e8)]!.data[4 * (i % 1e8) + c]!, 0) / some.length;
+  const data = new Uint8ClampedArray(4 * 64); for (let i = 0; i < 64; i++) data.set([...color, 255], 4 * i);
+  return { kind: 'lashes', side, x: 0, y: 0, width: 8, height: 8, data };
 }
 
 /** The inside of the mouth. It has no height until the mouth opens. */
@@ -91,6 +97,7 @@ export function rigPicture(split: PictureSplit, name: string): { input: Omit<Pup
   };
   const layers = [...split.layers], inside = innerMouth(split, 1.6 * (mouth.x1 - mouth.x0)), insideAt = layers.findIndex((l) => l.kind === 'lower lip');
   layers.splice(insideAt < 0 ? layers.length : insideAt, 0, inside);
+  const lids = ([0, 1] as const).filter((side) => layers.some((l) => l.kind === 'eye white' && l.side === side)).map((side) => closedLid(split, side)), lashesEnd = layers.reduce((e, l, i) => (l.kind === 'lashes' ? i + 1 : e), layers.length); layers.splice(lashesEnd, 0, ...lids);
   const atlas = packLayers(layers), middle = (mouth.x0 + mouth.x1) / 2, mouthHalf = (mouth.x1 - mouth.x0) / 2;
   const meetY = (x: number) => curve(mouth.line, mouth.x0, mouth.x1, x);
   // All parts of the mouth share these moves, so lips and mouth never come apart. Pixels, y down.
@@ -104,13 +111,18 @@ export function rigPicture(split: PictureSplit, name: string): { input: Omit<Pup
   };
   const lower: Move = (x) => [0, 0.8 * opening * arch(x)], upper: Move = (x) => [0, -0.2 * opening * arch(x)];
   const made: LayerInput[] = layers.map((l, k) => {
-    const isInside = l === inside, step = isInside ? 0 : l.kind === 'body' ? u / 6 : l.kind === 'hair' || l.kind === 'back hair' ? u / 11 : l.kind === 'face' ? u / 14 : Math.max(1.2, u / 34);
+    const isInside = l === inside, isLid = lids.includes(l), step = isInside ? 0 : l.kind === 'body' ? u / 6 : l.kind === 'hair' || l.kind === 'back hair' ? u / 11 : l.kind === 'face' ? u / 14 : Math.max(1.2, u / 34);
     let at: Float32Array, triangles: Uint32Array; const uv: [number, number][] = [], drop: number[] = [];
     if (isInside) {
       // Columns along the lips, rows from the upper to the lower lip.
       const nx = 20, ny = 6, points: number[] = [], faces: number[] = [];
       for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const x = middle + mouthHalf * 1.02 * ((2 * i) / nx - 1); points.push(x, meetY(x)); drop.push(j / ny); uv.push([(i / nx) * (l.width - 1) + 0.5, (j / ny) * (l.height - 1) + 0.5]); }
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, c = a + nx + 1; faces.push(a, c, a + 1, a + 1, c, c + 1); }
+      at = Float32Array.from(points); triangles = Uint32Array.from(faces);
+    } else if (isLid) {
+      const eye = split.eyes[l.side!], wide = eye.x1 - eye.x0, nx = 24, points: number[] = [], faces: number[] = [];
+      for (let j = 0; j <= 2; j++) for (let i = 0; i <= nx; i++) { const t = (2 * i) / nx - 1, x = eye.x0 + wide * (0.5 + 0.52 * t); points.push(x, lidLine(eye, x)); drop.push((j - 1.2) * 0.055 * Math.max(wide, 0.4 * u) * Math.sqrt(Math.max(0, 1 - t * t))); uv.push([4, 4]); }
+      for (let j = 0; j < 2; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, c = a + nx + 1; faces.push(a, c, a + 1, a + 1, c, c + 1); }
       at = Float32Array.from(points); triangles = Uint32Array.from(faces);
     } else { ({ at, triangles } = mesh(l, step)); for (let i = 0; i < at.length; i += 2) uv.push([at[i]! - l.x, at[i + 1]! - l.y]); }
     const n = at.length / 2, points = new Float32Array(3 * n), normals = new Int8Array(3 * n), uvs = new Float32Array(2 * n), weights = new Uint8Array(3 * n), place = atlas.places[k]!, hair = l.kind === 'hair' || l.kind === 'back hair', sway = hair ? new Uint8Array(n) : undefined;
@@ -128,7 +140,8 @@ export function rigPicture(split: PictureSplit, name: string): { input: Omit<Pup
       for (let i = 0; i < n; i++) { const [dx, dy] = move(at[2 * i]!, at[2 * i + 1]!, i); if (Math.hypot(dx, dy) > 0.02) { index.push(i); by.push(dx * m, -dy * m, 0); } }
       if (index.length) shapes.push({ id, points: Uint32Array.from(index), offsets: Float32Array.from(by) });
     };
-    if (l.kind === 'eye white' || l.kind === 'lashes') shape(l.side ? 'eye.right' : 'eye.left', lidMove(split.eyes[l.side!]));
+    if (isLid) shape(l.side ? 'eye.right' : 'eye.left', (_x, _y, i) => [0, drop[i]!]);
+    else if (l.kind === 'eye white' || l.kind === 'lashes') shape(l.side ? 'eye.right' : 'eye.left', lidMove(split.eyes[l.side!]));
     if (l.kind === 'brow') {
       const inner = l.side ? l.x : l.x + l.width;
       shape('brow.up', () => [0, -0.13 * u]);
@@ -142,7 +155,7 @@ export function rigPicture(split: PictureSplit, name: string): { input: Omit<Pup
     if (l.kind === 'face') shape('mouth.open', (x, y) => [0, 0.3 * opening * smooth(meetY(middle), chin, y) * smooth(0.95 * half, 0.3 * half, Math.abs(x - frame.x))]);
     if (l.kind === 'body') shape('body.breath', (x, y) => { const t = smooth(Y(neck.y) - 3 * FACE, Y(neck.y) - 0.6 * FACE, Y(y)) * smooth(Y(neck.y) + 0.3 * FACE, Y(neck.y) - 0.4 * FACE, Y(y)); return [0.012 * (x - frame.x) * t, -0.035 * u * t]; });
     const limb = l.kind === 'body' && arms.some(Boolean) ? armShares(at, arms) : undefined;
-    const id = isInside ? 'Mouth inside' : l.side === undefined ? names[l.kind] : `${sideName(l.side)} ${names[l.kind]}`;
+    const id = isInside ? 'Mouth inside' : isLid ? `${sideName(l.side!)} closed lid` : l.side === undefined ? names[l.kind] : `${sideName(l.side)} ${names[l.kind]}`;
     return { id, role: isInside ? 'mouth' : roles[l.kind], texture: 0, points, normals, uvs, triangles, weights, shapes, ...(iris && { eye: l.side!, clip: `${sideName(l.side!)} ${names['eye white']}` }), ...(sway && { sway }), ...(limb && { limb }) };
   });
   const eyeJoint = (e: EyeShape): [number, number, number] => { const x = X(e.iris.x), y = Y(e.iris.y); return [x, y, faceZ(x, y) - (0.24 * (e.x1 - e.x0) * m) / Math.sin((16 * Math.PI) / 180)]; };

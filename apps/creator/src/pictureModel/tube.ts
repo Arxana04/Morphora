@@ -1,10 +1,10 @@
 // Solid shapes from outlines. Every part is a stack of rounded rings: its width comes from the front, its depth from the
 // side. The picture is laid straight onto it, so from the front it is the picture again.
-export interface Ring { /** Middle of the ring, in pixels of the front picture; z to the front. */ x: number; y: number; z: number; /** Half width, and how far it reaches to the front and to the back. */ half: number; front: number; back: number; /** Loose strands reach out to these columns, flat. */ wing?: [number, number] }
+export interface Ring { /** Middle of the ring, in pixels of the front picture; z to the front. */ x: number; y: number; z: number; /** Half width, and how far it reaches to the front and to the back. */ half: number; front: number; back: number; /** Loose strands reach out to these columns, flat. */ wing?: [number, number]; /** Squareness of this ring, when it differs from the rest. */ power?: number; /** Angle of the side picture on this ring, in degrees. */ rim?: number; /** Half width of the round that gives the depth, when it is wider than the ring. The side picture closes the gap. */ round?: number }
 /** A place on a picture for a point of the surface. */
 export type Look = (p: [number, number, number], ring: number, side: number, depth: number) => [number, number];
 export type Chart = 'front' | 'back' | 'left' | 'right';
-export interface Surface { positions: number[]; uvs: number[]; /** Ring and place around it, for the weights. */ along: number[]; indices: number[] }
+export interface Surface { positions: number[]; uvs: number[]; /** Ring and place around it, for the weights. */ along: number[]; indices: number[]; /** Where the flat strands begin in `indices`. */ flat?: number }
 
 /** Rounded, a little squarer than an ellipse. */
 const wave = (v: number, p: number) => Math.sign(v) * Math.abs(v) ** (2 / p);
@@ -13,25 +13,26 @@ export interface TubeOptions { /** Points around half a ring. */ steps?: number;
 
 /** One surface per picture. Front and back share their edge when there is no side picture. */
 export function tube(rings: Ring[], { steps = 24, power = 2.3, rim = 0, wrap = 0, charts, across }: TubeOptions): Partial<Record<Chart, Surface>> {
-  const out: Partial<Record<Chart, Surface>> = {}, r = (rim * Math.PI) / 180;
+  const out: Partial<Record<Chart, Surface>> = {};
   // Angles run from the character's left (+x) over the front to the right, then over the back.
-  const parts: [Chart, number, number, number][] = [
+  const parts = (degrees: number): [Chart, number, number, number][] => { const r = (degrees * Math.PI) / 180; return [
     ['front', charts.left ? r : 0, charts.right ? Math.PI - r : Math.PI, steps], ['back', Math.PI + (charts.right ? r : 0) - (wrap * Math.PI) / 180, 2 * Math.PI - (charts.left ? r : 0) + (wrap * Math.PI) / 180, steps],
     ['right', Math.PI - r, Math.PI + r, 6], ['left', -r, r, 6],
-  ];
-  for (const [chart, from, to, count] of parts) {
-    const look = charts[chart]; if (!look || to - from < 1e-6) continue;
+  ]; };
+  parts(rim).forEach(([chart, a0, a1, count], part) => {
+    const look = charts[chart]; if (!look || a1 - a0 < 1e-6) return;
     const s: Surface = { positions: [], uvs: [], along: [], indices: [] };
     rings.forEach((ring, k) => {
-      const [ax, ay] = across?.(k) ?? [1, 0];
+      const [ax, ay] = across?.(k) ?? [1, 0], [, from, to] = ring.rim === undefined ? [chart, a0, a1] : parts(ring.rim)[part]!;
       for (let i = 0; i <= count; i++) {
         // Points lie closer together near the edge, where the surface turns away.
-        const angle = from + (to - from) * (i / count), side = wave(Math.cos(angle), power), depth = wave(Math.sin(angle), power);
+        const angle = from + (to - from) * (i / count), side = wave(Math.cos(angle), ring.power ?? power), q = ring.power ?? power, sine = wave(Math.sin(angle), q), depth = ring.round && ring.round > ring.half ? Math.sign(sine) * (1 - Math.min(1, (Math.abs(side) * ring.half) / ring.round) ** q) ** (1 / q) : sine;
         const d = side * ring.half, p: [number, number, number] = [ring.x + ax * d, ring.y + ay * d, ring.z + depth * (depth > 0 ? ring.front : ring.back)];
         s.positions.push(...p); s.uvs.push(...look(p, k, side, depth)); s.along.push(k, side);
         if (k && i) { const b = k * (count + 1) + i, a = b - 1, c = a - count - 1, e = c + 1; s.indices.push(c, a, e, e, a, b); }
       }
     });
+    s.flat = s.indices.length;
     if (chart === 'front' || chart === 'back') rings.forEach((ring, k) => {
       if (!k) return;
       for (const way of [1, -1] as const) {
@@ -43,7 +44,7 @@ export function tube(rings: Ring[], { steps = 24, power = 2.3, rim = 0, wrap = 0
       }
     });
     out[chart] = s;
-  }
+  });
   return out;
 }
 

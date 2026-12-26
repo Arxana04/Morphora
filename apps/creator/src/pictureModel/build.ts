@@ -3,20 +3,20 @@
 import { couldBeSkin } from '../photo/regions';
 import { distance, rgbToLab, type Lab } from '../photo/color';
 import { lidMove, rigPicture } from '../puppet/picture/rigPicture';
-import { clamp, extend, grow, parts as chunksOf, smooth, touching, type Art, type Mask } from '../puppet/picture/pixels';
+import { clamp, distanceTo, extend, grow, parts as chunksOf, smooth, touching, type Art, type Mask } from '../puppet/picture/pixels';
 import type { PictureSplit } from '../puppet/picture/split';
-import { across, findArm, findLegs, type Limb } from './limbs';
+import { across, findArm, findHem, findLegs, type Limb } from './limbs';
 import { bestShift, extent, label, palette, shift, spans, type Span, type View } from './views';
 import { steady, tube, type Chart, type Look, type Ring, type Surface } from './tube';
 
 export interface Texture { width: number; height: number; data: Uint8ClampedArray }
 export interface Shape { name: string; /** Moved points and by how much. */ points: number[]; offsets: number[] }
 /** A piece of surface in metres, y up from the soles, facing +z. */
-export interface Piece { name: string; texture: number; positions: Float32Array; uvs: Float32Array; indices: number[]; joints: Uint16Array; weights: Float32Array; shapes: Shape[] }
+export interface Piece { name: string; texture: number; positions: Float32Array; uvs: Float32Array; indices: number[]; joints: Uint16Array; weights: Float32Array; shapes: Shape[]; /** How many of the indices get a drawn line around them. */ outline: number }
 export type Vec = [number, number, number];
 export const JOINTS = ['Hips', 'Spine', 'Chest', 'UpperChest', 'Neck', 'Head', 'LeftShoulder', 'LeftUpperArm', 'LeftLowerArm', 'LeftHand', 'RightShoulder', 'RightUpperArm', 'RightLowerArm', 'RightHand', 'LeftUpperLeg', 'LeftLowerLeg', 'LeftFoot', 'LeftToes', 'RightUpperLeg', 'RightLowerLeg', 'RightFoot', 'RightToes'] as const;
 export type Joint = (typeof JOINTS)[number];
-export interface PictureModel { pieces: Piece[]; textures: Texture[]; joints: Record<Joint, Vec>; /** Ends of the hands, for the direction of the wrist. */ hands: { left: Vec; right: Vec }; height: number; notes: string[] }
+export interface PictureModel { pieces: Piece[]; textures: Texture[]; joints: Record<Joint, Vec>; /** Ends of the hands, for the direction of the wrist. */ hands: { left: Vec; right: Vec }; height: number; notes: string[]; /** Colour of the drawn lines and their width in metres. */ ink: { color: [number, number, number]; width: number } }
 export interface OtherViews { back?: Art; left?: Art; right?: Art }
 
 type Bind = [Joint, number][];
@@ -53,7 +53,7 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
       const b = bind([s.positions[3 * i]!, s.positions[3 * i + 1]!, s.positions[3 * i + 2]!], s.along[2 * i]!, s.along[2 * i + 1]!).filter((v) => v[1] > 0.002).sort((a, c) => c[1] - a[1]).slice(0, 4), sum = b.reduce((t, v) => t + v[1], 0);
       b.forEach(([joint, v], k) => { joints[4 * i + k] = JOINTS.indexOf(joint); weights[4 * i + k] = v / sum; });
     }
-    pieces.push({ name, texture, positions, uvs: Float32Array.from(s.uvs), indices: s.indices, joints, weights, shapes });
+    pieces.push({ name, texture, positions, uvs: Float32Array.from(s.uvs), indices: s.indices, joints, weights, shapes, outline: !/^(Hair (front|back|left|right)|Body|Neck|Ornament|(Left|Right) (arm|leg)|Head back|Face$)/.test(name) ? 0 : s.flat ?? s.indices.length });
   };
 
   // What is hair, and what is worn in it.
@@ -67,6 +67,10 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
   const extraFront = new Uint8Array(n);
   for (const part of chunksOf(grow(farOff, w, h, -0.03 * u), w)) if (part.length > 0.03 * u * u) { const seed = new Uint8Array(n); for (const i of part) seed[i] = 1; const strong = grow(Uint8Array.from(farOff), w, h, -0.016 * u), joined = touching(Uint8Array.from(strong, (v, i) => Number(v || seed[i])), seed, w), near = grow(joined, w, h, 0.03 * u + 2); for (let i = 0; i < n; i++) if (near[i] && hairAll[i] && (farOff[i] || near[i] && distance(labOf(hairArt, i), typical ?? main[0]!, 0.6) > 14)) extraFront[i] = 1; }
   const hairFront = Uint8Array.from(hairAll, (v, i) => Number(v && !extraFront[i]));
+  // Skin and white between lashes or below the chin belong to what lies under the hair.
+  { const color = (c: Lab) => Math.hypot(c[1], c[2]), plain = Uint8Array.from(hairFront, (v, i) => { if (!v || !typical) return 0; const x = i % w, y = Math.floor(i / w); if (y < frame.y - 0.75 * u || Math.abs(x - frame.x) > half * 1.05) return 0; const c = labOf(hairArt, i); return Number(main.every((p) => distance(c, p, 0.5) > 12) && ((c[0] > typical[0] + 5 && color(c) < 0.7 * color(typical)) || (y > chin && Math.abs(x - axis) < 0.8 * half && color(c) < 0.75 * color(typical) && c[0] > 50))); });
+    for (const part of chunksOf(plain, w)) if (part.length > 6) for (const i of part) hairFront[i] = 0;
+    const main2 = chunksOf(hairFront, w); for (const part of main2.slice(1)) if (part.length < 0.004 * u * u) for (const i of part) hairFront[i] = 0; }
   // Hair in its own shadow next to the neck hangs behind it.
   const behind = new Uint8Array(n), lightHair = typical ? typical[0] : 60;
   for (let i = 0; i < n; i++) { const y = Math.floor(i / w), x = i % w; if (hairFront[i] && y > chin - 0.05 * u && Math.abs(x - axis) < 0.95 * half && labOf(hairArt, i)[0] < lightHair - 14) behind[i] = 1; }
@@ -102,13 +106,21 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
   // Only the part of the face that can be seen needs its full width. The rest keeps well inside the hair.
   const shown = Uint8Array.from(faceMask, (v, i) => Number(v && !hairAll[i])), broad = new Uint8Array(n); for (const i of chunksOf(grow(shown, w, h, -0.05 * u), w)[0] ?? []) broad[i] = 1;
   const open = spans(grow(broad, w, h, 0.05 * u), w, h);
-  if (hasHair) for (let y = 0; y < chin; y++) { const mid = (hx0[y]! + hx1[y]!) / 2, r = 0.76 * (hx1[y]! - hx0[y]!) / 2; fx0[y] = Math.max(fx0[y]!, Math.min(mid - r, open[y] ? open[y]![0] - 2 : w)); fx1[y] = Math.min(fx1[y]!, Math.max(mid + r, open[y] ? open[y]![1] + 2 : 0)); }
+  if (hasHair) for (let y = 0; y < chin; y++) { const mid = (hx0[y]! + hx1[y]!) / 2, r = 0.6 * (hx1[y]! - hx0[y]!) / 2; fx0[y] = Math.max(fx0[y]!, Math.min(mid - r, open[y] ? open[y]![0] - 2 : w)); fx1[y] = Math.min(fx1[y]!, Math.max(mid + r, open[y] ? open[y]![1] + 2 : 0)); }
   { const r = Math.round(0.03 * u), a = steady(fx0, r), b = steady(fx1, r); for (let y = 0; y < h; y++) { fx0[y] = Math.min(a[y]!, fx0[y]!); fx1[y] = Math.max(b[y]!, fx1[y]!); } }
-  const FACE = 2.9, faceRing = (y: number): Ring => { const k = clamp(Math.round(y), 0, h - 1), low = smooth(chin - 0.25 * u, faceEnd, y); const x = (fx0[k]! + fx1[k]!) / 2, half = (fx1[k]! - fx0[k]!) / 2, front = Math.max(0.3 * u, (faceFront[k]! - headZ) * (1 - 0.14 * low ** 2)), back = Math.max(0.2 * u, 0.75 * (headZ - headBack) * (1 - 0.35 * low));
+  // How far from the middle the hair beside the face begins. The side picture tells how far forward it lies there, and the
+  // cheeks curve back behind it.
+  const HAIR = 2.35, solidHair = grow(grow(Uint8Array.from(hairFront, (v, i) => Number(v && !behind[i])), w, h, -0.03 * u), w, h, 0.03 * u), firstHair: (number | null)[] = Array.from({ length: h }, (_, y) => { let d = w; for (let x = 0; x < w; x++) if (solidHair[y * w + x]) d = Math.min(d, Math.abs(x - frame.x)); return d < w ? d : null; });
+  const beside = steady(firstHair, Math.round(0.18 * u)), FACE = 2.9, bulge = (s: number, p: number) => Math.max(0, 1 - Math.min(1, s) ** p) ** (1 / p);
+  const cheek = steady(Array.from({ length: h }, (_, y) => {
+    if (!sideHair || !hasHair || firstHair[y] == null || y < frame.y - 0.5 * u || y > chin) return FACE;
+    const s = beside[y]! / Math.max(1, (fx1[y]! - fx0[y]!) / 2), f = faceFront[y]! - headZ, want = hairZ1[y]! - headZ - 0.05 * u; let p = FACE; while (p > 1.75 && f * bulge(s, p) > want) p -= 0.05; return p;
+  }), Math.round(0.2 * u));
+  const faceRing = (y: number): Ring => { const k = clamp(Math.round(y), 0, h - 1), low = smooth(chin - 0.25 * u, faceEnd, y); const x = (fx0[k]! + fx1[k]!) / 2, half = (fx1[k]! - fx0[k]!) / 2, front = Math.max(0.3 * u, (faceFront[k]! - headZ) * (1 - 0.14 * low ** 2)), back = Math.max(0.2 * u, 0.75 * (headZ - headBack) * (1 - 0.35 * low));
     // Under the hair the skull keeps clear of its outline.
     const up = hasHair ? smooth(frame.y, faceTop, y) : 0, room = (now: number, max: number) => now + up * (Math.min(now, Math.max(0.05 * u, max)) - now);
-    return { x, y, z: headZ, half: room(half, 0.82 * (hx1[k]! - hx0[k]!) / 2), front: room(front, hairZ1[k]! - headZ - 0.16 * u), back: room(back, headZ - hairZ0[k]! - 0.16 * u) }; };
-  const faceZ = (x: number, y: number) => { const r = faceRing(clamp(y, faceTop, faceEnd)), t = clamp(Math.abs(x - r.x) / r.half); return r.z + r.front * (1 - t ** FACE) ** (1 / FACE); };
+    return { x, y, z: headZ, power: cheek[k]!, half: room(half, 0.82 * (hx1[k]! - hx0[k]!) / 2), front: room(front, hairZ1[k]! - headZ - 0.16 * u), back: room(back, headZ - hairZ0[k]! - 0.16 * u) }; };
+  const faceZ = (x: number, y: number) => { const r = faceRing(clamp(y, faceTop, faceEnd)), t = clamp(Math.abs(x - r.x) / r.half); return r.z + r.front * bulge(t, r.power!); };
   const rowsOf = (a: number, b: number, step: number) => { const c = Math.max(2, Math.ceil(Math.abs(b - a) / step)); return Array.from({ length: c + 1 }, (_, i) => a + ((b - a) * i) / c); };
   const upright = (id: ReturnType<typeof paint>): Look => (p) => id.at(p[0], p[1]);
   const head = (): Bind => [['Head', 1]];
@@ -117,7 +129,7 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
   { const tex = paint(skinArt, faceMask, false), mid = [0, 0, 0]; let c = 0; for (let i = 0; i < n; i += 11) if (faceMask[i]) { c++; for (let k = 0; k < 3; k++) mid[k]! += faceArt.data[4 * i + k]!; }
     const plain = textures.push({ width: 4, height: 4, data: Uint8ClampedArray.from({ length: 64 }, (_, i) => (i % 4 === 3 ? 255 : mid[i % 4]! / Math.max(1, c))) }) - 1;
     const rings = rowsOf(faceTop, faceEnd + 0.5, 0.035 * u).map(faceRing), t = tube(rings, { steps: 40, power: FACE, charts: { front: (p) => { const [a, b] = tex.at(p[0], p[1]); return [a, b]; }, back: () => [0.5, 0.5] } });
-    add('Face', tex.id, t.front!, head); add('Head back', plain, t.back!, head); capEnd(add, plain, rings.at(-1)!, head, FACE); }
+    add('Face', tex.id, t.front!, head); add('Head back', plain, t.back!, head); capEnd(add, plain, rings.at(-1)!, head, rings.at(-1)!.power!); }
 
   // Eyes, brows and mouth lie on the face and keep the moves worked out for the flat puppet.
   { const { input, atlas } = rigPicture({ ...split, layers: split.layers.filter((l) => ['eye white', 'iris', 'lashes', 'brow', 'lower lip', 'upper lip'].includes(l.kind)) }, 'Face'), M = 0.1 / u;
@@ -136,27 +148,49 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
     const rows = rowsOf(hairTop, hairEnd, 0.03 * u), at = (v: number[], y: number) => v[clamp(Math.round(y), 0, h - 1)]!;
     const frontRows = hairSpans.reduce((e, s, y) => (s ? y : e), 0);
     const lowEnd = rows.at(-1)!, outerOf = (k: 0 | 1) => Array.from({ length: h }, (_, y) => { if (y < hairTop || y > lowEnd) return null; const f = y <= frontRows ? hairSpans[y]?.[k] : undefined, b = backHair?.[y]?.[k]; return f === undefined && b === undefined ? null : (k ? Math.max : Math.min)(f ?? b!, b ?? f!); }), ox0 = steady(outerOf(0), 0), ox1 = steady(outerOf(1), 0);
+    // How far the hair of the front goes on without a gap, from the face outwards. A curl beyond the gap is a loose strand.
+    const reach = (sign: 1 | -1) => Array.from({ length: h }, (_, y) => { const s = hairSpans[y]; if (!s || y > frontRows) return null; const stop = sign > 0 ? s[1] : s[0]; let x = Math.round(frame.x + sign * at(beside, y)), last = x, gap = 0, met = false; while (sign * (stop - x) > 0) { x += sign; if (hairFront[y * w + x]) { last = x; gap = 0; met ||= Math.abs(x - frame.x) > half; } else if (met && ++gap > 0.03 * u) break; } return met ? last : null; }), in0 = reach(-1), in1 = reach(1);
     // The solid part follows the calm outline. Single strands that leave it lie flat beside it.
-    const calm = (v: number[], sign: 1 | -1) => { const r = Math.round(0.22 * u), mid = v.map((_, y) => { const part = v.slice(Math.max(hairTop, y - r), Math.min(Math.round(lowEnd), y + r) + 1).sort((p, q) => p - q); return part.length ? part[part.length >> 1]! : v[y]!; }), even = steady(mid, Math.round(0.16 * u)); return even.map((e, y) => sign * Math.min(sign * e, sign * v[y]! + 0.02 * u)); }, cx0 = calm(ox0, -1), cx1 = calm(ox1, 1);
+    const calm = (v: number[], sign: 1 | -1) => { const r = Math.round(0.22 * u), mid = v.map((_, y) => { const part = v.slice(Math.max(hairTop, y - r), Math.min(Math.round(lowEnd), y + r) + 1).sort((p, q) => p - q); return part.length ? part[part.length >> 1]! : v[y]!; }), even = steady(mid, Math.round(0.16 * u)); return even.map((e, y) => sign * Math.min(sign * e, sign * v[y]! + 0.02 * u)); }, cx0 = calm(ox0.map((v, y) => Math.max(v, in0[y] ?? v)), -1), cx1 = calm(ox1.map((v, y) => Math.min(v, in1[y] ?? v)), 1);
     const crown = ground.top + 0.02 * u;
-    const rings = rows.map((y): Ring => {
-      const loose = y < crown, a = loose ? at(ox0, y) : at(cx0, y), b = loose ? at(ox1, y) : at(cx1, y), z0 = at(hairZ0, y), z1 = Math.max(at(hairZ1, y), z0 + 4), z = clamp(headZ, z0 + 0.25 * (z1 - z0), z1 - 0.25 * (z1 - z0));
+    const hairRing = (y: number): Ring => {
+      const loose = y < crown, calmer = smooth(crown + 0.2 * u, crown + 0.5 * u, y), a = at(ox0, y) + calmer * (at(cx0, y) - at(ox0, y)), b = at(ox1, y) + calmer * (at(cx1, y) - at(ox1, y)), z0 = at(hairZ0, y), z1 = Math.max(at(hairZ1, y), z0 + 4), z = clamp(headZ, z0 + 0.25 * (z1 - z0), z1 - 0.25 * (z1 - z0));
       const dome = 0.75 * u, lift = clamp((y - ground.top) / dome), round = Math.sqrt(Math.max(0.03, 1 - (1 - lift) ** 2));
-      const over = y > frame.y - 0.85 * u && y < chin ? at(faceFront, y) + 0.05 * u - z : 0; return { x: (a + b) / 2, y, z, half: Math.max(2, (b - a) / 2), front: Math.min(Math.max(z1 - z, over), loose ? 1e9 : round * (headFront - z)), back: Math.min(z - z0, loose ? 1e9 : round * (z - headBack)), ...((hairSpans[Math.round(y)] || backHair?.[Math.round(y)]) && { wing: [at(ox0, y) - 1, at(ox1, y) + 1] as [number, number] }) };
+      // Where the middle of the ring is open, the strands beside the opening reach as far forward as the side picture shows.
+      const half = Math.max(2, (b - a) / 2), t = Math.min(0.85, at(beside, y) / half), open = y > frame.y - 0.85 * u && y < chin, over = sideHair ? Math.max(z1 - z, open ? faceZ(frame.x + at(beside, y), y) + 0.04 * u - z : 0) / (y > frame.y - 0.85 * u ? bulge(t, HAIR) : 1) : open ? at(faceFront, y) + 0.05 * u - z : 0; return { x: (a + b) / 2, y, z, half, front: Math.min(Math.max(z1 - z, over), loose || lift >= 1 ? 1e9 : round * (headFront - z)), back: Math.min(z - z0, loose ? 1e9 : round * (z - headBack)), ...(y > crown + 0.2 * u && (hairSpans[Math.round(y)] || backHair?.[Math.round(y)]) && { wing: [at(ox0, y) - 1, at(ox1, y) + 1] as [number, number] }), rim: 27 - 19 * smooth(chin - 0.45 * u, chin, y) };
+    };
+    const L = sideLook(left), R = sideLook(right), mirror = L ?? R, power = HAIR, raw = rows.map(hairRing); { const z = steady(raw.map((r) => r.z), 8), even = steady(raw.map((r) => r.half), 9); raw.forEach((r, i) => { if (r.y >= crown + 0.35 * u) { r.front += r.z - z[i]!; r.back += z[i]! - r.z; r.z = z[i]!; const t = smooth(frame.y - 0.95 * u, frame.y - 0.5 * u, r.y); r.round = mirror ? r.half + t * (Math.max(r.half, even[i]!) - r.half) : r.half; } }); }
+    const evenFront = steady(raw.map((r) => r.z + r.front), 8), evenBack = steady(raw.map((r) => r.z - r.back), 3);
+    const rings = raw.map((r, i): Ring => {
+      if (r.y >= crown + 0.35 * u) { const front = evenFront[i]! - r.z, seen = Math.max(0, 0.75 * (at(hairZ1, r.y) - r.z)); return { ...r, front, back: r.z - evenBack[i]!, rim: Math.min(r.rim!, (Math.asin(clamp(seen / Math.max(1, front)) ** (HAIR / 2)) * 180) / Math.PI) }; }
+      if (r.y >= crown) return r;
+      // A tuft on top is about as deep as it is wide.
+      const s = rowSpan(sideHair?.[Math.round(r.y)]), z = s ? (s[0] + s[1]) / 2 : r.z, d = Math.min(r.half, 0.13 * u, s ? (s[1] - s[0]) / 2 + 1 : r.half); return { ...r, z, front: d, back: d };
     });
-    const frontMask = Uint8Array.from(hairFront, (v, i) => Number(v && !behind[i])), tf = paint(hairArt, frontMask), tb = back ? paint(...covered(back)) : tf;
+    const frontMask = Uint8Array.from(hairFront, (v, i) => Number(v && !behind[i])), tf = paint(plainRim(hairArt, frontMask, figure), frontMask), tb = back ? (([a, k]) => paint(plainRim(a, k, maskOf(back)), k))(covered(back)) : tf;
+    // The line drawn along the outline would run across the side of the head, so there the colour next to it goes on.
+    function plainRim(a: Art, own: Mask, whole: Mask): Art {
+      const far = distanceTo(whole, w, h, 0), rgb = new Float32Array(3 * n), keep = new Uint8Array(n), need = new Uint8Array(n), data = a.data.slice();
+      for (let i = 0; i < n; i++) if (own[i]) { for (let k = 0; k < 3; k++) rgb[3 * i + k] = a.data[4 * i + k]!; const y = Math.floor(i / w), x = i % w, rim = y > crown && Math.min(Math.abs(x - at(cx0, y)), Math.abs(x - at(cx1, y))) < 0.12 * u && far[i]! < 0.055 * u; (rim ? need : keep)[i] = 1; }
+      extend(rgb, keep, need, w, h); for (let i = 0; i < n; i++) if (need[i]) for (let k = 0; k < 3; k++) data[4 * i + k] = rgb[3 * i + k]!; return { width: w, height: h, data };
+    }
     // Hair goes on below what is worn in it.
     function covered(v: View): [Art, Mask] { const rgb = new Float32Array(3 * n), full = Uint8Array.from(v.hair, (q, i) => Number(q || v.extra[i])), inner = grow(v.hair, w, h, -0.035 * u), data = v.data.slice(); if (!inner.some(Boolean)) return [v, v.hair]; const closed = grow(grow(full, w, h, 0.07 * u), w, h, -0.07 * u), need = new Uint8Array(n); for (let i = 0; i < n; i++) { if (closed[i] && !full[i] && v.data[4 * i + 3]! > 250) full[i] = 1; for (let k = 0; k < 3; k++) rgb[3 * i + k] = v.data[4 * i + k]!; need[i] = Number(full[i] && !v.hair[i]); } const wide = grow(need, w, h, 0.035 * u); for (let i = 0; i < n; i++) if (wide[i] && full[i]) { inner[i] = 0; need[i] = 1; } extend(rgb, inner, need, w, h); for (let i = 0; i < n; i++) if (need[i]) { for (let k = 0; k < 3; k++) data[4 * i + k] = rgb[3 * i + k]!; data[4 * i + 3] = 255; } return [{ width: w, height: h, data }, full]; }
-    const sideLook = (v: View | null) => { if (!v) return null; const tex = paint(...covered(v)); return { id: tex.id, look: ((p) => tex.at(p[2] + zero, p[1])) as Look }; };
-    const L = sideLook(left), R = sideLook(right), mirror = L ?? R, power = 2.35;
-    const t = tube(rings, { steps: 56, power, rim: mirror ? 11 : 0, charts: { front: upright(tf), back: upright(tb), ...(mirror && { left: (L ?? R)!.look, right: (R ?? L)!.look }) } });
+    function sideLook(v: View | null) { if (!v) return null; const tex = paint(...covered(v)); return { id: tex.id, look: ((p) => tex.at(p[2] + zero, p[1])) as Look }; }
+    // The rim changes slowly from row to row.
+    { const rim = steady(rings.map((r) => r.rim ?? 27), 6); rings.forEach((r, i) => { r.rim = Math.min(r.rim ?? 27, rim[i]!); }); }
+    // A tuft stands on the head by itself and begins a little inside it.
+    const dome = rings.filter((r) => r.y >= crown), tuft = rings.filter((r) => r.y < crown), first = dome[0]!;
+    if (tuft.length > 2) { const foot = tuft.reduce((q, r) => (r.half > 0.14 * u && q < 0 ? r.y : q), -1), own = foot > 0 ? tuft.filter((r) => r.y < foot) : tuft, end = own.at(-1); if (end && own.length > 2) { own.push({ ...end, y: crown + 0.12 * u }); const cx = steady(own.map((r) => r.x), 1), cz = steady(own.map((r) => r.z), 3), cr = steady(own.map((r) => r.front), 2); own.forEach((r, i) => { r.x = cx[i]!; r.z = cz[i]!; r.front = r.back = cr[i]!; r.wing = undefined; }); const t = tube(own, { steps: 10, power: 2, charts: { front: upright(tf), back: upright(tb) } }); add('Tuft front', tf.id, t.front!, head); add('Tuft back', tb.id, t.back!, head); } }
+    for (const [up, size] of [[0.012, 0.6], [0.018, 0.05]] as const) dome.unshift({ ...first, y: first.y - up * u, half: size * first.half, front: size * first.front, back: size * first.back, wing: undefined, round: undefined });
+    const t = tube(dome, { steps: 56, power, rim: mirror ? 27 : 0, charts: { front: upright(tf), back: upright(tb), ...(mirror && { left: (L ?? R)!.look, right: (R ?? L)!.look }) } });
     add('Hair front', tf.id, t.front!, head); add('Hair back', tb.id, t.back!, head); if (mirror) { add('Hair left', (L ?? R)!.id, t.left!, head); add('Hair right', (R ?? L)!.id, t.right!, head); }
     // The inside of the hair, seen past the neck.
     const shades = sample(behind, hairArt, 0), dark = shades.length ? null : typical, inner: Art = { width: w, height: h, data: new Uint8ClampedArray(4 * n) }, fill = [0, 0, 0]; let c = 0;
     for (let i = 0; i < n; i++) if (shades.length ? behind[i] : hairFront[i]) { c++; for (let k = 0; k < 3; k++) fill[k]! += hairArt.data[4 * i + k]!; }
     for (let k = 0; k < 3; k++) fill[k] = (fill[k]! / Math.max(1, c)) * (dark ? 0.68 : 1);
     const innerMask = new Uint8Array(n), endIn = Math.min(hairEnd, chin + 1.2 * u); for (let y = Math.round(hairTop + 0.25 * u); y < endIn; y++) for (let x = Math.max(0, Math.round(at(ox0, y) - 2)); x < Math.min(w, at(ox1, y) + 2); x++) { const i = y * w + x; if (!hairFront[i] && !faceMask[i] && !back?.hair[i]) continue; innerMask[i] = 1; inner.data.set(behind[i] ? hairArt.data.subarray(4 * i, 4 * i + 3) : fill, 4 * i); inner.data[4 * i + 3] = 255; }
-    const ti = paint(inner, innerMask, false), inside = rings.filter((r) => r.y > hairTop + 0.25 * u && r.y < endIn).map((r): Ring => { const a = Math.max(r.x - r.half, at(ox0, r.y)), b = Math.min(r.x + r.half, at(ox1, r.y)); return { x: (a + b) / 2, y: r.y, z: r.z, half: 0.94 * (b - a) / 2, front: 0.93 * r.front, back: 0.9 * r.back }; });
+    const ti = paint(inner, innerMask, false), inside = rings.filter((r) => r.y > hairTop + 0.25 * u && r.y < endIn).map((r): Ring => { const a = Math.max(r.x - r.half, at(ox0, r.y)), b = Math.min(r.x + r.half, at(ox1, r.y)); return { x: (a + b) / 2, y: r.y, z: r.z, half: 0.94 * (b - a) / 2, front: Math.min(0.93 * r.front, 0.45 * (headFront - r.z)), back: 0.9 * r.back }; });
     if (inside.length > 2) add('Hair inside', ti.id, tube(inside, { steps: 52, power, wrap: 42, charts: { back: upright(ti) } }).back!, head);
   }
 
@@ -192,7 +226,8 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
   const tx0 = steady(torsoSpans.map((s, y) => (y >= start ? s?.[0] ?? null : null)), 2), tx1 = steady(torsoSpans.map((s, y) => (y >= start ? s?.[1] ?? null : null)), 2);
   // Rows whose ends are free of hair give the depth of the body.
   const bodyDepth: ([number, number] | null)[] = new Array<[number, number] | null>(h).fill(null);
-  if (side && sideMask) for (let y = Math.round(chin); y <= torsoEnd; y++) { let a = -1, b = -1; for (let x = 0; x < w; x++) if (sideMask[y * w + x]) { if (a < 0) a = x; b = x; } if (a >= 0 && !side.hair[y * w + a + 2] && !side.hair[y * w + b - 2] && !side.hair[y * w + a] && !side.hair[y * w + b]) bodyDepth[y] = [a - zero, b + 1 - zero]; }
+  const clearOfHair = sideHair ? sideHair.reduce((q, s, y) => (s && y < neck.y + 1.6 * u ? y : q), 0) + 0.03 * u : 0;
+  if (side && sideMask) for (let y = Math.round(Math.max(chin, clearOfHair)); y <= torsoEnd; y++) { let a = -1, b = -1; for (let x = 0; x < w; x++) if (sideMask[y * w + x]) { if (a < 0) a = x; b = x; } if (a >= 0 && !side.hair[y * w + a + 2] && !side.hair[y * w + b - 2] && !side.hair[y * w + a] && !side.hair[y * w + b]) bodyDepth[y] = [a - zero, b + 1 - zero]; }
   const known = bodyDepth.findIndex(Boolean), neckZ = known > 0 ? 0.5 * (bodyDepth[known]![0] + bodyDepth[known]![1]) : 0;
   if (known < 0) for (let y = start; y <= torsoEnd; y += 4) { const r = 0.62 * Math.min(1.6 * u, (tx1[y]! - tx0[y]!) / 2); bodyDepth[y] = [-r, r]; }
   bodyDepth[start] = [neckZ - neck.half, neckZ + neck.half];
@@ -201,11 +236,11 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
   if (legs) legs.hem.set(steady([...legs.hem], Math.round(0.07 * u)));
   const hem = (x: number) => (legs ? legs.hem[clamp(Math.round(x), 0, w - 1)]! : soles), area = new Uint8Array(n); for (let y = start; y <= torsoEnd; y++) for (let x = Math.max(0, Math.floor(tx0[y]!)); x < Math.min(w, tx1[y]!); x++) if (y <= hem(x)) area[y * w + x] = 1;
   // Only what the front really shows is copied. Under hair and hands the clothes go on.
-  const inset = (all: Mask) => { const far = grow(all, w, h, -0.055 * u); return (m: Mask) => Uint8Array.from(m, (v, i) => Number(v && far[i])); }, seenBody = inset(figure)(Uint8Array.from(torso, (v, i) => Number(v && !hairAll[i] && front.data[4 * i + 3]! > 200))), chestY = neck.y + 0.35 * u, hipsY = legs ? Math.min(legs.crotch - 0.1 * u, soles - 0.36 * (soles - neck.y)) : soles - 0.5 * (soles - neck.y);
+  const nearHair = grow(hairAll, w, h, 0.045 * u), inset = (all: Mask) => { const far = grow(all, w, h, -0.055 * u); return (m: Mask) => Uint8Array.from(m, (v, i) => Number(v && far[i])); }, seenBody = inset(figure)(Uint8Array.from(torso, (v, i) => Number(v && !nearHair[i] && front.data[4 * i + 3]! > 200))), chestY = neck.y + 0.35 * u, hipsY = legs ? Math.min(legs.crotch - 0.1 * u, soles - 0.36 * (soles - neck.y)) : soles - 0.5 * (soles - neck.y);
   const spine = (y: number): Bind => { const at: [Joint, number][] = [['Hips', hipsY], ['Spine', hipsY - 0.28 * (hipsY - neck.y)], ['Chest', hipsY - 0.58 * (hipsY - neck.y)], ['UpperChest', chestY], ['Neck', neck.y - 0.05 * u]]; for (let k = 0; k < at.length - 1; k++) { const [a, ya] = at[k]!, [b, yb] = at[k + 1]!; if (y >= ya) return [[a, 1]]; if (y > yb) { const t = smooth(ya, yb, y); return [[a, 1 - t], [b, t]]; } } return [['Neck', 1]]; };
   const clothBind = ([x, y]: Vec): Bind => { if (!legs || y <= hipsY) return spine(y); const t = 0.6 * smooth(hipsY, Math.max(hipsY + 1, torsoEnd), y), wide = Math.max(1, (tx1[Math.round(Math.min(y, torsoEnd))]! - tx0[Math.round(Math.min(y, torsoEnd))]!) / 2), L = smooth(-0.5 * wide, 0.5 * wide, x - axis); return [['Hips', 1 - t], ['LeftUpperLeg', t * L], ['RightUpperLeg', t * (1 - L)]]; };
   { const rings = rowsOf(start, torsoEnd, 0.04 * u).map((y): Ring => { const k = clamp(Math.round(y), 0, h - 1), z = (bz0[k]! + bz1[k]!) / 2, r = Math.max(2, (bz1[k]! - bz0[k]!) / 2); return { x: (tx0[k]! + tx1[k]!) / 2, y, z, half: Math.max(2, (tx1[k]! - tx0[k]!) / 2), front: r, back: r }; });
-    const tf = paint(fillArt(front, seenBody, area), area, false); let tb = tf, look = upright(tf);
+    const tf = paint(fillArt(front, seenBody, area), area, false); let tb = tf, look = upright(tf), backHem: ((x: number) => number) | null = null, backAt = (x: number, y: number) => tf.at(x, y);
     if (back) {
       // The same row on the back may be a little wider or narrower, so its own outline is laid on the ring.
       const backBody = Uint8Array.from(maskOf(back), (v, i) => Number(v && !back.hair[i] && !back.extra[i])), backLegs = findLegs(backBody, w, h, axis, u, soles, neck.y), bareB = new Uint8Array(n); for (let i = 0; i < n; i++) if (backBody[i]) { const c = labOf(back, i); bareB[i] = Number(couldBeSkin(c) && distance(c, skin, 0.4) < 14); }
@@ -216,14 +251,36 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
       for (let y = start; y <= Math.min(h - 1, end); y++) for (let x = Math.max(0, Math.floor(b0[y]!) - 1); x < Math.min(w, b1[y]! + 1); x++) if (y <= drop(x)) cover[y * w + x] = 1;
       tb = paint(fillArt(back, inset(maskOf(back))(Uint8Array.from(only, (v, i) => Number(v && back.data[4 * i + 3]! > 200))), cover), cover, false);
       // Both hems end at the same height at each side, so the lowest row of the back is stretched to that of the front.
-      look = (p) => { const y = clamp(Math.round(p[1]), 0, h - 1), t = clamp((p[0] - tx0[y]!) / Math.max(1, tx1[y]! - tx0[y]!)), x = b0[y]! + t * (b1[y]! - b0[y]!), low = smooth(torsoEnd - 0.8 * u, torsoEnd, p[1]); return tb.at(x, p[1] + low * (drop(x) - hem(p[0])) * 1); };
+      const across2 = (x: number, y0: number) => { const y = clamp(Math.round(y0), 0, h - 1), t = clamp((x - tx0[y]!) / Math.max(1, tx1[y]! - tx0[y]!)); return b0[y]! + t * (b1[y]! - b0[y]!); };
+      if (backLegs) backLegs.hem.set(steady([...backLegs.hem], Math.round(0.07 * u)));
+      backHem = backLegs ? (x) => drop(across2(x, torsoEnd)) : null; backAt = (x, y) => tb.at(across2(x, y), y); look = (p) => backAt(p[0], p[1]);
     }
+    // The side pictures show the clothes below the hand. Above it an arm covers them, so the cloth goes on from below.
+    const sideCloth = (v: View | null) => {
+      if (!v) return null; const mask = maskOf(v), own = Uint8Array.from(mask, (q, i) => Number(q && !v.hair[i] && !v.extra[i])), low = findHem(own, w, h, soles, u); if (!low) return null;
+      let hand = 0; for (let y = Math.round(neck.y + 0.5 * u); y < Math.min(...low.filter((q) => q > 0)) - 0.3 * u; y++) { let c = 0; for (let x = 0; x < w; x++) if (own[y * w + x] && couldBeSkin(labOf(v, y * w + x)) && distance(labOf(v, y * w + x), skin, 0.4) < 16) c++; if (c > 0.05 * u) hand = y; }
+      const arms = [armL, armR].map((a) => (a ? a.line.at(-1)!.y : 0)), from = Math.max(hand, ...arms) + 0.12 * u, far = grow(mask, w, h, -0.05 * u), drop = (x: number) => low[clamp(Math.round(x), 0, w - 1)]!, shown = Uint8Array.from(own, (q, i) => Number(q && far[i] && Math.floor(i / w) > from && Math.floor(i / w) < drop(i % w) - 1)), cover = new Uint8Array(n);
+      if (shown.reduce((s, q) => s + q, 0) < 0.3 * u * u) return null;
+      for (let y = start; y < h; y++) for (let x = Math.max(0, Math.floor(bz0[y]! + zero)); x < Math.min(w, bz1[y]! + zero); x++) if (y <= drop(x) + 2) cover[y * w + x] = 1;
+      const tex = paint(fillArt(v, shown, cover), cover, false), end = Math.max(...low);
+      return { id: tex.id, look: ((p) => tex.at(p[2] + zero, p[1])) as Look, hem: (z: number) => drop(z + zero), end };
+    };
+    const cl = sideCloth(left), cr = sideCloth(right), any = cl ?? cr, sideL = cl ?? cr, sideR = cr ?? cl;
     // Rows close to the hem follow its drawn line, which is not level.
-    const t = tube(rings, { steps: 48, power: 2.25, charts: { front: upright(tf), back: look } });
-    for (const [s, tex] of [[t.front!, tf], [t.back!, tb]] as const) { const start2 = torsoEnd - 0.75 * u; for (let i = 0; i < s.positions.length / 3; i++) { const y = s.positions[3 * i + 1]!, x = s.positions[3 * i]!, line = hem(x) - 0.5; if (y <= start2 || !legs) continue; const y2 = start2 + ((y - start2) / (torsoEnd - start2)) * (line - start2); s.positions[3 * i + 1] = y2; const q = s === t.front ? tex.at(x, y2) : (() => { const k = clamp(Math.round(y2), 0, h - 1); return look([x, k + (y2 - k), 0], 0, 0, 0); })(); s.uvs[2 * i] = q[0]; s.uvs[2 * i + 1] = q[1]; } }
+    const t = tube(rings, { steps: 48, power: 2.25, rim: any ? 21 : 0, charts: { front: upright(tf), back: look, ...(any && { left: sideL!.look, right: sideR!.look }) } });
+    const start2 = torsoEnd - 0.75 * u, last = rings.at(-1)!;
+    // Front and back each end where their own picture shows it. At the sides one runs into the other.
+    const lineAt = (x: number, z: number) => { const d = clamp((z - last.z) / (0.7 * last.front), -1, 1), f = hem(x), b = backHem ? backHem(x) : f; return f + Math.min(0.05 * u, b - f) * smooth(1, -1, d) - 0.5; };
+    if (legs) for (const [chart, s] of Object.entries(t) as [Chart, Surface][]) for (let i = 0; i < s.positions.length / 3; i++) {
+      const y = s.positions[3 * i + 1]!, x = s.positions[3 * i]!, z = s.positions[3 * i + 2]!; if (y <= start2) continue;
+      const line = lineAt(x, z), share = (y - start2) / (torsoEnd - start2), y2 = start2 + share * (line - start2); s.positions[3 * i + 1] = y2;
+      // The band along the hem is laid on by its distance from the hem.
+      const own = chart === 'front' ? hem(x) : chart === 'back' ? (backHem ? backHem(x) : hem(x)) : (chart === 'left' ? sideL : sideR)!.hem(z), y3 = start2 + share * (own - 1 - start2), q = chart === 'front' ? tf.at(x, y3) : chart === 'back' ? backAt(x, y3) : (chart === 'left' ? sideL : sideR)!.look([x, y3, z], 0, 0, 0); s.uvs[2 * i] = q[0]; s.uvs[2 * i + 1] = q[1];
+    }
+    if (any) { add('Body left', sideL!.id, t.left!, clothBind); add('Body right', sideR!.id, t.right!, clothBind); }
     add('Body front', tf.id, t.front!, clothBind); add('Body back', tb.id, t.back!, clothBind);
     // The inside of a skirt, so that nothing shows through it from below.
-    const dark = [0, 0, 0]; let c = 0; for (let i = 0; i < n; i += 9) if (seenBody[i]) { c++; for (let k = 0; k < 3; k++) dark[k]! += front.data[4 * i + k]!; } const plain = textures.push({ width: 4, height: 4, data: Uint8ClampedArray.from({ length: 64 }, (_, i) => (i % 4 === 3 ? 255 : (0.5 * dark[i % 4]!) / Math.max(1, c))) }) - 1, least = Math.min(...rowsOf(tx0[torsoEnd]!, tx1[torsoEnd]!, 4).map(hem)), low = rings.filter((r) => r.y > hipsY && r.y < least - 0.3 * u).at(-1); if (low && legs) capEnd(add, plain, { ...low, half: 0.95 * low.half, front: 0.93 * low.front, back: 0.93 * low.back }, () => clothBind([axis, low.y, 0]), 2.25); }
+    const dark = [0, 0, 0]; let c = 0; for (let i = 0; i < n; i += 9) if (seenBody[i]) { c++; for (let k = 0; k < 3; k++) dark[k]! += front.data[4 * i + k]!; } const plain = textures.push({ width: 4, height: 4, data: Uint8ClampedArray.from({ length: 64 }, (_, i) => (i % 4 === 3 ? 255 : (0.5 * dark[i % 4]!) / Math.max(1, c))) }) - 1, wideRow = Math.max(start, Math.round(torsoEnd - 0.8 * u)), least = Math.min(...rowsOf(tx0[wideRow]!, tx1[wideRow]!, 4).map(hem)), low = rings.filter((r) => r.y > hipsY && r.y < least - 0.3 * u).at(-1); if (low && legs) capEnd(add, plain, { ...low, half: 0.95 * low.half, front: 0.93 * low.front, back: 0.93 * low.back }, () => clothBind([axis, low.y, 0]), 2.25); }
 
   // The neck: what can be seen of it, and its colour where the chin or hair hides it.
   { const seenNeck = new Uint8Array(n), cover = new Uint8Array(n), y0 = Math.round(chin - 0.45 * u), y1 = Math.round(neck.y + 0.25 * u), r = Math.max(0.16 * u, Math.min(neck.half, 0.6 * half)), around: Lab[] = [];
@@ -235,7 +292,10 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
 
   // Arms and legs, each along its own middle line.
   const limb = (name: string, l: Limb, chain: [Joint, Joint, Joint, Joint], depth: (k: number) => { z: number; front: number; back: number }, straight: boolean, sideTex: { id: number; look: Look; left: boolean } | null) => {
-    const last = l.line.length - 1, rings = l.line.map((p, k): Ring => ({ ...p, half: l.half[k]!, ...depth(k) })), tf = paint(fillArt(front, inset(figure)(l.mask), straight ? legArea(rings) : grow(l.mask, w, h, 0.03 * u)), straight ? legArea(rings) : l.mask, false);
+    const last = l.line.length - 1, rings = l.line.map((p, k): Ring => ({ ...p, half: l.half[k]!, ...depth(k) }));
+    // A sleeve is as smooth as its rings. The hand keeps its drawn outline.
+    const wrist = l.line[Math.round(l.end * last)]!, tip = l.line[last]!, sleeve = straight ? legArea(rings) : Uint8Array.from(grow(l.mask, w, h, 0.09 * u), (v, i) => Number(l.mask[i] || (v && ((i % w) - wrist.x) * (tip.x - wrist.x) + (Math.floor(i / w) - wrist.y) * (tip.y - wrist.y) < 0)));
+    const tf = paint(fillArt(front, inset(figure)(l.mask), sleeve), sleeve, false);
     const backMask = back && Uint8Array.from(maskOf(back), (v, i) => Number(v && !back.hair[i])), inside = legArea(rings), farBack = back && grow(maskOf(back), w, h, -0.05 * u), backOwn = backMask && back ? Uint8Array.from(backMask, (v, i) => Number(v && inside[i] && farBack![i] && (!straight || !legs || Math.floor(i / w) > legs.hem[i % w]! + 0.05 * u))) : null;
     const tb = back && backOwn && backOwn.reduce((s, v) => s + v, 0) > 0.3 * inside.reduce((s, v) => s + v, 0) ? paint(fillArt(back, backOwn, inside), inside, false) : tf;
     const t = tube(rings, { steps: 18, power: 2.1, rim: sideTex ? 14 : 0, across: straight ? () => [1, 0] : (k) => { const a = across(l.line, k); return a[0] < 0 || (a[0] === 0 && a[1] < 0) ? [-a[0], -a[1]] : a; }, charts: { front: upright(tf), back: upright(tb), ...(sideTex && { [sideTex.left ? 'left' : 'right']: sideTex.look }) } });
@@ -267,7 +327,10 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
     joints[`${S}UpperLeg`] = world(hipX, hipsY, 0); joints[`${S}LowerLeg`] = world((hipX + on(ankle)) / 2, knee, 0); joints[`${S}Foot`] = world(on(ankle), ankle, 0); joints[`${S}Toes`] = world(on(soles), soles - 0.03 * u, Math.max(0.2 * u, 0.6 * z1[clamp(Math.round(soles - 4), 0, h - 1)]!));
   }
   joints.Hips = world(axis, hipsY, 0.5 * neckZ); joints.Spine = world(axis, hipsY - 0.28 * (hipsY - neck.y), 0.6 * neckZ); joints.Chest = world(axis, hipsY - 0.58 * (hipsY - neck.y), 0.8 * neckZ); joints.UpperChest = world(axis, chestY, neckZ); joints.Neck = world(axis, neck.y, neckZ); joints.Head = world(axis, chin - 0.1 * u, neckZ + 0.4 * (headZ - neckZ));
-  return { pieces, textures, joints, hands: ends, height, notes };
+  // The drawn line is what is darkest along the edge of the figure.
+  const edge = distanceTo(figure, w, h, 0), lines: number[] = []; for (let i = 0; i < n; i += 3) if (figure[i] && edge[i]! < 0.05 * u && hairAll[i] && front.data[4 * i + 3]! > 250) lines.push(i);
+  const dark = lines.map((i) => [labOf(front, i)[0], i] as const).sort((a, b) => a[0] - b[0]).slice(0, Math.max(1, Math.floor(0.12 * lines.length))), color = [0, 1, 2].map((k) => (lines.length ? dark.reduce((t, v) => t + front.data[4 * v[1] + k]!, 0) / dark.length : 40)) as [number, number, number];
+  return { pieces, textures, joints, hands: ends, height, notes, ink: { color, width: 0.011 * u * m } };
 }
 
 /** Closes the end of a tube with a flat face. */

@@ -117,16 +117,37 @@ export function findLegs(body: Mask, w: number, h: number, axis: number, unit: n
     lowest[x] = y;
   }
   for (let x = 0; x < w; x++) for (const k of [0, 1] as const) { const c = line[k]!.m * (lowest[x]! > 0 ? Math.min(lowest[x]!, crotch + 0.3 * unit) : crotch) + line[k]!.b; if (lowest[x]! > crotch + 0.55 * unit || Math.abs(x - c) < 0.62 * usual[k]) inLeg[x] = 1; }
-  const known: number[] = []; for (let x = 0; x < w; x++) if (lowest[x]! > 0 && !inLeg[x]) known.push(x);
+  // Where a column runs down the side of a leg its end jumps from one to the next. A hem does not.
+  const d = Math.max(2, Math.round(0.02 * unit)), steep = (x: number) => { const a = lowest[x - d] ?? -1, b = lowest[x + d] ?? -1; return a > 0 && b > 0 && Math.abs(a - b) > 1.8 * d; };
+  const known: number[] = []; for (let x = 0; x < w; x++) if (lowest[x]! > 0 && !inLeg[x] && !steep(x)) known.push(x);
   if (known.length) { let k = 0; for (let x = 0; x < w; x++) { while (k < known.length - 1 && known[k + 1]! <= x) k++; const a = known[k]!, b = known[Math.min(known.length - 1, k + 1)]!; hem[x] = x <= a ? lowest[a]! : x >= b ? lowest[b]! : lowest[a]! + ((x - a) / (b - a)) * (lowest[b]! - lowest[a]!); } }
+  // Below the lowest point of the hem above it, a leg stands free.
+  const clear = ([0, 1] as const).map((k) => { let y = crotch; const c = line[k]!.m * crotch + line[k]!.b; for (let x = Math.max(0, Math.round(c - 0.6 * usual[k])); x < Math.min(w, c + 0.6 * usual[k]); x++) y = Math.max(y, hem[x]!); return Math.min(low, y + 0.05 * unit); }) as [number, number];
   const make = (k: 0 | 1): Limb => {
     const mask = new Uint8Array(w * h), { m, b } = line[k]!, start = crotch - 0.9 * unit, points: Point[] = [], half: number[] = [], count = 60;
     for (let i = 0; i < count; i++) {
-      const y = start + ((soles - start) * i) / (count - 1), r = y > low - 0.1 * unit ? legAt(Math.round(Math.min(y, soles - 1)), k) : null;
-      points.push({ x: r ? (r[0] + r[1]) / 2 : m * y + b, y }); half.push(r ? (r[1] - r[0]) / 2 + 1 : 0.5 * usual[k] * 1.04 + 1);
+      const y = start + ((soles - start) * i) / (count - 1), r = y > clear[k] ? legAt(Math.round(Math.min(y, soles - 1)), k) : null;
+      points.push({ x: r ? (r[0] + r[1]) / 2 : m * y + b, y }); half.push(r ? (r[1] - r[0]) / 2 + 1 : -1);
     }
+    // Under the clothes the leg goes on as it comes out of them.
+    const seen = half.findIndex((v) => v > 0), shift = seen > 0 ? points[seen]!.x - (m * points[seen]!.y + b) : 0; for (let i = 0; i < seen; i++) { half[i] = half[Math.min(count - 1, seen + 2)]!; points[i]!.x += shift; }
+    for (const list of [half]) { const calm = list.map((v, i) => (i > 0 && i < 48 ? (list[i - 1]! + 2 * v + list[i + 1]!) / 4 : v)); list.splice(0, list.length, ...calm); }
     for (let y = crotch - Math.round(unit); y <= soles; y++) for (let x = 0; x < w; x++) if (body[y * w + x] && y >= hem[x]! - 2 && (k === 0) === (x < (rows[y] ? (rows[y]![0][1] + rows[y]![1][0]) / 2 : axis))) mask[y * w + x] = 1;
     return { line: points, half, mask, bend: 0.5, end: 0.92 };
   };
   return { left: make(1), right: make(0), hem, crotch };
+}
+
+/** The lower edge of the clothes seen from the side: every column ends where the wide shape stops above the legs. */
+export function findHem(body: Mask, w: number, h: number, soles: number, unit: number): Float32Array | null {
+  const wide = new Float32Array(h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) wide[y]! += body[y * w + x]!;
+  const legs: number[] = []; for (let y = Math.round(soles - unit); y < soles - 0.45 * unit; y++) legs.push(wide[y]!); legs.sort((a, b) => a - b); const leg = legs[legs.length >> 1] ?? 0; if (!leg) return null;
+  let y0 = Math.round(soles - 0.45 * unit); // A second shoe is wide too, but only for a few rows.
+  const long = Math.round(0.6 * unit), held = (y: number) => { let c = 0; for (let k = 0; k < long; k++) if (wide[y - k]! >= 1.5 * leg) c++; return c > 0.95 * long; }; while (y0 > long && !held(y0)) y0--; if (y0 <= long || soles - y0 < 0.4 * unit) return null;
+  // The legs keep their columns; around them the clothes end at the ground.
+  let a = w, b = -1; for (let y = y0 + Math.round(0.1 * unit); y < y0 + 0.3 * unit; y++) for (let x = 0; x < w; x++) if (body[y * w + x]) { a = Math.min(a, x); b = Math.max(b, x); }
+  const top = Math.max(0, y0 - Math.round(1.1 * unit)), low = new Float32Array(w).fill(-1), known: number[] = [];
+  for (let x = 0; x < w; x++) { if (x >= a - 0.04 * unit && x <= b + 0.04 * unit) continue; let y = Math.min(h - 1, y0 + Math.round(0.4 * unit)); while (y > top && !body[y * w + x]) y--; if (y > top) { low[x] = y + 1; known.push(x); } }
+  if (known.length < 0.3 * unit) return null;
+  let k = 0; return low.map((_, x) => { while (k < known.length - 1 && known[k + 1]! <= x) k++; const p = known[k]!, q = known[Math.min(known.length - 1, k + 1)]!; return x <= p ? low[p]! : x >= q ? low[q]! : low[p]! + ((x - p) / (q - p)) * (low[q]! - low[p]!); });
 }
