@@ -5,7 +5,7 @@ import { distance, rgbToLab, type Lab } from '../photo/color';
 import { lidMove, rigPicture } from '../puppet/picture/rigPicture';
 import { clamp, distanceTo, extend, grow, parts as chunksOf, smooth, touching, type Art, type Mask } from '../puppet/picture/pixels';
 import type { PictureSplit } from '../puppet/picture/split';
-import { across, findArm, findHem, findLegs, type Limb } from './limbs';
+import { across, findArm, findHem, findLegs, trimHem, type Limb } from './limbs';
 import { bestShift, extent, label, palette, shift, spans, type Span, type View } from './views';
 import { steady, tube, type Chart, type Look, type Ring, type Surface } from './tube';
 
@@ -239,12 +239,24 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
   const bz0 = steady(bodyDepth.map((v) => v?.[0] ?? null), 4), bz1 = steady(bodyDepth.map((v) => v?.[1] ?? null), 4);
   const fillArt = (art: Art, keep: Mask, area: Mask): Art => { const rgb = new Float32Array(3 * n), data = new Uint8ClampedArray(4 * n); for (let i = 0; i < n; i++) if (keep[i]) for (let k = 0; k < 3; k++) rgb[3 * i + k] = art.data[4 * i + k]!; const need = Uint8Array.from(area, (v, i) => Number(v && !keep[i])); if (keep.some(Boolean)) extend(rgb, keep, need, w, h); for (let i = 0; i < n; i++) if (area[i]) { for (let k = 0; k < 3; k++) data[4 * i + k] = rgb[3 * i + k]!; data[4 * i + 3] = 255; } return { width: w, height: h, data }; };
   let backLine: Float32Array | null = null;
-  if (legs) legs.hem.set(steady([...legs.hem], Math.round(0.07 * u)));
+  // The lowest edge of the clothes, with what shows of the inside, before the front is trimmed to its own hem.
+  const outerHem = legs ? steady([...legs.hem], Math.round(0.07 * u)) : null;
+  if (legs) legs.hem.set(trimHem(Float32Array.from(legs.hem), trunk, w, h, u, (i) => labOf(bodyArt, i)));
+  if (legs) legs.hem.set(steady([...legs.hem], Math.round(0.14 * u)));
+  // A slanted hem ends one side of the clothes before the other. Each side keeps its width down to the last row, and the
+  // hem line cuts it off where it was drawn.
+  const hold = (edge: number[], sign: 1 | -1, ends: (at: number) => number) => {
+    let best = -1; for (let y = Math.max(start, Math.round(torsoEnd - 1.3 * u)); y <= torsoEnd; y++) if (best < 0 || sign * edge[y]! >= sign * edge[best]! - 0.5) best = y;
+    if (best > 0 && Math.abs(ends(edge[best]! - sign * 0.06 * u) - best) < 0.3 * u) for (let y = best + 1; y < edge.length; y++) edge[y] = edge[best]!;
+  };
+  if (legs) { const at = (x: number) => legs.hem[clamp(Math.round(x), 0, w - 1)]!; hold(tx0, -1, at); hold(tx1, 1, at); }
+  if (legs && side && sideMask) { const low = findHem(Uint8Array.from(sideMask, (v, i) => Number(v && !side.hair[i] && !side.extra[i])), w, h, soles, u, (i) => labOf(side, i)); if (low) { const at = (z: number) => low[clamp(Math.round(z + zero), 0, w - 1)]!; hold(bz0, -1, at); hold(bz1, 1, at); } }
   const hem = (x: number) => (legs ? legs.hem[clamp(Math.round(x), 0, w - 1)]! : soles), area = new Uint8Array(n); for (let y = start; y <= torsoEnd; y++) for (let x = Math.max(0, Math.floor(tx0[y]!)); x < Math.min(w, tx1[y]!); x++) if (y <= hem(x)) area[y * w + x] = 1;
   // Only what the front really shows is copied. Under hair and hands the clothes go on.
   const lowHands = (m: Mask) => grow(Uint8Array.from(grow(m, w, h, -0.02 * u), (v, i) => Number(v && Math.floor(i / w) > neck.y + 1.2 * u)), w, h, 0.09 * u), hands = lowHands(bare), nearHair = grow(hairAll, w, h, 0.045 * u), inset = (all: Mask) => { const far = grow(all, w, h, -0.055 * u); return (m: Mask) => Uint8Array.from(m, (v, i) => Number(v && far[i])); }, seenBody = inset(figure)(Uint8Array.from(torso, (v, i) => Number(v && !nearHair[i] && !hands[i] && front.data[4 * i + 3]! > 200))), chestY = neck.y + 0.35 * u, hipsY = legs ? Math.min(legs.crotch - 0.1 * u, soles - 0.36 * (soles - neck.y)) : soles - 0.5 * (soles - neck.y);
   const spine = (y: number): Bind => { const at: [Joint, number][] = [['Hips', hipsY], ['Spine', hipsY - 0.28 * (hipsY - neck.y)], ['Chest', hipsY - 0.58 * (hipsY - neck.y)], ['UpperChest', chestY], ['Neck', neck.y - 0.05 * u]]; for (let k = 0; k < at.length - 1; k++) { const [a, ya] = at[k]!, [b, yb] = at[k + 1]!; if (y >= ya) return [[a, 1]]; if (y > yb) { const t = smooth(ya, yb, y); return [[a, 1 - t], [b, t]]; } } return [['Neck', 1]]; };
   const clothBind = ([x, y]: Vec): Bind => { if (!legs || y <= hipsY) return spine(y); const t = 0.6 * smooth(hipsY, Math.max(hipsY + 1, torsoEnd), y), wide = Math.max(1, (tx1[Math.round(Math.min(y, torsoEnd))]! - tx0[Math.round(Math.min(y, torsoEnd))]!) / 2), L = smooth(-0.5 * wide, 0.5 * wide, x - axis); return [['Hips', 1 - t], ['LeftUpperLeg', t * L], ['RightUpperLeg', t * (1 - L)]]; };
+  let outside: ((x: number, y: number, behind: boolean) => number | null) | null = null;
   { const rings = rowsOf(start, torsoEnd, 0.04 * u).map((y): Ring => { const k = clamp(Math.round(y), 0, h - 1), z = (bz0[k]! + bz1[k]!) / 2, r = Math.max(2, (bz1[k]! - bz0[k]!) / 2); return { x: (tx0[k]! + tx1[k]!) / 2, y, z, half: Math.max(2, (tx1[k]! - tx0[k]!) / 2), front: r, back: r }; });
     const tf = paint(fillArt(front, seenBody, area), area, false); let tb = tf, look = upright(tf), backHem: ((x: number) => number) | null = null, backAt = (x: number, y: number) => tf.at(x, y);
     if (back) {
@@ -264,34 +276,43 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
     }
     // The side pictures show the clothes below the hand. Above it an arm covers them, so the cloth goes on from below.
     const sideCloth = (v: View | null) => {
-      if (!v) return null; const mask = maskOf(v), own = Uint8Array.from(mask, (q, i) => Number(q && !v.hair[i] && !v.extra[i])), low = findHem(own, w, h, soles, u); if (!low) return null;
+      if (!v) return null; const mask = maskOf(v), own = Uint8Array.from(mask, (q, i) => Number(q && !v.hair[i] && !v.extra[i])), low = findHem(own, w, h, soles, u, (i) => labOf(v, i)); if (!low) return null;
       let hand = 0; for (let y = Math.round(neck.y + 0.5 * u); y < Math.min(...low.filter((q) => q > 0)) - 0.3 * u; y++) { let c = 0; for (let x = 0; x < w; x++) if (own[y * w + x] && couldBeSkin(labOf(v, y * w + x)) && distance(labOf(v, y * w + x), skin, 0.4) < 16) c++; if (c > 0.05 * u) hand = y; }
       const arms = [armL, armR].map((a) => (a ? a.line.at(-1)!.y : 0)), from = Math.max(hand, ...arms) + 0.12 * u, far = grow(mask, w, h, -0.05 * u), drop = (x: number) => low[clamp(Math.round(x), 0, w - 1)]!, shown = Uint8Array.from(own, (q, i) => Number(q && far[i] && Math.floor(i / w) > from && Math.floor(i / w) < drop(i % w) - 1)), cover = new Uint8Array(n);
       if (shown.reduce((s, q) => s + q, 0) < 0.3 * u * u) return null;
-      for (let y = start; y < h; y++) for (let x = Math.max(0, Math.floor(bz0[y]! + zero)); x < Math.min(w, bz1[y]! + zero); x++) if (y <= drop(x) + 2) cover[y * w + x] = 1;
+      for (let y = start; y < h; y++) for (let x = Math.max(0, Math.floor(bz0[y]! + zero)); x < Math.min(w, bz1[y]! + zero); x++) if (y <= drop(x) + 0.4 * u) cover[y * w + x] = 1;
       const tex = paint(fillArt(v, shown, cover), cover, false), end = Math.max(...low);
       return { id: tex.id, look: ((p) => tex.at(p[2] + zero, p[1])) as Look, hem: (z: number) => drop(z + zero), end };
     };
     const RIM = 22, cl = sideCloth(left), cr = sideCloth(right), any = cl ?? cr, sideL = cl ?? cr, sideR = cr ?? cl;
     // Rows close to the hem follow its drawn line, which is not level.
     const t = tube(rings, { steps: 48, power: 2.25, rim: any ? RIM : 0, charts: { front: upright(tf), back: look, ...(any && { left: sideL!.look, right: sideR!.look }) } });
-    const start2 = Math.max(start + 0.5 * u, torsoEnd - 1.4 * u), last = rings.at(-1)!;
+    const start2 = Math.max(start + 0.5 * u, torsoEnd - 1.9 * u), last = rings.at(-1)!;
     // Front and back each end where their own picture shows it. At the sides one runs into the other.
-    const lineAt = (x: number, z: number) => { const d = clamp((z - last.z) / (0.7 * last.front), -1, 1), f = hem(x), b = backHem ? backHem(x) : f; return f + Math.min(0.1 * u, b - f) * smooth(1, -1, d) - 0.5; };
+    const lineAt = (x: number, z: number) => { const d = clamp((z - last.z) / (0.7 * last.front), -1, 1), f = hem(x), low = outerHem ? outerHem[clamp(Math.round(x), 0, w - 1)]! : f, b = backHem ? Math.min(low + 0.1 * u, Math.max(low - 0.1 * u, backHem(x))) : low; return f + (b - f) * smooth(1, -1, d) - 0.5; };
     // The pictures do not agree to the pixel, so the side is stretched up or down from the hem until it goes on from its neighbours.
     const colorAt = (id: number, [a, b]: [number, number]): Lab => { const q = textures[id]!, i = Math.min(q.height - 1, Math.max(0, Math.floor(b * q.height))) * q.width + Math.min(q.width - 1, Math.max(0, Math.floor(a * q.width))); return labOf(q, i); };
-    const stretch = (side: NonNullable<typeof sideL>, sign: 1 | -1, chart: 'front' | 'back') => {
-      const c = Math.cos((RIM * Math.PI) / 180) ** (2 / 2.25), q = Math.sin((RIM * Math.PI) / 180) ** (2 / 2.25), x = last.x + sign * c * last.half, z = last.z + (chart === 'front' ? 1 : -1) * q * last.front; let best = 1, least = Infinity;
-      for (let k = 0.6; k < 2.05; k += 0.05) { let miss = 0.25 * Math.abs(k - 1); for (let d = 0.05 * u; d < 0.62 * u; d += 0.025 * u) { const f = chart === 'front' ? colorAt(tf.id, tf.at(x, hem(x) - d)) : colorAt(tb.id, backAt(x, (backHem ?? hem)(x) - d)); miss += distance(f, colorAt(side.id, side.look([x, side.hem(z) - 1 - k * d, z], 0, 0, 0)), 0.5) / 25; } if (miss < least) { least = miss; best = k; } }
+    const seam = { across: Math.cos((RIM * Math.PI) / 180) ** (2 / 2.25) * last.half, deep: Math.sin((RIM * Math.PI) / 180) ** (2 / 2.25) * last.front }, STEP = 0.01 * u, tallest = 1.3 * u;
+    // All pictures share one grid, so the side lies where it was drawn. A small shift along each seam makes the drawing go on.
+    const match = (side: NonNullable<typeof sideL>, sign: 1 | -1, chart: 'front' | 'back'): [number, number] => {
+      const x = last.x + sign * seam.across, z = last.z + (chart === 'front' ? 1 : -1) * seam.deep, own = (chart === 'front' ? hem : backHem ?? hem)(x), N = Math.round(tallest / STEP), mid = (list: Lab[]): Lab => [0, 1, 2].map((k) => list.reduce((s, c) => s + c[k]!, 0) / list.length) as unknown as Lab;
+      const at2 = (y: number) => mid([-2, 0, 2].map((d) => (chart === 'front' ? colorAt(tf.id, tf.at(x - sign * 2 + d, y)) : colorAt(tb.id, backAt(x - sign * 2 + d, y))))), beside2 = (y: number) => mid([-2, 0, 2].map((d) => colorAt(side.id, side.look([x, y, z + d], 0, 0, 0))));
+      // Measured up from the hem of this picture: how far along the other picture goes on, and how much taller it is drawn.
+      const A = Array.from({ length: N }, (_, i) => at2(own - 2 - i * STEP)), low = Math.round(0.6 * u / STEP), B = Array.from({ length: 2 * N + low }, (_, j) => beside2(own - 2 - (j - low) * STEP));
+      let best: [number, number] = [0, 1], least = Infinity; for (let shift = -0.5 * u; shift <= 0.6 * u; shift += STEP) for (let k = 0.6; k < 1.6; k += 0.04) { let miss = 0.1 * Math.abs(shift / u) + 0.1 * Math.abs(k - 1); for (let i = 0; i < N; i++) miss += Math.min(1.6, distance(A[i]!, B[clamp(low + Math.round(shift / STEP + k * i), 0, B.length - 1)]!, 0.6) / 25) / N; if (miss < least) { least = miss; best = [shift, k]; } }
       return best;
     };
-    const fit = legs && any ? { left: [stretch(sideL!, 1, 'front'), stretch(sideL!, 1, 'back')], right: [stretch(sideR!, -1, 'front'), stretch(sideR!, -1, 'back')] } as const : null;
+    const fit = legs && any ? { left: [match(sideL!, 1, 'front'), match(sideL!, 1, 'back')], right: [match(sideR!, -1, 'front'), match(sideR!, -1, 'back')] } as const : null;
     if (legs) for (const [chart, s] of Object.entries(t) as [Chart, Surface][]) for (let i = 0; i < s.positions.length / 3; i++) {
       const y = s.positions[3 * i + 1]!, x = s.positions[3 * i]!, z = s.positions[3 * i + 2]!; if (y <= start2) continue;
       const line = lineAt(x, z), share = (y - start2) / (torsoEnd - start2), y2 = start2 + share * (line - start2); s.positions[3 * i + 1] = y2;
       // The band along the hem is laid on by its distance from the hem.
-      const own = chart === 'front' ? hem(x) : chart === 'back' ? (backHem ? backHem(x) : hem(x)) : (chart === 'left' ? sideL : sideR)!.hem(z), up = (1 - share) * (own - 1 - start2), k = fit && (chart === 'left' || chart === 'right') ? fit[chart][1] + (fit[chart][0] - fit[chart][1]) * clamp(0.5 + (z - last.z) / (2 * Math.sin((RIM * Math.PI) / 180) ** (2 / 2.25) * last.front)) : 1, y3 = own - 1 - up * (k + (1 - k) * smooth(0.4, 0, share)), q = chart === 'front' ? tf.at(x, y3) : chart === 'back' ? backAt(x, y3) : (chart === 'left' ? sideL : sideR)!.look([x, y3, z], 0, 0, 0); s.uvs[2 * i] = q[0]; s.uvs[2 * i + 1] = q[1];
+      const own = chart === 'back' && backHem ? backHem(x) : hem(x), lean = clamp(0.5 + (z - last.z) / (2 * seam.deep));
+      let y3 = own - 1 - (1 - share) * (own - 1 - start2);
+      if (fit && (chart === 'left' || chart === 'right')) { const move = ([shift, k]: [number, number], to: number) => { const up = to - 1 - y2; return to - 1 - (shift + k * up) - y2; }, sx = last.x + (chart === 'left' ? 1 : -1) * seam.across; y3 = y2 + (move(fit[chart][1]!, (backHem ?? hem)(sx)) * (1 - lean) + move(fit[chart][0]!, hem(sx)) * lean) * smooth(0, 0.35, share); }
+      const q = chart === 'front' ? tf.at(x, y3) : chart === 'back' ? backAt(x, y3) : (chart === 'left' ? sideL : sideR)!.look([x, y3, z], 0, 0, 0); s.uvs[2 * i] = q[0]; s.uvs[2 * i + 1] = q[1];
     }
+    outside = (x, y, behindIt) => { const r = rings[clamp(Math.round(((y - rings[0]!.y) / Math.max(1, rings.at(-1)!.y - rings[0]!.y)) * (rings.length - 1)), 0, rings.length - 1)]!, q = bulge(Math.abs(x - r.x) / r.half, 2.25); return y < rings[0]!.y ? null : behindIt ? r.z - r.back * q : r.z + r.front * q; };
     if (any) { add('Body left', sideL!.id, t.left!, clothBind); add('Body right', sideR!.id, t.right!, clothBind); }
     add('Body front', tf.id, t.front!, clothBind); add('Body back', tb.id, t.back!, clothBind);
     // The inside of a skirt, so that nothing shows through it from below.
@@ -313,7 +334,7 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
     const tf = paint(fillArt(front, inset(figure)(Uint8Array.from(l.mask, (v, i) => Number(v && !nearHair[i]))), sleeve), sleeve, false);
     const backMask = back && Uint8Array.from(maskOf(back), (v, i) => Number(v && !back.hair[i])), inside = legArea(rings), farBack = back && grow(maskOf(back), w, h, -0.05 * u), backOwn = backMask && back ? Uint8Array.from(backMask, (v, i) => Number(v && inside[i] && farBack![i] && (!straight || !legs || Math.floor(i / w) > Math.max(legs.hem[i % w]!, backLine?.[i % w] ?? 0) + 0.07 * u))) : null;
     const tb = back && backOwn && backOwn.reduce((s, v) => s + v, 0) > 0.3 * inside.reduce((s, v) => s + v, 0) ? paint(fillArt(back, backOwn, inside), inside, false) : tf;
-    const t = tube(rings, { steps: 18, power: 2.1, rim: sideTex ? 14 : 0, across: straight ? () => [1, 0] : (k) => { const a = across(l.line, k); return a[0] < 0 || (a[0] === 0 && a[1] < 0) ? [-a[0], -a[1]] : a; }, charts: { front: upright(tf), back: upright(tb), ...(sideTex && { [sideTex.left ? 'left' : 'right']: sideTex.look }) } });
+    const t = tube(rings, { steps: 18, power: 2.1, rim: sideTex ? 26 : 0, across: straight ? () => [1, 0] : (k) => { const a = across(l.line, k); return a[0] < 0 || (a[0] === 0 && a[1] < 0) ? [-a[0], -a[1]] : a; }, charts: { front: upright(tf), back: upright(tb), ...(sideTex && { [sideTex.left ? 'left' : 'right']: sideTex.look }) } });
     const bind = (_: Vec, k: number): Bind => { const v = k / last, a = smooth(0, straight ? 0.02 : 0.1, v), b = smooth(l.bend - 0.1, l.bend + 0.1, v), c = smooth(l.end - 0.05, l.end + 0.03, v); return [[chain[0], 1 - a], [chain[1], a * (1 - b)], [chain[2], a * b * (1 - c)], [chain[3], c]]; };
     (Object.entries(t) as [Chart, Surface][]).forEach(([chart, s]) => add(`${name} ${chart}`, chart === 'front' ? tf.id : chart === 'back' ? tb.id : sideTex!.id, s, bind)); capEnd(add, tf.id, rings.at(-1)!, () => [[chain[3], 1]], 2.1, tf.at(rings.at(-1)!.x, rings.at(-1)!.y - 0.03 * u));
   };
@@ -342,6 +363,13 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
     joints[`${S}UpperLeg`] = world(hipX, hipsY, 0); joints[`${S}LowerLeg`] = world((hipX + on(ankle)) / 2, knee, 0); joints[`${S}Foot`] = world(on(ankle), ankle, 0); joints[`${S}Toes`] = world(on(soles), soles - 0.03 * u, Math.max(0.2 * u, 0.6 * z1[clamp(Math.round(soles - 4), 0, h - 1)]!));
   }
   joints.Hips = world(axis, hipsY, 0.5 * neckZ); joints.Spine = world(axis, hipsY - 0.28 * (hipsY - neck.y), 0.6 * neckZ); joints.Chest = world(axis, hipsY - 0.58 * (hipsY - neck.y), 0.8 * neckZ); joints.UpperChest = world(axis, chestY, neckZ); joints.Neck = world(axis, neck.y, neckZ); joints.Head = world(axis, chin - 0.1 * u, neckZ + 0.4 * (headZ - neckZ));
+  // Strands that reach down over the clothes lie on them, in front and behind.
+  for (const p of pieces) if (/^Hair (front|back|left|right)$/.test(p.name)) for (let i = 0; i < p.positions.length / 3; i++) {
+    const x = p.positions[3 * i]! / m + axis, y = soles - p.positions[3 * i + 1]! / m, z = p.positions[3 * i + 2]! / m, rear = p.name === 'Hair back' || (p.name !== 'Hair front' && z < neckZ), cloth = outside!(x, y, rear); if (cloth === null || y < start) continue;
+    const arm = x > axis ? armL : armR, near = arm?.line.reduce((b, q) => (Math.hypot(q.x - x, q.y - y) < Math.hypot(b.x - x, b.y - y) ? q : b)), wide = near && arm ? arm.half[arm.line.indexOf(near)]! : 0, off = near ? Math.hypot(near.x - x, near.y - y) / Math.max(1, wide) : 2, sleeve = off < 1 ? 0.92 * wide * Math.sqrt(1 - off * off) : -1e9;
+    const need = rear ? Math.min(cloth, neckZ - sleeve) - 0.03 * u : Math.max(cloth, neckZ + sleeve) + 0.03 * u, eased = z + (need - z) * smooth(start - 0.05 * u, start + 0.12 * u, y);
+    if (rear ? eased < z : eased > z) p.positions[3 * i + 2] = eased * m;
+  }
   // The drawn line is what is darkest along the edge of the figure.
   const edge = distanceTo(figure, w, h, 0), lines: number[] = []; for (let i = 0; i < n; i += 3) if (figure[i] && edge[i]! < 0.05 * u && hairAll[i] && front.data[4 * i + 3]! > 250) lines.push(i);
   const dark = lines.map((i) => [labOf(front, i)[0], i] as const).sort((a, b) => a[0] - b[0]).slice(0, Math.max(1, Math.floor(0.12 * lines.length))), color = [0, 1, 2].map((k) => (lines.length ? dark.reduce((t, v) => t + front.data[4 * v[1] + k]!, 0) / dark.length : 40)) as [number, number, number];

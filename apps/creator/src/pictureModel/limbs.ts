@@ -1,4 +1,6 @@
 // Finds arms and legs in the front picture, also when hands rest on the hips.
+import { distance, type Lab } from '../photo/color';
+import { palette } from './views';
 import type { Mask } from '../puppet/picture/pixels';
 import { grow, touching } from '../puppet/picture/pixels';
 
@@ -139,7 +141,7 @@ export function findLegs(body: Mask, w: number, h: number, axis: number, unit: n
 }
 
 /** The lower edge of the clothes seen from the side: every column ends where the wide shape stops above the legs. */
-export function findHem(body: Mask, w: number, h: number, soles: number, unit: number): Float32Array | null {
+export function findHem(body: Mask, w: number, h: number, soles: number, unit: number, colorAt?: (i: number) => Lab): Float32Array | null {
   const wide = new Float32Array(h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) wide[y]! += body[y * w + x]!;
   const legs: number[] = []; for (let y = Math.round(soles - unit); y < soles - 0.45 * unit; y++) legs.push(wide[y]!); legs.sort((a, b) => a - b); const leg = legs[legs.length >> 1] ?? 0; if (!leg) return null;
   let y0 = Math.round(soles - 0.45 * unit); // A second shoe is wide too, but only for a few rows.
@@ -149,5 +151,16 @@ export function findHem(body: Mask, w: number, h: number, soles: number, unit: n
   const top = Math.max(0, y0 - Math.round(1.1 * unit)), low = new Float32Array(w).fill(-1), known: number[] = [];
   for (let x = 0; x < w; x++) { if (x >= a - 0.04 * unit && x <= b + 0.04 * unit) continue; let y = Math.min(h - 1, y0 + Math.round(0.4 * unit)); while (y > top && !body[y * w + x]) y--; if (y > top) { low[x] = y + 1; known.push(x); } }
   if (known.length < 0.3 * unit) return null;
-  let k = 0; return low.map((_, x) => { while (k < known.length - 1 && known[k + 1]! <= x) k++; const p = known[k]!, q = known[Math.min(known.length - 1, k + 1)]!; return x <= p ? low[p]! : x >= q ? low[q]! : low[p]! + ((x - p) / (q - p)) * (low[q]! - low[p]!); });
+  let k = 0; const line = low.map((_, x) => { while (k < known.length - 1 && known[k + 1]! <= x) k++; const p = known[k]!, q = known[Math.min(known.length - 1, k + 1)]!; return x <= p ? low[p]! : x >= q ? low[q]! : low[p]! + ((x - p) / (q - p)) * (low[q]! - low[p]!); });
+  return colorAt && b >= a ? trimHem(line, body, w, h, unit, colorAt) : line;
+}
+
+/** Where a leg shows below the clothes there is no gap to see, so the clothes end where the colours of the leg begin. */
+export function trimHem(line: Float32Array, body: Mask, w: number, h: number, unit: number, colorAt: (i: number) => Lab): Float32Array {
+  const below = Uint8Array.from(line, (y, x) => { let c = 0; for (let k = 0.1; k < 0.4; k += 0.03) c += Number(y > 0 && !!body[Math.min(h - 1, Math.round(y + k * unit)) * w + x]); return Number(c > 7); });
+  const pick = (from: number, to: number) => { const out: Lab[] = []; for (let x = 0; x < w; x += 2) if (below[x]) for (let y = Math.max(0, Math.round(line[x]! + from * unit)); y < Math.min(h, line[x]! + to * unit); y += 2) if (body[y * w + x]) out.push(colorAt(y * w + x)); return out.length ? palette(out, 5) : []; };
+  const leg = pick(0.12, 0.4), cloth = pick(-0.6, -0.25), nearest = (c: Lab, set: Lab[]) => Math.min(...set.map((p) => distance(c, p, 0.7))); if (!leg.length || !cloth.length) return line;
+  const edge = line.slice(), wide = Math.round(0.03 * unit), near = Uint8Array.from(below, (_, x) => Number(below.subarray(Math.max(0, x - wide), x + wide + 1).some(Boolean)));
+  for (let x = 0; x < w; x++) if (near[x]) { let y = Math.min(h - 1, Math.round(line[x]! + 0.12 * unit)), miss = 0, last = y; const top = Math.max(0, line[x]! - 0.3 * unit); while (y > top && miss < 0.03 * unit) { const i = y * w + x, c = colorAt(i); if (!body[i] || nearest(c, leg) < nearest(c, cloth)) { last = y; miss = 0; } else miss++; y--; } edge[x] = last; }
+  const r = Math.round(0.05 * unit); return edge.map((v, x) => { if (!near[x]) return v; const some = [...edge.slice(Math.max(0, x - r), x + r + 1)].sort((p, q) => p - q); return some[some.length >> 1]!; });
 }

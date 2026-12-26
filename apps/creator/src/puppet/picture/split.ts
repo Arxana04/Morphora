@@ -143,6 +143,7 @@ export function splitPicture({ art, figure, hair: roughHair, face, clear, soft }
   const taken = new Uint8Array(n), take = (m: Mask) => { for (let i = 0; i < n; i++) if (m[i]) taken[i] = 1; };
   const pieces: { kind: LayerKind; side?: 0 | 1; mask: Mask; soft?: number; colors?: Float32Array }[] = [];
 
+  const hairL: number[] = []; for (let i = 0; i < n; i += 13) if (hair[i]) hairL.push(lab[3 * i]!); hairL.sort((a, b) => a - b); const hairLight = hairL[hairL.length >> 1] ?? 0;
   const eyes = LIDS.map(([upperIds, lowerIds], side) => {
     let upper: Point[] = upperIds.map((k) => face[k]!), lower: Point[] = lowerIds.map((k) => face[k]!), x0 = Math.min(...upper.map((p) => p.x)), x1 = Math.max(...upper.map((p) => p.x)), wide = x1 - x0;
     const tall = Math.max(...lower.map((p) => p.y)) - Math.min(...upper.map((p) => p.y));
@@ -199,6 +200,15 @@ export function splitPicture({ art, figure, hair: roughHair, face, clear, soft }
     else for (let i = 0; i < n; i++) if (whiteArea[i] && iris[i]) whiteColors.set([240, 238, 241], 3 * i);
     const lashes = grow(Uint8Array.from(patch, (v, i) => Number(v || ring[i])), w, h, 2);
     for (let i = 0; i < n; i++) if (!visible[i] || (ring[i] && (iris[i] || whites[i])) || (whiteArea[i] && whitish(i) && !iris[i])) lashes[i] = 0;
+    // Single lashes that lie apart, and those drawn over a strand of light hair, close with the eye as well.
+    const spot = Math.max(2, Math.round(0.045 * u)), around = grow(ring, w, h, 0.42 * wide), fits = (i: number) => {
+      if (!around[i] || lashes[i] || ring[i] || iris[i]) return false; const x = i % w, y = Math.floor(i / w), L = lab[3 * i]!; if (y < y0 || !head[i]) return false;
+      if (hair[i]) return hairLight > 45 && L < 0.55 * hairLight && L < 34;
+      if (!visible[i] || L > skin[0] - 4) return false;
+      let sum = 0, c = 0; for (let dy = -spot; dy <= spot; dy += 2) for (let dx = -spot; dx <= spot; dx += 2) { const j = i + dy * w + dx; if (j >= 0 && j < n && visible[j] && !taken[j]) { sum += lab[3 * j]!; c++; } } return c > 0 && sum / c - L > 4;
+    }, single = new Uint8Array(n);
+    for (let y = Math.max(0, Math.floor(y0)); y < Math.min(h, y1 + 0.3 * wide); y++) for (let x = Math.max(0, Math.floor(x0 - 0.45 * wide)); x < Math.min(w, x1 + 0.45 * wide); x++) if (fits(y * w + x)) single[y * w + x] = 1;
+    const wider = grow(single, w, h, 1.5); for (let i = 0; i < n; i++) if (single[i] || (wider[i] && around[i] && visible[i] && !taken[i] && !ring[i])) { if (hair[i]) { hair[i] = 0; visible[i] = 1; } lashes[i] = 1; }
     take(patch); take(ring); take(lashes);
     pieces.push({ kind: 'eye white', side: side as 0 | 1, mask: whiteArea, colors: whiteColors }, { kind: 'iris', side: side as 0 | 1, mask: disc, colors: irisColors }, { kind: 'lashes', side: side as 0 | 1, mask: lashes, soft: 1 });
     return { x0, x1, upper: sample(upper, x0, x1), lower: sample(lower, x0, x1), iris: { x: cx, y: cy, rx, ry } } satisfies EyeShape;
