@@ -135,7 +135,8 @@ export function findLegs(body: Mask, w: number, h: number, axis: number, unit: n
     }
     // Under the clothes the leg goes on as it comes out of them.
     const seen = half.findIndex((v) => v > 0), shift = seen > 0 ? points[seen]!.x - (m * points[seen]!.y + b) : 0; for (let i = 0; i < seen; i++) { half[i] = half[Math.min(count - 1, seen + 2)]!; points[i]!.x += shift; }
-    for (const list of [half]) { const calm = list.map((v, i) => (i > 0 && i < 48 ? (list[i - 1]! + 2 * v + list[i + 1]!) / 4 : v)); list.splice(0, list.length, ...calm); }
+    // A drawn leg is smooth. What wobbles is the edge of the pixels.
+    for (let round = 0; round < 5; round++) { const even = (v: number[]) => v.map((q, i) => (i > 0 && i < 46 ? (v[i - 1]! + 2 * q + v[i + 1]!) / 4 : q)), wide = even(half), mid = even(points.map((p) => p.x)); half.splice(0, count, ...wide.slice(0, count)); points.forEach((p, i) => { p.x = mid[i]!; }); }
     for (let y = crotch - Math.round(unit); y <= soles; y++) for (let x = 0; x < w; x++) if (body[y * w + x] && y >= hem[x]! - 2 && (k === 0) === (x < (rows[y] ? (rows[y]![0][1] + rows[y]![1][0]) / 2 : axis))) mask[y * w + x] = 1;
     return { line: points, half, mask, bend: 0.5, end: 0.92 };
   };

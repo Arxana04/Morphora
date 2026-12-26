@@ -1,6 +1,6 @@
 // Solid shapes from outlines. Every part is a stack of rounded rings: its width comes from the front, its depth from the
 // side. The picture is laid straight onto it, so from the front it is the picture again.
-export interface Ring { /** Middle of the ring, in pixels of the front picture; z to the front. */ x: number; y: number; z: number; /** Half width, and how far it reaches to the front and to the back. */ half: number; front: number; back: number; /** Loose strands reach out to these columns, flat. */ wing?: [number, number]; /** Squareness of this ring, when it differs from the rest. */ power?: number; /** Angle of the side picture on this ring, in degrees. */ rim?: number; /** The same angle towards the back, when it is another one. */ rimBack?: number; /** Half width of the round that gives the depth, when it is wider than the ring. The side picture closes the gap. */ round?: number }
+export interface Ring { /** Middle of the ring, in pixels of the front picture; z to the front. */ x: number; y: number; z: number; /** Half width, and how far it reaches to the front and to the back. */ half: number; front: number; back: number; /** Loose strands reach out to these columns, flat. */ wing?: [number, number]; /** Share of the half width from which the flat strands begin. */ flatFrom?: number; /** Squareness of this ring, when it differs from the rest. */ power?: number; /** Angle of the side picture on this ring, in degrees. */ rim?: number; /** The same angle towards the back, when it is another one. */ rimBack?: number; /** Half width of the round that gives the depth, when it is wider than the ring. The side picture closes the gap. */ round?: number }
 /** A place on a picture for a point of the surface. */
 export type Look = (p: [number, number, number], ring: number, side: number, depth: number) => [number, number];
 export type Chart = 'front' | 'back' | 'left' | 'right';
@@ -37,9 +37,9 @@ export function tube(rings: Ring[], { steps = 24, power = 2.3, rim = 0, wrap = 0
       if (!k) return;
       for (const way of [1, -1] as const) {
         const reach = (r: Ring) => { const e = r.wing ? way * (r.wing[way > 0 ? 1 : 0] - r.x) : 0; return Math.max(e, r.half); }, from = rings[k - 1]!;
-        if (reach(ring) <= ring.half + 1 && reach(from) <= from.half + 1) continue;
+        if (reach(ring) <= ring.half + 1 && reach(from) <= from.half + 1 && !(ring.flatFrom && ring.flatFrom < 0.98)) continue;
         const b = s.positions.length / 3, behind = chart === 'back' ? -0.6 : 0;
-        for (const [r, j] of [[from, k - 1], [ring, k]] as const) for (const d of [r.half * 0.985, reach(r)]) { const p: [number, number, number] = [r.x + way * d, r.y, r.z + behind]; s.positions.push(...p); s.uvs.push(...look(p, j, way, 0)); s.along.push(j, way); }
+        for (const [r, j] of [[from, k - 1], [ring, k]] as const) for (const d of [r.half * (r.flatFrom ?? 0.985), Math.max(reach(r), r.half * (r.flatFrom ?? 0.985))]) { const p: [number, number, number] = [r.x + way * d, r.y, r.z + behind]; s.positions.push(...p); s.uvs.push(...look(p, j, way, 0)); s.along.push(j, way); }
         s.indices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
       }
     });

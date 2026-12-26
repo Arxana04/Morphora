@@ -78,6 +78,8 @@ export function flatGround(lab: Float32Array, w: number, h: number): Mask | null
 function openGaps(figure: Mask, ground: Mask, w: number, h: number): void {
   let x0 = w, x1 = 0, y0 = h, y1 = 0; for (let i = 0; i < figure.length; i++) if (figure[i]) { const x = i % w, y = Math.floor(i / w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const tall = y1 - y0, middle = (x0 + x1) / 2, thick = 0.018 * tall;
+  /** Whether the white that begins here goes on past the middle. */
+  const opposite = (y: number, from: number, way: number) => { for (let x = from; way * (middle - x) > -0.01 * tall; x += way) if (!ground[y * w + x]) return false; return true; };
   for (const part of parts(Uint8Array.from(ground, (v, i) => Number(v && figure[i])), w)) {
     if (part.length < 0.0004 * tall * tall) continue;
     let a = w, b = 0, t = h, e = 0; for (const i of part) { const x = i % w, y = Math.floor(i / w); a = Math.min(a, x); b = Math.max(b, x); t = Math.min(t, y); e = Math.max(e, y); }
@@ -89,8 +91,10 @@ function openGaps(figure: Mask, ground: Mask, w: number, h: number): void {
       let x = way > 0 ? b : a; while (x >= a && x <= b && !own.has(y * w + x)) x -= way; if (x < a || x > b) continue;
       rows++; let solid = 0; for (let k = 1; k < 4 * thick; k++) { const j = y * w + x + way * k; if (x + way * k < 0 || x + way * k >= w || !figure[j] || ground[j]) break; solid++; } 
       // Towards the middle stands the body itself. The half of a white shirt has only its row of buttons there.
-      let z = way > 0 ? a : b; while (z >= a && z <= b && !own.has(y * w + z)) z += way; let body = 0; for (let k = 1; k < 4 * thick; k++) { const j = y * w + z - way * k; if (!figure[j] || ground[j]) break; body++; }
-      if (solid > thick && body > 2 * thick) held++;
+      let z = way > 0 ? a : b; while (z >= a && z <= b && !own.has(y * w + z)) z += way; let body = 0; for (let k = 1; k < 0.1 * tall; k++) { const j = y * w + z - way * k; if (!figure[j] || ground[j]) break; body++; }
+      // An open jacket ends at a white shirt, which lies across the middle.
+      const beyond = z - way * (body + 1), whole = body >= 0.1 * tall - 2 || (body > 2 * thick && way * (beyond - middle) > 0 && opposite(y, beyond, -way));
+      if (solid > thick && whole) held++;
     }
     if (rows && held > 0.75 * rows) for (const i of part) figure[i] = 0;
   }
