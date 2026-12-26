@@ -29,8 +29,10 @@ export async function searchCut(start: Cut, wear: (cut: Cut) => Promise<Score[]>
   await attempt(start);
   for (const move of [-STEP, STEP]) if (!stop()) await attempt(next((part) => start[part] + move));
   // Outlines differ by an amount that grows evenly on both sides of the right cut, so it lies between the best two.
+  // Where the last step to the outermost cut still gained as much as the one before, the right one lies beyond it.
   if (!stop()) await attempt(next((part) => {
-    const [a, b] = ranked(part);
+    const [a, b, c] = ranked(part);
+    if (a && b && c && (a[0] - b[0]) * (b[0] - c[0]) > 0 && a[1] - b[1] > 0.8 * (b[1] - c[1]) && b[1] - c[1] > LEAST) return a[0] + Math.sign(a[0] - b[0]) * STEP / 2;
     return a && b ? (a[0] + b[0]) / 2 : start[part];
   }));
   return next((part) => {

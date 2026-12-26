@@ -1,7 +1,7 @@
 // Refines the first guess by looking: render the character, measure it like the
 // picture, change a setting and keep it only if the difference got smaller.
 import * as THREE from 'three';
-import { hairControls, hairPreset, type CharacterConfig, type HairControl, type HairDesign } from '@character-studio/shared-types';
+import { hairControls, hairPreset, isAdultTemplate, type CharacterConfig, type HairControl, type HairDesign } from '@character-studio/shared-types';
 import type { CharacterAssembler, CharacterInstance } from '@character-studio/character-assembler';
 import { getCreatorAssembler } from '../runtime/runtimeBridge';
 import { holdMotion } from './holdMotion';
@@ -16,16 +16,16 @@ import { depthEdge, inkEdge, jawDifference, readJaw, type JawProfile } from './a
 import { estimateView, fitFace, landmarkFrame, readPortrait, type Portrait } from './align/portrait';
 import { readDrawing, silhouette, type Drawing } from './align/outline';
 import type { PhotoAnalysis, PhotoRegions } from './analyze';
-import type { OutfitDesign } from './outfit';
+import { hemStep, legStep, type OutfitDesign } from './outfit';
 import { HAIR, UNDERCUT, type BackReading, type Labels } from './back';
 import { distance, hexToLab, labAt, labToHex, toLab, type Lab, type Pixels } from './color';
 import { canApply, type FaceDesign, type PhotoPatch } from './character';
-import { hairError, hairGrid, lowestHair, overlap, type HairGrid, endHair, looseTop, thinHair } from './compare';
+import { goOn, hairError, hairGrid, lowestHair, overlap, type HairGrid, endHair, looseTop, thinHair } from './compare';
 import { measureHair, measureHairColors, type HairShape } from './measure';
 import type { PhotoModels } from './models';
 import { frameFromLandmarks, fromHead, skinColor, toHead, type FaceFrame, type Point } from './regions';
 import type { ProfileReading } from './profile';
-import { board, colorScores, partCells, type Board, scoreView, type PartColors, type Sample, type Scorecard, type ScoreGoal, type ViewName, type ViewScore } from './score';
+import { board, colorScores, hemHeight, partCells, type Board, scoreView, type PartColors, type Sample, type Scorecard, type ScoreGoal, type ViewName, type ViewScore } from './score';
 import { readDrawnLandmarks } from './drawnFace';
 import { descend } from './search';
 import { CharacterStage, isHair, type Shooting, type Shot, type Window } from './stage';
@@ -39,8 +39,10 @@ export interface FitGoal {
   hasHair: boolean;
   hair: Lab;
   skin: Lab;
-  /** The face as landmarks, jaw line and brows. Null for photographs of people. */
+  /** The face as landmarks, jaw line and brows. */
   portrait: Portrait | null;
+  /** Realistic proportions. They only fit a body whose face is modeled, see fitsFace. */
+  photo?: boolean;
   /** Eyes, brows and mouth as drawn, without what hair covers. */
   drawn: DrawnFace | null;
   iris: Lab | null;
@@ -74,16 +76,14 @@ export function fitGoal(analysis: PhotoAnalysis, { head, body: figure, near, fac
   const frontal = analysis.face.turned <= 0.3;
   const drawn = analysis.look.value === 'anime', visible = analysis.face.turned <= 0.75;
   if (!visible) skipped.push('The face is turned too far, so its shape was not fitted. Use a front view for that.');
-  // Real proportions on a drawn head would turn into a caricature. The first guess compares with typical faces instead.
-  else if (!drawn) skipped.push('The face in a photograph is only translated to the drawn style, not fitted point by point.');
-  const portrait = visible && drawn && near.face.length > 400 ? readPortrait(near.pixels, near.face) : null;
+  const portrait = visible && near.face.length > 400 ? readPortrait(near.pixels, near.face) : null;
   const iris = analysis.iris.value ? hexToLab(analysis.iris.value) : null, own = near.face.length > 400 ? frameFromLandmarks(near.face) : null;
   const covered = (x: number, y: number) => {
     const p = fromHead(head.face, ...toHead(own!, x, y)), px = Math.round(p.x), py = Math.round(p.y);
     return px >= 0 && py >= 0 && px < head.width && py < head.height && !!head.hair.mask[py * head.width + px];
   };
-  const jaw = portrait && readJaw(near.pixels, near.face, inkEdge(near.pixels, hexToLab(analysis.skin.value)));
-  const drawing = portrait && own && readDrawn(near.pixels, drawnFrame(near.face, frontal ? jaw : null), { skin: hexToLab(analysis.skin.value), iris }, covered);
+  const jaw = drawn && portrait ? readJaw(near.pixels, near.face, inkEdge(near.pixels, hexToLab(analysis.skin.value))) : null;
+  const drawing = drawn && portrait && own ? readDrawn(near.pixels, drawnFrame(near.face, frontal ? jaw : null), { skin: hexToLab(analysis.skin.value), iris }, covered) : null;
   const hairOf = (labels: Labels) => Uint8Array.from(labels, (v) => +(v === HAIR || v === UNDERCUT));
   // In a picture of the whole figure the chin is a few pixels off. The larger picture knows how long the face is for its eyes.
   const seen = faceView && near.drawn && own && figure?.face.eyes.length === 2 ? (faceLength(own) / faceLength(figure.face)) : 1;
@@ -94,16 +94,20 @@ export function fitGoal(analysis: PhotoAnalysis, { head, body: figure, near, fac
   const rear = back.body && readDrawing(back.body.mask, hairOf(back.body.labels), back.body.width, back.body.height, sized(back.body.face));
   if (rear) drawings.push({ drawing: rear, back: true });
   const behind = back.head ?? back.body;
-  const { mask } = head.hair, f = head.face;
+  const { mask } = head.hair, f = head.face, portraitHair = movedBy(mask, head.width, head.height, f);
+  const whole = faceView && figure && figure !== head ? movedBy(figure.hair.mask, figure.width, figure.height, sized(figure.face)) : null;
   return {
     frontal: frontal && Math.abs(f.roll) < 0.25,
-    moved: movedBy(mask, head.width, head.height, f),
+    moved: whole ? (u, v, scale) => goOn(portraitHair(u, v, scale), whole(u, v, scale)) : portraitHair,
     grid: hairGrid(head.hair.mask, head.width, head.height, head.face), shape: analysis.hair.shape.value,
-    hasHair: analysis.hair.found, hair: hexToLab(analysis.hair.base.value), skin: hexToLab(analysis.skin.value), portrait, drawn: drawing, iris, jaw: frontal ? jaw : null, landmarks: near.face, measuredFace: !!near.drawn, drawings, side: side?.drawing ?? null, skipped, robed: !!analysis.outfit.design.top?.sashColor, held: { ...(analysis.marks?.frown ? { browAngle: 0.15 } : {}), ...(analysis.marks?.pupil != null ? { irisSize: 0.1, eyeSize: 0.35 } : {}) }, undercut: analysis.hair.undercut.value ? hexToLab(analysis.hair.undercut.value) : null,
+    hasHair: analysis.hair.found, hair: hexToLab(analysis.hair.base.value), skin: hexToLab(analysis.skin.value), portrait, drawn: drawing, iris, jaw: frontal ? jaw : null, photo: !drawn, landmarks: near.face, measuredFace: !!near.drawn, drawings, side: side?.drawing ?? null, skipped, robed: !!analysis.outfit.design.top?.sashColor, held: { ...(analysis.marks?.frown ? { browAngle: 0.15 } : {}), ...(analysis.marks?.pupil != null ? { irisSize: 0.1, eyeSize: 0.35 } : {}) }, undercut: analysis.hair.undercut.value ? hexToLab(analysis.hair.undercut.value) : null,
     back: behind ? { grid: hairGrid(hairOf(behind.labels), behind.width, behind.height, behind.face), moved: movedBy(hairOf(behind.labels), behind.width, behind.height, behind.face), hairline: behind.hairline } : null,
     scores: scoreGoals(analysis, { head, body: figure, near, faceView, back, side }, front, rear ?? null),
   };
 }
+
+/** Real proportions on a drawn head would turn into a caricature. There the first guess compares with typical faces instead. */
+export const fitsFace = (goal: FitGoal, bodyId: string) => !!goal.portrait && canApply('faceDesign') && (!goal.photo || isAdultTemplate(bodyId));
 
 const movedBy = (mask: Uint8Array, w: number, h: number, f: FaceFrame) => (u: number, v: number, scale: number) => endHair(hairGrid(mask, w, h, { ...f, ...fromHead(f, u, v), unit: f.unit * scale }));
 
@@ -442,6 +446,7 @@ export async function fitCharacter(goal: FitGoal, first: PhotoPatch, models: Pho
       await matchColors(session);
       await matchClothes(session, after);
       mirror.renew();
+      await pause();
       report.scores = { before, after: mirror.score(report.view, after, side) };
       return { patch: session.patch, shape: session.shape, report };
     });
@@ -488,12 +493,13 @@ async function cutClothes({ goal, assembler, instance, mirror, patch, config, un
   const worn = (config.appearance as { outfitDesign?: OutfitDesign }).outfitDesign, design = patch.outfitDesign;
   if (!worn || !assembler.setOutfitDesign || !goal.drawings.length || goal.robed || !(design.top || design.bottom)) return;
   progress?.('Measuring how loose the clothes are');
-  const { views } = await matchPoses(mirror, instance, { ...goal, side: null }), pivot = pivotOf(), stop = until(0.15);
+  const { views, side } = await matchPoses(mirror, instance, goal), pivot = pivotOf(), stop = until(0.15);
   const fair = goal.drawings.flatMap(({ drawing }, k) => {
     const v = views[k]!;
     return v.used && v.outline.registered.full > TRUSTED ? [{ v, overlap: silhouette(drawing, { top: Math.max(0.8, 1 - 1.15 * drawing.head) }) }] : [];
   });
   if (!fair.length) return;
+  const beside = goal.side && side?.used ? silhouette(goal.side, { top: Math.max(0.8, 1 - 1.15 * goal.side.head) }) : null;
   const dressed = (cut: Cut): OutfitDesign => ({ ...design, ...(design.top && { top: { ...design.top, fit: cut.top } }), ...(design.bottom && { bottom: { ...design.bottom, fit: cut.bottom } }) });
   const cut = await searchCut({ top: design.top?.fit ?? 0.5, bottom: design.bottom?.fit ?? 0.5 }, async (next) => {
     assembler.setOutfitDesign!(dressed(next));
@@ -501,12 +507,19 @@ async function cutClothes({ goal, assembler, instance, mirror, patch, config, un
     check();
     const posed = new PosedFigure(instance, isHair, mirror.eyes, mirror.chin);
     try {
-      return fair.map(({ v, overlap }) => {
+      const scores = fair.map(({ v, overlap }) => {
         posed.pose(v.stance);
         const figure = posed.view(project(v.lens, pivot, v.back));
         for (let i = 0; i < figure.points.length; i += 2) figure.points[i]! += v.offset;
         return overlap(figure);
       });
+      if (beside) {
+        posed.poseSide(side!.stance);
+        const figure = posed.view(project(sideLens, pivot));
+        for (let i = 0; i < figure.points.length; i += 2) figure.points[i]! += side!.offset;
+        scores.push(beside(figure));
+      }
+      return scores;
     } finally {
       posed.dispose();
     }
@@ -600,7 +613,7 @@ export function placements(move: FitGoal['moved'], loose = false): (got: HairGri
   return (got) => list.map(({ grid, price }) => ({ overlap: overlap(grid, got), price })).reduce((a, b) => (b.overlap - b.price > a.overlap - a.price ? b : a));
 }
 /** Usual lengths in centimetres. A parted fringe has to be longer to reach as low. */
-const FRINGE = { spikes: 7.5, swept: 8.5, curtain: 10, blunt: 7 } as const;
+const FRINGE = { spikes: 7.5, swept: 8.5, curtain: 10, blunt: 7, parted: 8 } as const;
 /** Cuts that a reader easily takes for each other. Tied hair is only considered where tails were seen. */
 function likeStyles({ style, sideLength, backLength }: HairDesign): HairDesign['style'][] {
   const long = Math.max(sideLength, backLength) > 24;
@@ -636,7 +649,7 @@ async function shapeHair({ goal, assembler, mirror, patch, report, until, check,
   const same = !rear && design.sideLength === design.backLength && design.style !== 'twinTails';
   // Few wide strands with straight ends leave gaps between them.
   const straight = design.fringe === 'blunt';
-  const keys: HairControl[] = ['frontLength', 'sideLength', 'volume', 'spike', ...(thick ? ['bulk' as const] : []), ...(same ? [] : ['backLength' as const]), 'density', 'lockWidth', ...(design.fringe === 'swept' || design.fringe === 'curtain' ? ['part' as const] : [])];
+  const keys: HairControl[] = ['frontLength', 'sideLength', 'volume', 'spike', ...(thick ? ['bulk' as const] : []), ...(same ? [] : ['backLength' as const]), 'density', 'lockWidth', ...(design.fringe === 'swept' || design.fringe === 'curtain' || design.fringe === 'parted' ? ['part' as const] : [])];
   const steps: Partial<Record<HairControl, [number, number]>> = { frontLength: [2, 0.5], sideLength: [3, 0.5], backLength: [design.backLength > 20 ? 6 : 2, design.backLength > 20 ? 2 : 0.5], volume: [0.2, 0.05], spike: [0.2, 0.05], bulk: [0.3, 0.05], density: [0.2, 0.1], lockWidth: [0.25, 0.1], part: [0.2, 0.1] };
   // Stay on the slider positions the user can set.
   const shaped = (v: Record<string, number>) => {
@@ -649,7 +662,7 @@ async function shapeHair({ goal, assembler, mirror, patch, report, until, check,
   const initial = Object.fromEntries(keys.map((k) => [k, design[k] as number]));
   const free = goal.frontal ? keys : keys.filter((k) => k !== 'frontLength' && k !== 'part');
   const knobs = free.map((key) => ({ // Hair lying flat or as fine needles can measure well and still look wrong.
-    key, min: cropped && (key === 'sideLength' || key === 'backLength') ? 2.5 : cropped && key === 'frontLength' ? 1.5 : cropped && key === 'spike' ? 0.7 : key === 'density' && straight ? 1.1 : key === 'lockWidth' ? 0.8 : key === 'volume' ? (design.style === 'tousled' ? 0.45 : 0.2) : hairControls[key].min, max: key === 'lockWidth' ? (straight ? 1 : Math.max(1.3, design.lockWidth)) : hairControls[key].max, step: steps[key]![0], finest: steps[key]![1] }));
+    key, min: cropped && (key === 'sideLength' || key === 'backLength') ? 2.5 : cropped && key === 'frontLength' ? 1.5 : cropped && key === 'spike' ? 0.7 : key === 'density' && straight ? 1.1 : key === 'density' && design.fringe === 'parted' ? 1 : key === 'lockWidth' ? (design.fringe === 'parted' ? 1 : 0.8) : key === 'volume' ? (design.style === 'tousled' ? 0.45 : design.fringe === 'parted' ? 0 : 0.2) : hairControls[key].min, max: key === 'lockWidth' ? (straight ? 1 : Math.max(1.3, design.lockWidth)) : hairControls[key].max, step: steps[key]![0], finest: steps[key]![1] }));
   // Fine, dense locks and full, broad ones are different valleys that single steps do not connect.
   const starts = [initial, ...(thick ? [{ ...initial, bulk: 0.8 }, { ...initial, bulk: 0.7, sideLength: 4, lockWidth: 1.2 }, { ...initial, bulk: 0.4 }] : []), ...(goal.shape.jagged > 0.02 ? [{ density: 1, lockWidth: 1.25, spike: 0.9, volume: 0.7 }, { density: 1.2, lockWidth: 0.9, spike: 1, volume: 0.5 }].map((other) => ({ ...initial, ...other })) : [])];
   return { shaped, initial, keys, knobs, starts };
@@ -712,7 +725,9 @@ async function shapeHair({ goal, assembler, mirror, patch, report, until, check,
       const best = ranked().map(({ cut, values }) => cut.shaped(values)), other = best.find((d) => d.style !== best[0]!.style);
       // Closed hair with few loose strands: a smooth cut starts far behind until its fringe and volume fit.
       const smooth = goal.shape.jagged < 0.045 && thinHair(goal.grid) < 0.12 && Math.max(read.sideLength, read.backLength) <= 24 ? { ...usual('bob'), volume: 0.3 } : null;
-      for (const design of [best[0]!, ...(other ? [other] : []), ...(smooth ? [smooth] : [])]) for (const fringe of ['spikes', 'swept', 'curtain', 'blunt'] as const) {
+      // Loose strands over the forehead rule out hair that is combed to the sides.
+      const fringes = (['spikes', 'swept', 'curtain', 'blunt', 'parted'] as const).filter((f) => f !== 'parted' || (goal.shape.jagged < 0.03 && Math.max(...goal.shape.fringe.map((v) => v ?? 1)) > 0.6));
+      for (const design of [best[0]!, ...(other ? [other] : []), ...(smooth ? [smooth] : [])]) for (const fringe of fringes) {
         if ((fringe !== design.fringe || design === smooth) && !stop()) tried.push(await attempt({ ...design, fringe, frontLength: FRINGE[fringe], density: fringe === 'blunt' ? 1.2 : 1 }, false));
       }
     }
@@ -750,6 +765,8 @@ function showFace({ assembler, goal, patch }: Session, short: boolean): void {
 
 /** The surface of the head. The rest of a face is painted on it. */
 const SURFACE = ['jawWidth', 'chinLength', 'chinWidth', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness'];
+/** Eyes, brows and mouth of a modeled face. */
+const FEATURES = ['eyeSize', 'eyeOpen', 'eyeSpacing', 'eyeTilt', 'eyeHeight', 'browHeight', 'browAngle', 'mouthWidth', 'mouthCurve'];
 const PAINT: Record<string, number> = { eyeOpen: 0.4, irisSize: 0.3, eyeSize: 0.3, eyeHeight: 0.3, eyeSpacing: 0.3, eyeTilt: 0.3, browHeight: 0.3, browAngle: 0.3, browThickness: 0.3, lashWeight: 0.4, mouthWidth: 0.4, mouthCurve: 0.3 };
 /** How far fitting may move the chin, jaw, eye positions and mouth away from the measured face. */
 const PROPORTION = 0.5;
@@ -759,8 +776,9 @@ const EYES: Record<string, number>[] = [
   {}, { eyeOpen: 1, irisSize: -0.75, eyeSize: -0.3, eyeTilt: -0.4, lashWeight: -0.5, eyeHeight: 0.4 }, { eyeOpen: 0.5, irisSize: -0.35, eyeSize: -0.4, eyeTilt: -0.3, lashWeight: -0.4 }, { eyeOpen: -0.5, irisSize: -0.4, eyeSize: -0.3, lashWeight: -0.2 },
 ];
 
-async function shapeFace({ goal, assembler, mirror, patch, report, until, check, progress }: Session): Promise<void> {
-  if (!goal.portrait || !canApply('faceDesign') || !assembler.setFaceDesign) return;
+async function shapeFace({ goal, assembler, mirror, patch, config, report, until, check, progress }: Session): Promise<void> {
+  if (goal.photo && !isAdultTemplate(config.body.assetId)) report.notes.push('The face in a photograph is only translated to the drawn style, not fitted point by point. The adult V3 bodies have a modeled face that can follow it.');
+  if (!goal.portrait || !fitsFace(goal, config.body.assetId) || !assembler.setFaceDesign) return;
   progress?.('Fitting the face');
   let design = patch.faceDesign as FaceDesign & Record<string, unknown>;
   // Proportions stay near the measured face. Pushed to their ends they trade one error for another.
@@ -769,13 +787,14 @@ async function shapeFace({ goal, assembler, mirror, patch, report, until, check,
     return { min: Math.max(-1, from - PROPORTION), max: Math.min(1, from + PROPORTION) };
   };
   const wait = breathe(), put = (values: Record<string, number>) => assembler.setFaceDesign!({ ...design, ...values }, { refit: false });
-  const knobs = SURFACE.flatMap((key) => (typeof design[key] === 'number' ? [{ key, start: design[key] }] : []));
+  // Both faces are read by the same detector, so a modeled face can follow every point it finds.
+  const knobs = (goal.photo ? [...SURFACE, ...FEATURES] : SURFACE).flatMap((key) => (typeof design[key] === 'number' ? [{ key, start: design[key] }] : []));
   const fit = await fitFace(goal.portrait, knobs, async (values) => {
     put(values);
     await wait();
     const points = mirror.findFace();
     return points && { portrait: readPortrait(mirror.near.pixels, points), scale: (2000 * mirror.stage.face.half) / SIZE };
-  }, until(0.1));
+  }, until(goal.photo ? 0.35 : 0.1));
   check();
   if (fit) design = { ...design, ...fit.values };
   const { jaw } = goal, now = jaw && mirror.findFace();
@@ -868,6 +887,8 @@ async function matchColors({ goal, assembler, mirror, patch, report, until, chec
       return part === 'skin' ? seen.skin : measureHairColors(seen.lab, seen.mask, SIZE, SIZE, seen.frame, measureHair(seen.mask, SIZE, SIZE, seen.frame, seen.lab))?.base ?? null;
     };
     let hex = part === 'hair' ? patch.hairDesign.baseColor : patch.skinTone;
+    // New hair is lit right from the next frame on.
+    await pause();
     let seen = read(), rate = 0.8;
     if (!seen) continue;
     let low = distance(seen, goal[part]);
@@ -875,6 +896,7 @@ async function matchColors({ goal, assembler, mirror, patch, report, until, chec
     while (rate > 0.15 && low > 1.5 && !late()) {
       const next = labToHex(hexToLab(hex).map((c, k) => c + rate * (goal[part][k]! - seen![k]!)) as unknown as Lab);
       put(next);
+      await pause();
       const after = read();
       if (after && distance(after, goal[part]) < low - 0.2) [hex, seen, low] = [next, after, distance(after, goal[part])];
       else rate /= 2;
@@ -885,6 +907,34 @@ async function matchColors({ goal, assembler, mirror, patch, report, until, chec
     if (part === 'hair') patch.hairDesign.baseColor = hex;
     else patch.skinTone = hex;
     report[part === 'hair' ? 'hairColor' : 'skinColor'] = [two(before), two(low)];
+  }
+  // The finished character is judged over whole areas, with strands and shadows in them, so the last step compares those.
+  const view = goal.scores.find((s) => s.view === 'face');
+  const judge = () => {
+    const got = view && mirror.board(view, report.view, [], null);
+    return got ? colorScores(view.board, got.board, view.cells) : {};
+  };
+  await pause();
+  let seen = judge();
+  for (let step = 0; step < 2; step++) {
+    const old = { hair: patch.hairDesign.baseColor, skin: patch.skinTone }, next = { ...old };
+    for (const part of ['hair', 'skin'] as const) {
+      const s = seen[part];
+      if (s && s.difference > 2.5 && s.difference < 25 && (part === 'skin' || goal.hasHair)) next[part] = labToHex(hexToLab(old[part]).map((c, k) => c + 0.8 * (s.picture[k]! - s.render[k]!)) as unknown as Lab);
+    }
+    if (next.hair === old.hair && next.skin === old.skin) break;
+    const put = ({ hair, skin }: typeof old) => {
+      if (hair !== patch.hairDesign.baseColor) assembler.setHairDesign((patch.hairDesign = { ...patch.hairDesign, baseColor: hair }));
+      if (skin !== patch.skinTone) assembler.setSkinTone((patch.skinTone = skin));
+    };
+    put(next);
+    await pause();
+    const now = judge(), worse = (part: 'hair' | 'skin') => (now[part]?.difference ?? 99) >= (seen[part]?.difference ?? 0);
+    put({ hair: worse('hair') ? old.hair : next.hair, skin: worse('skin') ? old.skin : next.skin });
+    if (worse('hair') && worse('skin')) break;
+    seen = { hair: worse('hair') ? seen.hair : now.hair, skin: worse('skin') ? seen.skin : now.skin };
+    await pause();
+    check();
   }
 }
 
@@ -911,9 +961,15 @@ async function matchClothes({ goal, assembler, mirror, patch, config, report, ch
     if (next.shoes && c.boots) next.shoes.color = c.boots;
     return next;
   };
+  // How much lower the hem of the top hangs than in the picture, as a part of the way from chin to soles.
+  let low: number | null = null, lowLegs: number | null = null;
   const read = () => {
-    const got = mirror.board(view, report.view, poses, null);
-    return got ? colorScores(view.board, got.board, view.cells, view.sole) : {};
+    const got = mirror.board(view, report.view, poses, null), colors = got ? colorScores(view.board, got.board, view.cells, view.sole) : {}, { jacket, trousers, boots } = colors;
+    const wanted = jacket && trousers ? hemHeight(view.board, jacket.picture, trousers.picture) : null, own = got && jacket && trousers ? hemHeight(got.board, jacket.render, trousers.render) : null;
+    low = wanted !== null && own !== null ? (wanted - own) / (1 - view.head) : null;
+    const shoe = got && trousers && boots && hexToLab(patch.outfitDesign.shoes!.color), ankle = shoe ? [hemHeight(view.board, trousers.picture, boots.picture, true), hemHeight(got.board, trousers.render, shoe, true)] : [];
+    lowLegs = ankle[0] != null && ankle[1] != null ? (ankle[0] - ankle[1]) / (1 - view.head) : null;
+    return colors;
   };
   const seen = read(), parts = Object.keys(colors) as (keyof Colors)[], next = { ...colors };
   for (const part of parts) {
@@ -921,13 +977,21 @@ async function matchClothes({ goal, assembler, mirror, patch, config, report, ch
     // Two colors this far apart belong to two different things, such as cloth and the skin below its hem.
     if (s && hex && s.difference > 2.5 && s.difference < 25) next[part] = labToHex(clothColor(hexToLab(hex), s));
   }
+  const off = low as number | null, offLegs = lowLegs as number | null, first = patch.outfitDesign;
+  const clear = (by: number | null) => by !== null && Math.abs(by) > 0.01 && Math.abs(by) < 0.12, moved = (length: number, by: number) => two(Math.min(1, Math.max(0, length - by)));
+  const newTop = !dress && first.top && first.top.kind !== 'coat' && clear(off) ? { ...first.top, length: moved(first.top.length, off! / hemStep) } : first.top;
+  const newLegs = first.bottom?.kind === 'trousers' && clear(offLegs) ? { ...first.bottom, length: moved(first.bottom.length, offLegs! / legStep) } : first.bottom;
+  const shorter = newTop !== first.top || newLegs !== first.bottom ? { ...first, top: newTop, bottom: newLegs } : null;
   // Tailoring takes a while, so there is one correction, and a second cut only to take something back.
-  if (parts.some((part) => next[part] !== colors[part])) {
+  if (shorter || parts.some((part) => next[part] !== colors[part])) {
+    if (shorter) patch.outfitDesign = shorter;
     assembler.setOutfitDesign(dressed(next));
     await pause();
     const now = read(), kept = { ...next };
     for (const part of parts) if ((now[part]?.difference ?? 99) >= (seen[part]?.difference ?? 0)) kept[part] = colors[part];
-    if (parts.some((part) => kept[part] !== next[part])) assembler.setOutfitDesign(dressed(kept));
+    const worseTop = newTop !== first.top && Math.abs((low as number | null) ?? 1) >= Math.abs(off!), worseLegs = newLegs !== first.bottom && Math.abs((lowLegs as number | null) ?? 1) >= Math.abs(offLegs!), worse = worseTop || worseLegs;
+    if (worse) patch.outfitDesign = { ...first, top: worseTop ? first.top : newTop, bottom: worseLegs ? first.bottom : newLegs };
+    if (worse || parts.some((part) => kept[part] !== next[part])) assembler.setOutfitDesign(dressed(kept));
     colors = kept;
   }
   check();

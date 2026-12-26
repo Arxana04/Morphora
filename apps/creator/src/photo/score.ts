@@ -95,6 +95,28 @@ export function colorScores(goal: Board, got: Board, cells: Partial<Record<Score
   }));
 }
 
+/** Height where one cloth ends and the next begins: top and legs down the middle of a body grid, or trousers and shoes. */
+export function hemHeight(b: Board, top: Lab, legs: Lab, feet = false): number | null {
+  const [from, to, wide, least] = feet ? [0.17, 0.015, 0.2, 0.03] : [0.7, 0.25, 0.05, 0.05], { step, y0 } = GRID.body;
+  const reach = Math.round(wide / step), middle = b.w >> 1, rows = feet ? 3 : 5;
+  let run = 0;
+  for (let j = Math.round((y0 - from) / step); j < Math.round((y0 - to) / step); j++) {
+    let below = 0, seen = 0;
+    for (let i = middle - reach; i <= middle + reach; i++) {
+      const k = j * b.w + i;
+      if (b.mask[k] !== 1) continue;
+      const c = labAt(b.lab, k);
+      seen++;
+      // Folds are darker and lighter than the cloth, so its tint counts more.
+      const light = feet ? 1 : 0.3;
+      if (distance(c, legs, light) < distance(c, top, light)) below++;
+    }
+    run = seen > least / step && below > 0.6 * seen ? run + 1 : 0;
+    if (run === rows) return place(b, (j - rows + 1) * b.w)[1];
+  }
+  return null;
+}
+
 /** Named points of an outline, for views without a face. */
 export function outlinePoints(b: Board): Record<string, [number, number]> {
   const out: Record<string, [number, number]> = {};

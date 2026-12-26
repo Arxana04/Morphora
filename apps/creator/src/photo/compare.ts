@@ -41,6 +41,9 @@ export function endHair(grid: HairGrid): HairGrid {
   return out;
 }
 
+/** Where a portrait ends within the hair, the picture of the whole figure still shows how long it is. */
+export const goOn = (near: HairGrid, whole: HairGrid): HairGrid => near.map((v, k) => (v === 2 ? whole[k]! : v));
+
 /** One thin strand that stands up from an otherwise closed outline. Spikes widen gradually and come in numbers. */
 export function looseTop(grid: HairGrid): boolean {
   const row = (j: number) => {

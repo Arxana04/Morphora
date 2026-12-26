@@ -154,6 +154,16 @@ export function tousledFrom(shape: HairShape, scale = 1): Record<string, number>
   };
 }
 
+/**
+ * No bangs: from a parting high on the forehead the edge of the hair falls to both temples in one smooth line, and long
+ * hair hangs beside the face. A sweeping fringe ends in strands and leaves no high point on both sides.
+ */
+export function isParted({ fringe, jagged, drop, overSkin }: HairShape): boolean {
+  const edges = fringe.map((v) => v ?? 1), top = edges.indexOf(Math.max(...edges));
+  const falls = edges.every((v, i) => i === 0 || (i <= top ? v >= edges[i - 1]! - 0.03 : v <= edges[i - 1]! + 0.03));
+  return falls && edges[top]! > 0.62 && edges[0]! < edges[top]! - 0.2 && edges.at(-1)! < edges[top]! - 0.2 && jagged < 0.02 && overSkin > 0.6 && Math.min(...drop) > 0.6;
+}
+
 export function fringeFrom(shape: HairShape): { fringe: HairFringeId; part: number; length: number } {
   const edges = shape.fringe.map((v) => v ?? 1);
   const covered = edges.filter((v) => v < 0.8);
@@ -167,6 +177,7 @@ export function fringeFrom(shape: HairShape): { fringe: HairFringeId; part: numb
   if (covered.length < n * 0.35) return { fringe: 'none', part: 0, length: 6 };
   // Something sits on the forehead, so the hair edge there is not a parting.
   if (shape.overSkin < 0.4) return { fringe: 'spikes', part: 0, length: 5 };
+  if (isParted(shape)) return { fringe: 'parted', part: clamp(part, -0.6, 0.6), length: Math.round(2 * clamp(2 + (0.62 - Math.min(left, right)) * 40, 2, 20)) / 2 };
   if (middle > 0.55 && middle - left > 0.15 && middle - right > 0.15) return { fringe: 'curtain', part: clamp(part, -0.4, 0.4), length: 10 };
   // One gap does not make a straight fringe a swept one.
   const usual = [...edges].sort((a, b) => a - b)[n >> 1]!, level = edges.filter((v) => Math.abs(v - usual) < 0.09).length > n * 0.65;

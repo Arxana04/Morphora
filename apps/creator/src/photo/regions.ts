@@ -67,6 +67,14 @@ export function openLegs(mask: Uint8Array, w: number, h: number, behind: (i: num
   }
 }
 
+/** White shoes on a white ground have the color of the background. There the person model decides, which is less sure of feet than of the rest. */
+export function keepShoes(mask: Uint8Array, w: number, person: Uint8Array): void {
+  const top = Math.floor(mask.indexOf(1) / w);
+  let foot = -1;
+  for (let i = person.length - 1; i >= 0 && foot < 0; i--) if (person[i]! > 110) foot = Math.floor(i / w);
+  for (let i = Math.max(0, Math.round(foot - 0.08 * (foot - top))) * w; i < (foot + 1) * w; i++) if (person[i]! > 110) mask[i] = 1;
+}
+
 function outline({ data, width: w, height: h }: Pixels, lab: Float32Array, person?: Uint8Array): Omit<Foreground, 'core'> {
   const n = w * h;
   const mask = new Uint8Array(n);
@@ -111,7 +119,10 @@ function outline({ data, width: w, height: h }: Pixels, lab: Float32Array, perso
       const gap = person && person[i]! < 100 && distance(labAt(lab, i), main.color) < 7;
       mask[i] = (!back[i] && !gap) || (person && person[i]! > 200) ? 1 : 0;
     }
-    if (person) openLegs(mask, w, h, (i) => back[i] === 1 && distance(labAt(lab, i), main.color) < 2.5);
+    if (person) {
+      openLegs(mask, w, h, (i) => back[i] === 1 && distance(labAt(lab, i), main.color) < 2.5);
+      keepShoes(mask, w, person);
+    }
     return { mask, confidence: 0.6 + 0.35 * plain, method: 'plain background' };
   }
   if (person) {

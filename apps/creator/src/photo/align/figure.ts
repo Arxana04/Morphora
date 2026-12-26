@@ -28,6 +28,8 @@ export interface SideStance {
   leg: number;
   /** Upper body. */
   lean: number;
+  /** Neck in front of the upper body, with the face kept level. */
+  neck?: number;
 }
 
 /** From eye heights back to the scene: metres per unit, the soles in the picture and in the scene, and the hips. */
@@ -114,7 +116,7 @@ export class PosedFigure {
   }
   /** Turns a bone around an axis of the scene. */
   private turn(bone: THREE.Bone, axis: THREE.Vector3, angle: number): void {
-    this.rest.set(bone, bone.quaternion.clone());
+    if (!this.rest.has(bone)) this.rest.set(bone, bone.quaternion.clone());
     const turn = new THREE.Quaternion().setFromAxisAngle(axis, angle), own = bone.getWorldQuaternion(new THREE.Quaternion());
     bone.quaternion.copy(bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(turn).multiply(own));
     bone.updateWorldMatrix(false, true);
@@ -131,6 +133,10 @@ export class PosedFigure {
       return Math.atan2(d.z, -d.y);
     };
     if (boneMap.Spine && stance.lean) this.turn(boneMap.Spine, axis, rad(stance.lean));
+    if (boneMap.Neck && boneMap.Head && stance.neck) {
+      this.turn(boneMap.Neck, axis, rad(stance.neck));
+      this.turn(boneMap.Head, axis, -rad(stance.neck));
+    }
     for (const side of RIGHT_FIRST) {
       const upper = boneMap[`${side}UpperArm`], lower = boneMap[`${side}LowerArm`], hand = boneMap[`${side}Hand`];
       if (upper && lower && hand) {
@@ -157,6 +163,11 @@ export class PosedFigure {
     const parent = new THREE.Quaternion(), axis = new THREE.Vector3(0, 0, 1);
     /** Swings a bone in the picture plane by an angle, around the viewing axis. */
     const swing = (bone: THREE.Bone, angle: number) => this.turn(bone, axis, angle);
+    // A picture shows straight arms at their full length. An arm that rests towards the viewer would look too short in it.
+    const flatten = (bone: THREE.Bone, end: THREE.Object3D) => {
+      const d = at(end).sub(at(bone)), across = Math.hypot(d.x, d.y);
+      if (across > 1e-6) this.turn(bone, new THREE.Vector3(d.y / across, -d.x / across, 0), -Math.atan2(d.z, across));
+    };
     if (boneMap.Spine && stance.lean) swing(boneMap.Spine, -THREE.MathUtils.degToRad(stance.lean));
     for (const [i, side] of RIGHT_FIRST.entries()) {
       const s = i ? 1 : -1;
@@ -167,8 +178,10 @@ export class PosedFigure {
       const upper = boneMap[`${side}UpperArm`], lower = boneMap[`${side}LowerArm`], hand = boneMap[`${side}Hand`];
       if (upper && lower && hand) {
         const wanted = THREE.MathUtils.degToRad(stance.arm[i]!);
+        flatten(upper, lower);
         swing(upper, s * (wanted - direction(upper, lower)));
         // At the elbow 0 means straight, whatever the authored arm does.
+        flatten(lower, hand);
         swing(lower, s * (wanted + THREE.MathUtils.degToRad(stance.elbow[i]!) - direction(lower, hand)));
       }
       const thigh = boneMap[`${side}UpperLeg`], shin = boneMap[`${side}LowerLeg`], foot = boneMap[`${side}Foot`];

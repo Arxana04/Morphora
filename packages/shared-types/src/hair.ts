@@ -4,7 +4,7 @@ import { z } from 'zod';
 export const hairStyles = [
   'spiky', 'tousled', 'layered', 'wolf', 'bob', 'hime', 'long', 'ponytail', 'twinTails', 'custom',
 ] as const;
-export const hairFringes = ['none', 'spikes', 'swept', 'curtain', 'blunt'] as const;
+export const hairFringes = ['none', 'spikes', 'swept', 'curtain', 'blunt', 'parted'] as const;
 export const hairFlows = ['down', 'forward', 'backward', 'sideways'] as const;
 export type HairStyleId = (typeof hairStyles)[number];
 export type HairFringeId = (typeof hairFringes)[number];

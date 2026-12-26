@@ -14,7 +14,7 @@ const BODIES: { id: Gender; label: string }[] = [
   { id: 'male', label: 'Male · Alex' },
   { id: 'female', label: 'Female · Anya' },
 ];
-const FRINGES: Record<HairFringeId, string> = { none: 'None', spikes: 'Spikes', swept: 'Swept', curtain: 'Curtain', blunt: 'Blunt' };
+const FRINGES: Record<HairFringeId, string> = { none: 'None', spikes: 'Spikes', swept: 'Swept', curtain: 'Curtain', blunt: 'Blunt', parted: 'Parted' };
 const PARTS = { top: 'Top', bottom: 'Bottoms', shoes: 'Shoes' } as const;
 
 const trust = (confidence: number) => (confidence >= 0.7 ? 'measured' : confidence >= 0.4 ? 'estimated' : 'guess');

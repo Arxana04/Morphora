@@ -250,7 +250,7 @@ export const TOOLS = [
       additionalProperties: false,
       properties: {
         style: { type: 'string', enum: HAIR_STYLES, description: '"custom" draws only the locks you list.' },
-        fringe: { type: 'string', enum: ['none', 'spikes', 'swept', 'curtain', 'blunt'] },
+        fringe: { type: 'string', enum: ['none', 'spikes', 'swept', 'curtain', 'blunt', 'parted'] },
         baseColor: hexColor, tipColor: hexColor, accentColor: hexColor,
         undercutColor: optionalColor('Adds short, close-lying sides and nape in this color below the main hair. null removes them.'),
         settings: numberMap(

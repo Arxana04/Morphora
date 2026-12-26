@@ -7,7 +7,7 @@ import { analyzePhoto, combine, PhotoReadError, withBack, type PhotoAnalysis } f
 import { hairBox, readBack, type BackReading } from './back';
 import { canApply, connectAppearance, hasOutfitDesign, patchFrom, type PhotoPatch } from './character';
 import { hexToLab, toLab } from './color';
-import { fitCharacter, fitGoal, scoreCharacter, type FitGoal, type FitReport } from './fit';
+import { fitCharacter, fitGoal, fitsFace, scoreCharacter, type FitGoal, type FitReport } from './fit';
 import { checkRules, missing, shortfall, type Rule } from './rules';
 import { scoreTable } from './score';
 import { backView, figureSize, frontView, isNarrow, isProfile, mergeReadings, shoulderWidth, PICTURE_VIEWS, type Picture, type PictureView } from './pictures';
@@ -286,7 +286,7 @@ export interface ApplyResult { applied: string[]; unavailable: string[]; fit: Fi
 /** When repeating, every stage may run until it stops improving. The usual limit cuts it short on a busy computer. */
 const PATIENCE = 4;
 /** More pictures take longer to compare, and reshaping a face is slow. */
-export const fitSeconds = (goal: FitGoal) => 20 + (goal.back ? 10 : 0) + (goal.portrait && canApply('faceDesign') ? 30 : 0);
+export const fitSeconds = (goal: FitGoal) => 20 + (goal.back ? 10 : 0) + (fitsFace(goal, useCreatorStore.getState().config.body.assetId) ? 30 : 0);
 
 /** Applies everything, refines it against the picture, and leaves one undo step. */
 export async function applyCharacter({ body, patch, clothing }: PhotoCharacter, { goal, seconds, progress, analysis, rounds = 1, within = Infinity }: ApplyOptions = {}): Promise<ApplyResult> {

@@ -280,7 +280,7 @@ export async function fitBody(drawings: BodyView[], model: BodyModel, { stop = (
 }
 
 interface Holding { sheet: Sheet; placed: Placed; score: Score }
-const SIDE: Param[] = [{ lo: -60, hi: 95, probe: 2 }, { lo: -10, hi: 120, probe: 2 }, { lo: -12, hi: 12, probe: 1 }, { lo: -15, hi: 15, probe: 1 }, { lo: -120, hi: 120, probe: 2 }];
+const SIDE: Param[] = [{ lo: -60, hi: 95, probe: 2 }, { lo: -10, hi: 120, probe: 2 }, { lo: -12, hi: 12, probe: 1 }, { lo: -15, hi: 15, probe: 1 }, { lo: -25, hi: 25, probe: 2 }, { lo: -120, hi: 120, probe: 2 }];
 
 /**
  * Turns the settings that show from the side until front and rear edge agree, without giving up
@@ -290,10 +290,10 @@ async function fitSide(drawing: Drawing, model: BodyModel, start: Values, holdin
   const top = Math.max(0.8, 1 - 1.15 * drawing.head), knobs = [...model.knobs, ...(model.depth ?? [])], n = knobs.length;
   const overlap = silhouette(drawing, { top }), stations = observeProfile(drawing, 0.008, top);
   const first: Values = { ...Object.fromEntries(knobs.map((k) => [k.key, k.start])), ...start };
-  const stanceAt = (v: number[]): SideStance => ({ arm: v[0]!, elbow: v[1]!, leg: v[2]!, lean: v[3]! });
+  const stanceAt = (v: number[]): SideStance => ({ arm: v[0]!, elbow: v[1]!, leg: v[2]!, lean: v[3]!, neck: v[4]! });
   const look = (values: Values, pose: number[], yaw = 90) => {
     const place = () => {
-      const figure = model.buildSide!(values, stanceAt(pose), yaw), offset = pose[4]! * 0.001;
+      const figure = model.buildSide!(values, stanceAt(pose), yaw), offset = pose[5]! * 0.001;
       for (let i = 0; i < figure.points.length; i += 2) figure.points[i]! += offset;
       return figure;
     };
@@ -302,12 +302,12 @@ async function fitSide(drawing: Drawing, model: BodyModel, start: Values, holdin
       residual: stations.rows.flatMap(({ front: f, rear: r, weight }, i) => [front[i]! - f, rear[i]! - r].map((d) => (weight && Number.isFinite(d) ? 1000 * weight * robust(d, 0.012) : 0))),
     });
   };
-  const calm = (p: number[]) => [p[0]! * 0.4, p[1]! * 0.4, p[2]! * 4, p[3]! * 3];
+  const calm = (p: number[]) => [p[0]! * 0.4, p[1]! * 0.4, p[2]! * 4, p[3]! * 3, p[4]!];
   const cost = (p: number[]) => [...look(first, p).residual, ...calm(p)].reduce((s, v) => s + v * v, 0);
-  let pose = [0, 0, 0, 0, 0], low = Infinity;
+  let pose = [0, 0, 0, 0, 0, 0], low = Infinity;
   for (const [arm, elbow] of [[0, 0], [0, 25], [20, 0], [-20, 0], [90, 0], [20, 90]] as const) {
-    const c = cost([arm, elbow, 0, 0, 0]);
-    if (c < low * 0.95) [pose, low] = [[arm, elbow, 0, 0, 0], c];
+    const c = cost([arm, elbow, 0, 0, 0, 0]);
+    if (c < low * 0.95) [pose, low] = [[arm, elbow, 0, 0, 0, 0], c];
   }
   let registered = look(first, pose).score;
   await solve<Score>({
@@ -318,7 +318,7 @@ async function fitSide(drawing: Drawing, model: BodyModel, start: Values, holdin
     const own = look(first, p);
     return { get model() { return own.score; }, residual: [...own.residual, ...calm(p)] };
   });
-  const base = { stance: stanceAt(pose), offset: pose[4]! * 0.001 };
+  const base = { stance: stanceAt(pose), offset: pose[5]! * 0.001 };
   // At an angle the shoulders widen the outline, which would be mistaken for a deep chest.
   const slanted = [45, 60, 120, 135].some((yaw) => look(first, pose, yaw).score.full > registered.full + 0.01);
   const fit: SideFit = { ...base, before: base, outline: { registered, after: registered }, used: registered.full > TRUSTED && !slanted, slanted };
@@ -345,5 +345,5 @@ async function fitSide(drawing: Drawing, model: BodyModel, start: Values, holdin
   });
   const found = best as { x: number[]; score: Score } | null;
   if (!found) return { values: start, accepted: false, fit };
-  return { values: read(found.x), accepted: true, fit: { ...fit, stance: stanceAt(found.x.slice(n)), offset: found.x[n + 4]! * 0.001, outline: { registered, after: found.score } } };
+  return { values: read(found.x), accepted: true, fit: { ...fit, stance: stanceAt(found.x.slice(n)), offset: found.x[n + 5]! * 0.001, outline: { registered, after: found.score } } };
 }

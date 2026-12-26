@@ -59,6 +59,10 @@ const hemLength = (kind: keyof typeof HEMS, height: number) => {
 const sleeveLength = (bare: number) => unit((0.865 - bare) / 0.64);
 /** The hem of a shirt or jacket as a part of the way from chin to soles, at length 0 and 1. A coat goes on from its own shortest cut. */
 const TOP_HEMS = [0.247, 0.47] as const, COAT_HEMS = [0.495, 0.865] as const, COAT = 0.483;
+/** How far the hem of a shirt or jacket moves over its whole slider. */
+export const hemStep = TOP_HEMS[1] - TOP_HEMS[0];
+/** The same for trousers. */
+export const legStep = (HEMS.trousers[0] - HEMS.trousers[1]) / 0.864;
 const topLength = (hem: number) => {
   const [short, long] = hem > COAT ? COAT_HEMS : TOP_HEMS;
   return unit((hem - short) / (long - short));
@@ -476,7 +480,8 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
       const rubber = low[0] > 75 && chroma(low) < 15;
       const upper = rubber ? palette(band(feet - 0.08 * body, feet - 0.035 * body, 0.35 * body, (c) => distance(c, low, 0.6) > 25 && (!under || distance(c, under, 0.6) > 16)).colors, 4, 14, 0.7)
         // A sock is not part of the shoe, so the color must go on lower down.
-        .find((s) => s.share > 0.2 && chroma(s.color) + Math.abs(s.color[0] - low[0]) > 30 && shoeColors.some((t) => distance(t.color, s.color, 0.6) < 16)) : undefined;
+        // Neither is the shadow under a trouser leg, which only touches a white shoe.
+        .find((s) => s.share > 0.2 && chroma(s.color) + Math.abs(s.color[0] - low[0]) > 30 && shoeColors.some((t) => t.share > 0.08 && distance(t.color, s.color, 0.6) < 16)) : undefined;
       // Seen from the front, a thick dark sole can cover as much as the leather above it.
       const leather = !upper && low[0] < 20 && chroma(low) < 10 ? palette(band(feet - 0.055 * body, feet - 0.018 * body, 0.35 * body, (c) => c[0] < 80 && distance(c, low, 0.6) > 12 && (!under || distance(c, under, 0.6) > 9)).colors, 4, 14, 0.7).find((s) => s.share > 0.4 && shoeColors.some((t) => distance(t.color, s.color, 0.6) < 12)) : undefined;
       const color = upper?.color ?? leather?.color ?? low;
@@ -492,7 +497,8 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
         shaft = part;
       }
       // On a bare leg or a sock even a low shoe shows up to its opening. Trousers cover that part.
-      const boots = shaft > (design.bottom && design.bottom.kind !== 'trousers' ? 0.115 : 0.075) && (robe ? shaft > 0.12 : !design.bottom || distance(color, bottomColors[0]!.color, 0.6) > 16);
+      // A photograph from above shows the toes below the heels, so a white sneaker seems taller. White boots reach clearly higher.
+      const boots = shaft > (design.bottom && design.bottom.kind !== 'trousers' ? 0.115 : rubber && !upper ? 0.1 : 0.075) && (robe ? shaft > 0.12 : !design.bottom || distance(color, bottomColors[0]!.color, 0.6) > 16);
 
       // Cropped trousers: the leg narrows between the hem and the shoe.
       if (!robe && design.bottom?.kind === 'trousers' && (boots || shaft > 0.02)) {
