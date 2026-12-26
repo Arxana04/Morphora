@@ -165,10 +165,11 @@ describe('the neckline', () => {
     return analysis;
   };
   it('is that of the face picture when it shows a bare neck', () => {
-    expect(combine(read('crew'), read('none')).outfit.design.top!.collar).toBe('none');
-    expect(combine(read('crew'), read('stand')).outfit.design.top!.collar).toBe('crew');
-    expect(combine(read('stand'), read('none')).outfit.design.top!.collar).toBe('stand');
+    const crew = read('crew'), none = read('none'), stand = read('stand');
+    expect(combine(crew, none).outfit.design.top!.collar).toBe('none');
+    expect(combine(crew, stand).outfit.design.top!.collar).toBe('crew');
+    expect(combine(stand, none).outfit.design.top!.collar).toBe('stand');
     // Under an open jacket that is the shirt.
-    expect(combine(read('crew', 'open'), read('none')).outfit.design.top!.collar).toBe('crew');
+    expect(combine(read('crew', 'open'), none).outfit.design.top!.collar).toBe('crew');
   });
 });

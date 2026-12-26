@@ -176,15 +176,16 @@ export function rigPicture(split: PictureSplit, name: string): { input: Omit<Pup
 }
 
 /** Upper arm and forearm shares, for the left and then the right arm. Nothing across the gap to the body. */
-function armShares(at: Float32Array, arms: [ArmShape | null, ArmShape | null]): Uint8Array {
+export function armShares(at: Float32Array, arms: [ArmShape | null, ArmShape | null]): Uint8Array {
   const out = new Uint8Array(2 * at.length);
   arms.forEach((arm, side) => {
     if (!arm) return;
-    const { shoulder, elbow, pit, width } = arm, sign = side ? 1 : -1, ux = elbow.x - shoulder.x, uy = elbow.y - shoulder.y, ul = Math.hypot(ux, uy), fx = arm.end.x - elbow.x, fy = arm.end.y - elbow.y, fl = Math.hypot(fx, fy);
+    const { shoulder, elbow, pit, width } = arm, sign = side ? 1 : -1, ux = elbow.x - shoulder.x, uy = elbow.y - shoulder.y, ul = Math.hypot(ux, uy), fx = arm.end.x - elbow.x, fy = arm.end.y - elbow.y, fl = Math.hypot(fx, fy), long = Math.hypot(arm.end.x - shoulder.x, arm.end.y - shoulder.y);
     for (let i = 0; i < at.length / 2; i++) {
       const x = at[2 * i]!, y = at[2 * i + 1]!, along = ((x - shoulder.x) * ux + (y - shoulder.y) * uy) / ul;
       // Below the armpit the gap divides arm and body. It leans as the arm does.
-      const gap = y > pit.y ? inner(arm, y) : pit.x, outside = sign * (x - gap) > -0.06 * width;
+      // The net reaches a little past the drawing. Under an arm held out to the side that rim belongs to the arm, up to half way to the body.
+      const gap = y > pit.y ? inner(arm, y) : pit.x, rim = Math.max(0.06 * width, Math.min((0.9 * width * long) / Math.max(1, arm.end.y - shoulder.y), 0.5 * sign * (gap - pit.x))), outside = sign * (x - gap) > -rim;
       if (!outside || y > arm.end.y + 0.6 * width) continue;
       out[4 * i + 2 * side] = Math.round(255 * smooth(-0.35 * width, 0.85 * width, along));
       const bend = ((x - elbow.x) * fx + (y - elbow.y) * fy) / fl;
