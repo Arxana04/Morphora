@@ -73,10 +73,10 @@ export function plan({ brief, sheets }: Pick<SheetSet, 'brief' | 'sheets'> = use
     return { id: r.id, label: r.label, group: r.group, state: !s ? (blocked ? 'waiting' : 'missing') : s.approved ? 'approved' : passed(s.checks) ? 'ready' : 'failed', ...(blocked && { blocked }), references: r.references, shape: r.shape, tries: s?.tries ?? 0, checks: s?.checks ?? [], ...(r.extra && { extra: true }) };
   });
 }
-export function promptOf(id: string): string {
+export function promptOf(id: string, wish = ''): string {
   const r = recipe(id), { brief, sheets } = useSheets.getState();
   if (!r) throw new Error(`There is no sheet called "${id}".`);
-  return promptFor(r, brief, sheets[id]?.checks.filter((c) => !c.ok).map((c) => c.detail));
+  return promptFor(r, brief, [...(sheets[id]?.checks.filter((c) => !c.ok).map((c) => c.detail) ?? []), ...(wish.trim() ? [`The owner asks: """${wish.replace(/"{3,}/g, '"').trim().slice(0, 400)}"""`] : [])]);
 }
 
 // ---- Changes ----------------------------------------------------------------
@@ -128,7 +128,9 @@ export function approveSheet(id: string, despiteMisses = false) {
   useSheets.setState((state) => ({ sheets: { ...state.sheets, [id]: { ...s, approved: true } } })); void keep();
 }
 
-const views = { master: 'body', 'head.front': 'face', 'head.back': 'headBack', 'turnaround.back': 'bodyBack', 'turnaround.left': 'side' } as const;
+const views = { master: 'body', 'head.front': 'face', 'head.back': 'headBack', 'turnaround.back': 'bodyBack', 'turnaround.left': 'side', 'turnaround.right': 'side' } as const;
+/** The other angles the 3D builder reads, in the order they are drawn. */
+export const ANGLES = Object.keys(views).filter((id) => id !== 'master');
 /** Hands the approved pictures to the character builder. */
 export function useApproved(): number {
   const { sheets } = useSheets.getState(), studio = useCreatorStore.getState(), ready = Object.entries(views).filter(([id]) => sheets[id]?.approved);

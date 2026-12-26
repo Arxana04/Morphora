@@ -4,6 +4,7 @@ import { OrbitControls } from '@react-three/drei';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { usePictureModel } from './session';
+import { smoothEdges } from './toGlb';
 
 interface Shown { root: T.Group; clips: T.AnimationClip[]; height: number; rest: Map<T.Object3D, [T.Vector3, T.Quaternion]> }
 
@@ -47,7 +48,7 @@ export const PictureModelStage: React.FC = () => {
     void new GLTFLoader().parseAsync(bytes.slice(0), '').then(({ scene, animations }) => {
       if (gone) return;
       made = scene; const rest: Shown['rest'] = new Map();
-      scene.traverse((o) => { o.frustumCulled = false; if (o instanceof T.Bone) rest.set(o, [o.position.clone(), o.quaternion.clone()]); if (o instanceof T.Mesh) (o.material as T.Material).toneMapped = false; });
+      scene.traverse((o) => { o.frustumCulled = false; if (o instanceof T.Bone) rest.set(o, [o.position.clone(), o.quaternion.clone()]); if (o instanceof T.Mesh) { const m = o.material as T.Material; m.toneMapped = false; if (m.alphaTest > 0) smoothEdges(m); } });
       const height = new T.Box3().setFromObject(scene).max.y;
       setShown({ root: scene, clips: animations, height, rest }); usePictureModel.setState({ motions: animations.map((c) => c.name) });
     }).catch((e: unknown) => usePictureModel.setState({ open: false, error: e instanceof Error ? e.message : String(e) }));
@@ -57,7 +58,8 @@ export const PictureModelStage: React.FC = () => {
   return (
     <div data-testid="picture-model-stage" data-ready={!!shown} className="absolute inset-0 z-20 bg-[#E9E7EF]">
       {shown ? (
-        <Canvas flat dpr={[1, 2]} camera={{ fov: 32, near: 0.01, far: 50 }}>
+        <Canvas flat gl={{ alpha: false }} dpr={[1, 2]} camera={{ fov: 32, near: 0.01, far: 50 }}>
+          <color attach="background" args={['#E9E7EF']} />
           <Actor shown={shown} />
           <mesh rotation-x={-Math.PI / 2} position-y={-0.002}><circleGeometry args={[0.42 * shown.height, 64]} /><meshBasicMaterial color="#D3CFDF" toneMapped={false} /></mesh>
           <OrbitControls makeDefault enableDamping minDistance={0.25 * shown.height} maxDistance={6 * shown.height} />

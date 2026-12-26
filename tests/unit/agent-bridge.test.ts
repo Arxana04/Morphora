@@ -14,7 +14,7 @@ afterEach(async () => {
   for (const fn of cleanups.splice(0).reverse()) await fn();
 });
 
-async function startBridge(options: { commandTimeoutMs?: number; root?: string } = {}) {
+async function startBridge(options: Partial<Parameters<typeof createAgentBridge>[0]> = {}) {
   const root = options.root ?? fs.mkdtempSync(path.join(os.tmpdir(), 'morphora-bridge-'));
   const bridge: Bridge = createAgentBridge({ root, mcpServerPath: '/x/morphora-mcp.mjs', ...options });
   const server = http.createServer((req, res) =>
@@ -205,5 +205,38 @@ describe('agent bridge', () => {
   it('gives a helpful error when the studio is not running', async () => {
     const client = createBridgeClient({ env: { MORPHORA_BRIDGE_FILE: '/nonexistent/agent.json' } as NodeJS.ProcessEnv });
     await expect(client.health()).rejects.toThrow(/pnpm dev:creator/);
+  });
+});
+
+describe('drawing from the studio page', () => {
+  const PNG = Buffer.from('89504e470d0a1a0a00000000', 'hex'), reference = `data:image/png;base64,${PNG.toString('base64')}`;
+  const ask = (url: string, body: unknown, headers: Record<string, string> = sameOrigin, signal?: AbortSignal) => fetch(`${url}/__morphora/agent/draw`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body), ...(signal && { signal }) });
+
+  it('hands over the prompt and references, returns the picture and leaves nothing behind', async () => {
+    let folder = '', seen: unknown;
+    const { url } = await startBridge({ canDraw: () => true, draw: async (o) => { folder = o.folder; seen = [o.prompt, o.references!.map((f) => fs.readFileSync(f).equals(PNG))]; const file = path.join(o.folder, 'sheet.png'); fs.writeFileSync(file, PNG); return { file, seconds: 1 }; } });
+    const answer = await ask(url, { prompt: 'A character', references: [reference] });
+    expect(answer.status).toBe(200); expect(answer.headers.get('content-type')).toBe('image/png'); expect(Buffer.from(await answer.arrayBuffer()).equals(PNG)).toBe(true);
+    expect(seen).toEqual(['A character', [true]]);
+    await expect.poll(() => fs.existsSync(folder)).toBe(false);
+    expect((await (await fetch(`${url}/__morphora/agent/info`, { headers: sameOrigin })).json()).antigravity).toBe(true);
+  });
+
+  it('refuses other sites, empty prompts and references that are not pictures', async () => {
+    let drawn = 0; const { url } = await startBridge({ draw: async () => { drawn++; throw new Error('no'); } });
+    expect((await ask(url, { prompt: 'x' }, { 'Sec-Fetch-Site': 'cross-site' })).status).toBe(403);
+    expect((await ask(url, { prompt: ' ' })).status).toBe(400);
+    expect((await ask(url, { prompt: 'x', references: ['data:text/html;base64,AAAA'] })).status).toBe(400);
+    expect((await ask(url, { prompt: 'x', references: Array(5).fill(reference) })).status).toBe(400);
+    expect(drawn).toBe(0);
+  });
+
+  it('passes on the reason of a failure, and stops when the page goes away', async () => {
+    const failing = await startBridge({ draw: async () => { throw new Error('Antigravity is signed out.'); } }), answer = await ask(failing.url, { prompt: 'x' });
+    expect(answer.status).toBe(422); expect((await answer.json()).error).toBe('Antigravity is signed out.');
+    let stopped = false, started = () => {}; const begun = new Promise<void>((r) => (started = r));
+    const slow = await startBridge({ draw: ({ signal }) => new Promise((_, reject) => { started(); signal!.addEventListener('abort', () => { stopped = true; reject(new Error('stopped')); }); }) });
+    const halt = new AbortController(), request = ask(slow.url, { prompt: 'x' }, sameOrigin, halt.signal).catch(() => null);
+    await begun; halt.abort(); await request; await expect.poll(() => stopped).toBe(true);
   });
 });

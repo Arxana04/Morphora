@@ -11,6 +11,11 @@ const REST: Partial<Record<Joint, { turn: [number, number, number, number]; to: 
 };
 const NEXT: Partial<Record<Joint, Joint>> = { LeftUpperArm: 'LeftLowerArm', LeftLowerArm: 'LeftHand', RightUpperArm: 'RightLowerArm', RightLowerArm: 'RightHand', LeftUpperLeg: 'LeftLowerLeg', LeftLowerLeg: 'LeftFoot', RightUpperLeg: 'RightLowerLeg', RightLowerLeg: 'RightFoot' };
 
+/** Smooth cut edges. The part of an edge that is left out must not make the view itself see-through, so its opacity stays. */
+export function smoothEdges(m: T.Material): void {
+  m.alphaToCoverage = true; m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.ZeroFactor; m.blendSrcAlpha = T.ZeroFactor; m.blendDstAlpha = T.OneFactor;
+}
+
 export interface Rig { bones: Record<Joint, T.Bone>; /** Turn of every joint when the arms hang as on the studio's bodies. */ rest: Record<Joint, T.Quaternion>; hips: number }
 /** Joints stand in the pose of the picture. Their resting turns are those of the studio's skeleton. */
 export function makeRig(model: Pick<PictureModel, 'joints' | 'hands'>): Rig {
@@ -60,7 +65,7 @@ function solidPoints(g: T.BufferGeometry, t: Texture): Uint8Array {
 
 export function assemble(model: PictureModel, clips: T.AnimationClip[], textureOf: (t: Texture) => T.Texture): { root: T.Group; clips: T.AnimationClip[]; rig: Rig } {
   const root = new T.Group(); root.name = 'Character'; const rig = makeRig(model), list = JOINTS.map((n) => rig.bones[n]); root.add(rig.bones.Hips); root.updateMatrixWorld(true);
-  const skeleton = new T.Skeleton(list), materials = model.textures.map((t, i) => { const map = textureOf(t); map.colorSpace = T.SRGBColorSpace; map.flipY = false; map.name = `Picture ${i + 1}`; const mat = new T.MeshBasicMaterial({ map, alphaTest: 0.5, side: T.DoubleSide, toneMapped: false }); mat.name = `Picture ${i + 1}`; return mat; });
+  const skeleton = new T.Skeleton(list), materials = model.textures.map((t, i) => { const map = textureOf(t); map.colorSpace = T.SRGBColorSpace; map.flipY = false; map.name = `Picture ${i + 1}`; const mat = new T.MeshBasicMaterial({ map, alphaTest: 0.5, side: T.DoubleSide, toneMapped: false }); smoothEdges(mat); mat.name = `Picture ${i + 1}`; return mat; });
   // A slightly larger copy turned inside out shows only as a line around the shape, from every side.
   const inks = new Map<number, T.MeshBasicMaterial>(), [r, g0, b0] = model.ink.color;
   const outlineOf = (mesh: T.SkinnedMesh, texture: number, count: number): T.SkinnedMesh => {

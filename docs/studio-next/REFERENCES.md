@@ -90,6 +90,7 @@ Read on 24 and 25 December 2026. Licences come from each repository. Check them 
 | [SkinTokens](https://github.com/VAST-AI-Research/SkinTokens), [UniRig](https://github.com/VAST-AI-Research/UniRig) | MIT | Rig imported creatures. Humans keep the Morphora rig |
 | [Puppeteer](https://github.com/Seed3D/Puppeteer) | Apache-2.0 | Research |
 | [Anny](https://github.com/naver/anny) | Apache-2.0 code. Some optional downloads are non-commercial | **Use** permitted parts |
+| [Asuka Create procedural body](https://x.com/asuka__create/status/2135553838740570586) | CC0, as stated in the post. Files not checked | **Learn** first. Adjustable female body without a head, about 145,000 polygons, so it needs a lighter mesh |
 | [MHR](https://github.com/facebookresearch/MHR) | Apache-2.0 | Second choice |
 | [SAM 3D Body](https://github.com/facebookresearch/sam-3d-body) | Own licence | Optional first estimate |
 | [MPFB2](https://github.com/makehumancommunity/mpfb2) | Mixed. Check each part | Learn |

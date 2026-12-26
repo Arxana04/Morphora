@@ -207,7 +207,7 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
     if (x1 - x0 < 0.08 * u) continue;
     const view = sign > 0 ? left ?? right : right ?? left, disc = view && chunksOf(view.extra, w)[0], column = (x: number) => { let a = -1, b = -1; for (let y = 0; y < h; y++) if (own[y * w + x]) { if (a < 0) a = y; b = y; } return a < 0 ? null : ([a, b + 1] as const); };
     const cz = disc && disc.length ? disc.reduce((s, i) => s + (i % w), 0) / disc.length - zero : headZ, xs = rowsOf(sign > 0 ? x0 : x1, sign > 0 ? x1 : x0, 0.02 * u), cols = xs.map((x) => column(Math.round(x))), a = steady(cols.map((v) => v?.[0] ?? null), 1), b = steady(cols.map((v) => v?.[1] ?? null), 1);
-    const deepest = Math.max(...a.map((v, i) => b[i]! - v)) / 2, dz = disc?.length ? Math.min(1.12 * deepest, (Math.max(...disc.map((i) => i % w)) - Math.min(...disc.map((i) => i % w))) / 2) : deepest;
+    const deepest = Math.max(...a.map((v, i) => b[i]! - v)) / 2, dz = disc?.length ? Math.min(1.45 * deepest, (Math.max(...disc.map((i) => i % w)) - Math.min(...disc.map((i) => i % w))) / 2) : deepest;
     const rings = xs.map((x, i): Ring => { const r = (b[i]! - a[i]!) / 2; return { x, y: (a[i]! + b[i]!) / 2, z: cz, half: r, front: Math.max(2, (r / deepest) * dz), back: Math.max(2, (r / deepest) * dz) }; });
     // It goes on into the hair, where nothing shows.
     rings.unshift({ ...rings[0]!, x: rings[0]!.x - sign * 0.3 * u, half: 0.8 * rings[0]!.half, front: 0.8 * rings[0]!.front, back: 0.8 * rings[0]!.back });
@@ -387,7 +387,7 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
   }
   // The drawn line is what is darkest along the edge of the figure.
   const edge = distanceTo(figure, w, h, 0), lines: number[] = []; for (let i = 0; i < n; i += 3) if (figure[i] && edge[i]! < 0.05 * u && hairAll[i] && front.data[4 * i + 3]! > 250) lines.push(i);
-  const dark = lines.map((i) => [labOf(front, i)[0], i] as const).sort((a, b) => a[0] - b[0]).slice(0, Math.max(1, Math.floor(0.12 * lines.length))), color = [0, 1, 2].map((k) => (lines.length ? dark.reduce((t, v) => t + front.data[4 * v[1] + k]!, 0) / dark.length : 40)) as [number, number, number];
+  const dark = lines.map((i) => [labOf(front, i)[0], i] as const).sort((a, b) => a[0] - b[0]).slice(0, Math.max(1, Math.floor(0.25 * lines.length))), color = [0, 1, 2].map((k) => (lines.length ? dark.reduce((t, v) => t + front.data[4 * v[1] + k]!, 0) / dark.length : 40)) as [number, number, number];
   return { pieces, textures, joints, hands: ends, height, notes, ink: { color, width: 0.011 * u * m } };
 }
 

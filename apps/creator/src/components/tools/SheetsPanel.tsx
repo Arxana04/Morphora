@@ -1,7 +1,9 @@
 import React from 'react';
 import { Check, Copy, Square, Trash2 } from 'lucide-react';
-import { allowAntigravity, approveSheet, clearSheets, loadSheets, MAX_TRIES, plan, promptOf, removeSheet, runningJob, setBrief, stopJob, submitSheet, useApproved as handOver, useSheets, type PlanItem, type SheetState } from '../../sheets/sheetStore';
+import { allowAntigravity, ANGLES, approveSheet, clearSheets, loadSheets, MAX_TRIES, plan, promptOf, removeSheet, runningJob, setBrief, stopJob, submitSheet, useApproved as handOver, useSheets, type PlanItem, type SheetState } from '../../sheets/sheetStore';
 import type { SheetAge, SheetBrief } from '../../sheets/recipes';
+import { anglesReady, buildFromSheets, canDraw, drawAngles, drawSheet, startFromPicture } from '../../sheets/draw';
+import { usePictureModel } from '../../pictureModel/session';
 import { DropZone, Folding, useCopy } from './ui';
 
 const field = 'w-full rounded border border-[var(--line)] bg-[var(--paper)] px-2 py-1.5 text-[11px] text-[var(--ink)] focus:border-[#7C5CFF] focus:outline-none';
@@ -19,6 +21,10 @@ export const SheetsPanel: React.FC = () => {
   const [, tick] = React.useState(0), job = runningJob();
   React.useEffect(() => { if (!set.job) return; const t = window.setInterval(() => tick((n) => n + 1), 1000); return () => window.clearInterval(t); }, [set.job]);
   const take = async (id: string, file: File) => { setBusy(id); setError(''); try { await submitSheet(id, file, 'Added by hand'); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(''); } };
+  const [local, setLocal] = React.useState(false), [wish, setWish] = React.useState(''), [working, setWorking] = React.useState(false), building = usePictureModel((s) => s.busy), modelError = usePictureModel((s) => s.error);
+  React.useEffect(() => { void canDraw().then(setLocal); }, []);
+  const doing = async (run: () => Promise<unknown>) => { setWorking(true); setError(''); try { await run(); setWish(''); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setWorking(false); } };
+  const master = set.sheets.master, angles = anglesReady(), blocked = working || !!job || !!building, primary = 'w-full cursor-pointer rounded-md bg-[#6433b7] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[#7440cc] disabled:cursor-not-allowed disabled:opacity-50';
   const row = (item: PlanItem) => {
       const sheet = set.sheets[item.id], shown = open === item.id;
       return (
@@ -57,12 +63,31 @@ export const SheetsPanel: React.FC = () => {
           <label className="space-y-1">Age group<select data-testid="sheets-age" value={set.brief.age} onChange={(e) => setBrief({ age: e.target.value as SheetAge })} className={field}><option value="unknown">Not stated</option><option value="adult">Adult, 18 or over</option><option value="minor">Under 18</option></select></label>
         </div>
         <label className="flex items-start gap-2 leading-relaxed"><input type="checkbox" data-testid="sheets-antigravity" checked={set.antigravity} onChange={(e) => allowAntigravity(e.target.checked)} className="mt-0.5" />
-          <span>Let a connected assistant draw with Antigravity on this computer. The description and approved pictures then go to Google through your own account, and use its limits. Google may use them to improve its products unless you turn that off in Antigravity.</span></label>
+          <span>Draw with Antigravity on this computer. You, or an assistant you connected, can then start a picture. The description and approved pictures then go to Google through your own account, and use its limits. Google may use them to improve its products unless you turn that off in Antigravity.</span></label>
         {(error || set.error) && <p role="alert" data-testid="sheets-error" className="text-[#FFB4A8]">{error || set.error}</p>}
         {job && <div role="status" data-testid="sheets-job" className="flex items-center justify-between gap-2 rounded-md border border-[#7C5CFF] p-2">
           <span>{job.stop ? 'Stopping…' : `Antigravity is drawing “${items.find((i) => i.id === job.sheet)?.label ?? job.sheet}”, ${Math.round((Date.now() - job.since) / 1000)} s`}</span>
           <button type="button" data-testid="sheets-stop" className={button} disabled={job.stop} onClick={stopJob}><Square className="mr-1 inline size-3" />Stop</button>
         </div>}
+        <div data-testid="sheets-steps" className="space-y-2 rounded-md border border-[var(--line)] p-2">
+          {!master && <>
+            {local && <button type="button" data-testid="sheets-draw" disabled={blocked || !set.antigravity || !set.brief.description.trim()} className={primary} onClick={() => void doing(() => drawSheet('master'))}>1. Draw my character</button>}
+            {!local && <p className="text-[var(--muted)]">Drawing needs the studio running on your computer with Antigravity installed. You can still add a picture.</p>}
+            <DropZone compact testId="sheets-own" accept="image/png,image/jpeg,image/webp" title="Or start from your own picture" hint="The whole character from the front" onFile={(f) => void doing(() => startFromPicture(f))} />
+          </>}
+          {master && !master.approved && <>
+            <img data-testid="sheets-first" src={master.url} alt="First picture of the character" className="max-h-80 w-full object-contain" />
+            <button type="button" data-testid="sheets-like" disabled={blocked} className={primary} onClick={() => approveSheet('master', true)}>2. I like it, use this one</button>
+            {local && <><input data-testid="sheets-wish" value={wish} maxLength={400} placeholder="What should change? For example: longer hair" onChange={(e) => setWish(e.target.value)} className={field} />
+              <button type="button" data-testid="sheets-again" disabled={blocked || !set.antigravity} className={button} onClick={() => void doing(() => drawSheet('master', wish))}>Draw it again</button></>}
+          </>}
+          {master?.approved && <>
+            <div className="grid grid-cols-3 gap-1.5">{['master', ...ANGLES].map((id) => set.sheets[id] && <figure key={id} className="space-y-0.5"><img src={set.sheets[id].url} alt={items.find((i) => i.id === id)?.label} className="h-28 w-full object-contain" /><figcaption className="text-center text-[10px] text-[var(--muted)]">{items.find((i) => i.id === id)?.label}</figcaption></figure>)}</div>
+            {local && angles < ANGLES.length && <button type="button" data-testid="sheets-angles" disabled={blocked || !set.antigravity} className={angles ? button : primary} onClick={() => void doing(drawAngles)}>{angles ? 'Draw the missing angles' : '3. Draw the other angles'}</button>}
+            <button type="button" data-testid="sheets-build" disabled={blocked} className={angles ? primary : button} onClick={() => void doing(buildFromSheets)}>{building ? `${building}…` : angles ? '4. These look right, build the 3D model' : 'Build from this picture only'}</button>
+            {modelError && <p role="alert" className="text-[#FFB4A8]">{modelError}</p>}
+          </>}
+        </div>
         <ul className="space-y-1">{main.map(row)}</ul>
         <p className="leading-relaxed text-[var(--muted)]">More pictures, if you want them. The builder uses the ones above. These are kept as references for work by hand.</p>
         {groups.map((g) => {

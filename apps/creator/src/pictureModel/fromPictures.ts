@@ -7,7 +7,7 @@ import { findForeground } from '../photo/regions';
 import { readPhoto } from '../photo/readPhoto';
 import { faceReader, flatGround, openPockets, readFront } from '../puppet/picture/readFront';
 import { splitPicture } from '../puppet/picture/split';
-import type { Art, Mask } from '../puppet/picture/pixels';
+import { extend, grow, type Art, type Mask } from '../puppet/picture/pixels';
 import { anyaPreviewClips, clonePreviewClips } from '../runtime/alexMotion';
 import { buildPictureModel, type OtherViews, type PictureModel, type Texture } from './build';
 import { overlay, register } from './sharpen';
@@ -17,6 +17,15 @@ import { assemble, writeGlb } from './toGlb';
 export interface PictureModelFile { root: T.Group; clips: T.AnimationClip[]; model: PictureModel; bytes: ArrayBuffer; found: FoundView[]; notes: string[]; seconds: number }
 
 const canvasOf = (a: Texture) => { const c = document.createElement('canvas'); c.width = a.width; c.height = a.height; c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(a.data), a.width, a.height), 0, 0); return c; };
+/** A canvas forgets the colour of clear pixels, and the edges of the picture would fade to grey. So the colour runs on past
+ * the edge there, just strong enough to be kept and still below the limit from which a pixel shows. */
+export function keepEdges({ width: w, height: h, data }: Texture): Texture {
+  const RIM = 60, REACH = 6, n = w * h, out = data.slice(), rgb = new Float32Array(3 * n), known = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { known[i] = Number(data[4 * i + 3]! > RIM / 2); for (let k = 0; k < 3; k++) rgb[3 * i + k] = data[4 * i + k]!; }
+  const near = grow(known, w, h, REACH), need = Uint8Array.from(near, (v, i) => Number(v && !known[i])); extend(rgb, known, need, w, h);
+  for (let i = 0; i < n; i++) if (near[i]) { for (let k = 0; k < 3; k++) out[4 * i + k] = rgb[3 * i + k]!; out[4 * i + 3] = Math.max(RIM, data[4 * i + 3]!); }
+  return { width: w, height: h, data: out };
+}
 async function artOf(blob: Blob): Promise<Art> { const image = await createImageBitmap(blob), c = new OffscreenCanvas(image.width, image.height), g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(image, 0, 0); const { data } = g.getImageData(0, 0, c.width, c.height); image.close(); return { width: c.width, height: c.height, data }; }
 const blobOf = (a: Art) => new Promise<Blob>((done, fail) => canvasOf(a).toBlob((b) => (b ? done(b) : fail(new Error('The picture could not be prepared.'))), 'image/png'));
 
@@ -74,7 +83,7 @@ export async function modelFromPictures(pictures: Picture[], progress: (step: st
     const facesLeft = mid(0, 0.025) < mid(0.08, 0.16), key = facesLeft ? 'left' : 'right'; others[key] ??= place(art, f.mask, f.clear, target, w, h, facesLeft);
   }
   progress('Building the solid model'); await pause(); const model = buildPictureModel(split, others);
-  progress('Adding the skeleton and movements'); const source = anyaPreviewClips(await clonePreviewClips()), made = assemble(model, source, (t) => { const map = new T.CanvasTexture(canvasOf(t)); map.anisotropy = 8; return map; });
+  progress('Adding the skeleton and movements'); const source = anyaPreviewClips(await clonePreviewClips()), made = assemble(model, source, (t) => { const map = new T.CanvasTexture(canvasOf(keepEdges(t))); map.anisotropy = 8; return map; });
   progress('Writing the file'); const bytes = await writeGlb(made.root, made.clips);
   return { root: made.root, clips: made.clips, model, bytes, found, notes: model.notes, seconds: (performance.now() - began) / 1000 };
 }
