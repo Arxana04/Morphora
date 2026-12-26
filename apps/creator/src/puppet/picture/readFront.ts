@@ -56,14 +56,44 @@ export function flatGround(lab: Float32Array, w: number, h: number): Mask | null
   const n = w * h, rim: Lab[] = [];
   for (let x = 0; x < w; x += 3) rim.push(labAt(lab, x), labAt(lab, (h - 1) * w + x)); for (let y = 0; y < h; y += 3) rim.push(labAt(lab, y * w), labAt(lab, y * w + w - 1));
   const color = typicalColor(rim); if (rim.filter((c) => distance(c, color) < 2.5).length < 0.72 * rim.length) return null;
-  const figure = new Uint8Array(n), ground = new Uint8Array(n); for (let i = 0; i < n; i++) ground[i] = Number(distance(labAt(lab, i), color) < 4.5);
+  // On a clean ground even a white sock is a shade apart from it. A noisy ground needs more room.
+  const off = rim.map((c) => distance(c, color)).filter((d) => d < 2.5).sort((a, b) => a - b), limit = Math.min(4.5, 0.9 + 2.5 * (off[Math.floor(0.97 * off.length)] ?? 0));
+  const figure = new Uint8Array(n), ground = new Uint8Array(n); for (let i = 0; i < n; i++) ground[i] = Number(distance(labAt(lab, i), color) < limit);
+  // The soft rim of the drawing still belongs to the ground, but only right beside it.
+  const near = grow(ground, w, h, 2); for (let i = 0; i < n; i++) if (near[i] && distance(labAt(lab, i), color) < 4.5) ground[i] = 1;
   // A white ground looks like a white shirt, a tinted one like nothing on the figure. Only then gaps inside are open.
   const telling = Math.hypot(color[1], color[2]) > 6;
   figure.fill(1);
   for (const part of parts(ground, w)) { const outside = part.some((i) => { const x = i % w, y = Math.floor(i / w); return x < 2 || y < 2 || x > w - 3 || y > h - 3; }); if (outside || (telling && part.length > 0.00003 * n)) for (const i of part) figure[i] = 0; }
+  if (!telling) openGaps(figure, ground, w, h);
   // Specks on the ground are not part of the figure.
   const pieces = parts(figure, w), main = pieces[0]?.length ?? 0; for (const part of pieces.slice(1)) if (part.length < 0.004 * main) for (const i of part) figure[i] = 0;
   return main > 0.02 * n ? figure : null;
+}
+
+/**
+ * White inside a figure on white can be cloth or a gap. A gap beside the body is long and upright, away from the middle,
+ * and has a whole arm on one side and the body on the other. A white sleeve or sock has only its outline there.
+ */
+function openGaps(figure: Mask, ground: Mask, w: number, h: number): void {
+  let x0 = w, x1 = 0, y0 = h, y1 = 0; for (let i = 0; i < figure.length; i++) if (figure[i]) { const x = i % w, y = Math.floor(i / w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const tall = y1 - y0, middle = (x0 + x1) / 2, thick = 0.018 * tall;
+  for (const part of parts(Uint8Array.from(ground, (v, i) => Number(v && figure[i])), w)) {
+    if (part.length < 0.0004 * tall * tall) continue;
+    let a = w, b = 0, t = h, e = 0; for (const i of part) { const x = i % w, y = Math.floor(i / w); a = Math.min(a, x); b = Math.max(b, x); t = Math.min(t, y); e = Math.max(e, y); }
+    // An arm hangs beside the body, never as low as the shins.
+    if ((t + e) / 2 > y0 + 0.62 * tall) continue;
+    if ((a - middle) * (b - middle) <= 0 || e - t < 1.8 * (part.length / (e - t + 1))) continue;
+    const way = a > middle ? 1 : -1, own = new Set(part); let held = 0, rows = 0;
+    for (let y = t; y <= e; y += 2) {
+      let x = way > 0 ? b : a; while (x >= a && x <= b && !own.has(y * w + x)) x -= way; if (x < a || x > b) continue;
+      rows++; let solid = 0; for (let k = 1; k < 4 * thick; k++) { const j = y * w + x + way * k; if (x + way * k < 0 || x + way * k >= w || !figure[j] || ground[j]) break; solid++; } 
+      // Towards the middle stands the body itself. The half of a white shirt has only its row of buttons there.
+      let z = way > 0 ? a : b; while (z >= a && z <= b && !own.has(y * w + z)) z += way; let body = 0; for (let k = 1; k < 4 * thick; k++) { const j = y * w + z - way * k; if (!figure[j] || ground[j]) break; body++; }
+      if (solid > thick && body > 2 * thick) held++;
+    }
+    if (rows && held > 0.75 * rows) for (const i of part) figure[i] = 0;
+  }
 }
 
 /** Ground seen through a closed gap between hair and shoulder is not part of the figure. */

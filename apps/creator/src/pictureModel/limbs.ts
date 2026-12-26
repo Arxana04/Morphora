@@ -51,6 +51,7 @@ function limbOf(mask: Mask, w: number, line: Point[], fallback: number): Limb {
   // The first points lie inside the body, where nothing can be measured.
   const full = half.find((v, k) => k > 1 && v > 0.45 * fallback) ?? 0.5 * fallback; for (let k = 0; k < 6; k++) if (half[k]! < 0.8 * full) { half[k] = full; middle[k] = even[k]!; }
   const calm = half.map((_, k) => { const near = half.slice(Math.max(0, k - 1), k + 2).sort((a, b) => a - b); return Math.max(3, near[near.length >> 1]!); });
+  const usual = [...calm].sort((a, b) => a - b)[calm.length >> 1]!; for (let k = 0; k < calm.length; k++) calm[k] = Math.min(calm[k]!, 1.45 * usual);
   const s = even[0]!, e = even.at(-1)!, long = Math.hypot(e.x - s.x, e.y - s.y) || 1; let bend = 0.5, off = 0;
   even.forEach((p, k) => { const d = Math.abs((p.x - s.x) * (e.y - s.y) - (p.y - s.y) * (e.x - s.x)) / long; if (d > off) { off = d; bend = k / (even.length - 1); } });
   return { line: soft(middle, 1), half: calm, mask, bend: off > 0.09 * lengthOf(even) ? Math.min(0.62, Math.max(0.38, bend)) : 0.5, end: 0.84 };
@@ -98,7 +99,8 @@ export function findLegs(body: Mask, w: number, h: number, axis: number, unit: n
   const all = (y: number) => { const out: [number, number][] = []; let a = -1; for (let x = 0; x <= w; x++) { const on = x < w && !!body[y * w + x]; if (on && a < 0) a = x; if (!on && a >= 0) { if (x - a > 0.03 * unit) out.push([a, x]); a = -1; } } return out; };
   let missed = 0;
   for (let y = Math.round(soles - 0.12 * unit); y > neckY + unit; y--) {
-    const r = all(y), l = r.filter((s) => (s[0] + s[1]) / 2 < axis).at(-1), q = r.find((s) => (s[0] + s[1]) / 2 >= axis), gap = l && q && q[0] - l[1] > 2;
+    // Higher up, body and hanging arm are two runs as well, but the gap between them is not in the middle.
+    const r = all(y), l = r.filter((s) => (s[0] + s[1]) / 2 < axis).at(-1), q = r.find((s) => (s[0] + s[1]) / 2 >= axis), gap = l && q && q[0] - l[1] > 2 && l[1] < axis + 0.25 * unit && q[0] > axis - 0.25 * unit;
     if (gap) { rows[y] = [l, q]; crotch = y; missed = 0; } else if (crotch >= 0 && ++missed > 0.05 * unit) break;
   }
   if (crotch < 0 || soles - crotch < 0.6 * unit) return null;
