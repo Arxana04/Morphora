@@ -1,6 +1,7 @@
 // Render transparent picker art from local GLBs, isolated from the live editor.
 import fs from 'node:fs';
-import ts from 'typescript';
+// TypeScript 7 has no JavaScript interface to read source with, so this uses the one of version 5.
+import ts from 'typescript-api';
 import { chromium } from '@playwright/test';
 
 const models = {

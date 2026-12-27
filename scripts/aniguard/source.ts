@@ -1,4 +1,5 @@
-import ts from 'typescript';
+// TypeScript 7 has no JavaScript interface to read source with, so this uses the one of version 5.
+import ts from 'typescript-api';
 
 // Scope this rule to the two Studio mixers. Fixed-step simulation loops elsewhere
 // are valid and should not be diagnosed as display-frame dependent playback.
