@@ -24,7 +24,9 @@ where such an arm is seen end on, the clothes are carried on over the hand.
 4. The pieces are bound to the studio skeleton. Blinking, brows and mouth shapes come from the same reading as the
    [2D puppet](PUPPET_2D.md).
 5. A braid or ponytail that hangs free of the back in a side picture becomes its own piece, and the clothes go on under
-   it. Then thin strands in front of the ears become pieces of their own too.
+   it. Then thin strands in front of the ears become pieces of their own too. Two tails at the sides of the head each
+   become a piece as well. That needs a back picture and a side picture, open ground between each tail and the neck, and
+   a nape without hair.
 6. A bare hand that is held clear of the body becomes a modeled hand with five fingers. The picture gives its length,
    direction, skin and nail color. Gloves, fists on the hips and hands that touch the clothes stay as they are drawn.
 7. A white collar that stands up beside the neck becomes its own piece. An ear that the side picture shows between
@@ -39,8 +41,8 @@ of the model's own legs, so the standing foot does not slide. They replace the r
 Long hair is followed into dyed ends when its colour fades from one into the other. Cloth that begins at an edge is never
 taken for hair. Locks in front of the shoulders are a layer on the clothes and move with the chest.
 
-Hair hangs on 8 chains of three joints. Hair that ends close to the head stays still. A braid or ponytail has its own
-chain of five joints. A skirt, dress or long coat hangs
+Hair hangs on 8 chains of three joints. Hair that ends close to the head stays still. A braid, a ponytail and each of
+two side tails has its own chain of five joints. A skirt, dress or long coat hangs
 on 10 chains of two joints and is lifted by the legs under it. Trousers are left alone. The swing is simulated once and
 baked into every movement, so it also plays in other programs.
 
@@ -55,6 +57,7 @@ The paces and springs adapt [Anime Pilot](https://github.com/andrewtdiz/anime-pi
 - Where two pictures meet, at about 40° from the front, a seam can show in hair and at the hem.
 - Fingers hidden by a T-pose fist or seen end on are not invented.
 - The undersides of shoes are guessed and look rough.
-- Two tails at the sides of the head look rough from the side.
+- Side tails that lie against the neck, and a single side tail, stay part of the hair of the head and look rough from the
+  side. A side tail over the shoulder is laid in front of it, so its end does not show from the back.
 - Colors that differ between the pictures are not evened out.
 - Shading is painted in. A light in another program does not change it.
