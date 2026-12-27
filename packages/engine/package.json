@@ -24,7 +24,7 @@
     "@character-studio/material-system": "workspace:1.0.0",
     "@types/three": "^0.187.0",
     "three": "^0.187.0",
-    "typescript": "^5.9.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.3"
   },
   "scripts": {
