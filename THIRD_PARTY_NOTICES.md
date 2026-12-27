@@ -81,3 +81,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Mac app
+
+`apps/desktop` is built on [Tauri](https://github.com/tauri-apps/tauri) (MIT or Apache-2.0) and the Rust libraries it uses.
+Packaging collects the licence text of every one of them into `LICENCES.txt` inside the app, shown by **Help → Licences**.
+
+Five are under the Mozilla Public License 2.0 and are used unchanged. Their source is at crates.io, under these names:
+`cssparser`, `cssparser-macros`, `dtoa-short`, `option-ext` and `selectors`.

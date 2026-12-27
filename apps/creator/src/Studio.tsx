@@ -22,6 +22,7 @@ function introSeen(): boolean {
     return true;
   }
 }
+import { inMacApp, leaving } from './desktop/app';
 import { StudioSearch } from './components/StudioSearch';
 import { playPoses, savedPose, setPose, usePosing } from './runtime/posing';
 import { TopNavBar } from './components/TopNavBar';
@@ -36,6 +37,7 @@ const Studio: React.FC = () => {
   const [leftWidth, setLeftWidth] = useState(210);
   const [rightWidth, setRightWidth] = useState(320);
   const [modal, setModal] = useState<'library' | 'import' | 'export' | null>(null);
+  const replaceFrom = (from: 'library' | 'import') => leaving(() => setModal(from));
   const [search, setSearch] = useState<'search' | 'keys' | null>(null);
   const [entryView, setEntryView] = useState<'home' | 'create' | 'anime' | 'motion'>(() =>
     import.meta.env.DEV && new URLSearchParams(location.search).get('model') === 'naruto-v2' ? 'anime' : 'home',
@@ -209,6 +211,8 @@ const Studio: React.FC = () => {
         setSearch('search');
         return;
       }
+      // The Mac app has its own Save, which writes to a file.
+      if (command && e.key.toLowerCase() === 's' && inMacApp()) return;
       if (command && e.key.toLowerCase() === 's') {
         e.preventDefault();
         void saveCurrentCharacter().catch((err) => useCreatorStore.getState().setErrorMessage(err instanceof Error ? err.message : String(err)));
@@ -297,15 +301,15 @@ const Studio: React.FC = () => {
             initialLibrary={entryView === 'create' ? null : 'anime'}
             motion={entryView === 'motion'}
             onBackToHome={() => setEntryView('home')}
-            onOpenLibrary={() => setModal('library')}
-            onOpenImport={() => setModal('import')}
+            onOpenLibrary={() => replaceFrom('library')}
+            onOpenImport={() => replaceFrom('import')}
           />
         )
       ) : (
         <div className="human-editor h-screen w-screen flex flex-col bg-[#07060b] text-[#F5F3FB] overflow-hidden">
           <TopNavBar
-            onOpenLibrary={() => setModal('library')}
-            onOpenImport={() => setModal('import')}
+            onOpenLibrary={() => replaceFrom('library')}
+            onOpenImport={() => replaceFrom('import')}
             onOpenExport={() => setModal('export')}
             onSearch={() => setSearch('search')}
             devAnatomyEnabled={import.meta.env.DEV ? devAnatomyOpen : undefined}
@@ -391,10 +395,10 @@ const Studio: React.FC = () => {
           key={search}
           mode={search}
           onClose={() => setSearch(null)}
-          save={() => void saveCurrentCharacter()}
+          save={() => void (inMacApp() ? import('./desktop/desktop').then((desktop) => desktop.run('save')) : saveCurrentCharacter())}
           openExport={() => setModal('export')}
-          openLibrary={() => setModal('library')}
-          openImport={() => setModal('import')}
+          openLibrary={() => replaceFrom('library')}
+          openImport={() => replaceFrom('import')}
         />
       )}
       {showIntro && (
