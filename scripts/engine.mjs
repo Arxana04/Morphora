@@ -4,7 +4,7 @@
 // The built file is stored because the website build has no Rust.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,10 +31,11 @@ if (process.argv[2] === 'build') {
   copyFileSync(path.join(target, 'wasm32-unknown-unknown/release/mo_wasm.wasm'), wasm);
   writeFileSync(record, JSON.stringify({ rust: /channel = "([^"]+)"/.exec(readFileSync(path.join(crates, 'rust-toolchain.toml'), 'utf8'))[1], sources: sources(), wasm: sha(readFileSync(wasm)) }, null, 2) + '\n');
 }
-const kept = JSON.parse(readFileSync(record, 'utf8')), size = statSync(wasm).size;
+// Read once, so the size and the fingerprint belong to the same file.
+const kept = JSON.parse(readFileSync(record, 'utf8')), stored = readFileSync(wasm), size = stored.length;
 const wrong = [
   kept.sources !== sources() && 'The Rust sources changed after the engine was built. Run: node scripts/engine.mjs build',
-  kept.wasm !== sha(readFileSync(wasm)) && 'packages/mo-engine/wasm/mo-engine.wasm is not the file that was recorded.',
+  kept.wasm !== sha(stored) && 'packages/mo-engine/wasm/mo-engine.wasm is not the file that was recorded.',
   size > LIMIT && `The engine is ${size} bytes. The limit is ${LIMIT}.`,
 ].filter(Boolean);
 if (wrong.length) { console.error(wrong.join('\n')); process.exit(1); }
