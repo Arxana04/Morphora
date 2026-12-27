@@ -5,7 +5,7 @@ import { distance, rgbToLab, typicalColor, type Lab } from '../photo/color';
 import { lidMove, rigPicture } from '../puppet/picture/rigPicture';
 import { clamp, distanceTo, extend, grow, parts as chunksOf, smooth, touching, type Art, type Mask } from '../puppet/picture/pixels';
 import type { PictureSplit } from '../puppet/picture/split';
-import { drawnHand, modelHand } from './hands';
+import { drawnHand, modelHand, modelHandMarkings } from './hands';
 import { across, closeGaps, findArm, findHem, findLegs, trimHem, type Limb } from './limbs';
 import { bestShift, extent, label, palette, shift, spans, type Span, type View } from './views';
 import { peeking, takeTail } from './tail';
@@ -503,10 +503,11 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
     limb(`${S} arm`, arm, ['UpperChest', `${S}UpperArm`, `${S}LowerArm`, `${S}Hand`], (k) => { const r = Math.max(4, 0.92 * arm.half[k]! * (k > arm.end * last ? 0.75 : 1)) * Math.sqrt(clamp((last - k) / (0.1 * last), 0.02, 1)); return { z: z(k), front: r, back: r }; }, false, null, drawn?.at);
     if (drawn) {
       const o = arm.line[drawn.at]!, tip = arm.line[last]!, long = Math.hypot(tip.x - o.x, tip.y - o.y), total = arm.line.reduce((t, q, k) => (k ? t + Math.hypot(q.x - arm.line[k - 1]!.x, q.y - arm.line[k - 1]!.y) : 0), 0);
-      const { skin: hand, nails } = modelHand({ wrist: [o.x, o.y, z(drawn.at)], along: [(tip.x - o.x) / long, (tip.y - o.y) / long], side: sign, long: 1.04 * long, round: arm.half[drawn.at]! });
+      const { skin: hand, nails } = modelHand({ wrist: [o.x, o.y, z(drawn.at)], along: [(tip.x - o.x) / long, (tip.y - o.y) / long], side: sign, long: 1.04 * long, round: arm.half[drawn.at]!, pose: drawn.pose });
       const strip = (rgb: number[], low: number[]) => { const W = 64, data = new Uint8ClampedArray(4 * W * 4); for (let i = 0; i < 4 * W; i++) { const t = smooth(0.42, 0.5, (i % W) / (W - 1)); data.set([0, 1, 2].map((k) => low[k]! + t * (rgb[k]! - low[k]!)), 4 * i); data[4 * i + 3] = 255; } return textures.push({ width: W, height: 4, data }) - 1; };
       const bindHand = (_: Vec, f: number): Bind => { const c = smooth(arm.end - 0.05, arm.end + 0.03, arm.end + (f * long) / Math.max(1, total)); return [[`${S}LowerArm`, 1 - c], [`${S}Hand`, c]]; };
       add(`${S} hand`, strip(drawn.skin, [0.93, 0.82, 0.79].map((q, k) => q * drawn.skin[k]!)), hand, bindHand);
+      if (drawn.markings) { const marks = modelHandMarkings(hand, drawn.markings, long); if (marks.indices.length) add(`${S} markings`, textures.push(drawn.markings) - 1, marks, bindHand); }
       if (drawn.nail) add(`${S} nails`, strip(drawn.nail, drawn.nail), nails, bindHand);
     }
     const j = (t: number) => { const p = at(t); return world(p.x, p.y, z(Math.round(t * last))); }; joints[`${S}UpperArm`] = j(0); joints[`${S}LowerArm`] = j(arm.bend); joints[`${S}Hand`] = j(arm.end); ends[sign > 0 ? 'left' : 'right'] = j(1); joints[`${S}Shoulder`] = world(axis + 0.4 * (at(0).x - axis), at(0).y - 0.05 * u, neckZ);
