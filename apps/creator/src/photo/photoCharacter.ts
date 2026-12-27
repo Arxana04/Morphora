@@ -5,7 +5,7 @@ import { changeGender, listClothing, preferredBody } from '../runtime/studioActi
 import { useCreatorStore } from '../store/useCreatorStore';
 import { analyzePhoto, combine, PhotoReadError, withBack, type PhotoAnalysis } from './analyze';
 import { hairBox, readBack, showsFace, type BackReading } from './back';
-import { canApply, connectAppearance, hasOutfitDesign, patchFrom, type PhotoPatch } from './character';
+import { connectAppearance, hasOutfitDesign, patchFrom, type PhotoPatch } from './character';
 import { hexToLab, toLab } from './color';
 import { fitCharacter, fitGoal, fitsFace, scoreCharacter, type FitGoal, type FitReport } from './fit';
 import { checkRules, missing, shortfall, type Rule } from './rules';
