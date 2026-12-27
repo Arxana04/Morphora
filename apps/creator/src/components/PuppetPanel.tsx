@@ -39,7 +39,7 @@ export const PuppetPanel: React.FC = () => {
       <div className="space-y-2">
         <button type="button" data-testid="puppet-make" className={main} disabled={!!s.busy || !fits} onClick={() => void makePuppet()}>{s.busy ? `${s.busy}…` : puppet ? 'Make it again' : 'Make a puppet of this character'}</button>
         <button type="button" data-testid="puppet-from-picture" className={main} disabled={!!s.busy} onClick={() => (pictures.length ? void makePuppetFromPictures(pictures) : create('imageTo3d'))}>{pictures.length ? 'Make a puppet from my pictures' : 'Add a picture to make a puppet from'}</button>
-        {!fits && <p data-testid="puppet-needs-v3" className="text-[11px] leading-relaxed text-[#A19CB5]">Puppets of a studio character need modeled eyelids and lips. Choose an Adult V3 body under Base body. Alex and Anya have painted eyes.</p>}
+        {!fits && <p data-testid="puppet-needs-v3" className="text-[11px] leading-relaxed text-[#A19CB5]">Puppets of a studio character need modeled eyelids and lips, and the bodies in the studio have painted eyes. Use a picture instead.</p>}
         {stale && <p data-testid="puppet-stale" role="status" className="text-[11px] text-[#FFD59A]">The character has changed since this puppet was made.</p>}
         <div className="grid grid-cols-2 gap-1.5">
           <button type="button" className={button} onClick={() => file.current?.click()}>Open puppet file</button>

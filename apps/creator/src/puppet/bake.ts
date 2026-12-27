@@ -214,7 +214,7 @@ export const supportsPuppet = (root: T.Object3D) => {
 
 export async function bakePuppet(instance: CharacterInstance, { name, size = 4096, progress = () => {} }: BakeOptions): Promise<Uint8Array<ArrayBuffer>> {
   const root = instance.object3D, bone = (id: string) => { const b = root.getObjectByName(id); if (!b) throw new Error(`This body has no ${id} joint.`); return b.getWorldPosition(new T.Vector3()); };
-  if (!supportsPuppet(root)) throw new Error('A puppet needs a body with modeled eyelids. Choose the adult V3 body.');
+  if (!supportsPuppet(root)) throw new Error('A puppet needs a body with modeled eyelids. Make one from a picture instead.');
   const { face, hair } = instance, automatic = face.automatic, swinging = hair.enabled;
   progress('Reading the parts');
   let all: Surface[], images: ImageData[], layers: LayerInput[];

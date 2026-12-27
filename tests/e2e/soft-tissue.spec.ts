@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { hasAdultBodies } from '../fixtures/adult-bodies';
 
 const creator = 'http://localhost:' + (process.env.CREATOR_TEST_PORT ?? 4173);
 
 for (const gender of ['female', 'male'] as const) test(`soft-tissue motion on ${gender} V3 waits for a confirmed adult and stops when it is withdrawn`, async ({ page }) => {
+  test.skip(!hasAdultBodies, 'The adult V3 bodies are not released yet.');
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

@@ -203,7 +203,7 @@ export function splitPicture({ art, figure, hair: roughHair, face, clear, soft }
     for (let i = 0; i < n; i++) if (!visible[i] || (ring[i] && (iris[i] || whites[i])) || (whiteArea[i] && whitish(i) && !iris[i])) lashes[i] = 0;
     // Single lashes that lie apart, and those drawn over a strand of light hair, close with the eye as well.
     const spot = Math.max(2, Math.round(0.045 * u)), around = grow(ring, w, h, 0.42 * wide), fits = (i: number) => {
-      if (!around[i] || lashes[i] || ring[i] || iris[i]) return false; const x = i % w, y = Math.floor(i / w), L = lab[3 * i]!; if (y < y0 || !head[i]) return false;
+      if (!around[i] || lashes[i] || ring[i] || iris[i]) return false; const y = Math.floor(i / w), L = lab[3 * i]!; if (y < y0 || !head[i]) return false;
       if (hair[i]) return hairLight > 45 && L < 0.55 * hairLight && L < 34;
       if (!visible[i] || L > skin[0] - 4) return false;
       let sum = 0, c = 0; for (let dy = -spot; dy <= spot; dy += 2) for (let dx = -spot; dx <= spot; dx += 2) { const j = i + dy * w + dx; if (j >= 0 && j < n && visible[j] && !taken[j]) { sum += lab[3 * j]!; c++; } } return c > 0 && sum / c - L > 4;

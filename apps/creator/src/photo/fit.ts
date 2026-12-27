@@ -811,7 +811,7 @@ const EYES: Record<string, number>[] = [
 ];
 
 async function shapeFace({ goal, assembler, mirror, patch, config, report, until, check, progress }: Session): Promise<void> {
-  if (goal.photo && !isAdultTemplate(config.body.assetId)) report.notes.push('The face in a photograph is only translated to the drawn style, not fitted point by point. The adult V3 bodies have a modeled face that can follow it.');
+  if (goal.photo && !isAdultTemplate(config.body.assetId)) report.notes.push('The face in a photograph is only translated to the drawn style, not fitted point by point.');
   if (!goal.portrait || !fitsFace(goal, config.body.assetId) || !assembler.setFaceDesign) return;
   progress?.('Fitting the face');
   let design = patch.faceDesign as FaceDesign & Record<string, unknown>;

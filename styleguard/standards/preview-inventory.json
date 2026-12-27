@@ -1,7 +1,7 @@
 {
   "channel": "preview",
   "note": "In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.",
-  "records": "7a5646a911838d43d81fae9bd8f3c776649987114700abcf71de865ffa4d4166",
+  "records": "5cb91c28131cd2da900375c5d10ed172b541eaf09f985f1525054ba3b2e82d36",
   "files": {
     "/assets/alex-preview/academy_shirt.glb": {
       "source": "review/alex-v2/creator-dev/academy_shirt.glb",
@@ -83,17 +83,9 @@
       "source": "review/anime/one-piece/v2/Rob_Lucci.glb",
       "sha256": "c76e4ce2f65d2f59165f7a56d64dabcc78a6b70ecd8567d1962ebebcee26adf3"
     },
-    "/assets/bodies/female/female_adult_v3.glb": {
-      "source": "assets/bodies/female/female_adult_v3.glb",
-      "sha256": "e4de2920ab2894276a9229c506aad1427d6ca54f61a6c6839fd9cd9e2c7a57cd"
-    },
     "/assets/bodies/female/female_base_v2.glb": {
       "source": "assets/bodies/female/female_base_v2.glb",
       "sha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9"
-    },
-    "/assets/bodies/male/male_adult_v3.glb": {
-      "source": "assets/bodies/male/male_adult_v3.glb",
-      "sha256": "b023a586a69566c20c5d39b03865f6a52a8c260ca34cb509ec0b0a5e856927bf"
     },
     "/assets/clothing/academy-r2/academy_shirt.glb": {
       "source": "assets/clothing/academy-r2/academy_shirt.glb",

@@ -15,6 +15,7 @@ import {
 import { anyaPreviewClips, parseMotionClips } from '../../apps/creator/src/runtime/alexMotion';
 import { withAlexPreview } from '../../apps/creator/src/runtime/runtimeBridge';
 import manifest from '../../assets/registry.json';
+import { hasAdultBodies } from '../fixtures/adult-bodies';
 
 const registry = withAlexPreview(new AssetRegistry(manifest));
 const loader = new AssetLoader({
@@ -278,7 +279,7 @@ describe.each(['male', 'female'] as const)('generated clothing on the %s body', 
   }, 60_000);
 });
 
-describe('adult V3 base layer under a designed top', () => {
+describe.skipIf(!hasAdultBodies)('adult V3 base layer under a designed top', () => {
   it.each(['female', 'male'] as const)('hides only the %s straps, and only under a closed top', async (gender) => {
     const wear = (closure: 'hidden' | 'open') => load(gender, { version: 1, top: { ...outfitPresets.top.shirt, closure } }, (c) => {
       c.body.assetId = `body_${gender}_adult_v3`; c.body.assetVersion = '3.0.0'; c.slots.upperClothing = null;

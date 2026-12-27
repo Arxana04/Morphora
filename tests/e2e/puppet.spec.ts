@@ -1,10 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { readPuppet } from '../../packages/puppet/dist/index.js';
+import { hasAdultBodies } from '../fixtures/adult-bodies';
 
 const creator = 'http://localhost:' + (process.env.CREATOR_TEST_PORT ?? 4173);
 
 async function openV3(page: Page, gender: 'male' | 'female') {
+  test.skip(!hasAdultBodies, 'The adult V3 bodies are not released yet.');
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && /shader|WebGL|THREE/i.test(m.text())) errors.push(m.text()); });
@@ -74,4 +76,18 @@ test('makes a 2D puppet, moves it and saves every kind of file', async ({ page }
   await page.getByTestId('category-body').click();
   await expect(page.getByTestId('puppet-canvas')).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('without a body for it, points to pictures instead of a 3D puppet', async ({ page }) => {
+  test.skip(hasAdultBodies, 'The adult V3 bodies are here.');
+  await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
+  await page.goto(creator + '/#/studio');
+  await page.getByTestId('home-create-character').click();
+  await page.getByTestId('choose-archetype-female').click();
+  await expect(page.getByTestId('render-stats-bar')).toContainText(/Draws [1-9]/, { timeout: 30_000 });
+  await expect(page.locator('[data-testid^="body-body_"][data-testid*="adult"]')).toHaveCount(0);
+  await page.getByTestId('category-puppet').click();
+  await expect(page.getByTestId('puppet-needs-v3')).toContainText('Use a picture instead');
+  await expect(page.getByTestId('puppet-make')).toBeDisabled();
+  await expect(page.getByTestId('puppet-from-picture')).toBeEnabled();
 });

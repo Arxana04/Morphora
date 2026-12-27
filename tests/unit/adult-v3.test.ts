@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { illustrate } from '@character-studio/material-system';
 import { adultBodies, bodyMorphDefinitions, isAdultTemplate, isRiggedBody } from '@character-studio/shared-types';
+import { hasAdultBodies } from '../fixtures/adult-bodies';
 
 const ROOT = path.resolve(__dirname, '../..');
 
@@ -22,7 +23,7 @@ function readGlb(file: string) {
   return { bytes, json, accessor };
 }
 
-describe.each(['female', 'male'] as const)('%s adult V3 body', (sex) => {
+describe.each(hasAdultBodies ? (['female', 'male'] as const) : [])('%s adult V3 body', (sex) => {
   const file = path.join(ROOT, `assets/bodies/${sex}/${sex}_adult_v3.glb`), glb = readGlb(file);
   const mesh = (name: string) => glb.json.meshes[glb.json.nodes.find((n: { name: string }) => n.name === name).mesh];
   const skin = glb.json.nodes.find((n: { name: string; mesh?: number }) => n.mesh !== undefined && /^Adult(Female|Male)$/.test(n.name))?.name as string;
@@ -90,5 +91,13 @@ describe('the drawn look on a V3 body', () => {
     expect(alex.code).toContain('diffuse*.74+.18');
     expect(alex.code).not.toContain('diffuse*.5+.36');
     expect(v3.key).not.toBe(alex.key);
+  });
+});
+
+// The checks above read the files while they are being listed, so they cannot be skipped one by one.
+describe.skipIf(hasAdultBodies)('adult V3 bodies before their release', () => {
+  it('are not offered by the registry', () => {
+    const { assets } = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/registry.json'), 'utf8'));
+    expect(assets.filter((a: { id: string }) => isAdultTemplate(a.id))).toEqual([]);
   });
 });

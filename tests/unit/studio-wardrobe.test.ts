@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 import { AssetRegistry } from '@character-studio/asset-registry';
 import { withAlexPreview } from '../../apps/creator/src/runtime/runtimeBridge';
 import manifest from '../../assets/registry.json';
+import { hasAdultBodies } from '../fixtures/adult-bodies';
 
 function glb(file: string) {
   const data = readFileSync(file);
@@ -49,7 +50,7 @@ it.each(['male','female'] as const)('preserves fitted %s V2 garment bindings and
 
 it('excludes archived Alex body and outfits from Studio', () => {
   const registry = withAlexPreview(new AssetRegistry(manifest));
-  expect(registry.listAvailableByCategory('body', 'male').map(a => a.id)).toEqual(['body_male_alex_v2', 'body_male_adult_v3']);
+  expect(registry.listAvailableByCategory('body', 'male').map(a => a.id)).toEqual(['body_male_alex_v2', ...(hasAdultBodies ? ['body_male_adult_v3'] : [])]);
   for (const id of ['body_male_alex', 'alex_crew_tee', 'alex_hoodie', 'alex_trousers'])
     expect(registry.getById(id)).toBeFalsy();
 });

@@ -531,7 +531,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
     const patch: Args = { ...rest, ...numberRecord(args, 'settings') };
     await ensureStudio();
     const store = useCreatorStore.getState();
-    if (!supportsFaceDesign(store.config.body.assetId)) fail('Face shaping needs the Alex V2, Anya V2 or an adult V3 body.');
+    if (!supportsFaceDesign(store.config.body.assetId)) fail('Face shaping needs the Alex V2 or Anya V2 body.');
     if (reset === true && !Object.keys(patch).length) {
       store.setFaceDesign(null, 'agent:reset');
       await waitForStudioIdle();
@@ -551,7 +551,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
     await ensureStudio();
     await waitForStudioIdle();
     const { assetId } = useCreatorStore.getState().config.body;
-    if (!isRiggedBody(assetId)) fail('Posing needs the Alex V2, Anya V2 or an adult V3 body.');
+    if (!isRiggedBody(assetId)) fail('Posing needs the Alex V2 or Anya V2 body.');
     // The rig follows a newly loaded body on the next drawn frame.
     for (let tries = 0; tries < 150; tries++) {
       await sleep(100);

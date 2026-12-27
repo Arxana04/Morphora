@@ -213,7 +213,7 @@ export const PosePanel: React.FC = () => {
     return () => usePosing.setState({ open: false, joint: null });
   }, []);
   const pose = currentPose();
-  if (!isRiggedBody(config.body.assetId)) return <p className="p-4 text-xs text-[var(--muted)]">Posing needs the Alex V2, Anya V2 or an adult V3 body. Pick one under Base body.</p>;
+  if (!isRiggedBody(config.body.assetId)) return <p className="p-4 text-xs text-[var(--muted)]">Posing needs the Alex V2 or Anya V2 body. Pick one under Base body.</p>;
   if (!ready) return <p className="p-4 text-xs text-[var(--muted)]">Loading the character…</p>;
   return (
     <div data-testid="pose-panel" className="pb-4">

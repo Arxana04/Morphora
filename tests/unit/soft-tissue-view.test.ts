@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { scriptEngine, tissuePresets } from '@character-studio/mo-engine';
 import { SoftTissue } from '../../apps/creator/src/runtime/softTissue';
+import { hasAdultBodies } from '../fixtures/adult-bodies';
 
 const ROOT = path.resolve(__dirname, '../..');
 const natural = tissuePresets.natural.controls;
@@ -20,7 +21,7 @@ async function load(sex: string) {
   return (await new GLTFLoader().parseAsync(Uint8Array.from(Buffer.concat([head, text, bin])).buffer, '')).scene;
 }
 
-describe.each(['female', 'male'])('soft tissue on the %s V3 body', (sex) => {
+describe.skipIf(!hasAdultBodies).each(['female', 'male'])('soft tissue on the %s V3 body', (sex) => {
   let body: T.Group, scene: T.Scene, skin: T.SkinnedMesh, tissue: SoftTissue, rest: Float32Array;
   const positions = () => skin.geometry.getAttribute('position').array as Float32Array;
   /** What a picture would show. */

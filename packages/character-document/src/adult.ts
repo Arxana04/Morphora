@@ -47,7 +47,14 @@ const BUILT_IN_NAMES = [
 const plain = (name: string) => name.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const builtIn = new Set(BUILT_IN_NAMES.map(plain));
 /** "Naruto (Copy)" is still Naruto. */
-export const isBuiltInName = (name: string): boolean => builtIn.has(plain(name.replace(/(\s*\((copy|\d+)\))+\s*$/i, '')));
+export function isBuiltInName(name: string): boolean {
+  // One ending at a time, from the last bracket. One expression for all of them would be slow on hostile names.
+  for (let left = name.trimEnd(); ; ) {
+    const open = left.endsWith(')') ? left.lastIndexOf('(') : -1, inside = open < 0 ? '' : left.slice(open + 1, -1);
+    if (!/^(?:copy|\d+)$/i.test(inside)) return builtIn.has(plain(left));
+    left = left.slice(0, open).trimEnd();
+  }
+}
 
 export type TissueRefusal = 'minor' | 'unknown-age' | 'not-confirmed' | 'body-changed' | 'real-person' | 'library' | 'body';
 

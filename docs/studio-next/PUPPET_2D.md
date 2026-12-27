@@ -26,6 +26,8 @@ flowchart LR
 
 ### Route 2: from a Morphora 3D character
 
+The adult V3 bodies are not in the studio yet. They join it through a signed StyleGuard release. Until then only route 1 works.
+
 This is our advantage over other tools. The 3D character already holds what route 1 has to guess.
 
 - Render each part alone, with hidden areas included. No AI painting is needed behind hair or under sleeves.

@@ -276,7 +276,7 @@ export function createAgentBridge(options) {
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.end(picture);
       } catch (error) {
-        throw Object.assign(error, { status: error?.status ?? 422 });
+        throw error?.code ? error : Object.assign(error, { status: error?.status ?? 422 });
       } finally { fs.rmSync(folder, { recursive: true, force: true }); }
       return;
     }
@@ -347,7 +347,10 @@ export function createAgentBridge(options) {
           res.end();
           return;
         }
-        sendJson(res, error?.status ?? 500, { error: error instanceof Error ? error.message : String(error) });
+        // Only errors written for the caller carry a status. Anything else may name files, so it stays in this terminal.
+        const told = Number.isInteger(error?.status);
+        if (!told) console.error('[morphora]', error);
+        sendJson(res, told ? error.status : 500, { error: told ? `${error.message}` : 'The studio server could not do this. Its terminal shows why.' });
       });
     },
     publish(url) {
@@ -372,7 +375,7 @@ export function createAgentBridge(options) {
       for (const session of sessions) session.end();
       for (const [id, entry] of pending) {
         clearTimeout(entry.timer);
-        entry.reject(new Error('The studio server shut down.'));
+        entry.reject(Object.assign(new Error('The studio server shut down.'), { status: 503 }));
         pending.delete(id);
       }
       for (const browser of browsers.splice(0)) browser.res.end();

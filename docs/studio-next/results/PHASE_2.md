@@ -53,7 +53,7 @@ renamed the character, set the height and read the sheet plan in 21 seconds.
 
 ![Mara Ellison from every side, moving, and as a 2D puppet](mara/views.jpg)
 
-[`mara/mara.json`](mara/mara.json) opens with **Import** in the studio. An original adult character on the V3 body, set by
+The adult V3 bodies are not in the studio yet. They join it through a signed StyleGuard release. Until then [`mara/mara.json`](mara/mara.json) cannot be opened. An original adult character on the V3 body, set by
 hand from the pictures above. The automatic photo match was not used for her.
 
 Checked: front, left, back, right, face, both profiles, back of the head, smile, open mouth, walk, run, save, a valid GLB

@@ -4,6 +4,7 @@ import * as T from 'three';
 import { describe, expect, it } from 'vitest';
 import { irisPixels, ModeledFace, modeledShapeKeys, tintBrow } from '../../packages/character-assembler/src/modeledFace';
 import { adultBodies, faceControlsOf, neutralFace, supportsFaceDesign, supportsFaceMarks, type FaceDesign } from '@character-studio/shared-types';
+import { hasAdultBodies } from '../fixtures/adult-bodies';
 
 /** The head meshes of a body file as three.js meshes, without its textures. */
 function body(sex: 'female' | 'male') {
@@ -36,7 +37,7 @@ function body(sex: 'female' | 'male') {
 const design = (patch: Partial<FaceDesign>): FaceDesign => ({ ...neutralFace(), ...patch });
 const points = (mesh: T.Mesh) => Float32Array.from(mesh.geometry.getAttribute('position').array);
 
-describe.each(['female', 'male'] as const)('the modeled %s face', (sex) => {
+describe.skipIf(!hasAdultBodies).each(['female', 'male'] as const)('the modeled %s face', (sex) => {
   it('never folds the skin, whatever the setting', () => {
     const { face, skin } = body(sex), index = skin.geometry.index!, rest = points(skin);
     const normal = (p: ArrayLike<number>, t: number) => new T.Triangle(...([0, 1, 2].map((k) => new T.Vector3().fromArray(p as number[], index.getX(t + k) * 3)) as [T.Vector3, T.Vector3, T.Vector3])).getNormal(new T.Vector3());

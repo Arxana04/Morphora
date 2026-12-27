@@ -31,7 +31,7 @@ used for depth. The contour of the chest is never set from a picture.
 the drawing, and the finished character is measured the same way. A head clearly larger than usual sets **headSize**, up
 to twice the normal size.
 
-**Photo-like pictures.** The adult V3 bodies have a modeled face, so eyes, brows, nose, mouth and jaw are matched point by
+**Photo-like pictures.** The adult V3 bodies are not in the studio yet. They join it through a signed StyleGuard release. The adult V3 bodies have a modeled face, so eyes, brows, nose, mouth and jaw are matched point by
 point with its sliders. The painted portraits of Alex and Anya can only follow a drawn face that way. Long hair without a
 fringe is read as **Parted**, with the parting on the side where it lies.
 

@@ -48,7 +48,7 @@ export const BottomToolbar: React.FC = () => {
         <div className="flex min-w-0 items-center gap-2">
           {posable ? <MotionPlayback /> : (
             <span className="flex items-center gap-1.5 text-[10.5px] text-[var(--muted)]" data-testid="animation-unavailable">
-              <Play className="size-3" aria-hidden /> Motion previews are available for Alex V2, Anya V2, the adult V3 bodies and rigged anime models.
+              <Play className="size-3" aria-hidden /> Motion previews are available for Alex V2, Anya V2 and rigged anime models.
             </span>
           )}
         </div>
