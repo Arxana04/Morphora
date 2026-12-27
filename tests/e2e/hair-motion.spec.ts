@@ -89,7 +89,7 @@ test('opens a motion clip and rejects a wrong file without a generator installed
 test('plays an imported animated model', async ({ page }) => {
   const errors = await enter(page, 'male');
   await page.getByTestId('category-imageTo3d').click();
-  await page.getByTestId('create-step-3').click();
+  await page.getByTestId('create-step-4').click();
   await page.getByTestId('glb-dropzone').locator('input[type=file]').setInputFiles({
     name: 'animated-flag.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from(makeAnimatedFlagGlb()),
   });

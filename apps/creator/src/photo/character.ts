@@ -1,5 +1,6 @@
 // Turns a photo analysis into character settings. This is the only file that
 // knows how the character schema spells them.
+import { sternness } from './faceMarks';
 import {
   CharacterConfigSchema,
   editHairDesign,
@@ -94,7 +95,7 @@ export function faceDesignFrom(analysis: PhotoAnalysis, body: Gender): FaceDesig
   })) as Record<(typeof faceMeasureNames)[number], number>;
   const seen = analysis.marks;
   // A brow drawn as one slanted line says more about the slope than its average direction.
-  if (seen?.frown) values.browAngle = Math.max(values.browAngle, Math.round(clamp(seen.frown / 0.36, 0, 1) * 100) / 100);
+  values.browAngle = Math.max(values.browAngle, Math.round(sternness(seen?.frown) * 100) / 100);
   // A pinpoint pupil in a white eye is an iris without color.
   const pinpoint = seen?.pupil != null && seen.pupil < 0.4;
   const marks = [
@@ -154,6 +155,16 @@ export function tousledFrom(shape: HairShape, scale = 1): Record<string, number>
   };
 }
 
+/**
+ * No bangs: from a parting high on the forehead the edge of the hair falls to both temples in one smooth line, and long
+ * hair hangs beside the face. A sweeping fringe ends in strands and leaves no high point on both sides.
+ */
+export function isParted({ fringe, jagged, drop, overSkin }: HairShape): boolean {
+  const edges = fringe.map((v) => v ?? 1), top = edges.indexOf(Math.max(...edges));
+  const falls = edges.every((v, i) => i === 0 || (i <= top ? v >= edges[i - 1]! - 0.03 : v <= edges[i - 1]! + 0.03));
+  return falls && edges[top]! > 0.62 && edges[0]! < edges[top]! - 0.2 && edges.at(-1)! < edges[top]! - 0.2 && jagged < 0.02 && overSkin > 0.6 && Math.min(...drop) > 0.6;
+}
+
 export function fringeFrom(shape: HairShape): { fringe: HairFringeId; part: number; length: number } {
   const edges = shape.fringe.map((v) => v ?? 1);
   const covered = edges.filter((v) => v < 0.8);
@@ -167,6 +178,7 @@ export function fringeFrom(shape: HairShape): { fringe: HairFringeId; part: numb
   if (covered.length < n * 0.35) return { fringe: 'none', part: 0, length: 6 };
   // Something sits on the forehead, so the hair edge there is not a parting.
   if (shape.overSkin < 0.4) return { fringe: 'spikes', part: 0, length: 5 };
+  if (isParted(shape)) return { fringe: 'parted', part: clamp(part, -0.6, 0.6), length: Math.round(2 * clamp(2 + (0.62 - Math.min(left, right)) * 40, 2, 20)) / 2 };
   if (middle > 0.55 && middle - left > 0.15 && middle - right > 0.15) return { fringe: 'curtain', part: clamp(part, -0.4, 0.4), length: 10 };
   // One gap does not make a straight fringe a swept one.
   const usual = [...edges].sort((a, b) => a - b)[n >> 1]!, level = edges.filter((v) => Math.abs(v - usual) < 0.09).length > n * 0.65;
@@ -183,6 +195,7 @@ export function hairStyleFrom(shape: HairShape, fringe: HairFringeId): HairStyle
   // Short strands stand up on their own. Any longer cut would lie flat like a cap.
   if (hasTousled && isCropped(shape) && shape.jagged > 0.015) return 'tousled' as HairStyleId;
   if ((shape.tails[0] && shape.tails[1] && drop > 1.4 && shape.jagged < 0.045 && shape.reach > 1.5) || (shape.lowTails && drop > 1.7)) return 'twinTails';
+  if (shape.tail) return 'ponytail';
   if (drop > 1.9) return fringe === 'blunt' ? 'hime' : 'long';
   if (shape.jagged > 0.045) return drop > 1.5 ? 'wolf' : hasTousled ? ('tousled' as HairStyleId) : 'spiky';
   if (drop > 0.8 && shape.jagged < 0.02) return 'bob';
@@ -228,6 +241,11 @@ export function hairDesignFrom(analysis: PhotoAnalysis): HairDesign {
   if (style === 'bob') settings.spike = Math.min(settings.spike!, 0.15);
   if (fringe === 'blunt') settings.density = Math.max(settings.density ?? 1, 1.2);
   if (style === 'twinTails') Object.assign(settings, { sideLength: 12, backLength: clamp(13.7 * drop + 6, 25, 80), tieHeight: shape.lowTails ? 0.08 : 0.6, volume: 0.45 });
+  if (style === 'ponytail' && shape.tail) {
+    // The tie sits on a head about 1.1 face units in radius, a little above the point where the tail leaves it.
+    const angle = (Math.asin(clamp((shape.tail.tie + 0.25) / 1.1, -1, 1)) * 180) / Math.PI;
+    Object.assign(settings, { tieHeight: clamp((angle + 22) / 84, 0, 1), sideLength: 13, backLength: clamp(13.7 * shape.tail.length + 8, 15, 90), volume: Math.min(settings.volume!, 0.4) });
+  }
   if ((style as string) === 'tousled') {
     const wide = analysis.ratios.value?.cheekWidth;
     // Only a face seen from the front says how long it is for its width.

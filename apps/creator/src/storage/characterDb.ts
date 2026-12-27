@@ -6,9 +6,16 @@ import {
   sanitizeDisplayText,
 } from '@character-studio/shared-types';
 
+import { sectionsOf, toDocument, withinRules, CharacterDocumentV2Schema, type CharacterDocument, type DocumentSections } from '@character-studio/character-document';
+import { sectionsFor } from '../document/documentStore';
 import type { SculptAppliedSnapshot } from '../mesh-sculpt/SculptSession';
 
-type LocalRecord = SavedCharacterRecord & { appliedSculpt?: SculptAppliedSnapshot };
+/**
+ * `config` is the version 1 save and `document` is version 2 of the same character, written together. Keeping both
+ * means an older copy of the studio still opens every save after a rollback.
+ */
+export type StudioRecord = SavedCharacterRecord & { document?: CharacterDocument };
+type LocalRecord = StudioRecord & { appliedSculpt?: SculptAppliedSnapshot };
 const DB_NAME = 'character_studio_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'characters';
@@ -46,7 +53,9 @@ export function sanitizeSavedRecords(rows: unknown): SavedCharacterRecord[] {
       // the exact body asset, version and reference when it is applied.
       const sculpt = (row as LocalRecord).appliedSculpt;
       const keep = sculpt && typeof sculpt === 'object' && sculpt.sourceAssetId === config.body.assetId;
-      const record: LocalRecord = { id: candidate.id, updatedAt: candidate.updatedAt, config, ...(keep ? { appliedSculpt: sculpt } : {}) };
+      // A damaged or refused document costs its extra sections, never the character.
+      const document = CharacterDocumentV2Schema.safeParse((row as LocalRecord).document);
+      const record: LocalRecord = { id: candidate.id, updatedAt: candidate.updatedAt, config, ...(document.success ? { document: document.data } : {}), ...(keep ? { appliedSculpt: sculpt } : {}) };
       valid.push(record);
     } catch {
       // Skip records that no longer satisfy the schema.
@@ -98,13 +107,14 @@ export async function listSavedCharacters(): Promise<SavedCharacterRecord[]> {
   }
 }
 
-export async function saveCharacterRecord(config: CharacterConfig, appliedSculpt?: SculptAppliedSnapshot): Promise<SavedCharacterRecord> {
+export async function saveCharacterRecord(config: CharacterConfig, appliedSculpt?: SculptAppliedSnapshot, sections: DocumentSections = sectionsFor(config)): Promise<StudioRecord> {
   const validated = migrateCharacterConfig(config);
   const record: LocalRecord = {
     ...(appliedSculpt ? {appliedSculpt: structuredClone(appliedSculpt)} : {}),
     id: validated.characterId,
     updatedAt: new Date().toISOString(),
     config: validated,
+    document: toDocument(validated, withinRules(validated, sections)),
   };
 
   try {
@@ -130,6 +140,8 @@ export async function loadCharacterRecord(id: string): Promise<SavedCharacterRec
   return found;
 }
 
+export const savedSections = (record: StudioRecord): DocumentSections | undefined => record.document && sectionsOf(record.document);
+
 export async function renameCharacterRecord(
   id: string,
   newName: string,
@@ -141,7 +153,7 @@ export async function renameCharacterRecord(
   return saveCharacterRecord({
     ...existing.config,
     name: cleanName,
-  }, (existing as LocalRecord).appliedSculpt);
+  }, (existing as LocalRecord).appliedSculpt, savedSections(existing));
 }
 
 export async function duplicateCharacterRecord(id: string): Promise<SavedCharacterRecord | null> {
@@ -152,7 +164,7 @@ export async function duplicateCharacterRecord(id: string): Promise<SavedCharact
     ...structuredClone(existing.config),
     characterId: copyId,
     name: `${existing.config.name} (Copy)`,
-  }, (existing as LocalRecord).appliedSculpt);
+  }, (existing as LocalRecord).appliedSculpt, savedSections(existing));
 }
 
 export async function deleteCharacterRecord(id: string): Promise<void> {

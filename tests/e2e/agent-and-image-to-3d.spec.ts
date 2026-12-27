@@ -35,7 +35,7 @@ test('Image → 3D import and AI assistant bridge drive the live studio', async 
   // ── Image → 3D: manual GLB import ───────────────────────────────
   await page.getByTestId('category-imageTo3d').click();
   await expect(page.getByTestId('image-to-3d-panel')).toBeVisible();
-  await page.getByTestId('create-step-3').click();
+  await page.getByTestId('create-step-4').click();
   await expect(page.getByTestId('img2threejs-prompt')).toContainText('morphora_import_model');
   await page.getByTestId('prop-placement-select').selectOption('hand_r');
   await page.getByTestId('glb-dropzone').locator('input[type=file]').setInputFiles({

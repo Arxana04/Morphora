@@ -37,9 +37,9 @@ export class CharacterStage {
     instance.object3D.updateWorldMatrix(true, true);
     const at = (instance.boneMap.Head ?? instance.object3D).getWorldPosition(new THREE.Vector3());
     // Long hair needs a taller window. The face stays above the middle.
-    const half = 0.36 + 0.055 * Math.min(4, Math.max(0, tall - 1.2));
-    this.head = { x: at.x, y: at.y + 0.36 - half + 0.03, z: at.z, half };
-    this.face = { x: at.x, y: at.y + 0.09, z: at.z, half: 0.2 };
+    const half = 0.36 + 0.055 * Math.min(4, Math.max(0, tall - 1.2)), size = instance.config.body.proportions.headSize ?? 1;
+    this.head = { x: at.x, y: at.y + size * (0.36 - half + 0.03), z: at.z, half: size * half };
+    this.face = { x: at.x, y: at.y + size * 0.09, z: at.z, half: size * 0.2 };
   }
 
   /** The character as it looks, on white. */
@@ -74,6 +74,8 @@ export class CharacterStage {
     camera.fov = inverse ? 2 * THREE.MathUtils.radToDeg(Math.atan(reach * inverse)) : 8;
     const distance = reach / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     middle.value = distance;
+    // An almost parallel lens stands more than a hundred metres away, and the character still has to lie between the planes.
+    [camera.near, camera.far] = clipPlanes(distance, reach);
     const yaw = THREE.MathUtils.degToRad(this.turn.yaw + (behind ? 180 : 0)), pitch = THREE.MathUtils.degToRad(this.turn.pitch);
     camera.position.set(x - distance * Math.sin(yaw) * Math.cos(pitch), y + distance * Math.sin(pitch), z + distance * Math.cos(yaw) * Math.cos(pitch));
     camera.lookAt(x, y, z);
@@ -113,6 +115,12 @@ export class CharacterStage {
     }
     return { canvas: ctx.canvas, pixels: ctx.getImageData(0, 0, size, size) };
   }
+}
+
+/** Nearest and farthest distance to draw. Arms and hair reach out of a small window, but never by three metres. */
+export function clipPlanes(distance: number, reach: number): [number, number] {
+  const around = Math.max(3, 6 * reach);
+  return [Math.max(0.05, distance - around), distance + around];
 }
 
 const isBody = (mesh: THREE.Object3D) => /Body$/.test(mesh.name);

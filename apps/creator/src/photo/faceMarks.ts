@@ -19,6 +19,14 @@ export interface FaceMarks {
   sideburns: number;
 }
 
+/**
+ * Arched brows end lower at the nose than at their top, on every face. This much is read from the neutral brows of our
+ * own characters, so only more than that is a frown.
+ */
+export const NEUTRAL_BROW = 0.33;
+/** How stern the brow lines are, from 0 to 1. */
+export const sternness = (frown: number | null | undefined): number => (frown ? Math.min(1, Math.max(0, (frown - NEUTRAL_BROW) / 0.12)) : 0);
+
 const RINGS = [[33, 160, 159, 158, 133, 153, 145, 144], [263, 387, 386, 385, 362, 380, 374, 373]];
 /** The picture's left is the character's right. */
 const SIDES: readonly Side[] = ['right', 'left'];
@@ -33,7 +41,7 @@ export function readFaceMarks(lab: Float32Array, w: number, h: number, face: Fac
   const eyes = RINGS.map((ring) => {
     const p = ring.map((k) => toHead(face, landmarks[k]!.x, landmarks[k]!.y));
     const u = mean(p.map((q) => q[0])), v = mean(p.map((q) => q[1])), wide = Math.abs(p[0]![0] - p[4]![0]) / 2;
-    let white = 0, total = 0;
+    let white = 0, total = 0, brown = 0;
     const colored: Lab[] = [];
     const runs: number[] = [];
     for (let dv = -0.45 * wide; dv <= 0.45 * wide; dv += step) {
@@ -45,13 +53,15 @@ export function readFaceMarks(lab: Float32Array, w: number, h: number, face: Fac
         total++;
         if (c[0] > 74 && chroma(c) < 12) { white++; pale++; }
         if (c[0] > 14 && chroma(c) > 20 && Math.abs(hue(c) - hue(skin)) > 24) colored.push(c);
+        // A brown iris has the hue of skin, but it is deeper.
+        else if (c[0] > 14 && chroma(c) > 16 && c[0] < skin[0] - 22) brown++;
         run = c[0] < 26 && chroma(c) < 16 ? run + step : 0;
         most = Math.max(most, run);
       }
       // Rows through the white of the eye show the pupil. Rows on a lid are dark all along.
       if (pale * step > 0.5 * wide && most > 0.05 * wide) runs.push(most / (2 * wide));
     }
-    return { u, v, wide, white: white / Math.max(1, total), colored: colored.length / Math.max(1, total), pupil: runs.length > 2 ? runs.sort((a, b) => a - b)[Math.floor(runs.length * 0.8)]! : null };
+    return { u, v, wide, white: white / Math.max(1, total), colored: (colored.length + (brown > 0.12 * total ? brown : 0)) / Math.max(1, total), pupil: runs.length > 2 ? runs.sort((a, b) => a - b)[Math.floor(runs.length * 0.8)]! : null };
   });
   const shut = eyes.findIndex((e, k) => e.white < 0.03 && eyes[1 - k]!.white > 0.14);
   const open = eyes.filter((_, k) => k !== shut);

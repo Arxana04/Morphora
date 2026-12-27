@@ -1,3 +1,4 @@
+import { usePictureModel } from '../pictureModel/session';
 import { updateMovingHair } from '@character-studio/character-exporter';
 import { ATTACK } from '../aniguard/attack';
 import { useStudioWheel } from './useStudioWheel';
@@ -15,6 +16,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { registerViewport } from '../agent/viewportHandle';
 import { propManager } from '../runtime/props';
 import { afterMotion, beforeMotion, usePosing } from '../runtime/posing';
+import { bindTissue, moveTissue } from '../runtime/tissueView';
 import { ReferenceOverlay } from './ReferenceOverlay';
 import {
   Grid,
@@ -183,7 +185,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       }),
     [gl, scene, getThree],
   );
-  useEffect(() => () => propManager.bind(null, null), []);
+  useEffect(() => () => { propManager.bind(null, null); bindTissue(null); }, []);
 
   // Load or update character cleanly through ModularCharacterAssembler (never procedural!)
   const motion = useRef<ReturnType<typeof previewMotion> | null>(null);
@@ -312,6 +314,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
           characterMountRef.current.clear();
           characterMountRef.current.add(inst.object3D, inst.hair.debug);
           propManager.bind(characterMountRef.current, inst.boneMap, inst.rig);
+          bindTissue(inst.object3D, scene);
           if (isIllustratedBody(config.body.assetId)) {
             motion.current = previewMotion(inst.object3D, setErrorMessage);
             headPreview.current = createHeadView(inst.object3D, characterMountRef.current);
@@ -412,6 +415,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       afterMotion(instance, delta, false);
       instance?.face.update(delta);
       if (instance) updateMovingHair(instance.hair, instance.object3D, delta, _.camera.position.length(), sprintSpeed(instance.object3D));
+      moveTissue(delta);
     } else {
       if (useMotion.getState().clip) motion.current?.update(delta);
       afterMotion(instance, delta, true);
@@ -562,6 +566,9 @@ interface Viewport3DProps {
   onDevInstanceChange?: (inst: CharacterInstance | null) => void;
 }
 
+const PictureModelStage = React.lazy(() => import('../pictureModel/PictureModelStage').then((m) => ({ default: m.PictureModelStage })));
+const PuppetStage = React.lazy(() => import('../puppet/PuppetStage').then((m) => ({ default: m.PuppetStage })));
+
 export const Viewport3D: React.FC<Viewport3DProps> = ({
   cast,
   onQuickExport,
@@ -574,6 +581,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   onDevInstanceChange,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const puppetOpen = useCreatorStore((s) => s.selectedCategory === 'puppet');
+  const pictureModelOpen = usePictureModel((s) => s.open), creating = useCreatorStore((s) => s.selectedCategory === 'imageTo3d');
   const instanceRef = useRef<CharacterInstance | null>(null);
   const [devActiveInst, setDevActiveInst] = useState<CharacterInstance | null>(null);
   const [devViewportMods, setDevViewportMods] = useState<null | {
@@ -750,6 +759,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         )}
 
         <ReferenceOverlay />
+        {!cast && creating && pictureModelOpen && <React.Suspense fallback={null}><PictureModelStage /></React.Suspense>}
+        {!cast && puppetOpen && <React.Suspense fallback={null}><PuppetStage /></React.Suspense>}
         {/* Loading Indicator */}
         {!cast && isLoadingCharacter && (
           <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded border border-[#2A2638] bg-[#110F18]/95 px-3 py-1.5 text-xs text-[#F5F3FB]">

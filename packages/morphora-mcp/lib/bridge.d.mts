@@ -1,3 +1,4 @@
+import type { DrawOptions } from './antigravity.mjs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 export interface AgentBridgeOptions {
@@ -7,6 +8,9 @@ export interface AgentBridgeOptions {
   mcpServerPath: string;
   stateFile?: string;
   commandTimeoutMs?: number;
+  /** Draws one picture (tests replace it). */
+  draw?: (options: DrawOptions) => Promise<{ file: string; seconds: number }>;
+  canDraw?: () => boolean;
   /** Fixed token (tests only). A random one is generated otherwise. */
   token?: string;
 }

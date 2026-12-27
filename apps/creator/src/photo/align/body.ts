@@ -5,9 +5,9 @@
 // Changed: works on a front view and an optional back view, and on Morphora's own sliders.
 // Every view has its own stance, solved per side, because a single drawing is rarely symmetric, and is only used for the comparison.
 import { estimateLens, estimateRearLens, straight, type Lens } from './lens';
-import { improvesOutline, observe, sections, silhouette, type Drawing, type Figure, type Score } from './outline';
+import { improvesOutline, observe, observeProfile, profileOf, sections, silhouette, type Drawing, type Figure, type Score } from './outline';
 import { robust, solve, type Param } from './solve';
-import type { Stance } from './figure';
+import type { SideStance, Stance } from './figure';
 
 /** One setting of the character. `unit` is how much one solver step changes it. */
 export interface Knob { key: string; start: number; min: number; max: number; unit: number }
@@ -21,6 +21,10 @@ export interface BodyModel {
   rest: Stance;
   /** Applies settings and a stance, then reports the figure in eye heights. From behind it is mirrored, like the drawing. */
   build: (values: Values, stance: Stance, lens: Lens, back: boolean) => View;
+  /** Settings that only show from the side, and the figure seen from there, facing to the right. */
+  depth?: Knob[];
+  /** `yaw` is 90 for a true profile. */
+  buildSide?: (values: Values, stance: SideStance, yaw: number) => View;
 }
 
 /** A back view is mirrored when it is read, so that both views share their left and right. */
@@ -40,14 +44,18 @@ export interface ViewFit {
   /** False when the pose could not be matched, so this view did not shape the body. */
   used: boolean;
 }
-export interface BodyFit { values: Values; views: ViewFit[]; accepted: boolean }
+/** The side view: pose and outline overlap with the shape from the front, and with the final shape. */
+export interface SideFit { stance: SideStance; offset: number; outline: { registered: Score; after: Score }; before: { stance: SideStance; offset: number }; used: boolean; /** The picture fits a figure seen at an angle better than a profile. */ slanted: boolean }
+export interface BodyFit { values: Values; views: ViewFit[]; accepted: boolean; side: SideFit | null }
 
 const JOINTS = ['arm', 'elbow', 'leg', 'knee'] as const;
 /** Below this overlap the pose was not really matched, and a new shape would be a guess. */
 export const TRUSTED = 0.78;
 /** Loose clothes keep a well matched figure a little lower. Then the gain has to be a clear one. */
 const NEAR = 0.74, CLEAR = 0.05;
-const LIMITS = { arm: [-10, 140], elbow: [-75, 150], leg: [-12, 45], knee: [-20, 20] } as const;
+/** Only the head tells a larger body from a smaller head. Any less and all limbs settle a few percent too long. */
+const HEAD = 6000;
+const LIMITS = { arm: [-10, 140], elbow: [-135, 150], leg: [-12, 45], knee: [-20, 20] } as const;
 // Pose settings: four joints on two sides, the lean, and where the middle of the drawing is.
 const flat = (s: Stance, offset: number) => [...JOINTS.flatMap((j) => s[j]), s.lean, offset];
 const stanceOf = (v: number[]): Stance => ({ ...(Object.fromEntries(JOINTS.map((j, k) => [j, [v[2 * k]!, v[2 * k + 1]!]])) as unknown as Omit<Stance, 'lean'>), lean: v[8]! });
@@ -57,7 +65,12 @@ const upright = (p: number[]) => [...[2, 3, 6, 7].map((k) => p[k]! * 0.6), ...[0
 
 type Stations = ReturnType<typeof observe>;
 interface Placed { stance: Stance; offset: number; lens: Lens }
-interface Look { score: Score; residual: number[]; head: number }
+/** The score is drawn only when it is asked for: trials for a slope need just the residual. */
+interface Look { readonly score: Score; residual: number[]; head: number }
+function later(work: () => Score): { readonly score: Score } {
+  let done: Score | null = null;
+  return { get score() { return (done ??= work()); } };
+}
 
 /** One drawing: what was measured in it and how far a figure is from that. */
 class Sheet {
@@ -123,7 +136,8 @@ class Sheet {
     const key = JSON.stringify([values, placed, stations.pitch, soft]);
     if (key !== this.last.key) {
       const figure = this.figure(values, placed);
-      this.last = { key, look: { score: this.overlap(figure), residual: [...this.measure(figure, stations, soft), ...this.ends(figure)], head: figure.head } };
+      const look = later(() => this.overlap(this.figure(values, placed))) as Look;
+      this.last = { key, look: Object.assign(look, { residual: [...this.measure(figure, stations, soft), ...this.ends(figure)], head: figure.head }) };
     }
     return this.last.look;
   }
@@ -144,7 +158,7 @@ class Sheet {
       const c = cost(next);
       if (c < low * 0.95) [stance, low] = [next, c];
     };
-    for (const side of [0, 1] as const) for (const [arm, elbow] of [[20, 0], [45, 0], [90, 0], [straightArm[side], 0], [15, 135], [45, 60], [15, 45]] as const) {
+    for (const side of [0, 1] as const) for (const [arm, elbow] of [[20, 0], [45, 0], [90, 0], [straightArm[side], 0], [15, 135], [45, 60], [15, 45], [45, -95], [60, -120]] as const) {
       const put = (v: [number, number], x: number) => (side ? [v[0], x] : [x, v[1]]) as [number, number];
       consider({ ...stance, arm: put(stance.arm, arm), elbow: put(stance.elbow, elbow) });
     }
@@ -160,7 +174,7 @@ const POSE = joints.length;
  * Fits one body to every drawing at once. Each view keeps its own stance and lens, so arms
  * that are raised in one picture and lowered in the other do not count as a different shape.
  */
-export async function fitBody(drawings: BodyView[], model: BodyModel, { stop = () => false, pause = async () => {} }: { stop?: () => boolean; pause?: () => Promise<void> } = {}): Promise<BodyFit> {
+export async function fitBody(drawings: BodyView[], model: BodyModel, { stop = () => false, stopSide = stop, pause = async () => {}, side }: { stop?: () => boolean; /** The side view has its own time. */ stopSide?: () => boolean; pause?: () => Promise<void>; /** Facing to the right. */ side?: Drawing | null } = {}): Promise<BodyFit> {
   const { knobs } = model, n = knobs.length;
   const starting = Object.fromEntries(knobs.map((k) => [k.key, k.start]));
   const place = (x: number[], lens: Lens): Placed => ({ stance: stanceOf(x), offset: Math.round(x[9]!) * 0.001, lens });
@@ -179,8 +193,8 @@ export async function fitBody(drawings: BodyView[], model: BodyModel, { stop = (
       },
     }, async (x) => {
       await pause();
-      const { score, residual } = sheet.look(starting, place(x, straight), sheet.coarse, 0.018);
-      return { model: score, residual: [...residual, ...upright(x)] };
+      const look = sheet.look(starting, place(x, straight), sheet.coarse, 0.018);
+      return { get model() { return look.score; }, residual: [...look.residual, ...upright(x)] };
     });
     views.push(view);
   }
@@ -196,7 +210,7 @@ export async function fitBody(drawings: BodyView[], model: BodyModel, { stop = (
   let x: number[] = [...knobs.map(() => 0), ...used.flatMap((v) => v.pose)];
   let scores = used.map((v) => v.registered);
   const mean = (list: Score[]) => list.reduce((s, v) => s + v.full, 0) / list.length;
-  const improves = (now: Score[]) => mean(now) - mean(used.map((v) => v.registered)) > 0.0005 && used.every((v, k) => improvesOutline(v.registered, now[k]!, used.length > 1 ? -0.003 : 0.0005));
+  const improves = (now: Score[]) => mean(now) - mean(used.map((v) => v.registered)) > 0.0005 && used.every((v, k) => improvesOutline(v.registered, now[k]!, used.length > 1 ? -0.003 : 0.0005, mean(now) - mean(used.map((u) => u.registered))));
   if (n) for (const pass of [{ fine: false, soft: 0.018, penalty: 0.075, iterations: 6 }, { fine: true, soft: 0.007, penalty: 0.15, iterations: 5 }]) {
     if (stop()) break;
     if (pass.fine) for (const [k, v] of used.entries()) {
@@ -226,12 +240,12 @@ export async function fitBody(drawings: BodyView[], model: BodyModel, { stop = (
       const values = read(v);
       const looks = used.map(({ sheet, lens }, k) => sheet.look(values, place(poseOf(v, k), lens), pass.fine ? sheet.dense : sheet.coarse, pass.soft));
       return {
-        model: looks.map((l) => l.score),
+        get model() { return looks.map((l) => l.score); },
         residual: [
           ...looks.flatMap(({ residual, head }, k) => [
             ...residual.map((r) => r * root[k]!),
             // Head size against height. The outline below the chin cannot see it.
-            2500 * robust(head - used[k]!.sheet.drawing.head, 0.02), ...upright(poseOf(v, k)),
+            HEAD * robust(head - used[k]!.sheet.drawing.head, 0.02), ...upright(poseOf(v, k)),
           ]),
           ...v.slice(0, n).map((p) => p * weight), ...v.slice(n).map((p, i) => (p - settled[n + i]!) * 0.15),
         ],
@@ -243,18 +257,93 @@ export async function fitBody(drawings: BodyView[], model: BodyModel, { stop = (
   const off = (head: number, v: (typeof used)[number]) => Math.abs(head - v.sheet.drawing.head);
   const headCloser = used.every((v, k) => off(v.sheet.figure(values, place(poseOf(x, k), v.lens)).head, v) <= off(v.sheet.figure(starting, place(v.before, v.lens)).head, v) + 0.002);
   const accepted = x.slice(0, n).some(Boolean) && headCloser && scores.every((s, k) => s.full > TRUSTED || (s.full > NEAR && s.full - used[k]!.registered.full > CLEAR)) && improves(scores);
+  // 4. Depth from the side, once the widths are known. The front views stay in the sum and hold them.
+  const facing = accepted ? values : starting;
+  const holding = used.map((v, k) => ({ sheet: v.sheet, placed: accepted ? place(poseOf(x, k), v.lens) : place(v.before, v.lens), score: accepted ? scores[k]! : v.registered }));
+  const seen = side && model.buildSide ? await fitSide(side, model, facing, holding, { stop: stopSide, pause }) : null;
+  const deep = seen?.accepted ?? false, final = deep ? seen!.values : facing;
+  if (deep) for (const [k, v] of used.entries()) scores[k] = v.sheet.overlap(v.sheet.figure(final, holding[k]!.placed));
   return {
-    values: accepted ? values : starting, accepted,
+    values: final, accepted: accepted || deep, side: seen?.fit ?? null,
     views: views.map((v) => {
       const { sheet, lens } = v, k = used.indexOf(v);
-      const before = place(v.before, lens), shaped = accepted && k >= 0;
-      const after = shaped ? place(poseOf(x, k), lens) : before;
+      const before = place(v.before, lens), shaped = (accepted || deep) && k >= 0;
+      const after = accepted && k >= 0 ? place(poseOf(x, k), lens) : before;
       const gap = sheet.gap(sheet.figure(starting, before));
       return {
         back: sheet.back, ...after, before, used: v.used,
         outline: { start: v.start, registered: v.registered, after: shaped ? scores[k]! : v.registered },
-        gap: { registered: gap, after: shaped ? sheet.gap(sheet.figure(values, after)) : gap },
+        gap: { registered: gap, after: shaped ? sheet.gap(sheet.figure(final, after)) : gap },
       };
     }),
   };
+}
+
+interface Holding { sheet: Sheet; placed: Placed; score: Score }
+const SIDE: Param[] = [{ lo: -60, hi: 95, probe: 2 }, { lo: -10, hi: 120, probe: 2 }, { lo: -12, hi: 12, probe: 1 }, { lo: -15, hi: 15, probe: 1 }, { lo: -25, hi: 25, probe: 2 }, { lo: -120, hi: 120, probe: 2 }];
+
+/**
+ * Turns the settings that show from the side until front and rear edge agree, without giving up
+ * what the other views already say. Only a clearly better side view changes the shape.
+ */
+async function fitSide(drawing: Drawing, model: BodyModel, start: Values, holding: Holding[], { stop, pause }: { stop: () => boolean; pause: () => Promise<void> }) {
+  const top = Math.max(0.8, 1 - 1.15 * drawing.head), knobs = [...model.knobs, ...(model.depth ?? [])], n = knobs.length;
+  const overlap = silhouette(drawing, { top }), stations = observeProfile(drawing, 0.008, top);
+  const first: Values = { ...Object.fromEntries(knobs.map((k) => [k.key, k.start])), ...start };
+  const stanceAt = (v: number[]): SideStance => ({ arm: v[0]!, elbow: v[1]!, leg: v[2]!, lean: v[3]!, neck: v[4]! });
+  const look = (values: Values, pose: number[], yaw = 90) => {
+    const place = () => {
+      const figure = model.buildSide!(values, stanceAt(pose), yaw), offset = pose[5]! * 0.001;
+      for (let i = 0; i < figure.points.length; i += 2) figure.points[i]! += offset;
+      return figure;
+    };
+    const { front, rear } = profileOf(place(), stations);
+    return Object.assign(later(() => overlap(place())), {
+      residual: stations.rows.flatMap(({ front: f, rear: r, weight }, i) => [front[i]! - f, rear[i]! - r].map((d) => (weight && Number.isFinite(d) ? 1000 * weight * robust(d, 0.012) : 0))),
+    });
+  };
+  const calm = (p: number[]) => [p[0]! * 0.4, p[1]! * 0.4, p[2]! * 4, p[3]! * 3, p[4]!];
+  const cost = (p: number[]) => [...look(first, p).residual, ...calm(p)].reduce((s, v) => s + v * v, 0);
+  let pose = [0, 0, 0, 0, 0, 0], low = Infinity;
+  for (const [arm, elbow] of [[0, 0], [0, 25], [20, 0], [-20, 0], [90, 0], [20, 90]] as const) {
+    const c = cost([arm, elbow, 0, 0, 0, 0]);
+    if (c < low * 0.95) [pose, low] = [[arm, elbow, 0, 0, 0, 0], c];
+  }
+  let registered = look(first, pose).score;
+  await solve<Score>({
+    params: SIDE, initial: pose, probe: 2, penalty: 0, quantum: 0.25, iterations: 8, refresh: 2, stop,
+    observe: (p, score) => { if (score.full > registered.full) [registered, pose] = [score, [...p]]; },
+  }, async (p) => {
+    await pause();
+    const own = look(first, p);
+    return { get model() { return own.score; }, residual: [...own.residual, ...calm(p)] };
+  });
+  const base = { stance: stanceAt(pose), offset: pose[5]! * 0.001 };
+  // At an angle the shoulders widen the outline, which would be mistaken for a deep chest.
+  const slanted = [45, 60, 120, 135].some((yaw) => look(first, pose, yaw).score.full > registered.full + 0.01);
+  const fit: SideFit = { ...base, before: base, outline: { registered, after: registered }, used: registered.full > TRUSTED && !slanted, slanted };
+  if (!fit.used || !n || stop()) return { values: start, accepted: false, fit };
+
+  const read = (x: number[]): Values => ({ ...first, ...Object.fromEntries(knobs.map((k, i) => [k.key, Math.round((first[k.key]! + x[i]! * k.unit) * 1000) / 1000])) });
+  const params: Param[] = [...knobs.map((k) => ({ lo: (k.min - first[k.key]!) / k.unit, hi: (k.max - first[k.key]!) / k.unit, probe: 4 })), ...SIDE];
+  let best: { x: number[]; score: Score } | null = null;
+  const settled = pose;
+  await solve<{ score: Score; others: Score[] }>({
+    params, initial: [...knobs.map(() => 0), ...pose], probe: 2, penalty: 0, quantum: 0.25, iterations: 6, refresh: 2, stop,
+    observe: (x, { score, others }) => {
+      const held = others.every((o, k) => o.full >= holding[k]!.score.full - 0.003);
+      if (held && score.full > (best?.score.full ?? registered.full + 0.002)) best = { x: [...x], score };
+    },
+  }, async (x) => {
+    await pause();
+    const values = read(x), p = x.slice(n), own = look(values, p);
+    const others = holding.map(({ sheet, placed }) => sheet.look(values, placed, sheet.coarse, 0.007));
+    return {
+      get model() { return { score: own.score, others: others.map((o) => o.score) }; },
+      residual: [...own.residual, ...others.flatMap((o, k) => [...o.residual, HEAD * robust(o.head - holding[k]!.sheet.drawing.head, 0.02)]), ...calm(p), ...x.slice(0, n).map((v) => v * 0.3), ...p.map((v, i) => (v - settled[i]!) * 0.15)],
+    };
+  });
+  const found = best as { x: number[]; score: Score } | null;
+  if (!found) return { values: start, accepted: false, fit };
+  return { values: read(found.x), accepted: true, fit: { ...fit, stance: stanceAt(found.x.slice(n)), offset: found.x[n + 5]! * 0.001, outline: { registered, after: found.score } } };
 }

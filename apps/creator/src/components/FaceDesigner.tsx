@@ -3,6 +3,8 @@ import { Plus, Undo2, X } from 'lucide-react';
 import {
   editFaceDesign,
   faceControlKeys,
+  faceControlsOf,
+  supportsFaceMarks,
   faceControls,
   faceMarkKinds,
   faceMarkSides,
@@ -23,6 +25,7 @@ const button = 'h-7 rounded-lg border border-[#39334b] bg-[#191622] px-2 text-[1
 export const FaceDesigner: React.FC = () => {
   const design = useCreatorStore((s) => s.config.appearance.faceDesign);
   const setDesign = useCreatorStore((s) => s.setFaceDesign);
+  const bodyId = useCreatorStore((s) => s.config.body.assetId), controls = faceControlsOf(bodyId);
   const edit = (patch: Partial<Record<keyof FaceDesign, unknown>>, key: string) =>
     setDesign(editFaceDesign(design, patch).design, key);
   const marks = design?.marks ?? [];
@@ -43,7 +46,7 @@ export const FaceDesigner: React.FC = () => {
       {groups.map((group) => (
         <details key={group} open className="border-t border-white/10 pt-2 first-of-type:border-t-0">
           <summary className="cursor-pointer font-medium">{group}</summary>
-          {faceControlKeys.filter((key) => faceControls[key].group === group).map((key) => {
+          {controls.filter((key) => faceControls[key].group === group).map((key) => {
             const { label, low, high } = faceControls[key];
             const value = design?.[key] ?? 0;
             return (
@@ -110,7 +113,7 @@ export const FaceDesigner: React.FC = () => {
           </>}
         </div>
       </div>
-      <details open className="border-t border-white/10 pt-2">
+      {supportsFaceMarks(bodyId) && <details open className="border-t border-white/10 pt-2">
         <summary className="cursor-pointer font-medium">Marks</summary>
         {marks.map((mark, i) => (
           <div key={i} data-testid="face-mark" className="mt-2 flex items-center gap-1.5 text-[11px]">
@@ -137,7 +140,7 @@ export const FaceDesigner: React.FC = () => {
             </button>
           ))}
         </div>
-      </details>
+      </details>}
     </section>
   );
 };

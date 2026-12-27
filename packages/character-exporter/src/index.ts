@@ -25,10 +25,10 @@ import {
   type PortableManifest,
 } from '@character-studio/shared-types';
 import { bakeRealistic } from './realistic.js';
+import { readCharacterJson } from '@character-studio/character-document';
 import {
   CharacterConfig,
   CharacterConfigSchema,
-  migrateCharacterConfig,
   SECURITY_LIMITS,
 } from '@character-studio/shared-types';
 
@@ -61,22 +61,7 @@ export function exportCharacterConfigJson(config: CharacterConfig): string {
 }
 
 export function importCharacterConfigJson(jsonText: string): CharacterConfig {
-  if (typeof jsonText !== 'string') {
-    throw new Error('Configuration JSON must be a string.');
-  }
-  if (jsonText.length > SECURITY_LIMITS.maxJsonBytes) {
-    throw new Error(`Configuration JSON exceeds maximum size of ${SECURITY_LIMITS.maxJsonBytes} bytes.`);
-  }
-  if (jsonText.trim().length === 0) {
-    throw new Error('Configuration JSON is empty.');
-  }
-  let raw: unknown;
-  try {
-    raw = JSON.parse(jsonText);
-  } catch (err) {
-    throw new Error(`Malformed JSON: ${err instanceof Error ? err.message : 'Unable to parse JSON.'}`);
-  }
-  return migrateCharacterConfig(raw);
+  return readCharacterJson(jsonText).config;
 }
 
 function safeFilename(name: string): string {

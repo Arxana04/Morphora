@@ -44,14 +44,14 @@ export const Card: React.FC<{ step?: number; title: string; children: React.Reac
 );
 
 /** A numbered step that opens on demand. It opens by itself once it has something in it. */
-export const Folding: React.FC<{ step: number; title: string; open: boolean; children: React.ReactNode }> = ({ step, title, open, children }) => {
+export const Folding: React.FC<{ /** Left out for an optional part. */ step?: number; testId?: string; title: string; open: boolean; children: React.ReactNode }> = ({ step, testId, title, open, children }) => {
   const [shown, setShown] = useState(open);
   useEffect(() => { if (open) setShown(true); }, [open]);
   return (
     <section>
-      <button type="button" data-testid={'create-step-' + step} aria-expanded={shown} onClick={() => setShown(!shown)}
+      <button type="button" data-testid={testId ?? 'create-step-' + step} aria-expanded={shown} onClick={() => setShown(!shown)}
         className="flex w-full items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-left text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)] cursor-pointer">
-        <span className="grid place-items-center size-[18px] rounded-full bg-[#6433b7] text-[10px] text-white">{step}</span>
+        {step !== undefined && <span className="grid place-items-center size-[18px] rounded-full bg-[#6433b7] text-[10px] text-white">{step}</span>}
         {title}
         <ChevronDown className={`ml-auto size-3.5 text-[var(--muted)] transition-transform ${shown ? '' : '-rotate-90'}`} />
       </button>

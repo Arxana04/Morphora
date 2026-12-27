@@ -20,6 +20,8 @@ export interface HairShape {
   tails: [boolean, boolean];
   /** Hair narrows into two bunches below the jaw. */
   lowTails: boolean;
+  /** One tail that hangs clear of the neck, seen from the side. Height of the tie above the eyes, and how far the hair falls from there. */
+  tail?: { tie: number; length: number };
   area: number;
 }
 

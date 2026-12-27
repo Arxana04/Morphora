@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { drawnDifference, drawnFrame, readDrawn } from '../../apps/creator/src/photo/align/drawn';
-import { depthEdge, inkEdge, jawDifference, readJaw } from '../../apps/creator/src/photo/align/jaw';
+import { chinHints, depthEdge, inkEdge, jawDifference, readJaw } from '../../apps/creator/src/photo/align/jaw';
 import { CharacterConfigSchema, hairDesignSchema } from '@character-studio/shared-types';
 import { COMMANDS } from '../../apps/creator/src/agent/commands';
 import { analyzePhoto, combine, type PhotoAnalysis } from '../../apps/creator/src/photo/analyze';
@@ -343,15 +343,15 @@ describe('applying to the studio', () => {
 describe('drawn faces', () => {
   const skin = hexToLab('#FACBA9'), W = 300, H = 300;
   /** A face with a V-shaped jaw, 100 pixels wide, on a neck of the same color. */
-  const face = (chin: number, eye: { w: number; h: number; iris: number }) => {
+  const face = (chin: number, eye: { w: number; h: number; iris: number }, { lines = true, shadow = false, collar = 999 } = {}) => {
     const data = new Uint8ClampedArray(W * H * 4);
     const put = (x: number, y: number, [r, g, b]: number[]) => data.set([r!, g!, b!, 255], 4 * (y * W + x));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const u = Math.abs(x - 150), v = y - 120, half = v < 45 ? 50 : 50 * (1 - (v - 45) / (chin - 45)) + 6;
-      const line = v > -60 && v <= chin && Math.abs(u - half) < 1.5 || Math.abs(v - chin) < 1.5 && u < 8;
+      const line = lines && (v > -60 && v <= chin && Math.abs(u - half) < 1.5 || Math.abs(v - chin) < 1.5 && u < 8);
       const inside = v > -60 && v < chin && u < half, neck = v > 30 && u < 36;
       const e = Math.hypot((u - 24) / eye.w, v / eye.h), i = Math.hypot(u - 24, v) / eye.iris;
-      put(x, y, line ? [30, 20, 20] : inside && i < 1 && e < 1 ? [60, 35, 28] : inside && e < 1 ? [245, 245, 250] : inside || neck ? [250, 203, 169] : [255, 255, 255]);
+      put(x, y, v > collar && u < 60 ? [122, 36, 48] : shadow && neck && !inside && v > 40 ? [226, 176, 142] : line ? [30, 20, 20] : inside && i < 1 && e < 1 ? [60, 35, 28] : inside && e < 1 ? [245, 245, 250] : inside || neck ? [250, 203, 169] : [255, 255, 255]);
     }
     const points = Array.from({ length: 478 }, () => ({ x: 150, y: 120, z: 0 }));
     for (const [k, x, y] of [[33, 112, 120], [133, 138, 120], [362, 162, 120], [263, 188, 120], [152, 150, 120 + 0.95 * chin], [234, 92, 130], [454, 208, 130], [1, 150, 150]] as const) points[k] = { x, y, z: 0 };
@@ -370,6 +370,22 @@ describe('drawn faces', () => {
     const long = face(100, round), other = readJaw(long.image, long.points, inkEdge(long.image, skin))!;
     expect(jawDifference(jaw, jaw)).toBe(0);
     expect(jawDifference(jaw, other)!).toBeGreaterThan(0.05);
+  });
+
+  it('ends a chin without a line at its shadow, and does not take the neck for a jaw', () => {
+    const read = (options: Parameters<typeof face>[2]) => {
+      const { image, points } = face(88, round, options);
+      return readJaw(image, points, inkEdge(image, skin), chinHints(image, skin));
+    };
+    const jaw = read({ lines: false, shadow: true, collar: 100 })!;
+    expect(jaw.chin * jaw.frame.unit).toBeCloseTo(88, -0.7);
+    const widths = jaw.widths.filter((w) => w !== null);
+    for (const [i, w] of widths.entries()) if (i > 2) expect(w).toBeLessThan(widths[i - 1]!);
+    // Nothing tells the chin from the neck above a collar. That is no reading at all.
+    expect(read({ lines: false, collar: 100 })).toBeNull();
+    // A line still counts, right above a collar too.
+    const lined = read({ collar: 91 })!;
+    expect(lined.chin * lined.frame.unit).toBeCloseTo(86, -0.7);
   });
 
   it('ends the chin of a model where the depth drops to the neck', () => {

@@ -9,14 +9,52 @@ and is not part of the product.
 | ID | Question | Answer |
 | --- | --- | --- |
 | [S1](#s1-studio-in-a-mac-window) | Studio in a Tauri window | **Pass**, when served from a local address |
-| [S2](#s2-and-s4-not-run) | Antigravity saves pictures | **Not run.** `agy` is not installed |
+| [S2](PHASE_2.md#s2-antigravity) | Antigravity saves pictures | **Yes, in its own folder.** 8 of 15 drawing runs gave a picture |
 | [S3](#s3-rust-scoring) | Rust at least 3 times faster | **Pass**, but in the browser most of the gain is the method |
 | [S4](#s2-and-s4-not-run) | AI models by Mac size | **Not run.** Needs disk space, licences and larger Macs |
 | [S5](#s5-puppet-runtime) | Use `p2l-runtime` | **No.** Speed passes, licence history does not |
 | [S6](#s6-template-fitting) | Template fitting | **Partly.** Numbers pass on a stand-in, hands do not look right |
 | [S7](#s7-soft-tissue-in-the-current-shaders) | Soft tissue in current shaders | **Pass** in both looks |
 
-Benchmarks P0.1 to P0.4 have not been started, so phase 0 is still open.
+P0.1 and P0.3 are done for body outlines, see [below](#p01-and-p03-known-shapes). P0.2 and P0.4 have not been started, so
+phase 0 is still open.
+
+## P0.1 and P0.3: Known shapes
+
+`pnpm bench:body` makes 24 characters, 12 male and 12 female, with settings within 0.3 of a preset. It draws their
+outlines from the front, back and side, lets the reader misjudge the head by up to 3%, and rebuilds them. Every run gives
+the same numbers. Distances are between the surfaces of the real and the rebuilt body, without clothes.
+
+| Mean, mm | Before fitting | Fitter before this change | Now, with a side view |
+| --- | --- | --- | --- |
+| Median distance | 6.5 | 2.5 | **2.2** |
+| 95% of the surface within | 28.8 | 10.0 | **6.6** |
+| Sideways, 95% | 14.6 | 4.4 | **3.5** |
+| Depth, 95% | 4.0 | 2.3 | **1.9** |
+| Torso depth | 5.7 | 3.5 | **1.6** |
+
+All 24 side views were used. All 12 three-quarter views offered as side views were refused.
+
+**What this does not show.** Only outlines are tested, not reading faces, hair, clothes or colors from pixels. The
+characters come from the same body the fitter uses, so drawings by an artist will do worse. Benchmark B (P0.2) is needed
+for that.
+
+**In the studio.** One male and one female test character in a T-shirt, trousers and sneakers were photographed from three
+sides and rebuilt from the pictures alone:
+
+| | Male before | Male now | Female before | Female now |
+| --- | --- | --- | --- | --- |
+| Rules passed, of 12 | 6 | 10 | 8 | 10 |
+| Leg length, really 1.05 | 1.079 | 1.044 | 1.123 | 1.048 |
+| Torso depth, really 0.65 | – | – | 0.53 | 0.64 |
+
+The clothes made most of the difference: sleeves, hem and looseness are now measured. Both characters still miss the hair
+outline (83% to 84%, needs 85%) and the shoe color from the front. The landmark for hands also changed, from the widest
+point of the arm to the fingertips, so older landmark scores of hanging arms cannot be compared.
+
+**Known haircuts.** `hairError` now also compares how much of the hair is thin loose strands, and hair that ends above the
+edge of a portrait counts as ended. Nine haircuts of the studio, each rebuilt from a picture of the face and one of the
+back of the head, went from 0.828 to 0.873 mean overlap from the front.
 
 ## S1: Studio in a Mac window
 
@@ -145,7 +183,7 @@ Run: `node run.mjs <work folder>` in `s7`.
 
 | | What is missing | What it needs |
 | --- | --- | --- |
-| S2 | Only the Antigravity editor is installed, not the `agy` command | Install Google's command-line tool and sign in yourself. Then 10 requests can be tested |
+| S2 | Nothing. It ran on 26 December 2026: see [phase 2](PHASE_2.md#s2-antigravity) | |
 | S4 | About 9 GB of free disk. Pixal3D alone is 8.4 GB. HairDeck depends on models whose licences you must accept | Around 60 GB free, your acceptance of those licences, and access to 24 and 32 GB Macs |
 
 Until they run, connecting Antigravity to Morphora over MCP stays the first route, and 16 GB Macs keep the parametric route.

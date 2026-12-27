@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { illustrate } from './anime.js';
+import { illustrate } from './modeled.js';
 
 function isBakedStudioInkObject(obj: T.Object3D): boolean {
   if (!(obj instanceof T.Mesh)) return false;

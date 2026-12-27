@@ -25,6 +25,18 @@ export interface BackReading {
   nape: number | null;
 }
 
+/** Skin where a face would be. From behind, hair covers that place on every head that is not bald or shaved. */
+export function showsFace({ labels, mask, width, height, face: { x, y, unit } }: Pick<BackReading, 'labels' | 'mask' | 'width' | 'height' | 'face'>): boolean {
+  let skin = 0, total = 0;
+  for (let v = y + 0.1 * unit; v < y + 0.65 * unit; v++) for (let u = x - 0.35 * unit; u < x + 0.35 * unit; u++) {
+    const px = Math.round(u), py = Math.round(v), i = py * width + px;
+    if (px < 0 || py < 0 || px >= width || py >= height || !mask[i]) continue;
+    total++;
+    if (labels[i] === SKIN) skin++;
+  }
+  return total > 40 && skin > 0.7 * total;
+}
+
 export interface Box { left: number; right: number; top: number; bottom: number }
 /** The hair without its single longest spikes. */
 export function hairBox(mask: ArrayLike<number>, w: number, h: number, is = (v: number) => !!v): Box | null {
@@ -153,7 +165,7 @@ export function readBack(image: Pixels, evidence: Evidence, colors: HeadColors, 
 
 /** A lowered hood or deep folded collar: cloth in the collar color that hangs in a curve below the neck. */
 export interface Hood { color: Lab; /** Neck to the lowest fold, and how much lower the middle is than the sides, in eye heights. */ depth: number; hang: number; width: number }
-export function readHood({ width: w, height: h, lab, mask, face }: BackReading, soles: number, jacket: Lab, known: Lab | null, folds: Lab | null = null): Hood | null {
+export function readHood({ width: w, height: h, lab, mask, labels, face }: BackReading, soles: number, jacket: Lab, known: Lab | null, folds: Lab | null = null): Hood | null {
   const unit = soles - face.y, x0 = Math.round(face.x - 0.13 * unit), x1 = Math.round(face.x + 0.13 * unit);
   const from = Math.round(face.y + 0.6 * face.unit), to = Math.min(h, Math.round(face.y + 0.3 * unit));
   let color = known;
@@ -163,6 +175,10 @@ export function readHood({ width: w, height: h, lab, mask, face }: BackReading, 
     color = palette(cloth, 4, 16, 0.4).find((s) => s.share > 0.3 && distance(s.color, jacket, 0.6) > 16 && !(folds && distance(s.color, folds, 0.6) < 14))?.color ?? null;
   }
   if (!color || distance(color, jacket, 0.5) < 16) return null;
+  // The ends of a bob lie on the shoulders like a hood. Only their color gives them away.
+  const strands: Lab[] = [];
+  for (let i = 0; i < labels.length; i += 3) if (labels[i] === HAIR) strands.push(labAt(lab, i));
+  if (strands.length > face.unit && distance(color, typicalColor(strands), 0.15) < 11) return null;
   const columns: { x: number; top: number; low: number }[] = [];
   for (let x = Math.max(0, x0); x < Math.min(w, x1); x++) {
     let top = -1, low = -1, count = 0;

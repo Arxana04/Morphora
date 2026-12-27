@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@character-studio/character-assembler": "workspace:*",
+    "@character-studio/character-document": "workspace:*",
     "@character-studio/material-system": "workspace:*",
     "@character-studio/shared-types": "workspace:*",
     "three": "^0.187.0"

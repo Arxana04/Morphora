@@ -26,6 +26,8 @@ flowchart LR
 
 ### Route 2: from a Morphora 3D character
 
+The adult V3 bodies are not in the studio yet. They join it through a signed StyleGuard release. Until then only route 1 works.
+
 This is our advantage over other tools. The 3D character already holds what route 1 has to guess.
 
 - Render each part alone, with hidden areas included. No AI painting is needed behind hair or under sleeves.
@@ -52,32 +54,28 @@ p(turn) = project( Rotation(yaw, pitch, roll) · (x, y, depth(x, y)) ) + correct
 
 ## Format
 
-Morphora's own open file, documented, with an MIT runtime.
+Morphora's own open file, `.mopuppet`, written and read by [`packages/puppet`](../../packages/puppet/src/format.ts). Like
+a GLB it is one file: a short header, a JSON description, then the numbers and pictures.
 
-```jsonc
-{
-  "format": "morphora-puppet", "version": 1,
-  "canvas": [4096, 6144],
-  "parts": [{ "id": "hair.front.03", "texture": 0, "mesh": 12, "order": 420, "clip": null, "blend": "normal" }],
-  "meshes": [{ "positions": "buf:0", "uvs": "buf:1", "triangles": "buf:2" }],
-  "parameters": [{ "id": "head.yaw", "min": -30, "max": 30, "default": 0 }],
-  "keyforms": [{ "mesh": 12, "axes": ["head.yaw", "head.pitch"], "grid": [3, 3], "offsets": "buf:9" }],
-  "bones": [], "springs": [], "expressions": [], "clips": []
-}
-```
+Version 1 is built from the 3D character (route 2), so it stores the real depth of every point instead of a table of
+hand-made shapes for each head direction. Turning the head is then exact between and at the nine directions, and near
+parts cover far ones by depth. Hand-made corrections for each direction belong to route 1 and are not in version 1.
 
-Core parameters: head yaw, pitch and roll; body yaw, lean and breath; each eye open, smile and gaze; each brow height,
-angle and shape; mouth open, width, smile and vowels; arms, hands and hand shape; hair and clothing springs.
+| Part of the file | Holds |
+| --- | --- |
+| `canvas`, `joints`, `eyes` | The visible area and the body, neck, head and eye centres, in metres |
+| `parts` | Each layer's role, picture, outline, points with depth, triangles, share of body, neck and head, hair swing |
+| `parts[].shapes` | Lids, brows, mouth and breath, as moves of single points |
+| `textures` | PNG pictures. Every triangle has its own place, so hidden skin and hair keep their real colour |
+| `limits`, `hair` | How far the head may turn, and how the hair springs back |
 
-| Quality | Meshes | Triangles | Textures |
-| --- | --- | --- | --- |
-| Light | 30 to 60 | up to 15,000 | 2K |
-| Standard | 60 to 160 | up to 60,000 | 4K |
-| Detailed | 160 to 300 | up to 150,000 | two 4K |
-
-For comparison, the ClaudeCode_UT demonstration shows 157 parts, 118,543 vertices and 108 parameters.
+Values: head yaw, pitch and roll; body yaw, lean and breath; gaze; each eyelid; brows; mouth open, smile, frown, rounded
+and pressed. A file is checked when it is opened, and refused with a reason if anything does not add up.
 
 ## Runtime
+
+**Built so far:** a TypeScript player on WebGL2 with depth testing instead of clipping masks, seeded idle, pointer and
+microphone input. The Rust version, gamepad, webcam, arms and hands below are not built.
 
 `mo-puppet` in Rust computes deformation, springs and draw order. The page draws with WebGL2 and the Mac app uses the
 same page. The same crate builds the engine library. It has clipping masks, normal, add and multiply blending, texture
@@ -101,7 +99,7 @@ on the device. A neutral-pose button corrects for each face, and smoothing keeps
 | --- | --- |
 | Morphora puppet and web player | Yes |
 | Transparent video, picture sequence, sprite sheet | Yes |
-| [Inochi2D](https://github.com/Inochi2D/inochi2d) | Yes, open format. `inox2d` can help test but does not support animations yet |
+| [Inochi2D](https://github.com/Inochi2D/inochi2d) | Planned, not built. Open format. `inox2d` can help test but does not support animations yet |
 | Layered PSD | Yes, so artists can continue in other tools |
 | Unity and Godot | Through the engine library in phase 7 |
 | Transparent desktop and streaming window | Mac app |

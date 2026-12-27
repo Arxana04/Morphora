@@ -32,7 +32,7 @@
   "calibration": "missing_reviewed_examples",
   "frameMs": {
     "median": 16.69999999999891,
-    "p95": 16.700000000000728
+    "p95": 16.799999999999272
   },
   "calls": 8,
   "triangles": 56520,
@@ -80,7 +80,7 @@
     "packages/character-assembler/src/wind.ts": "8b29ab4fd4452016297df822df395a10ebd2ba362ba139d1b8b7691af4c6de63",
     "scripts/anya/anime-review.mjs": "fb3c708b47beaef8117733e4f2d14989e7873daa94536911fb1553a9d3abd04a",
     "scripts/anya/fit_twins.py": "fdcf557a71f8bda8a2ba8776577eeff00da640fa21ad7ddc172fd9081d94dd0e",
-    "styleguard/reference-assets/base-bodies/catalog.json": "9d33a946e8aa4bf6732d516e4f735ccdacd422070dd120aebdc7b09cdff43f8f",
+    "styleguard/reference-assets/base-bodies/catalog.json": "472a799282a34dd1721f63aec4f7b883b66c2f1d23c9741a1972283df9c8e334",
     "styleguard/packages/shared-types/preset.ts": "b2215a020260315f8908c0f675bbc50f1eea20919ea876a1ff7e3a6ab8b0e016",
     "styleguard/packages/physics-validator/clips.ts": "4a43b5ad994c75a7f8354d5d60c08a513fc29a0a50de20812f4cd5292e4e7675",
     "styleguard/packages/visual-style-validator/anime-v2.ts": "454b33f852666a8dea137e1afb4093b73fe93810a14ac38af293a071835afda0",
@@ -94,6 +94,6 @@
     "review/anya-anime-v2/skeleton.png": "f565b2bc38b3416a40d466e4bd6a636787cb9fa2dbfbcd004beb427fe3b2b8f3",
     "review/anya-anime-v2/presets.png": "f5468950609a97ae3d450efdd0648db95c27f7658a3bf14d3e5c001e3cd8ee20",
     "review/anya-anime-v2/motion.png": "4f9ff8429834d99560b67df1c056664a67b170363c5876c403fd6931a4ae8537",
-    "review/anya-anime-v2/motion.mp4": "601a82d49507bb94a54679f914e1bf253170e8030eff1ec6268062f4f4cedcf4"
+    "review/anya-anime-v2/motion.mp4": "5afcf15837eeebeec2f1cf43dbb36a43b8a08219a5451ed5fe8c16b0d069b5e7"
   }
 }

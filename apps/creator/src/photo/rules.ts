@@ -18,17 +18,17 @@ export interface Rule {
 // The limits say what looks the same side by side. They are goals, not what fitting usually reaches,
 // so a character can be good and still miss some. Do not loosen them to make a result pass.
 /** Outlines, lowest accepted overlap. */
-export const OVERLAP: Record<ViewName, number> = { body: 0.88, face: 0.92, headBack: 0.9, bodyBack: 0.88 };
+export const OVERLAP: Record<ViewName, number> = { body: 0.88, face: 0.92, headBack: 0.9, bodyBack: 0.88, bodySide: 0.88 };
 export const HAIR_OVERLAP = 0.85;
 /** Drawn eyes, brows and mouth: ink, white and color in the same places. */
 export const DRAWN_ALIKE = 0.6;
 /** Outline of cheeks, jaw and chin, in face widths. */
 export const JAW = 0.03;
 /** Landmarks, largest accepted distance in percent of the head height. */
-export const LANDMARKS: Record<ViewName, number> = { body: 8, face: 3, headBack: 8, bodyBack: 8 };
+export const LANDMARKS: Record<ViewName, number> = { body: 8, face: 3, headBack: 8, bodyBack: 8, bodySide: 8 };
 /** CIE76. Two colors this close look the same side by side in cel shading. */
 export const COLOR = 6;
-const VIEWS: Record<ViewName, string> = { body: 'the front', face: 'the face', headBack: 'the back of the head', bodyBack: 'the back' };
+const VIEWS: Record<ViewName, string> = { body: 'the front', face: 'the face', headBack: 'the back of the head', bodyBack: 'the back', bodySide: 'the side' };
 /** A part is judged where it is largest in the picture. */
 const CLEAREST: Record<ScorePart, ViewName[]> = {
   skin: ['face', 'body'], hair: ['face', 'body', 'headBack'], undercut: ['headBack', 'bodyBack'],
@@ -76,6 +76,11 @@ export function checkRules(analysis: PhotoAnalysis, fit: Measured, appearance: C
     if (value !== undefined) out.push(measured(`color.${part}`, `${PART_NAMES[part]} color`, value, COLOR, false, (v) => `difference ${v}`));
   }
   return [...out, ...details(analysis, appearance)];
+}
+
+/** A result that could not be measured, or lacks a rule the best one has, hides its misses. It is never the better one. */
+export function missing(rules: Rule[] | null, best?: Rule[] | null): boolean {
+  return !rules || !!best?.some(({ id }) => !rules.some((r) => r.id === id));
 }
 
 /** How far all rules together are missed. Fitting goes on while this shrinks. */

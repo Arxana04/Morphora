@@ -1,4 +1,4 @@
-import { newStudioConfig } from './newStudioConfig';
+import { newStudioConfig, onBody } from './newStudioConfig';
 
 import outfits from './outfits.json';
 import { create } from 'zustand';
@@ -22,6 +22,7 @@ import {
   getPresetById,
   FaceDesign,
   faceDesignSchema,
+  isAdultTemplate,
   HairDesign,
   hairDesignSchema,
   AuthoredHairEdit,
@@ -39,6 +40,7 @@ import {
   SavedCharacterRecord,
   sanitizeDisplayText,
   SECURITY_LIMITS,
+  proportionLimits,
 } from '@character-studio/shared-types';
 import {
   deleteCharacterRecord,
@@ -46,7 +48,9 @@ import {
   listSavedCharacters,
   renameCharacterRecord,
   saveCharacterRecord,
+  savedSections,
 } from '../storage/characterDb';
+import { adoptSections } from '../document/documentStore';
 
 const violetTwins = () => ({ assetId: 'anya_low_twins', assetVersion: '1.0.0' });
 
@@ -81,7 +85,7 @@ export type LightingPreset =
 export type CameraProjection = 'perspective' | 'orthographic';
 
 /** Sidebar sections: asset categories plus studio tools that are not assets. */
-export type StudioTool = 'imageTo3d' | 'assistant' | 'pose';
+export type StudioTool = 'imageTo3d' | 'assistant' | 'pose' | 'puppet';
 export type StudioSection = AssetCategory | StudioTool | 'outfits';
 
 export type PropPlacement = 'ground' | 'hand_r' | 'hand_l' | 'back' | 'head_top' | 'hips_l' | 'hips_r';
@@ -235,6 +239,7 @@ interface CreatorState {
   setHeadView: (view:string) => void;
   setShirt: (assetId: string, assetVersion: string) => void;
   setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string, resetShirt?: boolean, reset?: { hair: boolean; pants: boolean }) => void;
+  setBodyTemplate: (assetId: string, assetVersion: string) => void;
   setHeight: (height: number) => void;
   setMorph: (key: BodyMorphKey, value: number) => void;
   resetMorph: (key: BodyMorphKey) => void;
@@ -655,6 +660,9 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       }),
     ),
 
+  setBodyTemplate: (assetId, assetVersion) =>
+    set((state) => state.config.body.assetId === assetId ? {} : applyWithHistory(state, 'body:' + assetId, (prev) => onBody(prev, assetId, assetVersion))),
+
   setHeight: (height) =>
     set((state) => {
       const next = normalizeSliderValue(height, SECURITY_LIMITS.minHeightMeters, SECURITY_LIMITS.maxHeightMeters, 2);
@@ -701,8 +709,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     set((state) => {
       const next = normalizeSliderValue(
         value,
-        SECURITY_LIMITS.minProportionMultiplier,
-        SECURITY_LIMITS.maxProportionMultiplier,
+        ...proportionLimits(key),
         3,
       );
       if (next === null) return {};
@@ -800,6 +807,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       fresh.slots.upperClothing = { assetId: 'anya_crew_tee_v2', assetVersion: '2.0.0' };
       fresh.slots.lowerClothing = { assetId: 'anya_shorts_v2', assetVersion: '2.0.0' };
     }
+    if (bodyAssetId && isAdultTemplate(bodyAssetId)) Object.assign(fresh, onBody(fresh, bodyAssetId, fresh.body.assetVersion));
     set({
       hasEnteredStudio: true,
       selectedCategory: 'body',
@@ -887,6 +895,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       get().loadNewConfig(record.config, { clearHistory: true });
       return;
     }
+    adoptSections(record.config.characterId, savedSections(record));
     if (import.meta.env.DEV) {
       const saved = record as SavedCharacterRecord & { appliedSculpt?: SculptAppliedSnapshot };
       // The sculpt module is already loaded in dev, so this lands before the character mounts.

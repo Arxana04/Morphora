@@ -34,7 +34,10 @@ Read on 24 and 25 December 2026. Licences come from each repository. Check them 
 - **Shows:** a detailed stylised character built by an agent without a paid 3D generator.
 - **We take:** capture, make a target from the same camera, compare, fix. Close-ups of the face from several angles.
   A last pass for shadow and contrast.
-- **Limits:** one character by a skilled user. The project code is not published in the thread.
+- **Limits:** one character by a skilled user. The code was published later as
+  [Anime Pilot](https://github.com/andrewtdiz/anime-pilot) (MIT). Its reference pictures are not covered by that license.
+- **Used:** the computed paces and the springs for hair and cloth, see [Picture models](PICTURE_MODELS.md#movement).
+  Its toon lighting and drawn eyes were left out: a picture model already carries the shading and eyes of the picture.
 - **Goes to:** [Images to 3D](IMAGE_TO_3D.md#9-the-improvement-loop), P3.13.
 
 ### 4. Back physics: [SattyEth](https://x.com/SattyEth/status/2135684369608028252)
@@ -90,6 +93,7 @@ Read on 24 and 25 December 2026. Licences come from each repository. Check them 
 | [SkinTokens](https://github.com/VAST-AI-Research/SkinTokens), [UniRig](https://github.com/VAST-AI-Research/UniRig) | MIT | Rig imported creatures. Humans keep the Morphora rig |
 | [Puppeteer](https://github.com/Seed3D/Puppeteer) | Apache-2.0 | Research |
 | [Anny](https://github.com/naver/anny) | Apache-2.0 code. Some optional downloads are non-commercial | **Use** permitted parts |
+| [Asuka Create procedural body](https://x.com/asuka__create/status/2135553838740570586) | CC0, as stated in the post. Files not checked | **Learn** first. Adjustable female body without a head, about 145,000 polygons, so it needs a lighter mesh |
 | [MHR](https://github.com/facebookresearch/MHR) | Apache-2.0 | Second choice |
 | [SAM 3D Body](https://github.com/facebookresearch/sam-3d-body) | Own licence | Optional first estimate |
 | [MPFB2](https://github.com/makehumancommunity/mpfb2) | Mixed. Check each part | Learn |

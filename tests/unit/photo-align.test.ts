@@ -118,6 +118,13 @@ describe('fitting one body to several pictures', () => {
     { drawing: drawing(shape, { ...rest, arm: [90, 90] }), back: false },
     { drawing: drawing(shape, { ...rest, arm: [45, 45], leg: [6, 6] }), back: true },
   ];
+  it('finds hands on the hips, on both sides or one', async () => {
+    for (const stance of [{ ...rest, arm: [48, 48], elbow: [-100, -100] }, { ...rest, arm: [48, 15], elbow: [-100, 0] }] as Stance[]) {
+      const { views: [view] } = await fitBody([{ drawing: drawing({}, stance), back: false }], model([]));
+      expect(view!.outline.registered.full).toBeGreaterThan(0.94);
+      for (const side of [0, 1] as const) expect(Math.abs(view!.stance.elbow[side] - stance.elbow[side])).toBeLessThan(12);
+    }
+  });
   it('explains different poses by the poses, not by the shape', async () => {
     const fit = await fitBody(views({}), model(['arm', 'hip']));
     expect(fit.values.arm).toBeCloseTo(1, 1);

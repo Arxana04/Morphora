@@ -18,6 +18,20 @@ export interface Stance {
   lean: number;
 }
 
+/** Angles in degrees for a figure seen from its side. Positive is forwards. Both sides move alike. */
+export interface SideStance {
+  /** Upper arm away from straight down. */
+  arm: number;
+  /** Forearm relative to the upper arm. */
+  elbow: number;
+  /** Whole leg away from straight down. */
+  leg: number;
+  /** Upper body. */
+  lean: number;
+  /** Neck in front of the upper body, with the face kept level. */
+  neck?: number;
+}
+
 /** From eye heights back to the scene: metres per unit, the soles in the picture and in the scene, and the hips. */
 export interface ViewFrame { unit: number; ground: number; floor: number; x: number; z: number }
 
@@ -95,23 +109,64 @@ export class PosedFigure {
     this.points = new Float32Array(offset * 2);
   }
 
-  /** Brings the limbs into a stance. Call it after changing proportions, which resets the bones. */
-  pose(stance: Stance | null): void {
-    const { boneMap } = this.instance;
+  private reset(): void {
     for (const [bone, q] of this.rest) bone.quaternion.copy(q);
     this.rest.clear();
     this.instance.object3D.updateWorldMatrix(true, true);
+  }
+  /** Turns a bone around an axis of the scene. */
+  private turn(bone: THREE.Bone, axis: THREE.Vector3, angle: number): void {
+    if (!this.rest.has(bone)) this.rest.set(bone, bone.quaternion.clone());
+    const turn = new THREE.Quaternion().setFromAxisAngle(axis, angle), own = bone.getWorldQuaternion(new THREE.Quaternion());
+    bone.quaternion.copy(bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(turn).multiply(own));
+    bone.updateWorldMatrix(false, true);
+  }
+
+  /** Brings the limbs into a stance seen from the side. The arms keep their distance from the body. */
+  poseSide(stance: SideStance): void {
+    this.reset();
+    const { boneMap } = this.instance, axis = new THREE.Vector3(1, 0, 0), rad = THREE.MathUtils.degToRad;
+    const at = (b: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld);
+    // Turning around x by a positive angle moves what hangs down backwards.
+    const forwards = (a: THREE.Object3D, b: THREE.Object3D) => {
+      const d = at(b).sub(at(a));
+      return Math.atan2(d.z, -d.y);
+    };
+    if (boneMap.Spine && stance.lean) this.turn(boneMap.Spine, axis, rad(stance.lean));
+    if (boneMap.Neck && boneMap.Head && stance.neck) {
+      this.turn(boneMap.Neck, axis, rad(stance.neck));
+      this.turn(boneMap.Head, axis, -rad(stance.neck));
+    }
+    for (const side of RIGHT_FIRST) {
+      const upper = boneMap[`${side}UpperArm`], lower = boneMap[`${side}LowerArm`], hand = boneMap[`${side}Hand`];
+      if (upper && lower && hand) {
+        this.turn(upper, axis, forwards(upper, lower) - rad(stance.arm));
+        this.turn(lower, axis, forwards(lower, hand) - rad(stance.arm + stance.elbow));
+      }
+      const thigh = boneMap[`${side}UpperLeg`], foot = boneMap[`${side}Foot`];
+      if (thigh && foot && stance.leg) {
+        const flat = foot.getWorldQuaternion(new THREE.Quaternion());
+        this.turn(thigh, axis, -rad(stance.leg));
+        this.rest.set(foot, foot.quaternion.clone());
+        foot.quaternion.copy(foot.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(flat));
+        foot.updateWorldMatrix(false, true);
+      }
+    }
+  }
+
+  /** Brings the limbs into a stance. Call it after changing proportions, which resets the bones. */
+  pose(stance: Stance | null): void {
+    const { boneMap } = this.instance;
+    this.reset();
     if (!stance) return;
     const at = (b: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld);
-    const turn = new THREE.Quaternion(), own = new THREE.Quaternion(), parent = new THREE.Quaternion();
+    const parent = new THREE.Quaternion(), axis = new THREE.Vector3(0, 0, 1);
     /** Swings a bone in the picture plane by an angle, around the viewing axis. */
-    const swing = (bone: THREE.Bone, angle: number) => {
-      this.rest.set(bone, bone.quaternion.clone());
-      turn.setFromAxisAngle(new THREE.Vector3(0, 0, 1), angle);
-      bone.getWorldQuaternion(own);
-      bone.parent!.getWorldQuaternion(parent);
-      bone.quaternion.copy(parent.invert().multiply(turn).multiply(own));
-      bone.updateWorldMatrix(false, true);
+    const swing = (bone: THREE.Bone, angle: number) => this.turn(bone, axis, angle);
+    // A picture shows straight arms at their full length. An arm that rests towards the viewer would look too short in it.
+    const flatten = (bone: THREE.Bone, end: THREE.Object3D) => {
+      const d = at(end).sub(at(bone)), across = Math.hypot(d.x, d.y);
+      if (across > 1e-6) this.turn(bone, new THREE.Vector3(d.y / across, -d.x / across, 0), -Math.atan2(d.z, across));
     };
     if (boneMap.Spine && stance.lean) swing(boneMap.Spine, -THREE.MathUtils.degToRad(stance.lean));
     for (const [i, side] of RIGHT_FIRST.entries()) {
@@ -123,8 +178,10 @@ export class PosedFigure {
       const upper = boneMap[`${side}UpperArm`], lower = boneMap[`${side}LowerArm`], hand = boneMap[`${side}Hand`];
       if (upper && lower && hand) {
         const wanted = THREE.MathUtils.degToRad(stance.arm[i]!);
+        flatten(upper, lower);
         swing(upper, s * (wanted - direction(upper, lower)));
         // At the elbow 0 means straight, whatever the authored arm does.
+        flatten(lower, hand);
         swing(lower, s * (wanted + THREE.MathUtils.degToRad(stance.elbow[i]!) - direction(lower, hand)));
       }
       const thigh = boneMap[`${side}UpperLeg`], shin = boneMap[`${side}LowerLeg`], foot = boneMap[`${side}Foot`];

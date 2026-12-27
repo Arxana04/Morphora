@@ -14,7 +14,7 @@ import {
 } from '../aniguard/ninja';
 import { bakeCloth } from '../aniguard/cloth';
 import { solveVideo, VIDEO, type Frame } from '../aniguard/motion';
-import { resolveAssetUrl, sha256, type Dependency } from '@character-studio/shared-types';
+import { resolveAssetUrl, sha256, type Dependency, isAdultTemplate } from '@character-studio/shared-types';
 import { upperFitDrivers } from './upperFit';
 import { retargetSoma, type SomaMotion } from '@character-studio/motion-retarget';
 import { create } from 'zustand';
@@ -129,9 +129,12 @@ export function anyaPreviewClips(source: AnimationClip[]) {
   });
 }
 
+/** Bodies whose upper arm hangs straight down in bone space. */
+const clearsArms = (root: Object3D) => ['AnyaBody', 'AdultFemale', 'AdultMale'].some((name) => root.getObjectByName(name));
+
 /** The same clips the studio plays on Anya, so her GLB is not left without motion. */
 export async function adaptedFor(body: Dependency) {
-  return body.id === 'body_female_anya_v2' ? anyaPreviewClips(await clonePreviewClips()) : undefined;
+  return body.id === 'body_female_anya_v2' || isAdultTemplate(body.id) ? anyaPreviewClips(await clonePreviewClips()) : undefined;
 }
 
 const idleSets = new WeakMap<Object3D, AnimationClip[]>();
@@ -333,7 +336,7 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
           (clips ??= loadClips())
             .then((result) => {
               if (!disposed)
-                available = root.getObjectByName('AnyaBody') ? anyaPreviewClips(result) : result;
+                available = clearsArms(root) ? anyaPreviewClips(result) : result;
             })
             .catch((error) => {
               clips = undefined;
@@ -349,7 +352,7 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
       if (isNinja(clip) && available && !custom) {
         mixer.stopAllAction();
         current = '';
-        if (root.getObjectByName('AnyaBody') && !isSprint(clip) && !isIdle(clip)) {
+        if (clearsArms(root) && !isSprint(clip) && !isIdle(clip)) {
           useMotion.setState({ clip: '', playing: false });
           return;
         }

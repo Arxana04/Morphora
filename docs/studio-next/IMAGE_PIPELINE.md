@@ -96,8 +96,9 @@ Google's terms and FAQ, read on 25 December 2026, set clear lines.
 
 - The user signs in to Antigravity themselves. Morphora never sees the password or token.
 - Its built-in image tool uses Nano Banana 2, and the model cannot be chosen.
-- We found no documented promise about where headless runs save pictures. S2 tests that. Until then, Morphora accepts
-  only files it finds in the job folder and can verify.
+- Headless runs save pictures in the folder Antigravity keeps for that conversation, not in the job folder
+  ([S2](results/PHASE_2.md#s2-antigravity)). Morphora accepts only new, real picture files from the job folder or that
+  one conversation's folder.
 - Google may use interactions to improve products unless the user turns that off. Morphora shows this note before the
   first private picture is sent.
 - Usage limits belong to the user's plan. The studio shows how many pictures a job needs before it starts.
@@ -131,6 +132,10 @@ Every provider returns the same checked files, so the builders never know which 
 ## The reference set
 
 The studio plans only what is missing. A full 3D and puppet set is about 30 pictures.
+
+**In the studio today:** 13 main sheets, 3 of them for adults only, and 37 more that are folded away as extras. The builder
+reads the front, the back, the left side, the face and the back of the head. The others are kept as references for work by
+hand. Every hand sheet that shows the open hand must have five separate fingertips and the thumb on the correct side.
 
 | Group | Pictures | Used for |
 | --- | --- | --- |

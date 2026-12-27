@@ -9,7 +9,9 @@
 // another site cannot forge.
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { drawWithAntigravity, findAgy } from './antigravity.mjs';
 import {
   BRIDGE_PREFIX,
   COMMAND_TIMEOUTS_MS,
@@ -23,7 +25,8 @@ import {
   TOKEN_HEADER,
 } from './protocol.mjs';
 
-const MAX_BLOBS = 12;
+const MAX_BLOBS = 12, MAX_PROMPT = 8000;
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const BLOB_ID = /^[a-f0-9-]{36}$/;
 const TAB_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const ALLOWED_BLOB_TYPES = new Set(['application/x-npz', 'model/gltf-binary', 'image/png', 'image/jpeg', 'image/webp']);
@@ -107,6 +110,7 @@ async function readJson(req, limit) {
 export function createAgentBridge(options) {
   const root = path.resolve(options.root);
   const stateFile = options.stateFile ?? path.join(root, STATE_DIR, STATE_FILE);
+  const draw = options.draw ?? drawWithAntigravity, canDraw = options.canDraw ?? (() => !!findAgy());
   const commandTimeoutMs = options.commandTimeoutMs ?? DEFAULT_COMMAND_TIMEOUT_MS;
   const token = options.token ?? randomBytes(24).toString('hex');
   const tokenBuffer = Buffer.from(token);
@@ -193,6 +197,7 @@ export function createAgentBridge(options) {
         projectRoot: root,
         browserConnected: browsers.length > 0,
         lastAgentAt: lastAgentAt || null,
+        antigravity: canDraw(),
       });
     }
 
@@ -243,6 +248,37 @@ export function createAgentBridge(options) {
       if (body.ok) entry.resolve(body.result ?? null);
       else entry.reject(Object.assign(new Error(String(body.error ?? 'Studio command failed.')), { status: 422 }));
       return sendJson(res, 200, { ok: true });
+    }
+
+    // Draws one picture with the user's own Antigravity command. The page asks only after the user allowed it there.
+    if (route === '/draw' && method === 'POST') {
+      if (!isSameOriginBrowser(req) || !LOOPBACK.has(req.socket?.remoteAddress ?? '')) return sendJson(res, 403, { error: 'Forbidden' });
+      const { prompt, references = [] } = await readJson(req, MAX_BLOB_BYTES);
+      if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > MAX_PROMPT) return sendJson(res, 400, { error: 'The description is empty or too long.' });
+      if (!Array.isArray(references) || references.length > 4) return sendJson(res, 400, { error: 'Send at most four reference pictures.' });
+      const halt = new AbortController();
+      // Closing the request, by Stop or by closing the page, ends the drawing too.
+      res.on('close', () => { if (!res.writableEnded) halt.abort(); });
+      const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'morphora-sheet-')));
+      try {
+        const files = references.map((url, i) => {
+          const [, type, data] = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(url)) ?? [];
+          if (!type) throw Object.assign(new Error('A reference picture could not be read.'), { status: 400 });
+          const file = path.join(folder, `reference-${i + 1}.${type === 'jpeg' ? 'jpg' : type}`);
+          fs.writeFileSync(file, Buffer.from(data, 'base64'), { mode: 0o600, flag: 'wx' });
+          return file;
+        });
+        const { file } = await draw({ prompt, references: files, folder, signal: halt.signal });
+        const picture = fs.readFileSync(file);
+        res.statusCode = 200;
+        res.setHeader('Content-Type', /png$/i.test(file) ? 'image/png' : /webp$/i.test(file) ? 'image/webp' : 'image/jpeg');
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.end(picture);
+      } catch (error) {
+        throw error?.code ? error : Object.assign(error, { status: error?.status ?? 422 });
+      } finally { fs.rmSync(folder, { recursive: true, force: true }); }
+      return;
     }
 
     const blobMatch = /^\/blobs\/([^/]+)$/.exec(route);
@@ -311,7 +347,10 @@ export function createAgentBridge(options) {
           res.end();
           return;
         }
-        sendJson(res, error?.status ?? 500, { error: error instanceof Error ? error.message : String(error) });
+        // Only errors written for the caller carry a status. Anything else may name files, so it stays in this terminal.
+        const told = Number.isInteger(error?.status);
+        if (!told) console.error('[morphora]', error);
+        sendJson(res, told ? error.status : 500, { error: told ? `${error.message}` : 'The studio server could not do this. Its terminal shows why.' });
       });
     },
     publish(url) {
@@ -336,7 +375,7 @@ export function createAgentBridge(options) {
       for (const session of sessions) session.end();
       for (const [id, entry] of pending) {
         clearTimeout(entry.timer);
-        entry.reject(new Error('The studio server shut down.'));
+        entry.reject(Object.assign(new Error('The studio server shut down.'), { status: 503 }));
         pending.delete(id);
       }
       for (const browser of browsers.splice(0)) browser.res.end();

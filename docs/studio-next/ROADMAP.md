@@ -12,8 +12,8 @@ Size: **S** one focused pull request, **M** two to four, **L** five or more, spl
 Short experiments with a yes or no answer. Results go in `docs/studio-next/results/` with the machine, commit, command
 and raw numbers. Experiment code is not merged into the product.
 
-**Status:** S1, S3 and S7 pass. S5 fails on licence history. S6 is partly answered. S2, S4 and P0.1 to P0.4 are open. See
-the [results](results/README.md).
+**Status:** S1, S3 and S7 pass. S5 fails on licence history. S6 is partly answered. P0.1 and P0.3 are done for body
+outlines. S2, S4, P0.2 and P0.4 are open. See the [results](results/README.md).
 
 | ID | Question | Pass | If it fails |
 | --- | --- | --- | --- |
@@ -35,6 +35,10 @@ the [results](results/README.md).
 **Exit:** all seven answers written down, and this plan updated to match.
 
 ## Phase 1. Rust core and first visible result
+
+**Status:** P1.2, P1.3 and P1.7 are done. P1.1 is built and waits for its first run on Linux. P1.9 has equal scores and
+meets its speed target in half the cases. The solver of P1.4 is done. Drawing it, and P1.6, wait for a body recorded as
+adult. See the [results](results/PHASE_1.md).
 
 | ID | Work | Size | Depends on | Done when |
 | --- | --- | --- | --- | --- |

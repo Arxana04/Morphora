@@ -221,6 +221,9 @@ importers:
       '@character-studio/character-assembler':
         specifier: workspace:*
         version: link:../../packages/character-assembler
+      '@character-studio/character-document':
+        specifier: workspace:*
+        version: link:../../packages/character-document
       '@character-studio/character-exporter':
         specifier: workspace:*
         version: link:../../packages/character-exporter
@@ -233,9 +236,15 @@ importers:
       '@character-studio/material-system':
         specifier: workspace:*
         version: link:../../packages/material-system
+      '@character-studio/mo-engine':
+        specifier: workspace:*
+        version: link:../../packages/mo-engine
       '@character-studio/motion-retarget':
         specifier: workspace:*
         version: link:../../packages/motion-retarget
+      '@character-studio/puppet':
+        specifier: workspace:*
+        version: link:../../packages/puppet
       '@character-studio/rigging':
         specifier: workspace:*
         version: link:../../packages/rigging
@@ -425,11 +434,27 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  packages/character-document:
+    dependencies:
+      '@character-studio/shared-types':
+        specifier: workspace:*
+        version: link:../shared-types
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   packages/character-exporter:
     dependencies:
       '@character-studio/character-assembler':
         specifier: workspace:*
         version: link:../character-assembler
+      '@character-studio/character-document':
+        specifier: workspace:*
+        version: link:../character-document
       '@character-studio/material-system':
         specifier: workspace:*
         version: link:../material-system
@@ -565,6 +590,12 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  packages/mo-engine:
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   packages/morphora-mcp: {}
 
   packages/motion-retarget:
@@ -598,6 +629,16 @@ importers:
       '@types/three':
         specifier: ^0.187.0
         version: 0.187.0
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+  packages/puppet:
+    dependencies:
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+    devDependencies:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3

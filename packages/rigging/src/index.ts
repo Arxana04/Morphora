@@ -409,6 +409,10 @@ export function applySkeletalProportions(
   scaleRestOffset('RightLowerArm', armMult);
   scaleRestOffset('RightHand', armMult);
 
+  // Eyes, jaw, face and hair hang on the head, so they grow with it.
+  const headBone = boneMap.Head, headRest = restMap.get('Head');
+  if (headBone && headRest) headBone.scale.copy(headRest.scale).multiplyScalar(proportions.headSize ?? 1);
+
   // Hand & Foot uniform scaling (no parent shear)
   for (const handName of ['LeftHand', 'RightHand'] as const) {
     const bone = boneMap[handName];

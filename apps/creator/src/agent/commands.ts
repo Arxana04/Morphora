@@ -1,6 +1,7 @@
 // Studio commands invoked by AI agents through the MCP bridge. Every handler
 // validates its arguments, goes through the same store actions as the UI, and
 // returns plain JSON.
+import { sheetCommands } from '../sheets/commands';
 import {
   BODY_MORPH_DEFINITIONS,
   BODY_PRESETS,
@@ -51,8 +52,9 @@ import {
   type HairStyleId,
   type PoseClip,
   type PosePatch,
+  isRiggedBody,
 } from '@character-studio/shared-types';
-import { exportCharacterConfigJson } from '@character-studio/character-exporter';
+import { projectJson } from '../runtime/exporting';
 import { exportCurrentCharacterGlb } from '../runtime/runtimeBridge';
 import { GENERATED, seekMotion, useMotion } from '../runtime/alexMotion';
 import { generate, generatorStatus, playSomaMotion } from '../runtime/generators';
@@ -67,6 +69,7 @@ import { navigate, parseRoute } from '../site/router';
 import { analyzePictures, applyCharacter, describeFit, describeScores, planCharacter, scoreViews } from '../photo/photoCharacter';
 import { describeRules } from '../photo/rules';
 import { PICTURE_VIEWS } from '../photo/pictures';
+import { setTissue, tissueAccessNow, tissueNow, type TissuePatch } from '../document/tissueGate';
 import { describeMatch } from '../photo/wardrobe';
 
 type Args = Record<string, unknown>;
@@ -429,7 +432,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
     if (![1, 2, 3].includes(rounds)) fail('"rounds" must be 1, 2 or 3.');
     if (args.blobId !== undefined) await COMMANDS.set_reference_image!(args);
     if (args.scoreOnly !== undefined && typeof args.scoreOnly !== 'boolean') fail('"scoreOnly" must be true or false.');
-    const labeled = { face: args.faceBlobId, headBack: args.headBackBlobId, bodyBack: args.bodyBackBlobId };
+    const labeled = { face: args.faceBlobId, headBack: args.headBackBlobId, bodyBack: args.bodyBackBlobId, side: args.sideBlobId };
     const files = await Promise.all((Object.keys(labeled) as (keyof typeof labeled)[]).filter((view) => labeled[view] !== undefined)
       .map(async (view) => ({ view, name: PICTURE_VIEWS[view], blob: await fetchBlob(labeled[view]) })));
     // A second call with the same views replaces them.
@@ -548,7 +551,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
     await ensureStudio();
     await waitForStudioIdle();
     const { assetId } = useCreatorStore.getState().config.body;
-    if (!supportsFaceDesign(assetId)) fail('Posing needs the Alex V2 or Anya V2 body.');
+    if (!isRiggedBody(assetId)) fail('Posing needs the Alex V2 or Anya V2 body.');
     // The rig follows a newly loaded body on the next drawn frame.
     for (let tries = 0; tries < 150; tries++) {
       await sleep(100);
@@ -682,9 +685,22 @@ export const COMMANDS: Record<string, CommandHandler> = {
       inPlace: generated?.inPlace, loop: generated?.loop, playing, at: fraction, hint: 'Pass "at" (0..1) and call morphora_screenshot to inspect a moment.' };
   },
 
+  /** Refusals come from the adult-only rule. An age or a confirmation is not an argument here. */
+  async tissue_motion(args) {
+    const unknownKeys = Object.keys(args).filter((key) => key !== 'enabled' && key !== 'regions');
+    if (unknownKeys.length) fail(`Unknown field(s): ${unknownKeys.join(', ')}.${unknownKeys.some((key) => /age|adult|identity|confirm/i.test(key)) ? ' Only the user can state an age, in the studio.' : ''}`);
+    if (args.enabled !== undefined && typeof args.enabled !== 'boolean') fail('"enabled" must be true or false.');
+    if (args.regions !== undefined && (!args.regions || typeof args.regions !== 'object' || Array.isArray(args.regions))) fail('"regions" must be an object.');
+    if (Object.keys(args).length) setTissue(args as TissuePatch);
+    const { allowed, reason } = tissueAccessNow();
+    return { ...tissueNow(), allowed, ...(reason && { reason }) };
+  },
+
+  ...sheetCommands(fetchBlob, blobToDataUrl),
+
   async export_character(args) {
     const { config } = useCreatorStore.getState();
-    if (args.format === 'json') return { json: exportCharacterConfigJson(config) };
+    if (args.format === 'json') return { json: projectJson(config) };
     if (args.format !== 'glb') fail('"format" must be "json" or "glb".');
     await ensureStudio();
     await waitForStudioIdle();
@@ -721,6 +737,14 @@ export function describeCommand(command: string, args: Args): string {
       return args.reset ? 'Reset the face' : 'Shaped the face';
     case 'pose':
       return args.check ? 'Checked every movement' : args.animation ? 'Animated the character' : args.list ? 'Listed joints' : 'Posed the character';
+    case 'tissue_motion':
+      return Object.keys(args).length ? 'Changed soft-tissue motion' : 'Read soft-tissue motion';
+    case 'sheet_plan':
+      return 'Read the character sheets';
+    case 'sheet_submit':
+      return 'Handed in a character sheet';
+    case 'sheet_task':
+      return 'Started drawing a character sheet';
     case 'design_outfit':
       return args.remove ? 'Removed designed clothing' : 'Designed clothing';
     case 'play_motion':

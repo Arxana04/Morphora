@@ -83,7 +83,7 @@ Versions seen on crates.io on 25 December 2026. Pin them in `Cargo.lock` and che
 | PSD reading | `psd` 0.3.5 | Test masks, groups and blend modes early. Keep a TypeScript reader as fallback |
 | UV unwrapping | Small binding to [xatlas](https://github.com/jpcy/xatlas) | The `xatlas-rs` crate dates from 2019 |
 | Collision shapes | `parry3d` 0.31.1 | Queries only. Our own solvers do the physics |
-| Browser bindings | `wasm-bindgen` 0.2.130 | |
+| Browser bindings | Plain exported functions | `wasm-bindgen` 0.2.130 if the interface outgrows them |
 | Mac shell | `tauri` 2.13.1 | |
 | Local AI in Rust | `ort`, `candle` or `mlx-rs` | Only for small models. `ort` has no stable release yet |
 

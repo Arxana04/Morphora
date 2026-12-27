@@ -1,3 +1,5 @@
+import { characterFileJson } from '@character-studio/character-document';
+import { sectionsFor } from '../document/documentStore';
 import { exportCharacterConfigJson, validateExportedGlb } from '@character-studio/character-exporter';
 import type { CharacterConfig } from '@character-studio/shared-types';
 import { download, fileName } from './capture';
@@ -52,7 +54,9 @@ export const update = (delta) => mixer.update(delta);
 }
 
 export const characterJson = (config: CharacterConfig) => exportCharacterConfigJson(config);
-export const downloadJson = () => download(new Blob([characterJson(useCreatorStore.getState().config)], { type: 'application/json' }), fileName('json'));
+/** The file that opens again in Morphora, with everything the studio knows about the character. */
+export const projectJson = (config: CharacterConfig) => characterFileJson(config, sectionsFor(config));
+export const downloadJson = () => download(new Blob([projectJson(useCreatorStore.getState().config)], { type: 'application/json' }), fileName('json'));
 
 /** Exports, validates and downloads the character. */
 export async function downloadGlb() {
