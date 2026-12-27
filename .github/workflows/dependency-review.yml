@@ -33,7 +33,7 @@ jobs:
         if: steps.graph.outputs.enabled == 'true'
         with:
           persist-credentials: false
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/dependency-review-action@v5
         if: steps.graph.outputs.enabled == 'true'
         with:
           fail-on-severity: high
