@@ -40,6 +40,9 @@ outlines. S2, S4, P0.2 and P0.4 are open. See the [results](results/README.md).
 meets its speed target in half the cases. The solver of P1.4 is done. Drawing it, and P1.6, wait for a body recorded as
 adult. See the [results](results/PHASE_1.md).
 
+**P1.8 is partly done.** The [Mac app](../../apps/desktop/README.md) opens, edits and saves characters and recovers unsaved work.
+Signing for other Macs and updates are open. Signing needs an Apple Developer ID.
+
 | ID | Work | Size | Depends on | Done when |
 | --- | --- | --- | --- | --- |
 | P1.1 | Cargo workspace, CI for format, lint, tests, WebAssembly and licences | M | – | CI runs on Mac and Linux |

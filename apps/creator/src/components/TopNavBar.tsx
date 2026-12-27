@@ -15,6 +15,7 @@ import {
   Undo2,
   Upload,
 } from 'lucide-react';
+import { inMacApp, leaving } from '../desktop/app';
 import { MorphoraWordmark } from '../brand/MorphoraLogo';
 import { copyGameCode, downloadGlb } from '../runtime/exporting';
 import { useCreatorStore } from '../store/useCreatorStore';
@@ -86,6 +87,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   };
 
   const handleSave = async () => {
+    if (inMacApp()) return (await import('../desktop/desktop')).run('save');
     try {
       await saveCurrentCharacter();
       setSaveFeedback('Saved');
@@ -112,7 +114,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
         </a>
         <button
           type="button"
-          onClick={returnToStartScreen}
+          onClick={() => leaving(returnToStartScreen)}
           title="Back to start"
           className="rounded-md cursor-pointer hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF]"
         >
@@ -154,7 +156,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
         <button
           type="button"
           data-testid="btn-new-character"
-          onClick={returnToStartScreen}
+          onClick={() => leaving(returnToStartScreen)}
           className="h-8 px-2.5 rounded-lg text-xs text-[#F5F3FB] hover:bg-white/[0.05] flex items-center gap-1.5 cursor-pointer transition-colors"
           title="Select Base Archetype (Male / Female / Non-Human)"
         >
