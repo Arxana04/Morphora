@@ -87,7 +87,7 @@ export function StudioLights({preset = 'neutralStudio', showShadows = true}: {
   useFrame(() => {
     if (drawn.current || !scene.environment) return;
     drawn.current = true;
-    scene.environment.pmremVersion = 0;
+    (scene.environment as { pmremVersion: number }).pmremVersion = 0;
   });
   useLayoutEffect(() => {
     const { environment } = scene;
