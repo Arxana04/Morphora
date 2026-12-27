@@ -33,6 +33,7 @@ import {
   useCreatorStore,
 } from '../store/useCreatorStore';
 import { getCreatorAssembler } from '../runtime/runtimeBridge';
+import { keepWholePixels } from '../runtime/wholePixels';
 
 import { StudioLights } from './StudioLights';
 import { RealisticStage } from './RealisticStage';
@@ -726,6 +727,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
           shadows
           dpr={cast?.dense ? Math.min(1, dpr) : dpr}
           gl={{ antialias: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping }}
+          onCreated={({ gl }) => keepWholePixels(gl)}
         >
           <color attach="background" args={[viewportBackground]} />
           <CharacterScene
