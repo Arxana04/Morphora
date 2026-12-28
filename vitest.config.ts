@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
@@ -31,6 +32,8 @@ export default defineConfig({
     ],
   },
   test: {
+    // Leave CPU capacity for builds and other local work during the unit suite.
+    maxWorkers: Math.max(1, Math.min(4, availableParallelism() - 1)),
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.ts'],
   },

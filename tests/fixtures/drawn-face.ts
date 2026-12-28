@@ -45,11 +45,17 @@ export function drawFace({
   const data = new Uint8ClampedArray(width * height * 4);
   const unit = fullBody ? height / 15.5 : size / 6;
   const cx = width / 2, cy = fullBody ? unit * 1.9 : size * 0.42;
-  const put = (x: number, y: number, [r, g, b]: RGB, a = 255) => data.set([r, g, b, a], (y * width + x) * 4);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+  const put = (x: number, y: number, [r, g, b]: RGB, a = 255) => {
+    const i = (y * width + x) * 4;
+    data[i] = r; data[i + 1] = g; data[i + 2] = b; data[i + 3] = a;
+  };
+  if (background !== 'clear' && background !== 'busy') {
+    const paper = rgb(background);
+    for (let x = 0; x < width; x++) put(x, 0, paper);
+    for (let y = 1; y < height; y++) data.copyWithin(y * width * 4, 0, width * 4);
+  } else for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     if (background === 'clear') put(x, y, [(x * 37) % 256, (y * 91) % 256, (x * y) % 256], 0); // garbage color under alpha 0
     else if (background === 'busy') put(x, y, [[40, 110, 70], [70, 90, 160], [150, 160, 60], [30, 40, 60]][((x >> 4) * 7 + (y >> 4) * 3) % 4]! as unknown as RGB);
-    else put(x, y, rgb(background));
   }
   // Shapes are tested in face units: u right, v down from between the eyes.
   const paint = (color: string, inside: (u: number, v: number) => boolean) => {

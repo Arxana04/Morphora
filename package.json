@@ -25,6 +25,7 @@
     "test:watch": "vitest",
     "test:engine": "node scripts/check-engine.mjs",
     "bench:body": "node tests/bench/run.mjs",
+    "bench:sculpt": "vitest run -c vitest.bench.config.ts tests/bench/mesh-sculpt.bench.test.ts --maxWorkers=1",
     "test:sdk": "node apps/creator/tests/sdk.mjs && cd styleguard && node --import tsx check-runtime.mjs",
     "test:e2e": "playwright test",
     "check": "pnpm typecheck && pnpm test",
