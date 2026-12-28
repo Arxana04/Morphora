@@ -12,7 +12,7 @@ const out = path.join(root, 'test-results/bench', side), parts = Math.max(1, Mat
 fs.rmSync(out, { recursive: true, force: true });
 const codes = await Promise.all(Array.from({ length: parts }, (_, i) => new Promise((done) => {
   let said = '';
-  const child = spawn(process.execPath, [path.join(root, 'node_modules/vitest/vitest.mjs'), 'run', '-c', 'vitest.bench.config.ts', '--reporter=dot'], {
+  const child = spawn(process.execPath, [path.join(root, 'node_modules/vitest/vitest.mjs'), 'run', '-c', 'vitest.bench.config.ts', 'tests/bench/body.bench.test.ts', '--reporter=dot'], {
     cwd: root, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_NO_WARNINGS: '1', BENCH_OUT: out, BENCH_PARTS: String(parts), BENCH_PART: String(i), BENCH_SIDE: side },
   });
   for (const stream of [child.stdout, child.stderr]) stream.on('data', (text) => { said += text; });

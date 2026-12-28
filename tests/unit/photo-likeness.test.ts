@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Readings that bring a character closer to a photo-like picture. Each has an original example it must
 // recognize and one it must leave alone.
 import { describe, expect, it } from 'vitest';
@@ -159,8 +160,11 @@ describe('which way a face looks', () => {
 });
 
 describe('the neckline', () => {
+  const base = () => analyzePhoto(drawFace({ fullBody: true, size: 700, background: '#8FA6B8' })).analysis;
+  let original: ReturnType<typeof base>;
   const read = (collar: 'none' | 'crew' | 'stand', closure: 'hidden' | 'open' = 'hidden') => {
-    const { analysis } = analyzePhoto(drawFace({ fullBody: true, size: 700, background: '#8FA6B8' }));
+    original ??= base();
+    const analysis = structuredClone(original);
     Object.assign(analysis.outfit.design.top!, { collar, closure });
     return analysis;
   };
