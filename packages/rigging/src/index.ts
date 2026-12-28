@@ -443,3 +443,4 @@ export function resolveSocketParent(
     offset: new THREE.Vector3(...def.localOffset),
   };
 }
+export * from './presence.js';

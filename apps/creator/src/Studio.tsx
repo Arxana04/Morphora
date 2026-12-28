@@ -1,3 +1,7 @@
+import { createPortal } from 'react-dom';
+import { useLiveCard } from './presence/useLiveCard';
+import {usePresence} from './presence/CharacterDialogue';
+import {director} from './presence/director';
 import {idleLabel,idles} from './aniguard/idle';
 import { ATTACK } from './aniguard/attack';
 import { NINJA_SPRINT, NINJA_JUMP, NINJA_IDLE } from './aniguard/ninja';
@@ -34,6 +38,8 @@ type DevSection = 'anatomy' | 'sculpt' | 'skeleton' | 'weights' | 'measurements'
 
 /** The character studio (route `#/studio`). Loaded on demand. */
 const Studio: React.FC = () => {
+  const phase=usePresence();
+  const holding=phase==='CHARACTER_SELECTED'||phase==='STUDIO_TRANSITION';
   const [leftWidth, setLeftWidth] = useState(210);
   const [rightWidth, setRightWidth] = useState(320);
   const [modal, setModal] = useState<'library' | 'import' | 'export' | null>(null);
@@ -90,6 +96,13 @@ const Studio: React.FC = () => {
   const setCameraProjection = useCreatorStore((s) => s.setCameraProjection);
 
   const hasEnteredStudio = useCreatorStore((s) => s.hasEnteredStudio);
+  const [selectedCard, selectCard] = useState<'male' | 'female'>('male');
+  const sculpting = !!(import.meta.env.DEV && devSculptOpen && devSculptMod);
+  const cards = {
+    male: useLiveCard(hasEnteredStudio && selectedCard === 'male', sculpting),
+    female: useLiveCard(hasEnteredStudio && selectedCard === 'female', sculpting),
+  };
+  const live = cards[selectedCard];
   // "New character" from inside the studio returns to the archetype picker, not the menu.
   useEffect(() => {
     if (hasEnteredStudio) setEntryView('create');
@@ -204,6 +217,10 @@ const Studio: React.FC = () => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!hasEnteredStudio) return;
+      if (director.phase === 'AWAITING_NAME' && e.key === 'Escape' && !modal && !search) {
+        director.skip();
+        return;
+      }
       const target = e.target as HTMLElement | null;
       const command = (e.metaKey || e.ctrlKey) && !e.altKey;
       if (command && e.key.toLowerCase() === 'k') {
@@ -286,7 +303,8 @@ const Studio: React.FC = () => {
 
   return (
     <StudioTheme>
-      {!hasEnteredStudio ? (
+      {(!hasEnteredStudio||holding)&&<div inert={holding} className={holding?'picker-out'+(phase==='STUDIO_TRANSITION'?' ready':''):''}>
+      {
         entryView === 'home' ? (
           <HomeScreen
             onImport={() => setModal('import')}
@@ -298,6 +316,8 @@ const Studio: React.FC = () => {
         ) : (
           <StartScreen
             key={entryView}
+            cardRefs={{male: cards.male.setCard, female: cards.female.setCard}}
+            selectCard={selectCard}
             initialLibrary={entryView === 'create' ? null : 'anime'}
             motion={entryView === 'motion'}
             onBackToHome={() => setEntryView('home')}
@@ -305,7 +325,8 @@ const Studio: React.FC = () => {
             onOpenImport={() => replaceFrom('import')}
           />
         )
-      ) : (
+      }</div>}
+      {hasEnteredStudio && (
         <div className="human-editor h-screen w-screen flex flex-col bg-[#07060b] text-[#F5F3FB] overflow-hidden">
           <TopNavBar
             onOpenLibrary={() => replaceFrom('library')}
@@ -348,15 +369,7 @@ const Studio: React.FC = () => {
                 <span className="my-6 w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-[#7C5CFF]/70" />
               </div>
 
-              <Viewport3D
-                devAnatomyEnabled={import.meta.env.DEV && devAnatomyOpen}
-                devAnatomyClay={import.meta.env.DEV && devAnatomyClay}
-                onToggleDevAnatomy={import.meta.env.DEV ? toggleDevAnatomy : undefined}
-                devSculptEnabled={false}
-                devSculptClay={false}
-                onToggleDevSculpt={import.meta.env.DEV ? toggleDevSculpt : undefined}
-                onDevInstanceChange={import.meta.env.DEV ? setDevInstance : undefined}
-              />
+              <div className="studio-viewport-slot flex-1 min-w-0 h-full" ref={live.studio} />
 
               {/* Right Resize Handle */}
               <div
@@ -387,7 +400,22 @@ const Studio: React.FC = () => {
         </div>
       )}
 
-      {modal === 'library' && <SavedLibraryModal onClose={() => setModal(null)} />}
+      {(['male','female'] as const).map(gender => {
+        const card = cards[gender];
+        if (!card.mounted || (hasEnteredStudio && card !== live)) return null;
+        return createPortal(
+              <Viewport3D
+                cardPreview={hasEnteredStudio ? undefined : gender}
+                devAnatomyEnabled={import.meta.env.DEV && devAnatomyOpen}
+                devAnatomyClay={import.meta.env.DEV && devAnatomyClay}
+                onToggleDevAnatomy={import.meta.env.DEV ? toggleDevAnatomy : undefined}
+                devSculptEnabled={false}
+                devSculptClay={false}
+                onToggleDevSculpt={import.meta.env.DEV ? toggleDevSculpt : undefined}
+                onDevInstanceChange={import.meta.env.DEV ? setDevInstance : undefined}
+              />, card.host, gender);
+      })}
+      {modal === 'library'  && <SavedLibraryModal onClose={() => setModal(null)} />}
       {modal === 'import' && <ImportModal onClose={() => setModal(null)} />}
       {modal === 'export' && <ExportModal onClose={() => setModal(null)} />}
       {search && hasEnteredStudio && (

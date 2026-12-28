@@ -4,11 +4,11 @@ import type { FacePose } from '@character-studio/shared-types';
 const { smoothstep } = THREE.MathUtils;
 
 /** Shapes the face rig adds to the body mesh. They export as ordinary morph targets. */
-export const faceShapes = ['noseSneer', 'cheekPuff'] as const;
+export const faceShapes = ['noseSneer', 'cheekPuff', 'mouthSmileLeft', 'mouthSmileRight', 'mouthWide'] as const;
 
 /**
  * The V2 bodies ship a jaw bone that no skin follows. This hands it the chin and
- * lower lip and adds two small shapes. At rest every vertex stays where it was.
+ * lower lip and adds relative expression shapes. At rest every vertex stays where it was.
  */
 export function rigFace(root: THREE.Object3D, owned: THREE.BufferGeometry[]): void {
   root.updateMatrixWorld(true);
@@ -56,6 +56,18 @@ export function rigFace(root: THREE.Object3D, owned: THREE.BufferGeometry[]): vo
         joints.setComponent(i, free, jaw);
         weights.setComponent(i, free, share);
       }
+      // Lift each lip corner into the adjoining cheek in head space. Use the
+      // same portrait landmarks as the jaw, independent of vertex ordering.
+      const front = own * smoothstep(p.z, 0.04, 0.075);
+      const corner = front * (1 - smoothstep(Math.hypot(Math.abs(p.x) - 0.022, p.y - mouth), 0.004, 0.033));
+      if (corner) {
+        const left = smoothstep(p.x, -0.012, 0.012);
+        d.set(Math.sign(p.x)*0.0014, 0.0036, 0.0009).multiplyScalar(corner).applyMatrix3(toMesh);
+        shapes[2]!.setXYZ(i, d.x*left, d.y*left, d.z*left);
+        shapes[3]!.setXYZ(i, d.x*(1-left), d.y*(1-left), d.z*(1-left));
+      }
+      const lip = front * (1 - smoothstep(Math.hypot(p.x, 1.6*(p.y-mouth)), 0.01, 0.04));
+      if (lip) shapes[4]!.setXYZ(i, ...d.set(p.x*0.15*lip,0,-0.0018*lip).applyMatrix3(toMesh).toArray());
       const bridge = own * (1 - smoothstep(Math.abs(p.x), 0.004, 0.018)) * (1 - smoothstep(Math.abs(p.y - nose), 0.006, 0.02)) * smoothstep(p.z, 0.05, 0.09);
       if (bridge) shapes[0]!.setXYZ(i, ...d.set(0, 0.0032 * bridge, 0.0008 * bridge).applyMatrix3(toMesh).toArray());
       const cheek = own * (1 - smoothstep(Math.hypot(Math.abs(p.x) - 0.047, p.y - mouth - 0.004, (p.z - 0.07) * 0.5), 0.004, 0.034));
@@ -67,6 +79,7 @@ export function rigFace(root: THREE.Object3D, owned: THREE.BufferGeometry[]): vo
     const targets = geometry.morphAttributes.position, names = mesh.morphTargetDictionary, values = mesh.morphTargetInfluences;
     if (!geometry.morphTargetsRelative || !targets || !names || !values) return;
     for (const shape of shapes) {
+      if (names[shape.name] !== undefined) continue;
       names[shape.name] = targets.length;
       targets.push(shape);
       geometry.morphAttributes.normal?.push(new THREE.Float32BufferAttribute(new Float32Array(shape.count * 3), 3));
