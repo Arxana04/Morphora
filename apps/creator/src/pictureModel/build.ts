@@ -8,8 +8,8 @@ import type { PictureSplit } from '../puppet/picture/split';
 import { drawnHand, modelHand } from './hands';
 import { across, closeGaps, findArm, findHem, findLegs, trimHem, type Limb } from './limbs';
 import { bestShift, extent, label, palette, shift, spans, type Span, type View } from './views';
-import { peeking, takeTail } from './tail';
 import { soleColor, soleSurface } from './sole';
+import { peeking, takeSideTails, takeTail, type Cut, type TailRow } from './tail';
 import { steady, tube, type Chart, type Look, type Ring, type Surface } from './tube';
 
 export interface Texture { width: number; height: number; data: Uint8ClampedArray }
@@ -57,7 +57,7 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
       const b = bind([s.positions[3 * i]!, s.positions[3 * i + 1]!, s.positions[3 * i + 2]!], s.along[2 * i]!, s.along[2 * i + 1]!).filter((v) => v[1] > 0.002).sort((a, c) => c[1] - a[1]).slice(0, 4), sum = b.reduce((t, v) => t + v[1], 0);
       b.forEach(([joint, v], k) => { joints[4 * i + k] = JOINTS.indexOf(joint); weights[4 * i + k] = v / sum; });
     }
-    pieces.push({ name, texture, positions, uvs: Float32Array.from(s.uvs), indices: s.indices, joints, weights, shapes, outline: !/^(Hair (tail |lock left |lock right |)(front|back|left|right)|Body|Neck|Ornament|(Left|Right) (arm|leg|hand)|Head back|Face$)/.test(name) ? 0 : s.flat ?? s.indices.length });
+    pieces.push({ name, texture, positions, uvs: Float32Array.from(s.uvs), indices: s.indices, joints, weights, shapes, outline: !/^(Hair (tail |left tail |right tail |lock left |lock right |)(front|back|left|right)|Body|Neck|Ornament|(Left|Right) (arm|leg|hand)|Head back|Face$)/.test(name) ? 0 : s.flat ?? s.indices.length });
   };
 
   // What is hair, and what is worn in it.
@@ -86,15 +86,17 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
   for (let i = 0; i < n; i++) { const y = Math.floor(i / w), x = i % w; if (hairFront[i] && y > chin - 0.05 * u && Math.abs(x - axis) < 0.95 * half && labOf(hairArt, i)[0] < lightHair - 14) behind[i] = 1; }
   for (const part of chunksOf(behind, w)) if (part.length < 0.02 * u * u) for (const i of part) behind[i] = 0;
 
-  // Long locks in front of the shoulders lie on the clothes as a layer of their own.
-  const chestFrom = Math.round(neck.y + 0.12 * u), chest = Uint8Array.from(hairFront, (v, i) => Number(v && !behind[i] && !split.far?.[i] && Math.floor(i / w) >= chestFrom));
-  for (const part of chunksOf(chest, w)) if (part.length < 0.01 * u * u) for (const i of part) chest[i] = 0;
-  const overChest = [1, -1].some((s) => { let c = 0; for (let i = 0; i < n; i++) if (chest[i] && s * ((i % w) - axis) > 0) c++; return c > 0.15 * u * u; });
   const restColors = [...sample(maskOf(bodyArt), bodyArt), ...sample(extraFront, hairArt), ...sample(faceMask, faceArt)], hairSet = [...main, ...palette(sample(hairFront, hairArt, -1), 5)], otherSet = palette(restColors, 9), colors = { hair: hairSet, crown: [...main, ...palette(sample(Uint8Array.from(hairFront, (v, i) => Number(v && Math.floor(i / w) < chin)), hairArt, -1), 5)], other: otherSet };
   const back: View | null = others.back ? label(shift(others.back, bestShift(front, others.back)), colors, u, chin) : null;
   const calf = (a: Art) => { const s = spans(maskOf(a), w, h); let sum = 0, k = 0; for (let y = Math.round(soles - 0.16 * tall); y < soles - 0.07 * tall; y++) if (s[y]) { sum += (s[y]![0] + s[y]![1]) / 2; k++; } return k ? sum / k : w / 2; };
   const sideView = (a?: Art) => (a ? label(shift(a, w / 2 - calf(a)), colors, u, chin) : null), left = sideView(others.left), right = sideView(others.right), side = left ?? right, zero = w / 2;
-  const tail = takeTail(back, left, right, u, frame.y);
+  // Two tails at the sides go first. Seen from the side, one of them could pass for a braid.
+  const twins = takeSideTails({ ...front, hair: hairFront, extra: extraFront }, back, left, right, u, { x: frame.x, eyes: frame.y, chin, half }) ?? [], tail = twins.length ? null : takeTail(back, left, right, u, frame.y);
+  for (const { cut: m } of twins) { const rim = grow(m, w, h, 0.03 * u); for (let i = 0; i < n; i++) if (rim[i] && hairAll[i]) { hairAll[i] = 0; behind[i] = 0; const bare = bodyArt.data[4 * i + 3]! < 128; if (bare) figure[i] = 0; front.data.set(bare ? [0, 0, 0, 0] : bodyArt.data.subarray(4 * i, 4 * i + 4), 4 * i); } }
+  // Long locks in front of the shoulders lie on the clothes as a layer of their own.
+  const chestFrom = Math.round(neck.y + 0.12 * u), chest = Uint8Array.from(hairFront, (v, i) => Number(v && !behind[i] && !split.far?.[i] && Math.floor(i / w) >= chestFrom));
+  for (const part of chunksOf(chest, w)) if (part.length < 0.01 * u * u) for (const i of part) chest[i] = 0;
+  const overChest = [1, -1].some((s) => { let c = 0; for (let i = 0; i < n; i++) if (chest[i] && s * ((i % w) - axis) > 0) c++; return c > 0.15 * u * u; });
   if (tail) { const out = peeking(tail, bodyArt.data, w, h, u, chin, hairSet, otherSet); for (let i = 0; i < n; i++) if (out[i] && bodyArt.data[4 * i + 3]) { bodyArt.data[4 * i + 3] = 0; front.data[4 * i + 3] = 0; figure[i] = 0; } }
   if (!back) notes.push('There is no picture of the back, so the back repeats the colours of the front.');
   if (!side) notes.push('There is no picture from the side, so the depth is estimated.');
@@ -277,13 +279,16 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
     for (const [chart, s] of Object.entries(t)) add(`Hair lock ${S} ${chart}`, chart === 'front' || chart === 'back' ? tf.id : ts.id, s, head);
   }
   // A braid or ponytail hangs by itself. Its upper end lies inside the hair.
-  if (tail) {
-    const step = Math.max(1, Math.round(0.03 * u)), own = tail.rows.filter((_, i) => i % step === 0 || i === tail.rows.length - 1), top = own[0]!, rings = own.map((q, i): Ring => { const last = i === own.length - 1 ? 0.3 : 1, d = (last * (q.z1 - q.z0)) / 2; return { x: (q.x0 + q.x1) / 2, y: q.y, z: (q.z0 + q.z1) / 2 - zero, half: Math.max(2, (last * (q.x1 - q.x0)) / 2), front: Math.max(2, d), back: Math.max(2, d) }; });
-    rings.unshift({ ...rings[0]!, y: top.y - 0.12 * u, half: 0.8 * rings[0]!.half, front: 0.8 * rings[0]!.front, back: 0.8 * rings[0]!.back });
-    const full = (a: Art, k: Mask) => { const wide = grow(k, w, h, 0.05 * u); return paint(fillArt(a, grow(k, w, h, -0.05 * u), wide), wide, false); }, tb = full(tail.back.art, tail.back.mask), sides = [tail.left ?? tail.right!, tail.right ?? tail.left!].map((v) => full(v.art, v.mask)), turned = (id: ReturnType<typeof paint>): Look => (p) => id.at(p[2] + zero, Math.max(p[1], top.y));
-    const t = tube(rings, { steps: 16, power: 2, rim: 42, charts: { front: (p) => tb.at(p[0], Math.max(p[1], top.y)), back: (p) => tb.at(p[0], Math.max(p[1], top.y)), left: turned(sides[0]!), right: turned(sides[1]!) } });
-    add('Hair tail front', tb.id, t.front!, head); add('Hair tail back', tb.id, t.back!, head); add('Hair tail left', sides[0]!.id, t.left!, head); add('Hair tail right', sides[1]!.id, t.right!, head);
-  }
+  const hangTail = (name: string, rows: TailRow[], faces: Cut[], flanks: Cut[], inward = 0) => {
+    const step = Math.max(1, Math.round(0.03 * u)), own = rows.filter((_, i) => i % step === 0 || i === rows.length - 1), top = own[0]!, rings = own.map((q, i): Ring => { const last = i === own.length - 1 ? 0.3 : 1, d = (last * (q.z1 - q.z0)) / 2; return { x: (q.x0 + q.x1) / 2, y: q.y, z: (q.z0 + q.z1) / 2 - zero, half: Math.max(2, (last * (q.x1 - q.x0)) / 2), front: Math.max(2, d), back: Math.max(2, d) }; });
+    rings.unshift({ ...rings[0]!, x: rings[0]!.x + inward, y: top.y - 0.12 * u, half: 0.8 * rings[0]!.half, front: 0.8 * rings[0]!.front, back: 0.8 * rings[0]!.back });
+    const full = ({ art: a, mask: k, from = 0 }: Cut) => { const wide = grow(k, w, h, 0.05 * u); return { ...paint(fillArt(a, grow(k, w, h, -0.05 * u), wide), wide, false), top: Math.max(top.y, from) }; }, looks = faces.map(full), sides = flanks.map(full), f = looks[0]!, b = looks.at(-1)!, l = sides[0]!, r = sides.at(-1)!;
+    const seen = (id: typeof f): Look => (p) => id.at(p[0], Math.max(p[1], id.top)), turned = (id: typeof f): Look => (p) => id.at(p[2] + zero, Math.max(p[1], id.top));
+    const t = tube(rings, { steps: 16, power: 2, rim: 42, charts: { front: seen(f), back: seen(b), left: turned(l), right: turned(r) } });
+    add(`${name} front`, f.id, t.front!, head); add(`${name} back`, b.id, t.back!, head); add(`${name} left`, l.id, t.left!, head); add(`${name} right`, r.id, t.right!, head);
+  };
+  if (tail) hangTail('Hair tail', tail.rows, [tail.back], [tail.left ?? tail.right!, tail.right ?? tail.left!]);
+  for (const t of twins) hangTail(`Hair ${t.sign > 0 ? 'left' : 'right'} tail`, t.rows, [{ art: hairArt, mask: t.front }, t.back], [t.side], -0.2 * u * t.sign);
 
   // Things worn in the hair stand out to the sides. Their front outline gives the length, the side picture the round.
   for (const sign of [1, -1] as const) {
@@ -575,8 +580,9 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
       add(`Hair chest ${sign > 0 ? 'left' : 'right'}`, tex.id, s, ([, y]) => { const t = smooth(chestFrom, chestFrom + 0.6 * u, y); return t < 1e-3 ? head() : [['Head', 1 - t], ...spine(y).map(([j, v]): [Joint, number] => [j, v * t])]; });
     }
   }
-  // A free strand keeps its round shape, so each of its rings moves as a whole.
-  for (const l of locks) { const move = steady(steady(l.rows.map((q) => { const cloth = outside!((q.x0 + q.x1) / 2, q.y, false); return cloth === null ? 0 : smooth(start - 0.3 * u, start + 0.2 * u, q.y) * Math.max(0, cloth + 0.02 * u - (q.z0 - zero)); }), Math.round(0.2 * u)), Math.round(0.2 * u)); for (const p of pieces) if (p.name.startsWith(`Hair lock ${l.sign > 0 ? 'left' : 'right'}`)) for (let i = 0; i < p.positions.length / 3; i++) {
+  // A free strand keeps its round shape, so each of its rings moves as a whole. A thick tail sinks into the shoulder a little,
+  // or it would hang far in front of where the side picture shows it.
+  for (const l of [...locks.map((l) => ({ ...l, name: `Hair lock ${l.sign > 0 ? 'left' : 'right'}`, stand: (q: TailRow) => 0.02 * u - (q.z0 - zero) })), ...twins.map((t) => ({ ...t, name: `Hair ${t.sign > 0 ? 'left' : 'right'} tail `, stand: (q: TailRow) => 0.45 * u - (q.z1 - zero) }))]) { const move = steady(steady(l.rows.map((q) => { const cloth = outside!((q.x0 + q.x1) / 2, q.y, false); return cloth === null ? 0 : smooth(start - 0.3 * u, start + 0.2 * u, q.y) * Math.max(0, cloth + l.stand(q)); }), Math.round(0.2 * u)), Math.round(0.2 * u)); for (const p of pieces) if (p.name.startsWith(l.name)) for (let i = 0; i < p.positions.length / 3; i++) {
     p.positions[3 * i + 2]! += m * move[clamp(Math.round(soles - p.positions[3 * i + 1]! / m - l.rows[0]!.y), 0, l.rows.length - 1)]!;
   } }
   // The drawn line is what is darkest along the edge of the figure.

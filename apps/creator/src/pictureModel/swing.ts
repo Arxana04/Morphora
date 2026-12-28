@@ -59,12 +59,12 @@ export function addSwing(pieces: Piece[], rig: Rig, height: number): Swing {
   const hair = pieces.filter((p) => /^Hair (front|back|left|right|inside|lock \w+ \w+)$/.test(p.name)), body = pieces.filter((p) => /^Body (front|back|left|right)$/.test(p.name));
   if (hair.length) { const head = at('Head').y, top = Math.max(...pointsOf(hair).map((p) => p[1])); hang(hair, 'Head', false, head + 0.3 * (top - head), 8, 3, 0.16 * (top - head)); }
   // A tail is one long chain down its own middle.
-  const tail = pieces.filter((p) => p.name.startsWith('Hair tail '));
-  if (tail.length) {
+  for (const [name, side] of [['Hair tail', 0], ['Hair left tail', 1], ['Hair right tail', -1]] as const) {
+    const tail = pieces.filter((p) => p.name.startsWith(`${name} `)); if (!tail.length) continue;
     const points = pointsOf(tail), top = Math.max(...points.map((p) => p[1])), end = Math.min(...points.map((p) => p[1])), joints = 5, parent = rig.bones.Head, origin = at('Head'), back = parent.getWorldQuaternion(new T.Quaternion()).invert(), first = JOINTS.length + bones.length, places: T.Vector3[] = [];
     for (let k = 0; k <= joints; k++) { const y = top - ((top - end) * k) / joints, band = points.filter((p) => Math.abs(p[1] - y) < (0.5 * (top - end)) / joints), mid = (i: 0 | 2) => (Math.min(...band.map((p) => p[i])) + Math.max(...band.map((p) => p[i]))) / 2; places.push(new T.Vector3(mid(0), y, mid(2))); }
-    const list = places.map((p, k) => { const bone = new T.Bone(); bone.name = `Hair_tail_${k + 1}`; bone.position.copy(p).sub(k ? places[k - 1]! : origin); if (!k) { bone.position.applyQuaternion(back); bone.quaternion.copy(back); } return bone; });
-    parent.add(list[0]!); for (let k = 1; k < list.length; k++) list[k - 1]!.add(list[k]!); bones.push(...list); chains.push({ cloth: false, parent, bones: list, row: 0, ring: 1, hub: new T.Vector3(places[0]!.x, top, origin.z), out: new T.Vector3(0, 0, -1) });
+    const list = places.map((p, k) => { const bone = new T.Bone(); bone.name = `${name.replaceAll(' ', '_')}_${k + 1}`; bone.position.copy(p).sub(k ? places[k - 1]! : origin); if (!k) { bone.position.applyQuaternion(back); bone.quaternion.copy(back); } return bone; });
+    parent.add(list[0]!); for (let k = 1; k < list.length; k++) list[k - 1]!.add(list[k]!); bones.push(...list); chains.push({ cloth: false, parent, bones: list, row: 0, ring: 1, hub: new T.Vector3(places[0]!.x, top, origin.z), out: side ? new T.Vector3(side, 0, 0) : new T.Vector3(0, 0, -1) });
     for (const p of tail) for (let i = 0; i < p.positions.length / 3; i++) { const s = Math.min(joints - 0.01, Math.max(0, ((top - p.positions[3 * i + 1]!) / (top - end)) * joints)), k = Math.floor(s), g = s - k, a = g < 0.5 ? Math.max(0, k - 1) : k, b = Math.min(joints - 1, a + 1), v = g < 0.5 ? (k ? smooth(-0.5, 0.5, g) : 0) : smooth(0.5, 1.5, g); p.joints.set([first + a, first + b, 0, 0], 4 * i); p.weights.set(a === b ? [1, 0, 0, 0] : [1 - v, v, 0, 0], 4 * i); }
   }
   if (body.length) {
