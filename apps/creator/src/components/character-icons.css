@@ -1,0 +1,115 @@
+@import "@fontsource-variable/orbitron";
+
+.character-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:5px;
+  margin:4px 2px 2px;
+}
+.character-grid button {
+  --shine:#e0d6ff;
+  --violet:#9275f9;
+  --cut:#251c42;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  aspect-ratio:1;
+  border:1px solid #534375;
+  border-radius:11px;
+  color:#dfd8f6;
+  font-size:10px;
+  font-weight:600;
+  background:linear-gradient(135deg,#9572ff21 14%,transparent 14% 87%,#9572ff18 87%),linear-gradient(155deg,#261b40,#161225);
+  cursor:pointer;
+  transition:border-color .15s,box-shadow .15s;
+}
+.character-grid button:hover {border-color:#b8a6ff}
+.character-grid button[aria-current] {
+  --shine:#fff;
+  --violet:#c3afff;
+  background-color:#493498;
+  background-image:linear-gradient(145deg,#9d79ff33,#24155f99);
+  border-color:#b49aff;
+  color:white;
+  box-shadow:0 0 9px #815bff55,inset 0 0 10px #a28aff22;
+}
+.character-grid button:focus-visible {outline:2px solid #b4a2ff;outline-offset:1px}
+.character-glyph {width:54%;max-width:40px;overflow:visible}
+[data-theme="light"] .character-grid button {
+  --shine:#9574ec;
+  --violet:#5735b3;
+  --cut:#f8f6ff;
+  color:#43297c;
+  background:#faf8ff;
+  border-color:#d6c8f8;
+}
+[data-theme="light"] .character-grid button:hover {background-color:#eee8fc}
+[data-theme="light"] .character-grid button[aria-current] {background-color:#e6deff;border-color:#7c5cff}
+.character-grid button {min-width:0;container-type:inline-size}
+.character-grid button span {font-size:min(10px,17cqw)}
+.character-grid button[data-testid="category-accessories"] span {font-size:min(10px,15cqw)}
+
+.tile-heading {
+  margin: 14px 3px 6px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 3px;
+  font: 800 12px/1.4 "Orbitron Variable", "Unbounded Variable", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #d9ceff;
+  text-shadow: 0 0 10px #9275f944;
+}
+.tile-heading h2 {font: inherit; letter-spacing: inherit; white-space: nowrap}
+.tile-heading::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, #9275f98c, #9275f926);
+}
+.tile-heading button {order: 1}
+[data-theme="light"] .tile-heading {
+  color: #5735b3;
+  text-shadow: none;
+}
+
+.studio-banner {margin: 12px 2px 5px; container-type: inline-size}
+.studio-banner-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 3px 9px;
+  color: #eee8ff;
+  font: 550 12px "Inter Variable", sans-serif;
+}
+.studio-banner-brand svg {color: #b699ff}
+.studio-banner-brand::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg,#7855be55,#b695ff);
+}
+.studio-banner button {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  overflow: hidden;
+  text-align: left;
+  gap: 1px;
+  padding: 10px 0 10px 7%;
+  border-radius: 10px;
+  border: 1px solid #614699;
+  background: radial-gradient(ellipse at 90% 120%,#8247cf 0%,transparent 68%),linear-gradient(135deg,#171027,#312058);
+  color: white;
+  cursor: pointer;
+}
+.studio-banner button:hover {border-color: #bfabff; box-shadow: 0 0 10px #815bff44}
+.studio-banner button:focus-visible {outline: 2px solid #b4a2ff}
+.studio-banner button svg {position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1}
+.studio-banner strong {font: italic 850 min(11cqw,23px)/1.1 "Inter Variable",sans-serif; letter-spacing: -.035em}
+.studio-banner button span {font-size: min(5.1cqw,11px); color: #e0d2ff}
+[data-theme="light"] .studio-banner-brand {color: #43297c}

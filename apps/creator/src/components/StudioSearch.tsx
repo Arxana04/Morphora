@@ -21,7 +21,7 @@ function commands(actions: { save: () => void; openExport: () => void; openLibra
   return [
     ...TOOLS.filter((t) => (t.id !== 'pose' && t.id !== 'puppet') || v2).map((t) => ({ group: 'Go to', name: t.label, also: t.summary + (t.id === 'imageTo3d' ? ' photo image 3d reference' : t.id === 'puppet' ? ' live 2d vtuber avatar layers psd' : ' animate keyframe rig bones'), run: () => studio.setSelectedCategory(t.id) })),
     { group: 'Go to', name: 'AI assistant', also: 'mcp claude codex antigravity opencode', run: () => studio.setSelectedCategory('assistant') },
-    ...CUSTOMIZATION_CATEGORIES.filter((c) => c.implemented || (v2 && ['hair', 'outfits', 'footwear', 'accessories', 'animations'].includes(c.id))).map((c) => ({ group: 'Go to', name: c.label, also: c.summary, run: () => studio.setSelectedCategory(c.id) })),
+    ...CUSTOMIZATION_CATEGORIES.filter((c) => c.implemented || (v2 && ['hair', 'eyes', 'outfits', 'presets', 'footwear', 'accessories', 'animations'].includes(c.id))).map((c) => ({ group: 'Go to', name: c.label, also: c.summary, run: () => studio.setSelectedCategory(c.id) })),
     { group: 'Character', name: 'Save', keys: '⌘S', run: actions.save },
     { group: 'Character', name: 'Undo', keys: '⌘Z', run: studio.undo },
     { group: 'Character', name: 'Redo', keys: '⇧⌘Z', run: studio.redo },

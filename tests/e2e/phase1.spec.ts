@@ -154,11 +154,16 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await page.getByTestId('confirm-import-btn').click();
     await expect(page.getByTestId('import-modal')).toHaveCount(0);
 
+    await expect(page.locator('.character-grid[aria-label="Character"] button')).toHaveText(['Body', 'Face', 'Hair', 'Eyes', 'Skin', 'Details']);
+    await page.getByTestId('category-skin').click();
+    await expect(page.getByTestId('skin-color-picker')).toBeVisible();
+    await page.getByTestId('category-eyes').click();
+    await expect(page.getByTestId('face-slider-eyeSize')).toBeVisible();
+
     // Future category empty state
     await page.getByTestId('sidebar-coming-soon-toggle').click();
-    // Hair and Face are live on the V2 body, so use a category that is still a placeholder.
-    await page.getByTestId('category-eyes').click();
-    await expect(page.getByTestId('future-category-empty-state')).toContainText('Phase 2');
+    await page.getByTestId('category-materials').click();
+    await expect(page.getByTestId('future-category-empty-state')).toContainText('Phase 3');
 
     // Top bar: Copy code gives code for any three.js game, Export GLB triggers a valid download
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);

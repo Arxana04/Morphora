@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Undo2, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import {
   editFaceDesign,
   faceControlKeys,
@@ -22,7 +22,7 @@ const paints = [
 ] as const;
 const button = 'h-7 rounded-lg border border-[#39334b] bg-[#191622] px-2 text-[11px] hover:border-violet-400 cursor-pointer';
 
-export const FaceDesigner: React.FC = () => {
+export const FaceDesigner: React.FC<{ section: 'eyes' | 'details' }> = ({section}) => {
   const design = useCreatorStore((s) => s.config.appearance.faceDesign);
   const setDesign = useCreatorStore((s) => s.setFaceDesign);
   const bodyId = useCreatorStore((s) => s.config.body.assetId), controls = faceControlsOf(bodyId);
@@ -33,17 +33,8 @@ export const FaceDesigner: React.FC = () => {
     edit({ marks: marks.map((mark, i) => (i === index ? { ...mark, ...patch } : mark)) }, 'marks:' + index);
 
   return (
-    <section aria-label="Shape the face" className="space-y-3 border-y border-white/10 py-3">
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold">Face</h3>
-        {design && (
-          <button type="button" data-testid="face-reset" onClick={() => setDesign(null, 'reset')}
-            className="flex items-center gap-1 text-[11px] text-[#BDB9CC] hover:text-white cursor-pointer">
-            <Undo2 className="size-3" /> Reset face
-          </button>
-        )}
-      </div>
-      {groups.map((group) => (
+    <section aria-label={section} className="space-y-3 border-y border-white/10 py-3">
+      {groups.filter(group => section !== 'details' && (group === 'Eyes & brows') === (section === 'eyes')).map((group) => (
         <details key={group} open className="border-t border-white/10 pt-2 first-of-type:border-t-0">
           <summary className="cursor-pointer font-medium">{group}</summary>
           {controls.filter((key) => faceControls[key].group === group).map((key) => {
@@ -82,7 +73,7 @@ export const FaceDesigner: React.FC = () => {
           ))}
         </details>
       ))}
-      <div className="space-y-2 border-t border-white/10 pt-2 text-[11px]">
+      {section === 'eyes' && <div className="space-y-2 border-t border-white/10 pt-2 text-[11px]">
         <label className="flex items-center justify-between">
           Closed eye
           <select data-testid="face-eyes-closed" value={design?.eyesClosed ?? 'none'} className={button}
@@ -90,6 +81,8 @@ export const FaceDesigner: React.FC = () => {
             {['none', ...faceMarkSides].map((side) => <option key={side} value={side}>{side}</option>)}
           </select>
         </label>
+      </div>}
+      {section === 'details' && <>
         <div className="flex items-center gap-1.5">
           <label className="flex flex-1 items-center justify-between">
             Earrings
@@ -112,7 +105,6 @@ export const FaceDesigner: React.FC = () => {
               className="h-7 w-9 rounded border border-[#39334b] bg-transparent cursor-pointer" />
           </>}
         </div>
-      </div>
       {supportsFaceMarks(bodyId) && <details open className="border-t border-white/10 pt-2">
         <summary className="cursor-pointer font-medium">Marks</summary>
         {marks.map((mark, i) => (
@@ -141,6 +133,7 @@ export const FaceDesigner: React.FC = () => {
           ))}
         </div>
       </details>}
+      </>}
     </section>
   );
 };
