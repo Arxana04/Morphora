@@ -1,6 +1,7 @@
 // Brings the back and side pictures onto the grid of the front picture: same height, same row for the same place on the
 // body. Columns run with the character's x axis in front and back, and with z (front to the right) in both side views.
 import { chroma, distance, labAt, rgbToLab, type Lab } from '../photo/color';
+import { couldBeSkin } from '../photo/regions';
 import { cutOut } from '../puppet/picture/split';
 import { grow, parts, touching, type Art, type Mask } from '../puppet/picture/pixels';
 import { sampleArt } from './sharpen';
@@ -62,10 +63,10 @@ export function palette(colors: Lab[], count: number): Lab[] {
   return out;
 }
 
-export interface Colors { hair: Lab[]; /** Colours of the hair above the chin. Dyed ends can look like a cheek. */ crown?: Lab[]; other: Lab[] }
+export interface Colors { hair: Lab[]; /** Colours of the hair above the chin. Dyed ends can look like a cheek. */ crown?: Lab[]; other: Lab[]; /** The lit skin of the face. */ skin: Lab }
 
 /** Finds the hair in a back or side view by the colours the front view gave to hair and to everything else. */
-export function label(art: Art, { hair, crown = hair, other }: Colors, unit: number, chin: number): View {
+export function label(art: Art, { hair, crown = hair, other, skin }: Colors, unit: number, chin: number): View {
   const { width: w, height: h, data } = art, n = w * h, near = new Uint8Array(n), seen = new Uint8Array(n), lab = new Float32Array(3 * n);
   const nearest = (c: Lab, set: Lab[]) => set.reduce((d, p) => Math.min(d, distance(c, p, 0.8)), Infinity);
   for (let i = 0; i < n; i++) {
@@ -76,8 +77,10 @@ export function label(art: Art, { hair, crown = hair, other }: Colors, unit: num
   // Hair hangs together and begins at the head. Drawn lines inside and around it belong to it.
   const core = grow(near, w, h, -1), chunks = parts(core, w), main = new Uint8Array(n), top = chunks[0] ?? [];
   for (const part of [top, ...chunks.slice(1).filter((c) => c.length > 0.01 * unit * unit && c.some((i) => Math.floor(i / w) < chin + 0.4 * unit))]) for (const i of part) main[i] = 1;
+  // Skin that shows through a thin gap is as colourful as a drawn line, but it is no hair. The shine on ginger hair could be
+  // skin too, so only what is close to the skin of this face counts.
   const closed = grow(grow(main, w, h, 0.05 * unit), w, h, -0.035 * unit), mask = new Uint8Array(n), extra = new Uint8Array(n);
-  for (let i = 0; i < n; i++) if (seen[i] && (main[i] || (closed[i] && (near[i] || lab[3 * i]! < 45 || chroma(labAt(lab, i)) > 25)))) mask[i] = 1;
+  for (let i = 0; i < n; i++) if (seen[i] && (main[i] || (closed[i] && (near[i] || lab[3 * i]! < 45 || (chroma(labAt(lab, i)) > 25 && !(couldBeSkin(labAt(lab, i)) && distance(labAt(lab, i), skin, 0.4) < 14)))))) mask[i] = 1;
   // Something else with hair on most sides, above the chin, is worn in the hair.
   const over = Uint8Array.from(seen, (v, i) => Number(v && !mask[i] && Math.floor(i / w) < chin - 0.35 * unit)), thick = grow(over, w, h, -0.035 * unit), beside = grow(mask, w, h, 0.06 * unit), held = touching(over, thick, w);
   for (const part of parts(held, w)) if (part.length > 0.05 * unit * unit && part.filter((i) => beside[i]).length > 0.05 * part.length && !skinLike(part, lab)) for (const i of part) extra[i] = 1;

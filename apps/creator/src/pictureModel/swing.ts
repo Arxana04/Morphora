@@ -23,7 +23,7 @@ const pointsOf = (pieces: Piece[]) => pieces.flatMap((p) => Array.from({ length:
 export function addSwing(pieces: Piece[], rig: Rig, height: number): Swing {
   rig.bones.Hips.updateWorldMatrix(true, true);
   const at = (n: Joint) => rig.bones[n].getWorldPosition(new T.Vector3()), chains: Chain[] = [], bones: T.Bone[] = [], none: Swing = { chains, bones, legs: [], clear: 0.014 * height };
-  const hang = (own: Piece[], parent: Joint, cloth: boolean, root: number, count: number, joints: number, least: number) => {
+  const hang = (own: Piece[], parent: Joint, cloth: boolean, root: number, count: number, joints: number, least: number, along: Piece[] = []) => {
     const points = pointsOf(own), low = points.filter((p) => p[1] < root + 0.02 * height); if (low.length < 20) return;
     const near = low.filter((p) => p[1] > root - 0.03 * height), base = near.length > 4 ? near : low, hub = new T.Vector3((Math.min(...base.map((p) => p[0])) + Math.max(...base.map((p) => p[0]))) / 2, root, (Math.min(...base.map((p) => p[2])) + Math.max(...base.map((p) => p[2]))) / 2);
     const turnOf = (x: number, z: number) => ((Math.atan2(x - hub.x, z - hub.z) / (2 * Math.PI)) * count + count) % count, sectors: (typeof low)[number][][] = Array.from({ length: count }, () => []);
@@ -44,10 +44,12 @@ export function addSwing(pieces: Piece[], rig: Rig, height: number): Swing {
     });
     if (!made.some(Boolean)) return;
     const own2 = JOINTS.indexOf(parent);
-    for (const p of own) for (let i = 0; i < p.positions.length / 3; i++) {
+    for (const p of [...own, ...along]) for (let i = 0; i < p.positions.length / 3; i++) {
       const [x, y, z] = [p.positions[3 * i]!, p.positions[3 * i + 1]!, p.positions[3 * i + 2]!]; if (y >= root) continue;
       const t = turnOf(x, z), a = Math.floor(t), f = t - a, w = new Map<number, number>(), give = (j: number, v: number) => { if (v > 0) w.set(j, (w.get(j) ?? 0) + v); };
-      for (const [row, share] of [[a % count, 1 - f], [(a + 1) % count, f]] as const) {
+      // What only goes along keeps its hold on the body. The chains take over the part that the head carried.
+      let part = 1; if (along.includes(p)) { part = 0; for (let k = 0; k < 4; k++) { const j = p.joints[4 * i + k]!, v = p.weights[4 * i + k]!; if (j === own2) part += v; else give(j, v); } if (!part) continue; }
+      for (const [row, share] of [[a % count, part * (1 - f)], [(a + 1) % count, part * f]] as const) {
         const c = made[row]; if (!c) { give(own2, share); continue; }
         // From one bone to the next the weight changes around the joint, so that no crease shows.
         const s = Math.min(joints - 0.01, ((root - y) / (root - c.end)) * joints), k = Math.floor(s), g = s - k;
@@ -57,7 +59,7 @@ export function addSwing(pieces: Piece[], rig: Rig, height: number): Swing {
     }
   };
   const hair = pieces.filter((p) => /^Hair (front|back|left|right|inside|lock \w+ \w+)$/.test(p.name)), body = pieces.filter((p) => /^Body (front|back|left|right)$/.test(p.name));
-  if (hair.length) { const head = at('Head').y, top = Math.max(...pointsOf(hair).map((p) => p[1])); hang(hair, 'Head', false, head + 0.3 * (top - head), 8, 3, 0.16 * (top - head)); }
+  if (hair.length) { const head = at('Head').y, top = Math.max(...pointsOf(hair).map((p) => p[1])); hang(hair, 'Head', false, head + 0.3 * (top - head), 8, 3, 0.16 * (top - head), pieces.filter((p) => p.name.startsWith('Hair chest '))); }
   // A tail is one long chain down its own middle.
   for (const [name, side] of [['Hair tail', 0], ['Hair left tail', 1], ['Hair right tail', -1]] as const) {
     const tail = pieces.filter((p) => p.name.startsWith(`${name} `)); if (!tail.length) continue;
