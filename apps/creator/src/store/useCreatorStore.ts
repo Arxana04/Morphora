@@ -62,6 +62,11 @@ function openAlexCopy(source: CharacterConfig) {
   return config;
 }
 
+const sectionViews: Partial<Record<StudioSection, CameraViewPreset>> = {
+  face: 'face', eyes: 'face', details: 'face', hair: 'hair',
+  upperClothing: 'upperBody', lowerClothing: 'fullBody',
+};
+
 export type CameraViewPreset =
   | 'front'
   | 'left'
@@ -71,6 +76,7 @@ export type CameraViewPreset =
   | 'threeQuarterRight'
   | 'top'
   | 'face'
+  | 'hair'
   | 'upperBody'
   | 'fullBody'
   | 'fit'
@@ -86,7 +92,7 @@ export type CameraProjection = 'perspective' | 'orthographic';
 
 /** Sidebar sections: asset categories plus studio tools that are not assets. */
 export type StudioTool = 'imageTo3d' | 'assistant' | 'pose' | 'puppet';
-export type StudioSection = AssetCategory | StudioTool | 'outfits';
+export type StudioSection = AssetCategory | StudioTool | 'outfits' | 'details' | 'presets';
 
 export type PropPlacement = 'ground' | 'hand_r' | 'hand_l' | 'back' | 'head_top' | 'hips_l' | 'hips_r';
 
@@ -387,6 +393,9 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   setTopLayer: topLayer => set({ topLayer }),
   setSelectedCategory: category => set(state => ({
     selectedCategory: category,
+    cameraRequest: sectionViews[category] || sectionViews[state.selectedCategory]
+      ? { preset: sectionViews[category] ?? 'fullBody', nonce: state.cameraRequest.nonce + 1 }
+      : state.cameraRequest,
     topLayer: state.selectedCategory === 'upperClothing' && category === 'upperClothing' ? state.topLayer : 1,
   })),
 

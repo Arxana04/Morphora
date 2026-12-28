@@ -46,24 +46,27 @@ function computeCameraTargetAndPosition(
   const height = castHeight ?? instance?.config.body.height ?? 1.75;
   const centerY = height * 0.52;
 
-  if (preset === 'face') {
+  if (preset === 'face' || preset === 'hair') {
     const headBone = instance?.boneMap.Head;
     const headPos = new THREE.Vector3(0, height * (castHeight ? 0.875 : 0.89), 0);
     if (headBone) {
       headBone.getWorldPosition(headPos);
       headPos.y += 0.06;
     }
+    const hair = preset === 'hair';
+    if (hair) headPos.y += height * 0.025;
+    const distance = castHeight ? height * 0.41 : 0.56;
     return {
       target: headPos.clone(),
-      position: new THREE.Vector3(headPos.x, headPos.y + 0.02, headPos.z + (castHeight ? height * 0.41 : 0.56)),
+      position: new THREE.Vector3(headPos.x, headPos.y + 0.02, headPos.z + distance * (hair ? 1.42 : 1)),
     };
   }
 
   if (preset === 'upperBody') {
-    const target = new THREE.Vector3(0, height * 0.72, 0);
+    const target = new THREE.Vector3(0, height * 0.715, 0);
     return {
       target,
-      position: new THREE.Vector3(0, height * 0.74, castHeight ? height * 0.98 : 1.35),
+      position: new THREE.Vector3(0, target.y + 0.03, height * 1.08),
     };
   }
 
@@ -168,6 +171,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     active: boolean;
     desiredPos: THREE.Vector3;
     desiredTarget: THREE.Vector3;
+    desiredZoom?: number;
   }>({
     active: false,
     desiredPos: new THREE.Vector3(0, 0.95, 2.6),
@@ -380,12 +384,20 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       instanceRef.current,
       castHeight,
     );
+    const height = castHeight ?? instanceRef.current?.config.body.height ?? 1.75;
+    const faceSpan = castHeight ? height * 0.28 : 0.39;
+    const spans: Partial<Record<CameraViewPreset, number>> = {
+      face: faceSpan, hair: faceSpan * 1.42, upperBody: height * 0.74, fullBody: height * 1.23,
+    };
+    const span = spans[cameraRequest.preset];
     transitionRef.current = {
       active: true,
       desiredPos: position,
       desiredTarget: target,
+      // Orthographic framing depends on zoom, independent of camera distance.
+      desiredZoom: span ? Math.min(2000, getThree().size.height / span) : 240,
     };
-  }, [cameraRequest, instanceRef, castHeight]);
+  }, [cameraRequest, instanceRef, castHeight, getThree]);
 
   const posing = usePosing((s) => s.open);
   const sparring = useMotion(s => s.clip === ATTACK);
@@ -428,13 +440,21 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     anime.current?.update(_.size.width, _.size.height, delta, wireframe || view !== 'Color' || (import.meta.env.DEV && suppressOutlineRef.current));
     // Camera preset smooth lerp
     if (transitionRef.current.active && controlsRef.current) {
-      const alpha = Math.min(1, delta * 9);
+      const alpha = 1 - Math.exp(-9 * Math.min(delta, 0.05));
+      const zoom = transitionRef.current.desiredZoom;
+      let zoomDone = true;
+      if (camera instanceof THREE.OrthographicCamera && zoom !== undefined) {
+        camera.zoom = THREE.MathUtils.lerp(camera.zoom, zoom, alpha);
+        zoomDone = Math.abs(camera.zoom - zoom) < 1;
+        if (zoomDone) camera.zoom = zoom;
+        camera.updateProjectionMatrix();
+      }
       camera.position.lerp(transitionRef.current.desiredPos, alpha);
       controlsRef.current.target.lerp(transitionRef.current.desiredTarget, alpha);
       controlsRef.current.update();
 
       if (
-        camera.position.distanceTo(transitionRef.current.desiredPos) < 0.005 &&
+        zoomDone && camera.position.distanceTo(transitionRef.current.desiredPos) < 0.005 &&
         controlsRef.current.target.distanceTo(transitionRef.current.desiredTarget) < 0.005
       ) {
         camera.position.copy(transitionRef.current.desiredPos);
@@ -672,6 +692,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   const stepZoom = (factor: number) => {
     const ctrl = controlsRef.current;
     if (!ctrl) return;
+    ctrl.dispatchEvent({ type: 'start', target: ctrl });
     const cam = ctrl.object;
     if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) {
       const offset = cam.position.clone().sub(ctrl.target);
