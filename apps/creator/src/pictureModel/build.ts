@@ -9,6 +9,7 @@ import { drawnHand, modelHand } from './hands';
 import { across, closeGaps, findArm, findHem, findLegs, trimHem, type Limb } from './limbs';
 import { bestShift, extent, label, palette, shift, spans, type Span, type View } from './views';
 import { peeking, takeTail } from './tail';
+import { soleColor, soleSurface } from './sole';
 import { steady, tube, type Chart, type Look, type Ring, type Surface } from './tube';
 
 export interface Texture { width: number; height: number; data: Uint8ClampedArray }
@@ -21,6 +22,7 @@ export type Joint = (typeof JOINTS)[number];
 export interface PictureModel { pieces: Piece[]; textures: Texture[]; joints: Record<Joint, Vec>; /** Ends of the hands, for the direction of the wrist. */ hands: { left: Vec; right: Vec }; height: number; notes: string[]; /** Colour of the drawn lines and their width in metres. */ ink: { color: [number, number, number]; width: number } }
 export interface OtherViews { /** The arms were held out, so the side pictures show the whole body. */ openSides?: boolean; back?: Art; left?: Art; right?: Art }
 
+interface ShoeView { id: number; look: Look; left: boolean; sole: number[] | undefined }
 type Bind = [Joint, number][];
 const labOf = (a: Art, i: number): Lab => rgbToLab(a.data[4 * i]!, a.data[4 * i + 1]!, a.data[4 * i + 2]!);
 
@@ -480,7 +482,7 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
     } }
 
   // Arms and legs, each along its own middle line.
-  const limb = (name: string, l: Limb, chain: [Joint, Joint, Joint, Joint], depth: (k: number) => { z: number; front: number; back: number }, straight: boolean, sideTex: { id: number; look: Look; left: boolean } | null, /** Last ring before a modeled hand. */ cut = l.line.length - 1) => {
+  const limb = (name: string, l: Limb, chain: [Joint, Joint, Joint, Joint], depth: (k: number) => { z: number; front: number; back: number }, straight: boolean, sideTex: ShoeView | null, /** Last ring before a modeled hand. */ cut = l.line.length - 1) => {
     const last = l.line.length - 1, rings = l.line.map((p, k): Ring => ({ ...p, half: l.half[k]!, ...depth(k) }));
     // A sleeve is as smooth as its rings. The hand keeps its drawn outline.
     const wrist = l.line[Math.round(l.end * last)]!, tip = l.line[last]!, own = grow(l.mask, w, h, 1), sleeve = straight ? Uint8Array.from(legArea(rings), (v, i) => Number(v && (own[i] || Math.floor(i / w) < wrist.y - 0.05 * u))) : Uint8Array.from(grow(l.mask, w, h, 0.09 * u), (v, i) => Number(l.mask[i] || (v && ((i % w) - wrist.x) * (tip.x - wrist.x) + (Math.floor(i / w) - wrist.y) * (tip.y - wrist.y) < 0)));
@@ -491,7 +493,13 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
     const tb = back && backOwn && backOwn.reduce((s, v) => s + v, 0) > 0.3 * inside.reduce((s, v) => s + v, 0) ? paint(fillArt(back, lineless(back, backOwn), inside), inside, false) : tf;
     const t = tube(rings.slice(0, cut + 1), { steps: 18, power: 2.1, rim: sideTex ? 26 : 0, across: straight ? () => [1, 0] : (k) => { const a = across(l.line, k); return a[0] < 0 || (a[0] === 0 && a[1] < 0) ? [-a[0], -a[1]] : a; }, charts: { front: upright(tf), back: upright(tb), ...(sideTex && { [sideTex.left ? 'left' : 'right']: sideTex.look }) } });
     const bind = (_: Vec, k: number): Bind => { const v = k / last, a = smooth(0, straight ? 0.02 : 0.1, v), b = smooth(l.bend - 0.1, l.bend + 0.1, v), c = smooth(l.end - 0.05, l.end + 0.03, v); return [[chain[0], 1 - a], [chain[1], a * (1 - b)], [chain[2], a * b * (1 - c)], [chain[3], c]]; };
-    (Object.entries(t) as [Chart, Surface][]).forEach(([chart, s]) => add(`${name} ${chart}`, chart === 'front' ? tf.id : chart === 'back' ? tb.id : sideTex!.id, s, bind)); if (straight) capEnd(add, tf.id, rings.at(-1)!, () => [[chain[3], 1]], 2.1, tf.at(rings.at(-1)!.x, rings.at(-1)!.y - 0.03 * u));
+    (Object.entries(t) as [Chart, Surface][]).forEach(([chart, s]) => add(`${name} ${chart}`, chart === 'front' ? tf.id : chart === 'back' ? tb.id : sideTex!.id, s, bind));
+    if (straight) {
+      const color = sideTex?.sole ?? soleColor(front, l.mask, soles, u);
+      const id = color ? textures.push({ width: 1, height: 1, data: new Uint8ClampedArray(color) }) - 1 : tf.id;
+      const sole = soleSurface(t, rings[last]!, last, color ? [0.5, 0.5] : tf.at(tip.x, tip.y - 1));
+      add(`${chain[3]} sole`, id, sole, bind);
+    }
   };
   function legArea(rings: Ring[]): Mask { const out = new Uint8Array(n), step = Math.max(0.08 * u, 0.7 * Math.max(...rings.slice(1).map((r, i) => r.y - rings[i]!.y))); for (const r of rings) for (let d = -step; d < step; d++) for (let x = Math.max(0, Math.floor(r.x - r.half - 2)); x < Math.min(w, r.x + r.half + 3); x++) { const y = Math.round(r.y + d); if (y >= 0 && y < h) out[y * w + x] = 1; } return out; }
   const joints = {} as Record<Joint, Vec>, ends = { left: [0, 0, 0] as Vec, right: [0, 0, 0] as Vec };
@@ -522,8 +530,8 @@ export function buildPictureModel(split: PictureSplit, others: OtherViews = {}):
       if (wide) for (let y = Math.round(ankle); y < soles; y++) if (near[y]) { let [p, q] = near[y]!; for (let x = wide[0]; x < wide[1]; x++) if (mask[y * w + x]) { p = Math.min(p, x); q = Math.max(q, x + 1); } near[y] = [p, q]; } }
     const z0 = steady(Array.from({ length: h }, (_, y) => (near[y] ? near[y]![0] - zero : null)), 2), z1 = steady(Array.from({ length: h }, (_, y) => (near[y] ? near[y]![1] - zero : null)), 2), has = near.some(Boolean); let mid = 0, c = 0; for (let y = Math.round(ankle - 0.5 * u); y < ankle; y++) if (near[y]) { mid += (z0[y]! + z1[y]!) / 2; c++; } mid /= Math.max(1, c);
     const depth = (k: number) => { const y = leg.line[k]!.y, r = leg.half[k]!, q = clamp(Math.round(y), 0, h - 1); if (!has) { const f = smooth(ankle - 0.05 * u, soles, y); return { z: 0, front: r * (1.05 + 0.9 * f), back: r * 1.05 }; } const foot = smooth(ankle - 0.12 * u, ankle + 0.05 * u, y), a = z0[q]! - mid, b = z1[q]! - mid; return { z: 0, front: (1 - foot) * Math.min(1.12 * r, Math.max(0.85 * r, b)) + foot * Math.max(0.5 * r, b), back: (1 - foot) * Math.min(1.12 * r, Math.max(0.85 * r, -a)) + foot * Math.max(0.5 * r, -a) }; };
-    let sideTex: { id: number; look: Look; left: boolean } | null = null;
-    if (view && has) { const m2 = maskOf(view), own = new Uint8Array(n); near.forEach((r, y) => { if (r) for (let x = r[0]; x < r[1]; x++) if (m2[y * w + x]) own[y * w + x] = 1; }); const top = near.findIndex(Boolean), tex = paint(withoutHand(view, own, leg.mask), own, false), ds = leg.line.map((_, k) => depth(k)); sideTex = { id: tex.id, left: sign > 0, look: (p, k) => { const y = clamp(Math.max(p[1], (legs?.crotch ?? 0) + 0.35 * u, top), 0, soles - 2), q = Math.round(y), d = ds[k]!, t = clamp((p[2] - d.z + d.back) / (d.front + d.back)); return tex.at(z0[q]! + zero + 1 + t * (z1[q]! - z0[q]! - 3), y); } }; }
+    let sideTex: ShoeView | null = null;
+    if (view && has) { const m2 = maskOf(view), own = new Uint8Array(n); near.forEach((r, y) => { if (r) for (let x = r[0]; x < r[1]; x++) if (m2[y * w + x]) own[y * w + x] = 1; }); const top = near.findIndex(Boolean), tex = paint(withoutHand(view, own, leg.mask), own, false), ds = leg.line.map((_, k) => depth(k)); sideTex = { id: tex.id, sole: soleColor(view, own, soles, u), left: sign > 0, look: (p, k) => { const y = clamp(Math.max(p[1], (legs?.crotch ?? 0) + 0.35 * u, top), 0, soles - 2), q = Math.round(y), d = ds[k]!, t = clamp((p[2] - d.z + d.back) / (d.front + d.back)); return tex.at(z0[q]! + zero + 1 + t * (z1[q]! - z0[q]! - 3), y); } }; }
     leg.bend = clamp(((hipsY + ankle) / 2 - leg.line[0]!.y) / (soles - leg.line[0]!.y)); leg.end = clamp((ankle - leg.line[0]!.y) / (soles - leg.line[0]!.y));
     limb(`${S} leg`, leg, ['Hips', `${S}UpperLeg`, `${S}LowerLeg`, `${S}Foot`], depth, true, sideTex);
     const on = (y: number) => { const p = leg.line.reduce((b, q) => (Math.abs(q.y - y) < Math.abs(b.y - y) ? q : b)); return p.x; }, knee = (hipsY + ankle) / 2, l0 = leg.line[0]!; const hipX = axis + sign * clamp(sign * (on(Math.max(hipsY, l0.y)) - axis), 0.1 * u, 0.6 * u);
