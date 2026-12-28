@@ -1,3 +1,4 @@
+import {refine, fingerprint} from './QuadRevision';
 import { recordBindLayers } from '@character-studio/cloth-engine';
 import { sculptReference } from './SculptPersistence';
 import { GarmentFitBridge } from './GarmentFitBridge';
@@ -23,6 +24,16 @@ export function applySculptSnapshotToInstance(
   const bodyMesh = findPrimaryBodyMesh(instance.object3D);
   if (!bodyMesh) return false;
 
+  // Reject stale candidates before releasing an existing applied rig.
+  const canonical = instance.bodyReference?.sources.get(bodyMesh);
+  if(!canonical)return false;
+  let source=canonical;
+  if(snapshot?.refinement){
+    if(snapshot.sourceAssetId!==instance.config.body.assetId||snapshot.sourceAssetVersion!==instance.config.body.assetVersion||snapshot.reference!==sculptReference(instance))return false;
+    try {source=refine(canonical,snapshot.sourceAssetId,snapshot.refinement).g}
+    catch {return false}
+    if(fingerprint(source)!==snapshot.topologyFingerprint){source.dispose();return false}
+  }
   RigAdaptation.release(instance);
   if (
     !snapshot ||
@@ -54,7 +65,7 @@ export function applySculptSnapshotToInstance(
   const geo = SculptGeometry.isolateFromMesh(
     bodyMesh,
     instance.object3D,
-    instance.bodyReference?.sources.get(bodyMesh),
+    source,
   );
   if (geo.topologyFingerprint !== snapshot.topologyFingerprint) {
     return applySculptSnapshotToInstance(instance, null);

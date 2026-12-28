@@ -4,6 +4,17 @@ import type { SculptGeometry } from './SculptGeometry';
 import type { AnatomicalControlDef } from './types';
 
 export const ANATOMICAL_CONTROLS: readonly AnatomicalControlDef[] = [
+  ...Object.entries({
+    pecLeft:'Left pectoral', pecRight:'Right pectoral', sternum:'Sternum groove',
+    clavicle:'Clavicle ridge', deltoid:'Deltoid cap', biceps:'Biceps',triceps:'Triceps',
+    upperAbs:'Upper abdominals',middleAbs:'Middle abdominals',lowerAbs:'Lower abdominals',
+    lineaAlba:'Abdominal midline', oblique:'Obliques',scapula:'Scapula',lat:'Latissimus',
+    quadriceps:'Quadriceps',calf:'Calf'
+  }).map(([id,label]):AnatomicalControlDef=>({
+    id,label,group:['quadriceps','calf'].includes(id)?'pelvisLegs':['biceps','triceps','deltoid'].includes(id)?'arms':
+      ['upperAbs','middleAbs','lowerAbs','lineaAlba','oblique'].includes(id)?'torsoWaist':'shouldersTorso',
+    classification:'surface',min:-8,max:16,step:0.25,unit:'mm',description:'Local bind-space surface displacement'
+  })),
   // Head and Face
   { id: 'headWidth', label: 'Head Width', group: 'headFace', classification: 'surface', min: -25, max: 25, step: 0.5, unit: 'mm', description: 'Bitemporal skull and cranium breadth' },
   { id: 'headDepth', label: 'Head Depth', group: 'headFace', classification: 'surface', min: -25, max: 25, step: 0.5, unit: 'mm', description: 'Anteroposterior cranium depth' },
@@ -429,6 +440,35 @@ export function computeAnatomicalDeformationDeltas(
       const legLift = THREE.MathUtils.smoothstep(y, lAnk.y, lHip.y);
       dy += mm('legLength') * legLift;
     }
+
+    // Compact ellipses in joint-relative coordinates. Displace along the
+    // evaluated bind normal to carry volumes round the sides of the torso.
+    const bump=(u:number,v:number)=>Math.max(0,1-u*u-v*v)**3;
+    const front=THREE.MathUtils.smoothstep(nz,0.08,0.78);
+    const rear=THREE.MathUtils.smoothstep(-nz,0.08,0.78);
+    let volume=0;
+    if(!isArmBone&&!isHeadBone&&!isLegBone){
+      const w=Math.max(.05,Math.abs(lSh.x-rSh.x)*.5);
+      const u=Math.abs(x)/w, t=(y-hips.y)/Math.max(.1,(lSh.y+rSh.y)*.5-hips.y);
+      volume+=front*(
+        mm(x>0?'pecLeft':'pecRight')*bump((u-.48)/.53,(t-.77+.035*u)/.226)
+        -mm('sternum')*bump(u/.119,(t-.77)/.26)
+        +mm('clavicle')*bump((u-.46)/.59,(t-.88-.105*u)/.073)
+        -mm('lineaAlba')*bump(u/.071,(t-.38)/.33)
+        +mm('oblique')*bump((u-.57)/.25,(t-.4)/.34)
+        +bump((u-.194)/.223,0)*(mm('upperAbs')*bump(0,(t-.566)/.12)+
+        mm('middleAbs')*bump(0,(t-.427)/.114)+mm('lowerAbs')*bump(0,(t-.283)/.135)));
+      volume+=rear*(mm('scapula')*bump((u-.52)/.38,(t-.81)/.19)+mm('lat')*bump((u-.64)/.38,(t-.58)/.34));
+    }
+    if(domBone.includes('upperarm')||domBone.includes('shoulder')){
+      const a=x>0?lSh:rSh,b=x>0?lEl:rEl;
+      const t=((x-a.x)*(b.x-a.x)+(y-a.y)*(b.y-a.y)+(z-a.z)*(b.z-a.z))/Math.max(.001,a.distanceToSquared(b));
+      const lateral=THREE.MathUtils.smoothstep(signX*(x-a.x),-.015,.032);
+      volume+=lateral*mm('deltoid')*bump((t-.09)/.32,0)+mm('biceps')*front*bump((t-.54)/.43,0)+mm('triceps')*rear*bump((t-.46)/.46,0);
+    }
+    if(domBone.includes('upperleg'))volume+=mm('quadriceps')*front*bump((y-lKnee.y)/(lHip.y-lKnee.y)-.53,0)**5;
+    if(domBone.includes('lowerleg'))volume+=mm('calf')*rear*bump(((y-lAnk.y)/(lKnee.y-lAnk.y)-.66)/.47,0);
+    dx+=nx*volume;dy+=ny*volume;dz+=nz*volume;
 
     // Apply per-vertex mask
     for (const r of geometry.logicalToRaw[lid]!) {

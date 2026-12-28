@@ -1,0 +1,21 @@
+{
+  "base": 7065,
+  "vertices": 9560,
+  "triangles": 18774,
+  "candidateMs": 889,
+  "issues": [
+    {
+      "id": "val_source_degen",
+      "level": "yellow",
+      "code": "collapsed_triangle",
+      "message": "2 pre-existing collinear/zero-area triangles in source asset.",
+      "count": 2,
+      "vertexIndices": [],
+      "faceIndices": [
+        5701,
+        5730
+      ]
+    }
+  ],
+  "status": "yellow"
+}
