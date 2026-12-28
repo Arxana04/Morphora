@@ -39,7 +39,8 @@ where such an arm is seen end on, the clothes are carried on over the hand.
 of the model's own legs, so the standing foot does not slide. They replace the recorded walk and run on these models.
 
 Long hair is followed into dyed ends when its colour fades from one into the other. Cloth that begins at an edge is never
-taken for hair. Locks in front of the shoulders are a layer on the clothes and move with the chest.
+taken for hair. Locks in front of the shoulders go on from the hair above them, as far forward as the side picture shows.
+At the top they swing with that hair, further down they move with the chest.
 
 Hair hangs on 8 chains of three joints. Hair that ends close to the head stays still. A braid, a ponytail and each of
 two side tails has its own chain of five joints. A skirt, dress or long coat hangs
@@ -54,7 +55,10 @@ The paces and springs adapt [Anime Pilot](https://github.com/andrewtdiz/anime-pi
 ## Known limits
 
 - Modeled hands all have the same relaxed pose. Rings, tattoos and drawn finger poses are not carried over.
-- Where two pictures meet, at about 40° from the front, a seam can show in hair and at the hem.
+- Where two pictures meet, at about 40° from the front, a seam can show at the hem.
+- In fast movements the dark inside of long hair can show for a moment beside a lock on the chest.
+- Thin lines of shine in the hair that have nearly the color of the skin can be taken for skin in the side and back
+  pictures. This mostly concerns very pale shine on ginger or brown hair.
 - Fingers hidden by a T-pose fist or seen end on are not invented.
 - The undersides of shoes are guessed and look rough.
 - Side tails that lie against the neck, and a single side tail, stay part of the hair of the head and look rough from the
