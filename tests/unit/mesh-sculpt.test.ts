@@ -1,3 +1,5 @@
+import { computeAnatomicalDeformationDeltas } from '../../apps/creator/src/mesh-sculpt/AnatomicalDeformer';
+import * as fs from 'node:fs';
 import { createLocalAssetLoader, spawnAlexV2, spawnAnyaV2, DEFAULT_BRUSH, DEFAULT_SYM } from '../fixtures/sculpt-setup';
 import { SculptBridge, revision } from '@character-studio/cloth-engine';
 import * as THREE from 'three';
@@ -386,3 +388,158 @@ describe('Mesh Sculpt Engine — Full Alex v2 & Anya v2 Verification', () => {
     }
   }, 60_000);
 });
+
+describe.each([
+  ['Alex', spawnAlexV2],
+  ['Anya', spawnAnyaV2],
+] as const)('Quad authoring %s', (name, spawn) => {
+  it('transfers the editable skin and round trips a versioned candidate', async () => {
+    const { registry, loader } = createLocalAssetLoader();
+    const actor = await spawn(registry, loader);
+    try {
+      const base = new SculptSession(actor);
+      const start = performance.now();
+      const original = base.geometry.sourceGeometry;
+      const capture = (s: SculptSession, stage: string) => {
+        if (!process.env.MESH_REVIEW || name !== 'Alex') return;
+        actor.object3D.updateMatrixWorld(true);
+        const pieces: unknown[] = [];
+        actor.object3D.traverse((n) => {
+          if (!(n instanceof THREE.SkinnedMesh) || !n.visible) return;
+          const { positions, indices } = evaluateDeformedMesh(n);
+          pieces.push({
+            body: n === s.bodyMesh,
+            name: n.name,
+            p: Array.from(positions),
+            i: Array.from(indices),
+            delta:
+              n === s.bodyMesh
+                ? Array.from(
+                    s.geometry.resolvedBindPositions,
+                    (x, i) => x - s.geometry.originalBindPositions[i]!,
+                  )
+                : [],
+          });
+        });
+        fs.writeFileSync(process.env.MESH_REVIEW + '/' + stage + '.json', JSON.stringify(pieces));
+      };
+      const pose = captureBoneSnapshot(actor.allBones);
+      capture(base, 'original');
+      applyDebugPose('armsRaised', actor.boneMap, pose);
+      capture(base, 'beforeRaise');
+      restoreBoneSnapshot(pose);
+      base.mask.weights.fill(0.15);
+      base.setAnatomicalParam('pecLeft', 3, true);
+      const plan = { level: 1 as const, regions: ['chest', 'abdomen', 'shoulder', 'arm'] as const };
+      const snap = base.refineSnapshot({ ...plan, regions: [...plan.regions] });
+      const reordered = base.refineSnapshot({level:1,regions:[...plan.regions].reverse()});
+      expect(reordered.topologyFingerprint).toBe(snap.topologyFingerprint);
+      expect(snap.layers.some(l=>l.indices.some(i=>i>=base.geometry.vertexCount))).toBe(true);
+      expect(() => base.refineSnapshot({ level: 1, regions: [] })).toThrow();
+      const fine = base.refineSnapshot({ level: 2, regions: ['chest'] });
+      expect(fine.mask!.length).toBeGreaterThan(base.geometry.vertexCount);
+      base.dispose(true);
+      const refined = new SculptSession(actor, JSON.parse(JSON.stringify(snap)));
+      const elapsed = performance.now() - start;
+      expect(refined.geometry.vertexCount).toBeGreaterThan(base.geometry.vertexCount);
+      expect(refined.mask.weights.every((x) => Math.abs(x - 0.15) < 1e-6)).toBe(true);
+      const g = refined.bodyMesh.geometry;
+      expect(g.morphAttributes.position!.length).toEqual(original.morphAttributes.position!.length);
+      const sw = g.attributes.skinWeight!;
+      for (let i = base.geometry.vertexCount; i < sw.count; i++)
+        if (Math.abs(sw.getX(i) + sw.getY(i) + sw.getZ(i) + sw.getW(i) - 1) > 1e-5) throw Error('Skin sum');
+      const bridge = new SculptBridge(refined, () => {});
+      const before = revision(bridge.capture().state).shape;
+      for (const [field, value] of Object.entries({
+        pecLeft: 15,
+        pecRight: 14,
+        sternum: 5,
+        clavicle: 7,
+        upperAbs: 8,
+        middleAbs: 7,
+        lowerAbs: 6,
+        lineaAlba: 4,
+        deltoid: 12,
+        biceps: 10,
+      }))
+        refined.setAnatomicalParam(field, value, true);
+      expect(revision(bridge.capture().state).shape).not.toBe(before);
+      expect(refined.undo()).toBe(true);
+      expect(refined.redo()).toBe(true);
+      refined.garmentBridge.updatePositions();
+      capture(refined, 'refined');
+      applyDebugPose('armsRaised', actor.boneMap, pose);
+      capture(refined, 'raised');
+      restoreBoneSnapshot(pose);
+      const report = await refined.runFullValidation();
+      expect(report.canApprove).toBe(true);
+      expect(report.issues.filter(issue => issue.id !== "val_source_degen")).toEqual([]);
+      const saved = JSON.parse(JSON.stringify(refined.buildAppliedSnapshot()));
+      refined.dispose(false);
+      expect(applySculptSnapshotToInstance(actor, saved)).toBe(true);
+      expect(
+        applySculptSnapshotToInstance(actor, {
+          ...saved,
+          refinement: { ...saved.refinement, parent: 'wrong' },
+        }),
+      ).toBe(false);
+      const glb = await exportCharacterGlb(actor);
+      expect((await validateExportedGlb(glb.buffer)).valid).toBe(true);
+      expect(original.attributes.position!.count).toBe(base.geometry.vertexCount);
+      expect(applySculptSnapshotToInstance(actor, { ...saved, reference: 'obsolete' })).toBe(false);
+      expect(refined.bodyMesh.geometry.attributes.position!.count).toBe(base.geometry.vertexCount);
+      if (process.env.MESH_REVIEW)
+        fs.writeFileSync(
+          process.env.MESH_REVIEW + '/' + name + '-metrics.json',
+          JSON.stringify(
+            {
+              base: base.geometry.vertexCount,
+              vertices: refined.geometry.vertexCount,
+              triangles: refined.geometry.triangleCount,
+              candidateMs: Math.round(elapsed),
+              issues: report.issues,
+              status: report.status,
+            },
+            null,
+            2,
+          ),
+        );
+    } finally {
+      actor.dispose();
+    }
+  }, 90000);
+});
+
+it('keeps authored volumes, attachment bases and session masks independent of the preview', async () => {
+  const { registry, loader } = createLocalAssetLoader();
+  const actor = await spawnAlexV2(registry, loader);
+  const socket = new THREE.Group();
+  socket.name = 'Attachment_hair_test';
+  actor.object3D.add(socket);
+  try {
+    const session = new SculptSession(actor);
+    const pose = captureBoneSnapshot(actor.allBones);
+    const deltas = () => computeAnatomicalDeformationDeltas(session.geometry, actor.boneMap, { pecLeft: 3, biceps: 5 });
+    const neutral = deltas();
+    expect(neutral.some(v => v !== 0)).toBe(true);
+    applyDebugPose('armsRaised', actor.boneMap, pose);
+    expect(deltas().every((value, i) => value === neutral[i])).toBe(true);
+    restoreBoneSnapshot(pose);
+    const initial = session.mask.weights.slice();
+    const preset = session.buildPresetRecord('Paint', 'preset');
+    preset.mask = Array.from(initial, () => 0.35);
+    session.loadPreset(preset);
+    expect(session.mask.weights[0]).toBeCloseTo(0.35);
+    session.performReset({scope:'sessionStart'});
+    expect(session.mask.weights.every((value,i) => value === initial[i])).toBe(true);
+    session.attachmentAdaptation.synchronize({ headWidth: 8 });
+    const width = socket.scale.x;
+    expect(width).toBeGreaterThan(1);
+    session.dispose(false);
+    const replacement = new SculptSession(actor);
+    replacement.attachmentAdaptation.synchronize({ headWidth: 8 });
+    expect(socket.scale.x).toBe(width);
+    replacement.dispose(true);
+    expect(socket.scale.x).toBe(1);
+  } finally { actor.dispose(); }
+}, 30000);

@@ -1,3 +1,4 @@
+import { registerRefinedRest } from '@character-studio/cloth-engine';
 import * as THREE from 'three';
 import { getTriangleIndices } from '../anatomy/deformedMesh';
 import { TriangleBVH } from '../anatomy/spatial';
@@ -364,7 +365,13 @@ export class SculptGeometry {
       mesh.userData.__sculptSourceGeometry = sourceGeo;
     }
     let editableGeo: THREE.BufferGeometry;
-    if (mesh.userData.__sculptIsolatedGeometry === mesh.geometry) {
+    if (canonical?.userData.sculptRevision || mesh.geometry.userData.sculptRevision) {
+      editableGeo = (canonical?.userData.sculptRevision ? canonical : sourceGeo).clone();
+      editableGeo.userData = {...editableGeo.userData};
+      if (mesh.geometry === mesh.userData.__sculptIsolatedGeometry) mesh.geometry.dispose();
+      mesh.userData.__sculptIsolatedGeometry = editableGeo;
+      mesh.geometry = editableGeo;
+    } else if (mesh.userData.__sculptIsolatedGeometry === mesh.geometry) {
       editableGeo = mesh.geometry;
     } else {
       editableGeo = sourceGeo.clone();
@@ -376,6 +383,7 @@ export class SculptGeometry {
     const normAttr = editableGeo.getAttribute('normal') as THREE.BufferAttribute | undefined;
     normAttr?.setUsage(THREE.DynamicDrawUsage);
 
+    if (canonical?.userData.sculptRevision) registerRefinedRest(editableGeo, canonical);
     return new SculptGeometry(mesh, rootObject, canonical ?? sourceGeo, editableGeo);
   }
 

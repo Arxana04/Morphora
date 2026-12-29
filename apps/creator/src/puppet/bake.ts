@@ -8,6 +8,18 @@ import { getViewport } from '../agent/viewportHandle';
 import { isHair } from '../photo/stage';
 
 type Role = PuppetPart['role'];
+
+export interface CutoutRig {
+  boneNames: Map<T.Object3D, string>;
+  joints: Record<string, T.Vector3>;
+  roles: (mesh: T.Mesh, material: T.Material) => Role;
+  shapes: (mesh: T.Mesh) => typeof shapes;
+  renderer: { gl: T.WebGLRenderer; scene: T.Scene };
+  credit: { authors: string[]; metadata: string };
+  hasEyes: boolean;
+  /** Sample the source rig where the skin and the pupils share a mesh. */
+  gaze?: (yaw: number, pitch: number) => void;
+}
 /** Puppet values and the body's own shapes behind them. */
 const shapes: Partial<Record<ShapeId, Record<string, number>>> = {
   'eye.left': { blinkLeft: 1 }, 'eye.right': { blinkRight: 1 }, 'brow.up': { browUp: 1 }, 'brow.down': { browDown: 1 },
@@ -16,9 +28,9 @@ const shapes: Partial<Record<ShapeId, Record<string, number>>> = {
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Shares of the body, neck and head in each bone. Hips and legs stay on the ground. */
-function boneShares(bone: T.Object3D | null): [number, number, number] {
-  const below: [number, number, number] | null = !bone ? null : ({ Hips: [0, 0, 0], Spine: [0.34, 0, 0], Chest: [0.67, 0, 0], UpperChest: [1, 0, 0], Neck: [0, 1, 0], Head: [0, 0, 1] } as Record<string, [number, number, number]>)[bone.name] ?? null;
-  return below ?? (bone ? boneShares(bone.parent) : [0, 0, 0]);
+function boneShares(bone: T.Object3D | null, names?: Map<T.Object3D, string>): [number, number, number] {
+  const below: [number, number, number] | null = !bone ? null : ({ Hips: [0, 0, 0], Spine: [0.34, 0, 0], Chest: [0.67, 0, 0], UpperChest: [1, 0, 0], Neck: [0, 1, 0], Head: [0, 0, 1] } as Record<string, [number, number, number]>)[names?.get(bone) ?? (names ? '' : bone.name)] ?? null;
+  return below ?? (bone ? boneShares(bone.parent, names) : [0, 0, 0]);
 }
 
 /** One drawn surface at rest in the world, with everything needed to move it. */
@@ -70,7 +82,7 @@ function roleOf(mesh: T.Mesh, material: T.Material): Role {
   return (mesh as T.SkinnedMesh).isSkinnedMesh ? 'clothing' : 'prop';
 }
 
-function surfaces(root: T.Object3D): Surface[] {
+function surfaces(root: T.Object3D, rig?: CutoutRig): Surface[] {
   const found: Surface[] = [], used = new Set<string>();
   const unique = (base: string) => { let id = base, i = 2; while (used.has(id)) id = `${base}-${i++}`; used.add(id); return id; };
   root.traverseVisible((node) => {
@@ -80,10 +92,10 @@ function surfaces(root: T.Object3D): Surface[] {
     const groups = Array.isArray(mesh.material) && geometry.groups.length ? geometry.groups : [{ start: 0, count: Infinity, materialIndex: 0 }];
     const rest = posed(mesh), n = rest.points.length / 3, weights = new Float32Array(3 * n), skinned = mesh as T.SkinnedMesh;
     if (skinned.isSkinnedMesh) {
-      const shares = skinned.skeleton.bones.map(boneShares), { skinIndex, skinWeight } = geometry.attributes;
+      const shares = skinned.skeleton.bones.map((b) => boneShares(b, rig?.boneNames)), { skinIndex, skinWeight } = geometry.attributes;
       for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const w = skinWeight!.getComponent(i, k), s = shares[skinIndex!.getComponent(i, k)]; if (w && s) for (let j = 0; j < 3; j++) weights[3 * i + j]! += w * s[j]!; }
-    } else { const s = boneShares(mesh); for (let i = 0; i < n; i++) weights.set(s, 3 * i); }
-    const moved = (Object.entries(shapes) as [ShapeId, Record<string, number>][]).flatMap(([id, amounts]) => {
+    } else { const s = boneShares(mesh, rig?.boneNames); for (let i = 0; i < n; i++) weights.set(s, 3 * i); }
+    const moved = (Object.entries(rig ? rig.shapes(mesh) : shapes) as [ShapeId, Record<string, number>][]).flatMap(([id, amounts]) => {
       if (!Object.keys(amounts).some((name) => mesh.morphTargetDictionary?.[name] !== undefined)) return [];
       const to = posed(mesh, amounts).points, index: number[] = [], offsets: number[] = [];
       for (let i = 0; i < n; i++) {
@@ -94,10 +106,10 @@ function surfaces(root: T.Object3D): Surface[] {
     });
     for (const [g, { start, count, materialIndex = 0 }] of groups.entries()) {
       const material = materials[materialIndex]!, total = index?.count ?? n, from = Math.max(start, geometry.drawRange.start), end = Math.min(total, start + count, geometry.drawRange.start + geometry.drawRange.count);
-      if (!material.visible || (material.transparent && material.opacity < 0.05)) continue;
+      if ((material as T.Material & { isOutline?: boolean }).isOutline || !material.visible || (material.transparent && material.opacity < 0.05)) continue;
       const triangles = Uint32Array.from({ length: Math.max(0, Math.floor((end - from) / 3) * 3) }, (_, i) => index ? index.getX(from + i) : from + i);
       if (!triangles.length) continue;
-      const role = roleOf(mesh, material), base = { mesh, material, group: g, ...rest, weights, shapes: moved };
+      const role = (rig?.roles ?? roleOf)(mesh, material), base = { mesh, material, group: g, ...rest, weights, shapes: moved };
       const label = (mesh.name || material.name || role).replace(/^Adult(Fem|M)ale_?/, '').replace(/([a-z])([A-Z])/g, '$1 $2').slice(0, 48) || role;
       if (role === 'body') {
         // The face is a layer of its own, cut along whole triangles.
@@ -105,12 +117,23 @@ function surfaces(root: T.Object3D): Surface[] {
         for (let i = 0; i < triangles.length; i += 3) { const t = triangles.subarray(i, i + 3), all = [...t].every((v) => weights[3 * v + 2]! > 0.5); (all ? head : body).push(...t); }
         if (body.length) found.push({ ...base, id: unique('Body'), role: 'body', triangles: Uint32Array.from(body) });
         if (head.length) found.push({ ...base, id: unique('Face'), role: 'face', triangles: Uint32Array.from(head) });
+      } else if (role === 'eyes' && rig) {
+        const pieces: [number[], number[]] = [[], []];
+        for (let i = 0; i < triangles.length; i += 3) {
+          const tri = triangles.subarray(i, i + 3);
+          const x = (rest.points[tri[0]! * 3]! + rest.points[tri[1]! * 3]! + rest.points[tri[2]! * 3]!) / 3;
+          pieces[x < rig.joints.Head!.x ? 0 : 1].push(...tri);
+        }
+        pieces.forEach((indices, i) => {
+          if (indices.length) found.push({ ...base, id: unique(label + (i ? ' R' : ' L')), role,
+            triangles: Uint32Array.from(indices), eye: rig.hasEyes ? i : undefined });
+        });
       } else if (role === 'eyes') {
         const left = /left/i.test(mesh.name);
         found.push({ ...base, id: unique(left ? 'Left eye' : 'Right eye'), role, triangles, eye: left ? 0 : 1 });
       } else if (role === 'hair') {
         // Locks behind the head are a layer of their own, or a layered picture would lay them over the shoulders.
-        const [front, back] = splitHair(rest.points, triangles, root.getObjectByName('Head')!.getWorldPosition(new T.Vector3()).z + 0.015);
+        const [front, back] = splitHair(rest.points, triangles, (rig?.joints.Head ?? root.getObjectByName('Head')!.getWorldPosition(new T.Vector3())).z + 0.015);
         if (back.length) found.push({ ...base, id: unique(label + ' back'), role, triangles: back });
         if (front.length) found.push({ ...base, id: unique(label + ' front'), role, triangles: front });
       } else found.push({ ...base, id: unique(label), role, triangles });
@@ -131,8 +154,8 @@ function splitHair(points: Float32Array, triangles: Uint32Array, depth: number):
 }
 
 /** Draws each surface into its place in one square picture. Rows run from the top, as in a PNG. */
-function paint(items: { surface: Surface; from: Uint32Array; uvs: Float32Array; triangles: Uint32Array }[], size: number, spot: T.Vector3): ImageData {
-  const view = getViewport();
+function paint(items: { surface: Surface; from: Uint32Array; uvs: Float32Array; triangles: Uint32Array }[], size: number, spot: T.Vector3, renderer?: CutoutRig['renderer']): ImageData {
+  const view = renderer ?? getViewport();
   if (!view) throw new Error('Open the studio first.');
   const { gl, scene } = view, made: T.Mesh[] = [], bin: { dispose(): void }[] = [], undo: (() => void)[] = [];
   const target = new T.WebGLRenderTarget(size, size, { type: T.UnsignedByteType, colorSpace: T.SRGBColorSpace, depthBuffer: true, generateMipmaps: false });
@@ -240,11 +263,66 @@ export async function bakePuppet(instance: CharacterInstance, { name, size = 409
     instance.pose(instance.config.pose);
   }
   progress('Packing the pictures');
+  return packSurfaces(name, joints, layers, images);
+}
+
+// Separate eyeballs already turn about their pivots. For pupils embedded in
+// a face, use the avatar's own skin weights and range maps in both directions.
+function sampleGaze(all: Surface[], gaze: NonNullable<CutoutRig['gaze']>) {
+  const surfaces = all.filter((s) => s.role === 'face' && s.eye === undefined);
+  if (!surfaces.length) return;
+  const pose = (yaw: number, pitch: number) => {
+    gaze(yaw,pitch);
+    return surfaces.map((s) => posed(s.mesh).points);
+  };
+  try {
+    for (const [id,x,y] of [['gaze.x',45,0],['gaze.y',0,-35]] as const) {
+      const a = pose(x,y), b = pose(-x,-y);
+      surfaces.forEach((s,k) => {
+        const points: number[] = [], offsets: number[] = [];
+        for (const i of new Set(s.triangles)) {
+          const delta = [0,1,2].map((c) => (a[k]![3*i+c]! - b[k]![3*i+c]!) / 2);
+          if (Math.hypot(...delta) > 0.00002) { points.push(i); offsets.push(...delta); }
+        }
+        if (points.length) s.shapes = [...s.shapes,{ id, points: Uint32Array.from(points), offsets: Float32Array.from(offsets) }];
+      });
+    }
+  } finally { gaze(0,0); }
+}
+
+/** Uses the avatar's own skinned surfaces and bound expressions. */
+export async function bakeCutout(root: T.Object3D, rig: CutoutRig, { name, size = 2048, progress = () => {} }: BakeOptions) {
+  progress('Sampling the posed rig');
+  root.updateMatrixWorld(true);
+  const all = surfaces(root, rig);
+  if (rig.gaze) sampleGaze(all,rig.gaze);
+  if (!all.length) throw Error('This avatar has no visible surfaces.');
+  const near = (s: Surface) => ['face', 'eyes', 'lashes', 'mouth'].includes(s.role);
+  const images: ImageData[] = [], layers: LayerInput[] = [];
+  let vertices = 0;
+  for (const set of [all.filter(near), all.filter((s) => !near(s))]) {
+    if (!set.length) continue;
+    progress(images.length ? 'Rendering the body and hair' : 'Rendering avatar surfaces');
+    await new Promise((resolve) => setTimeout(resolve));
+    const { parts } = chart(set.map((s) => ({ points: s.points, triangles: s.triangles, detail: s.role === 'eyes' ? 1.5 : 1 })), size);
+    vertices += parts.reduce((n, part) => n + part.from.length, 0);
+    if (vertices > 400000) throw Error('The unfolded avatar exceeds the 400,000 point puppet limit.');
+    const index = images.length;
+    const picture = paint(set.map((surface, i) => ({ surface, ...parts[i]! })), size, rig.joints.Hips!, rig.renderer);
+    if (!picture.data.some((v, i) => i % 4 === 3 && v > 16)) throw Error('Could not render the avatar materials.');
+    images.push(picture);
+    set.forEach((s, i) => layers.push(layer(s, parts[i]!, index, rig.joints)));
+  }
+  progress('Packing the cutout');
+  return packSurfaces(name, rig.joints, layers, images, rig.credit);
+}
+
+async function packSurfaces(name: string, joints: Record<string, T.Vector3>, layers: LayerInput[], images: ImageData[], vrmCredit?: CutoutRig['credit']) {
   const box = new T.Box3(), p = new T.Vector3();
   for (const { points } of layers) for (let i = 0; i < points.length; i += 3) box.expandByPoint(p.fromArray(points, i));
   const wide = 0.08, eye = (v: T.Vector3) => v.toArray() as [number, number, number];
   return writePuppet({
-    name: name.trim().slice(0, 64) || 'Puppet',
+    name: name.trim().slice(0, 64) || 'Puppet', vrmCredit,
     canvas: { left: box.min.x - wide, right: box.max.x + wide, bottom: box.min.y - wide / 2, top: box.max.y + wide },
     joints: [eye(joints.Hips!), eye(joints.Neck!), eye(joints.Head!)], eyes: [eye(joints.LeftEye!), eye(joints.RightEye!)],
     limits: { yaw: 30, pitch: 20 }, layers,

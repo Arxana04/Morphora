@@ -69,6 +69,7 @@ export const faceChannels = {
   eyeSquint: { label: 'Squint', group: 'Eyes', range: [0, 1] },
   noseSneer: { label: 'Wrinkle', group: 'Nose & cheeks', range: [0, 1] },
   noseFlare: { label: 'Flare', group: 'Nose & cheeks', range: [0, 1] },
+  cheekLift: { label: 'Lift cheeks', group: 'Nose & cheeks', range: [0, 1] },
   cheekPuff: { label: 'Puff cheeks', group: 'Nose & cheeks', range: [0, 1] },
   jawOpen: { label: 'Jaw open', group: 'Mouth & jaw', range: [0, 1] },
   jawSide: { label: 'Jaw left', group: 'Mouth & jaw', range: [-1, 1] },

@@ -135,7 +135,7 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await expectAssembled('body_female_anya');
     await expect(page.getByTestId('download-glb-btn')).toBeEnabled({timeout: 15000});
     const [glbDownload] = await Promise.all([
-      page.waitForEvent('download'),
+      page.waitForEvent('download', {timeout: 90_000}),
       page.getByTestId('download-glb-btn').click(),
     ]);
     expect(glbDownload.suggestedFilename()).toContain('.glb');
@@ -179,13 +179,15 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await expect(page.getByTestId('export-code-text')).toContainText('"schemaVersion": 1');
     await page.keyboard.press('Escape');
     const [bottomGlbDownload] = await Promise.all([
-      page.waitForEvent('download'),
+      page.waitForEvent('download', {timeout: 90_000}),
       page.getByTestId('export-glb-btn').click(),
     ]);
     expect(bottomGlbDownload.suggestedFilename()).toContain('.glb');
 
     // Clicking New returns to the Male / Female / Non-Human first page
     await page.getByTestId('btn-new-character').click();
+    await expect(page.getByTestId('unsaved-changes-dialog')).toBeVisible();
+    await page.getByTestId('btn-unsaved-dont-save').click();
     await expect(page.getByTestId('start-screen')).toBeVisible();
 
     expect(errors).toEqual([]);

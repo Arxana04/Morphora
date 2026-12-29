@@ -4,8 +4,14 @@ const internals = () => (globalThis as { __TAURI_INTERNALS__?: Internals }).__TA
 
 export const inMacApp = () => internals() !== undefined;
 
-/** Runs `next`, which replaces the character. In the Mac app the user is first asked about unsaved changes. */
-export const leaving = (next: () => void) => void (inMacApp() ? import('./desktop').then((desktop) => desktop.leave(next)) : next());
+/** Runs `next`, which replaces the character. In the Mac app or browser, the user is first asked about unsaved changes. */
+export const leaving = (next: () => void) => {
+  if (inMacApp()) {
+    void import('./desktop').then((desktop) => desktop.leave(next));
+    return;
+  }
+  void import('./browserDrafts').then((browser) => browser.requestBrowserLeave(next));
+};
 
 export interface OpenedFile { file: number; name: string; text: string }
 
@@ -16,6 +22,9 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
 }
 
 export const app = {
+  live: async (mode:'status'|'draw'|'formats', payload:string) => new TextDecoder().decode(await call<ArrayBuffer>('live_request',{mode,payload})),
+  liveExport: (payload:string) => call<ArrayBuffer>('live_request',{mode:'export',payload}),
+  stopLive: () => call<void>('stop_live'),
   start: () => call<{ opened: OpenedFile | null; recovered: string | null }>('start'),
   /** The file Finder asked for. */
   opened: () => call<OpenedFile | null>('opened'),

@@ -482,7 +482,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       const blocked = !!(castRoot || state.config.pose || state.config.poseClip ||
         useMotion.getState().clip || usePosing.getState().open || devAnatomyEnabled);
       const presencePose = instance && !document.hidden && !state.isLoadingCharacter
-        ? director.tick(Math.min(delta, 0.25), blocked) : undefined;
+        ? director.tick(Math.min(delta, 0.25), blocked, instance.config.body.assetId, instance.rig) : undefined;
       const head = instance?.boneMap.Head;
       // Follow the camera in head space. Preserve intentional glances away from it.
       if (head && presencePose) {
@@ -674,6 +674,8 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
 };
 
 interface Viewport3DProps {
+  /** Keep the assembled actor available for export without drawing behind the workshop. */
+  covered?: boolean;
   cardPreview?: keyof typeof pickerBodies;
   cast?: CastSubject;
   /** Export button for hosts that have no export of their own. */
@@ -693,6 +695,7 @@ const PuppetStage = React.lazy(() => import('../puppet/PuppetStage').then((m) =>
 export const Viewport3D: React.FC<Viewport3DProps> = ({
   cast,
   cardPreview,
+  covered,
   onQuickExport,
   devAnatomyEnabled,
   devAnatomyClay,
@@ -841,7 +844,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         <div className="relative min-h-0 flex-1">
         <CharacterDialogue/>
         <Canvas
-          frameloop={cardPreview ? 'demand' : 'always'}
+          frameloop={covered ? 'never' : cardPreview ? 'demand' : 'always'}
           resize={{ offsetSize: true }}
           onPointerDownCapture={e => {
             if (attacking && e.isPrimary && e.button === 0) press.current = {x:e.clientX,y:e.clientY,id:e.pointerId};
@@ -892,8 +895,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         )}
 
         <ReferenceOverlay />
-        {!cast && creating && pictureModelOpen && <React.Suspense fallback={null}><PictureModelStage /></React.Suspense>}
-        {!cast && puppetOpen && <React.Suspense fallback={null}><PuppetStage /></React.Suspense>}
+        {!covered && !cast && creating && pictureModelOpen && <React.Suspense fallback={null}><PictureModelStage /></React.Suspense>}
+        {!covered && !cast && puppetOpen && <React.Suspense fallback={null}><PuppetStage /></React.Suspense>}
         {/* Loading Indicator */}
         {!meeting && !cast && isLoadingCharacter && (
           <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded border border-[#2A2638] bg-[#110F18]/95 px-3 py-1.5 text-xs text-[#F5F3FB]">

@@ -84,7 +84,7 @@ const POSE_FIELDS = {
     additionalProperties: false,
     properties: Object.fromEntries(Object.entries({
       browRaiseLeft: '-1 to 1', browRaiseRight: '-1 to 1', browInnerUp: 'worry, 0 to 1', browFrown: '0 to 1', lookX: '-1 to 1, positive is their left', lookY: '-1 to 1, positive is up',
-      eyeCloseLeft: '0 to 1', eyeCloseRight: '0 to 1', eyeWide: '0 to 1', eyeSquint: '0 to 1', noseSneer: '0 to 1', noseFlare: '0 to 1', cheekPuff: '0 to 1', jawOpen: '0 to 1', jawSide: '-1 to 1, positive is their left',
+      eyeCloseLeft: '0 to 1', eyeCloseRight: '0 to 1', eyeWide: '0 to 1', eyeSquint: '0 to 1', noseSneer: '0 to 1', noseFlare: '0 to 1', cheekLift: '0 to 1', cheekPuff: '0 to 1', jawOpen: '0 to 1', jawSide: '-1 to 1, positive is their left',
       mouthOpen: '0 to 1', mouthSmileLeft: '-1 frown to 1 smile', mouthSmileRight: '-1 frown to 1 smile', mouthWide: '-1 to 1', tongue: '0 to 1, needs an open mouth',
     }).map(([key, description]) => [key, { type: ['number', 'null'], description }])),
   },
@@ -641,7 +641,7 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
  * Transport-agnostic JSON-RPC message handler. Returns the response object, or
  * null for notifications.
  */
-export function createMcpServer({ handlers = createToolHandlers(), onConnected } = {}) {
+export function createMcpServer({ handlers = createToolHandlers(), onConnected, tools = TOOLS, info = SERVER_INFO, instructions = SERVER_INSTRUCTIONS } = {}) {
   let connected = false;
   let initialized = false;
 
@@ -661,8 +661,8 @@ export function createMcpServer({ handlers = createToolHandlers(), onConnected }
         return reply({
           protocolVersion: SUPPORTED_PROTOCOL_VERSIONS.includes(requested) ? requested : SUPPORTED_PROTOCOL_VERSIONS[0],
           capabilities: { tools: { listChanged: false } },
-          serverInfo: SERVER_INFO,
-          instructions: SERVER_INSTRUCTIONS,
+          serverInfo: info,
+          instructions,
         });
       }
       case 'notifications/initialized':
@@ -676,12 +676,12 @@ export function createMcpServer({ handlers = createToolHandlers(), onConnected }
       case 'ping':
         return reply({});
       case 'tools/list':
-        return reply({ tools: TOOLS });
+        return reply({ tools });
       case 'tools/call': {
         if (!initialized) return fail(-32002, 'Server not initialized');
         const name = message.params?.name;
         const handler = handlers[name];
-        if (!TOOLS.some((tool) => tool.name === name) || !handler) return fail(-32602, `Unknown tool: ${String(name)}`);
+        if (!tools.some((tool) => tool.name === name) || !handler) return fail(-32602, `Unknown tool: ${String(name)}`);
         try {
           const content = await handler(message.params?.arguments ?? {});
           return reply({ content, isError: false });

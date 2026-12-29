@@ -143,6 +143,10 @@ export interface AnatomyState {
   clothingNonce: number;
 
   // Pose & Deformation
+  reviewCue: ''|'friendlyWave'|'nod'|'tilt'|'handToChest';
+  reviewTime:number;
+  reviewPlaying:boolean;
+  reviewReport:string;
   debugPose: DebugPoseId;
   playbackSpeed: number;
   stepFramesNonce: number;
@@ -311,6 +315,7 @@ export const useAnatomyStore = create<AnatomyState>((set) => ({
   clothingReports: [],
   clothingNonce: 0,
 
+  reviewCue:'',reviewTime:0,reviewPlaying:false,reviewReport:'',
   debugPose: 'original',
   playbackSpeed: 1.0,
   stepFramesNonce: 0,

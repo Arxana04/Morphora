@@ -1,3 +1,4 @@
+import { greeting, greetingSeconds } from './greeting.js';
 import { parameters, type ParameterId, type Puppet, type Values } from './format.js';
 import { HAIR_GROUPS, jointFrames, noSway, clampValues, type Sway } from './rig.js';
 
@@ -104,7 +105,7 @@ export type ExpressionId = keyof typeof expressions;
 
 /** Short movements of the arms with the face to match. Each is a function of the seconds since it began. */
 export const gestures = {
-  wave: { label: 'Wave', seconds: 2.6, at: (t: number): Values => { const e = rise(t, 2.6); return { 'arm.right': 48 * e, 'elbow.right': e * (78 + 20 * Math.sin(t * 10)), 'mouth.smile': 0.7 * e, 'head.roll': 4 * e }; } },
+  wave: { label: 'Wave', seconds: greetingSeconds, at: greeting },
   shrug: { label: 'Shrug', seconds: 1.8, at: (t: number): Values => { const e = rise(t, 1.8); return { 'arm.left': 14 * e, 'arm.right': 14 * e, 'elbow.left': 62 * e, 'elbow.right': 62 * e, 'brow.up': 0.8 * e, 'head.roll': -7 * e }; } },
   nod: { label: 'Nod', seconds: 1.4, at: (t: number): Values => ({ 'head.pitch': -11 * rise(t, 1.4) * Math.abs(Math.sin(t * 6.5)) }) },
   shake: { label: 'Shake head', seconds: 1.5, at: (t: number): Values => ({ 'head.yaw': 15 * rise(t, 1.5) * Math.sin(t * 9) }) },

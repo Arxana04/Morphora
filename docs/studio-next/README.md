@@ -14,6 +14,7 @@ browser and run best on a Mac.
 | [Images to 3D](IMAGE_TO_3D.md) | Every body part, how it is measured, how the mesh is built and checked |
 | [Physics](PHYSICS.md) | Chest, glutes, legs, stockings, cloth and hair |
 | [2D puppets](PUPPET_2D.md) | Layered art or a 3D character to a Live2D-style puppet |
+| [Avatar workshop and 2D Live](AVATAR_WORKSHOP.md) | Generate and rig a front drawing, edit a VRM and exchange layered projects |
 | [Picture models](PICTURE_MODELS.md) | Drawings to a solid 3D model that looks like them, with movement |
 | [Game export](GAME_EXPORT.md) | GLB, VRM, Unity, Unreal, Godot, LODs |
 | [Roadmap](ROADMAP.md) | Phases, work packages, acceptance tests, risks |

@@ -427,6 +427,8 @@ export class AssetLoader {
 }
 
 export interface UntrustedModel {
+  /** Loader plugin results, including VRM metadata when the caller registered a VRM loader. */
+  userData: Record<string, unknown>;
   scene: THREE.Group;
   animations: THREE.AnimationClip[];
   triangleCount: number;
@@ -514,6 +516,7 @@ export async function parseUntrustedGlb(
   }
   return {
     scene: gltf.scene,
+    userData: gltf.userData,
     animations: gltf.animations,
     triangleCount: stats.triangleCount,
     meshCount: stats.meshCount,

@@ -9,19 +9,31 @@ export interface AttachmentSyncReport {
   corrections: Record<string, { position: [number, number, number]; scale: [number, number, number] }>;
 }
 
+// A replacement editor session can see the previous applied transforms.
+// Keep one neutral baseline per actual object until its sculpt is removed.
+const baselines = new WeakMap<THREE.Object3D, { position: THREE.Vector3; scale: THREE.Vector3 }>();
+
+export function releaseAttachments(root: THREE.Object3D) {
+  root.traverse(obj => {
+    const base = baselines.get(obj);
+    if (!base) return;
+    obj.position.copy(base.position);
+    obj.scale.copy(base.scale);
+    baselines.delete(obj);
+  });
+}
+
 /**
  * Synchronizes non-body attachments (rigid hair, sockets, eyes/facial bounds, accessories)
  * when underlying anatomy changes, and validates against head/facial attachment limits.
  */
 export class AttachmentAdaptation {
-  private originalTransforms = new Map<string, { position: THREE.Vector3; scale: THREE.Vector3 }>();
 
   constructor(private readonly instance: CharacterInstance, private readonly geometry: SculptGeometry) {
     this.captureOriginals();
   }
 
   private captureOriginals(): void {
-    this.originalTransforms.clear();
     this.instance.object3D.traverse((obj) => {
       if (obj === this.geometry.mesh) return;
       if (
@@ -29,7 +41,7 @@ export class AttachmentAdaptation {
         obj.name === 'AlexBody_Hair' ||
         obj.name === 'AnyaBody_Hair'
       ) {
-        this.originalTransforms.set(obj.name, {
+        if (!baselines.has(obj)) baselines.set(obj, {
           position: obj.position.clone(),
           scale: obj.scale.clone(),
         });
@@ -94,7 +106,7 @@ export class AttachmentAdaptation {
     const sy = 1 + (maxHeadDy * 0.5);
 
     this.instance.object3D.traverse((obj) => {
-      const base = this.originalTransforms.get(obj.name);
+      const base = baselines.get(obj);
       if (!base) return;
       if (obj.name === 'AlexBody_Hair' || obj.name === 'AnyaBody_Hair' || obj.name.startsWith('Attachment_hair')) {
         obj.scale.set(
@@ -136,7 +148,7 @@ export class AttachmentAdaptation {
 
   restoreOriginals(): void {
     this.instance.object3D.traverse((obj) => {
-      const base = this.originalTransforms.get(obj.name);
+      const base = baselines.get(obj);
       if (!base) return;
       obj.position.copy(base.position);
       obj.scale.copy(base.scale);

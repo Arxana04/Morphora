@@ -62,12 +62,22 @@ export function moveLayer(puppet: Puppet, layer: PuppetLayer, v: Required<Values
   }
   if (layer.limb && puppet.header.arms) puppet.header.arms.forEach((arm, side) => {
     const up = v[side ? 'arm.right' : 'arm.left'], bend = v[side ? 'elbow.right' : 'elbow.left'];
-    if (!arm || (!up && !bend)) return;
+    const reach = v[side ? 'reach.right' : 'reach.left'] * RAD;
+    if (!arm || (!up && !bend && !reach)) return;
     // Both arms rise away from the body. Each point turns by its own share, so sleeves bend instead of breaking.
     const [[sx, sy], [ex, ey]] = arm, turn = side ? RAD : -RAD;
+    const length = Math.hypot(ex-sx, ey-sy) || 1, dx0 = (ex-sx)/length, dy0 = (ey-sy)/length;
+    const shrink = 1-Math.cos(reach), depth = Math.sin(reach);
     for (let i = 0; i < count; i++) {
       const a = layer.limb![4 * i + 2 * side]! / 255, b = layer.limb![4 * i + 2 * side + 1]! / 255, o = 3 * i;
       if (!a && !b) continue;
+      // Rotate the forearm out of the drawing plane about the elbow. Preserve
+      // length in 3D as its projected length changes during the reach.
+      if (b && reach) {
+        const d = ((to[o]!-ex)*dx0 + (to[o+1]!-ey)*dy0)*b;
+        to[o]! -= d*shrink*dx0; to[o+1]! -= d*shrink*dy0;
+        to[o+2]! += d*depth;
+      }
       for (const [angle, x, y] of [[b * bend * turn, ex, ey], [a * up * turn, sx, sy]] as const) {
         const c = Math.cos(angle), s = Math.sin(angle), dx = to[o]! - x, dy = to[o + 1]! - y;
         to[o] = x + c * dx - s * dy; to[o + 1] = y + s * dx + c * dy;

@@ -114,8 +114,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: app 1 of 2, id: app-1, args: --project=app --shard=1/2 }
-          - { part: app 2 of 2, id: app-2, args: --project=app --shard=2/2 }
+          # The avatar round trips add another set of GPU-heavy scenes.
+          - { part: app 1 of 3, id: app-1, args: --project=app --shard=1/3 }
+          - { part: app 2 of 3, id: app-2, args: --project=app --shard=2/3 }
+          - { part: app 3 of 3, id: app-3, args: --project=app --shard=3/3 }
           - { part: assistant, id: assistant, args: --project=agent-bridge --no-deps }
     steps:
       - uses: actions/checkout@v4

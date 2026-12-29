@@ -1,3 +1,4 @@
+import { portablePuppet } from './portablePuppet.ts';
 import { studioCatalog } from '../../scripts/studio-catalog'
 import { previewReader, stageRuntimeAssets } from '../../scripts/runtime-assets.ts';
 import fs from 'node:fs';
@@ -150,6 +151,27 @@ function agentBridgePlugin(): Plugin {
       mcpServerPath: path.join(MONOREPO_ROOT, 'packages/morphora-mcp/bin/morphora-mcp.mjs'),
     });
     server.middlewares.use(bridge.middleware);
+    // Private examples are served locally only and never copied into a web build.
+    const examples = path.join(MONOREPO_ROOT,'.morphora/live-examples');
+    server.middlewares.use((req,res,next) => {
+      const route=(req.url ?? '').split('?')[0] ?? '', prefix=base+'live-examples/';
+      if (!route.startsWith(prefix)) return next();
+      if (req.method!=='GET' || req.headers['sec-fetch-site']!=='same-origin' ||
+          !['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress??'') ||
+          !/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(req.headers.host??'')) {
+        res.statusCode=403;res.end();return;
+      }
+      const names=fs.existsSync(examples)?fs.readdirSync(examples,{withFileTypes:true}).filter(
+        f=>f.isFile() && /^[a-zA-Z0-9 _-]{1,32}\.mopuppet$/.test(f.name)).map(f=>f.name.slice(0,-9)).sort().reverse().slice(0,8):[];
+      res.setHeader('Cache-Control','no-store');
+      if (route===prefix+'library.json') {
+        res.setHeader('Content-Type','application/json');res.end(JSON.stringify(names));return;
+      }
+      const name=names.find(n=>route===prefix+encodeURIComponent(n)+'.mopuppet');
+      if (!name) { res.statusCode=404;res.end();return; }
+      res.setHeader('Content-Type','application/octet-stream');
+      fs.createReadStream(path.join(examples,name+'.mopuppet')).on('error',()=>res.destroy()).pipe(res);
+    });
     const generators = createGenerators({ root: MONOREPO_ROOT });
     server.middlewares.use(generators.middleware);
     const httpServer = server.httpServer;
@@ -188,7 +210,7 @@ if (!/^\/([A-Za-z0-9._-]+\/)*$/.test(base)) throw new Error(`MORPHORA_BASE must 
 
 export default defineConfig({
   base,
-  plugins: [react(), tailwindcss(), serveSharedDirsPlugin(['assets', 'presets']), agentBridgePlugin()],
+  plugins: [react(), tailwindcss(), portablePuppet(), serveSharedDirsPlugin(['assets', 'presets']), agentBridgePlugin()],
   optimizeDeps: { exclude: ['pose-runtime'] },
   resolve: {
     alias: { 'pose-runtime': path.resolve(__dirname, 'node_modules/@mediapipe/tasks-vision/wasm') },
