@@ -10,9 +10,17 @@ import { makeTriangleGlb } from '../unit/glb-fixture';
 const CREATOR_URL = 'http://localhost:4173';
 const STATE_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.morphora/agent.json');
 
-function clientForPreview() {
-  const server = readServers(STATE_FILE).find((s) => s.url === CREATOR_URL);
+// Vite publishes the numeric loopback address on IPv4-first systems.
+// Keep the exact preview port so the dev studio cannot receive these commands.
+function previewServer() {
+  const server = readServers(STATE_FILE).find((s) =>
+    s.url === CREATOR_URL || s.url === 'http://127.0.0.1:4173');
   if (!server) throw new Error(`No bridge for ${CREATOR_URL} in ${STATE_FILE}`);
+  return server;
+}
+
+function clientForPreview() {
+  const server = previewServer();
   return createBridgeClient({ env: { MORPHORA_URL: server.url, MORPHORA_TOKEN: server.token } });
 }
 
@@ -71,7 +79,7 @@ test('Image → 3D import and AI assistant bridge drive the live studio', async 
   await expect(page.getByTestId('assistant-status')).toHaveAttribute('data-state', 'ready', { timeout: 15_000 });
   const indicator = page.getByTestId('mcp-connected');
   await expect(indicator).toHaveCount(0);
-  const preview = readServers(STATE_FILE).find(s => s.url === CREATOR_URL)!;
+  const preview = previewServer();
   const mcp = spawn(process.execPath, [path.resolve('packages/morphora-mcp/bin/morphora-mcp.mjs')], {
     env: { ...process.env, MORPHORA_URL: preview.url, MORPHORA_TOKEN: preview.token },
   });
