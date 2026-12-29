@@ -80,7 +80,7 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
 
     await expect(page.getByTestId('render-stats-bar')).toContainText('Bones 62', {timeout: 90_000});
     // Clicking New with unsaved work opens Save / Don't save / Cancel; Escape cancels and keeps character.
-    await page.getByTestId('btn-new-character').click();
+    await page.getByRole('button',{ name:'Start a new character', exact:true }).click();
     const dialog = page.getByTestId('unsaved-changes-dialog');
     await expect(dialog).toBeVisible({ timeout: 30_000 });
     await page.keyboard.press('Escape');
@@ -130,7 +130,7 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
     const duplicate = await context.newPage();
     await duplicate.addInitScript(key => sessionStorage.setItem('morphora.draft.tabId', key!), original);
     await duplicate.goto(CREATOR_URL + '/#/studio');
-    await expect(duplicate.getByTestId('home-screen')).toBeVisible();
+    await expect(duplicate.getByTestId('home-screen')).toHaveAttribute('aria-busy','false');
     await expect.poll(() => duplicate.evaluate(id)).not.toBe(original);
     await expect(duplicate.getByTestId('restore-draft-card')).toHaveCount(0);
     await open(duplicate, 'Second');

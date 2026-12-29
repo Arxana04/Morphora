@@ -27,31 +27,44 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimation
   const loadNewConfig = useCreatorStore((s) => s.loadNewConfig);
   const [draft, setDraft] = useState<DraftRecord | null>(null);
 
+  const [looking, setLooking] = useState(!inMacApp());
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const mounted = React.useRef(false);
+
+  React.useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
   useEffect(() => {
     if (inMacApp()) return;
     let active = true;
     void loadLatestDraftForHome().then((found) => {
-      if (active) setDraft(found);
+      if (active) { setDraft(found); setLooking(false); }
     });
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
-  const handleRestoreDraft = async () => {
-    if (!draft) return;
-    if (!await consumeDraft(draft, true)) {
-      setDraft(await loadLatestDraftForHome());
-      return;
+  const handleDraft = async (restore: boolean) => {
+    if (!draft || busy) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const consumed = await consumeDraft(draft, restore);
+      if (!mounted.current || useCreatorStore.getState().hasEnteredStudio) return;
+      if (!consumed) {
+        setNotice('Recovery could not finish. Reload to check the drafts available on this device.');
+      } else if (restore) {
+        adoptSections(draft.config.characterId, savedSections(draft));
+        loadNewConfig(draft.config, { clearHistory: true, markSaved: false });
+        return;
+      }
+      const remaining = await loadLatestDraftForHome();
+      if (mounted.current) setDraft(remaining);
+    } finally {
+      if (mounted.current) setBusy(false);
     }
-    adoptSections(draft.config.characterId, savedSections(draft));
-    loadNewConfig(draft.config, { clearHistory: true, markSaved: false });
-  };
-
-  const handleDiscardDraft = async () => {
-    if (!draft) return;
-    await consumeDraft(draft, false);
-    setDraft(await loadLatestDraftForHome());
   };
   const actions = [
     { id: 'anime-models', name: 'Anime models', note: 'Browse the character library', icon: Library, run: onAnimeModels, image: 'studio/models.webp' },
@@ -60,7 +73,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimation
   ];
 
   return (
-    <div data-testid="home-screen" className="studio-home">
+    <div data-testid="home-screen" aria-busy={looking || busy} inert={busy} className="studio-home">
       <header>
         <a href="#/" data-testid="home-back-to-site" aria-label="Morphora website">
           <MorphoraLineMark className="vt-brand" /> Morphora
@@ -92,6 +105,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimation
             ))}
           </div>
         </nav>
+        {notice && <p role="alert">{notice}</p>}
         {draft && (
           <section aria-label="Restore unsaved work" data-testid="restore-draft-card" className="studio-restore">
             <div>
@@ -102,10 +116,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimation
               </p>
             </div>
             <div className="studio-restore-actions">
-              <button type="button" data-testid="btn-restore-draft" onClick={() => void handleRestoreDraft()}>
+              <button type="button" data-testid="btn-restore-draft" onClick={() => void handleDraft(true)}>
                 <RotateCcw size={15} /> Restore
               </button>
-              <button type="button" data-testid="btn-discard-draft" className="discard" onClick={() => void handleDiscardDraft()}>
+              <button type="button" data-testid="btn-discard-draft" className="discard" onClick={() => void handleDraft(false)}>
                 <Trash2 size={15} /> Discard
               </button>
             </div>

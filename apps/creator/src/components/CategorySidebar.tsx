@@ -1,3 +1,4 @@
+import { leaving } from '../desktop/app';
 import { MorphoraLineMark } from '../brand/MorphoraLogo';
 import { CharacterIcon, type CharacterTab } from './CharacterIcon';
 import { isRiggedBody } from '@character-studio/shared-types';
@@ -186,7 +187,7 @@ function CreateBanner() {
   const create = useCreatorStore(s => s.returnToStartScreen);
   return <div className="studio-banner">
     <div className="studio-banner-brand"><MorphoraLineMark size={18} /><span>Morphora Studio</span></div>
-    <button type="button" onClick={create} aria-label="Start a new character">
+    <button type="button" onClick={() => leaving(create)} aria-label="Start a new character">
       <svg aria-hidden="true" viewBox="0 0 210 60" preserveAspectRatio="xMaxYMid slice">
         <defs>
           <linearGradient id="banner-hair" x2=".3" y2="1">
