@@ -255,11 +255,22 @@ export function recordBindLayers(
       .length,
   );
 }
-export function readMorphora(actor: Actor, pose: BodyState['pose'] = 'rest', original = false) {
+// Keep the immutable assembly reference intact. A refined editing instance
+// must compare to the corresponding refined rest surface, including its indices.
+const refinedRest = new WeakMap<BufferGeometry, BufferGeometry>();
+export function registerRefinedRest(editable: BufferGeometry, rest: BufferGeometry) {
+  if (!rest.userData.sculptRevision || editable.getAttribute('position').count !== rest.getAttribute('position').count)
+    throw Error('Missing refined rest correspondence');
+  refinedRest.set(editable, rest);
+}
+export function sculptRest(mesh: Mesh, original?: BufferGeometry) {
+  return refinedRest.get(mesh.geometry) ?? original;
+}
+export function readMorphora(actor: Actor, pose: BodyState['pose'] = 'rest', original = false, canonical = false) {
   const ref = actor.bodyReference;
   if (!ref) throw Error('Missing assembly reference');
   const { assetId, assetVersion, preset } = actor.config.body;
-  const sources = ref.sources;
+  const sources = canonical ? ref.sources : new Map([...ref.sources].map(([mesh, source]) => [mesh, sculptRest(mesh, source)!]));
   const rig = overrides.get(actor.object3D);
   const state = readThree({
     descriptor: {

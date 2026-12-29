@@ -278,8 +278,8 @@ export class SculptBrushEngine {
         if (w <= 1e-4) continue;
         logicalDeltas.set(item.logicalId, [dBind.x * w, dBind.y * w, dBind.z * w]);
       }
-    } else if (tool === 'inflate' || tool === 'deflate') {
-      const dirSign = (tool === 'deflate' ? -1 : 1) * sign;
+    } else if (tool === 'clayAdd' || tool === 'clayCut' || tool === 'inflate' || tool === 'deflate') {
+      const dirSign = (tool === 'deflate' || tool === 'clayCut' ? -1 : 1) * sign;
       const vTmp = new THREE.Vector3();
       for (const item of filtered) {
         const w = evaluateFalloff(item.geodesicDist / radiusWorld, brush.falloff, brush.hardness);
@@ -291,7 +291,9 @@ export class SculptBrushEngine {
           this.geometry.resolvedBindNormals[rep * 3 + 2]!,
         );
         if (vTmp.lengthSq() < 1e-8) vTmp.copy(avgNorm);
-        vTmp.normalize().multiplyScalar(dirSign * w * baseStepBind * 0.65);
+        if(tool==='clayAdd'||tool==='clayCut'){
+          vTmp.normalize().lerp(avgNorm,0.72).normalize().multiplyScalar(dirSign*w*w*(3-2*w)*baseStepBind);
+        } else vTmp.normalize().multiplyScalar(dirSign * w * baseStepBind * 0.65);
         applyAxisLock(vTmp, brush.axisConstraint, hitNormalWorld);
         logicalDeltas.set(item.logicalId, [vTmp.x, vTmp.y, vTmp.z]);
       }

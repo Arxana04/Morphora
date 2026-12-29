@@ -1,3 +1,4 @@
+import {regions,type Region} from './QuadRevision';
 import { SculptAnalysis } from './SculptAnalysis';
 import React, { useEffect, useState } from 'react';
 import {
@@ -96,6 +97,8 @@ export const SculptInspector: React.FC = () => {
   const cameraProjection = useCreatorStore((st) => st.cameraProjection);
   const setCameraProjection = useCreatorStore((st) => st.setCameraProjection);
   const session = s.session;
+  const [selected,setSelected]=useState<Region[]>(['chest','abdomen','shoulder']);
+  const [level,setLevel]=useState<1|2>(1);
 
   const [anatomyGroup, setAnatomyGroup] = useState<AnatomicalRegionControlGroup>('shouldersTorso');
   const [numericDelta, setNumericDelta] = useState<[string, string, string]>(['0', '0', '0']);
@@ -710,6 +713,17 @@ export const SculptInspector: React.FC = () => {
         {/* ================= ANATOMY REGION EDITOR TAB ================= */}
         {s.activeTab === 'anatomy' && session && (
           <section className="space-y-2.5">
+            <details className="rounded border border-white/10 p-2">
+            <summary>Quad refinement · {session.geometry.vertexCount.toLocaleString()} vertices</summary>
+            {session.geometry.sourceGeometry.userData.sculptRevision ?
+              <p>Refined level {session.geometry.sourceGeometry.userData.sculptRevision.level}. Discard to return to the applied version.</p> :
+              <>
+              <div className="grid grid-cols-2 gap-1 py-2">{regions.map(r=><label key={r}><input type="checkbox" checked={selected.includes(r)} onChange={()=>setSelected(selected.includes(r)?selected.filter(a=>a!==r):[...selected,r])}/> {r}</label>)}</div>
+              <select aria-label="Refinement level" value={level} onChange={e=>setLevel(e.target.value==='1'?1:2)}><option value="1">1 · Refined</option><option value="2">2 · Detailed</option></select>
+              <p>Starts a new undo history. Layers and masks transfer. Save a preset first to retain the original edits.</p>
+              <button disabled={!selected.length} onClick={()=>{try{s.set({candidate:session.refineSnapshot({level,regions:selected})})}catch(error){s.set({statusBanner:String(error)})}}}>Create candidate</button>
+              </>}
+            </details>
             <div className="grid grid-cols-3 gap-1">
               {(
                 [

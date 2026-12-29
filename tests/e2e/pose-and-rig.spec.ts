@@ -22,7 +22,7 @@ async function exported(page: Page): Promise<Gltf> {
   return JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
 }
 /** Screen position of the selected joint, found by its color. */
-async function selectedJoint(page: Page) {
+async function sampleJoint(page: Page) {
   const shot = await page.screenshot(), box = (await page.locator('canvas').first().boundingBox())!;
   const at = await page.evaluate(async ([data, area]) => {
     const picture = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob());
@@ -37,8 +37,18 @@ async function selectedJoint(page: Page) {
     }
     return n > 20 ? [x / n, y / n] : null;
   }, [shot.toString('base64'), box] as const);
-  expect(at, 'selected joint on screen').toBeTruthy();
-  return at as [number, number];
+  return at as [number, number] | null;
+}
+
+async function selectedJoint(page: Page, target?: [number, number]) {
+  let at: [number, number] | null = null;
+  // The compositor may still show the previous frame after pointer-up.
+  await expect.poll(async () => {
+    at = await sampleJoint(page);
+    if (!at) return false;
+    return !target || Math.hypot(at[0]-target[0], at[1]-target[1]) < 8;
+  }, { message: 'selected joint on screen at the requested position' }).toBe(true);
+  return at!;
 }
 const value = (page: Page, id: string) => page.getByTestId(id).inputValue().then(Number);
 
@@ -67,7 +77,7 @@ test('poses by slider, drag, library and keys, and exports the animation', async
   await page.waitForTimeout(150);
   await page.mouse.up();
   await page.waitForTimeout(150);
-  const [nx, ny] = await selectedJoint(page);
+  const [nx, ny] = await selectedJoint(page, [x + 60, y - 170]);
   expect(Math.hypot(nx - x - 60, ny - y + 170)).toBeLessThan(8);
   await id('joint-leftLowerArm').click();
   expect(await value(page, 'pose-leftLowerArm-flex')).toBeGreaterThan(20);
