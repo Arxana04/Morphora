@@ -4,7 +4,7 @@ import type { FacePose } from '@character-studio/shared-types';
 const { smoothstep } = THREE.MathUtils;
 
 /** Shapes the face rig adds to the body mesh. They export as ordinary morph targets. */
-export const faceShapes = ['noseSneer', 'cheekPuff', 'mouthSmileLeft', 'mouthSmileRight', 'mouthWide'] as const;
+export const faceShapes = ['noseSneer', 'cheekPuff', 'mouthSmileLeft', 'mouthSmileRight', 'mouthWide', 'cheekLift'] as const;
 
 /**
  * The V2 bodies ship a jaw bone that no skin follows. This hands it the chin and
@@ -71,6 +71,10 @@ export function rigFace(root: THREE.Object3D, owned: THREE.BufferGeometry[]): vo
       const bridge = own * (1 - smoothstep(Math.abs(p.x), 0.004, 0.018)) * (1 - smoothstep(Math.abs(p.y - nose), 0.006, 0.02)) * smoothstep(p.z, 0.05, 0.09);
       if (bridge) shapes[0]!.setXYZ(i, ...d.set(0, 0.0032 * bridge, 0.0008 * bridge).applyMatrix3(toMesh).toArray());
       const cheek = own * (1 - smoothstep(Math.hypot(Math.abs(p.x) - 0.047, p.y - mouth - 0.004, (p.z - 0.07) * 0.5), 0.004, 0.034));
+      // Separate upward malar motion from outward inflation. Bind to the
+      // customized head frame, including its own mouth-to-nose spacing.
+      const lift = front * (1-smoothstep(Math.hypot(Math.abs(p.x)-.044,p.y-(mouth+nose)*.5),.005,.036));
+      if (lift) shapes[5]!.setXYZ(i,...d.set(0,Math.abs(nose-mouth)*.115*lift,.0012*lift).applyMatrix3(toMesh).toArray());
       if (cheek) shapes[1]!.setXYZ(i, ...d.set(Math.sign(p.x) * 0.0062 * cheek, 0, 0.0045 * cheek).applyMatrix3(toMesh).toArray());
     });
     geometry.setAttribute('skinIndex', joints);
@@ -103,9 +107,9 @@ export function setFaceUniforms(u: ReturnType<typeof faceUniforms>, face: FacePo
   u.frBrow.value.set(at('browRaiseLeft'), at('browRaiseRight'), at('browInnerUp'), at('browFrown'));
   u.frMouth.value.set(at('mouthSmileLeft'), at('mouthSmileRight'), at('mouthWide'), at('mouthOpen'));
   u.frMore.value.set(at('jawOpen'), at('tongue'), at('noseSneer'), at('noseFlare'));
-  u.frEye.value.set(at('eyeWide'), 0);
+  u.frEye.value.set(at('eyeWide'), at('cheekLift'));
   const { frBrow, frMouth, frMore, frEye } = u;
-  u.frOn.value = Number([frBrow, frMouth, frMore].some(({ value }) => value.lengthSq() > 0) || frEye.value.x > 0);
+  u.frOn.value = Number([frBrow, frMouth, frMore].some(({ value }) => value.lengthSq() > 0) || frEye.value.lengthSq() > 0);
 }
 
 /**
@@ -169,9 +173,11 @@ vec2 frWarp(vec2 uv) {
   float t=mx/halfway, t2=min(t*t,1.35);
   float smile=mix(frMouth.y,frMouth.x,smoothstep(-.45,.45,t));
   float seam=frSeam(sqrt(t2))-frPlace.z*(min(1.44,mx*mx/4356.)-.35);
-  float mid=seam-smile*(smile>0.?30.:${profile === 'alex' ? '22.' : '44.'})*(t2-.28);
-  float part=sqrt(max(0.,1.-t*t));
-  float top=mid-7.*frMouth.w*part, low=mid+frMouth.w*(26.+40.*frMore.x)*pow(part,.8);
+  // The neutral Anya seam already turns up. Keep its corners attached
+  // as the jaw opens, and let lip rounding take precedence over lateral pull.
+  float mid=seam-smile*(smile>0.?${profile === 'alex' ? '24.' : '13.'}:${profile === 'alex' ? '22.' : '44.'})*(t2-.18);
+  float part=max(0.,1.-t*t);
+  float top=mid-7.*frMouth.w*part, low=mid+frMouth.w*(30.+12.*frMore.x)*pow(part,.82);
   float to=q.y;
   if(q.y<top) to=q.y+(seam-top)*(1.-smoothstep(16.,58.,top-q.y));
   else if(q.y>low) { float gap=low-seam; to=q.y-gap*(1.-smoothstep(26.,60.+1.8*abs(gap),q.y-low)); }
@@ -181,7 +187,7 @@ vec2 frWarp(vec2 uv) {
     s+=vec2(mx-q.x,my-q.y)/frPlace.xy;
     float deep=low-top;
     frGap=smoothstep(2.,2.+aa,min(q.y-top,low-q.y))*step(abs(t),1.)*smoothstep(2.,7.,deep);
-    float bite=min(12.,.36*deep);
+    float bite=min(8.,.27*deep);
     frTeeth=(1.-smoothstep(bite-aa,bite+aa,q.y-top))*smoothstep(12.,22.,deep)*(1.-smoothstep(.8,.9,abs(t)));
     float reach=(.3+.45*frMore.y)*deep;
     frTongue=(1.-smoothstep(.93,1.03,length(vec2(mx/(halfway*(.5+.12*frMore.y)),(q.y-low)/max(reach,1.)))))*smoothstep(14.,26.,deep);

@@ -1,7 +1,11 @@
+export {portraitAnatomy} from './portraitAnatomy.js';
 import {refineAlexPortrait, replaceHead} from './head.js';
 import { fitAlexArms } from './alexArms.js';
 import { blendWaist } from './waist.js';
-import { bindPoseCorrectives } from './upperFit.js';
+export {neutralPosition} from './strain.js';
+export {faceShapes} from './faceRig.js';
+import {projectSkin} from './strain.js';
+import { bindPoseCorrectives, applyPoseCorrectives } from './upperFit.js';
 export { elbowWeights, upperFitDrivers, bindPoseCorrectives, applyPoseCorrectives } from './upperFit.js';
 import { HairAnimation } from './hair.js';
 import {
@@ -47,6 +51,7 @@ import {
   captureRestBoneTransforms,
   HumanoidBoneName,
   PoseRig,
+  isPerformance, profileFor,
   resolveCanonicalBoneName,
   resolveSocketParent,
   RestPoseMap,
@@ -630,6 +635,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   /** Returns true if the head surface moved. */
   private shapeFace(design: FaceDesign | undefined, express = true): boolean {
+    this.releaseProjection();
     const id = this.bodyInstance?.metadata.id;
     if (id && isModeledFace(id)) {
       if (!design && !this.modeled) return false;
@@ -1279,10 +1285,33 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.applyProportionsAndHeight();
   }
 
+  private projected: (()=>void)[]=[];
+  private releaseProjection(){
+    for(const restore of this.projected)restore();
+    this.projected.length=0;
+  }
+
   private holdPose(pose: CharacterPose | undefined, skip?: (id: string) => boolean): void {
+    this.releaseProjection();
     this.lastPose = [pose, skip];
     this.rig?.apply(pose, skip);
     this.face?.pose(pose?.face);
+    if(!this.rootGroup || !this.bodyInstance || !profileFor(this.bodyInstance.metadata.id))return;
+    const performing=pose && isPerformance(pose);
+    if(performing)this.rootGroup.updateMatrixWorld(true);
+    for(const asset of [this.bodyInstance,this.slotInstances.get('upperClothing')]){
+      if(!asset)continue;
+      asset.scene.traverse(node=>{
+        if(!(node instanceof THREE.SkinnedMesh))return;
+        applyPoseCorrectives(node);
+        if(!performing)return;
+        const owned=ownedGeometry(asset);
+        // The visibility service owns masked copies, including index changes.
+        if(asset!==this.bodyInstance && !owned.includes(node.geometry))owned.push(node.geometry=node.geometry.clone());
+        const restore=projectSkin(node);
+        if(restore)this.projected.push(restore);
+      });
+    }
   }
 
   setHeight(heightMeters: number): void {
@@ -1362,6 +1391,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   private applyProportionsAndHeight(): void {
     if (!this.config || !this.rootGroup || !this.bodyInstance) return;
+    this.releaseProjection();
     this.shapeChanged = false;
 
     // The body is measured standing at rest. The pose comes back below.
@@ -1492,6 +1522,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private headFit?: ReturnType<typeof replaceHead>;
 
   private releaseCurrentResources(): void {
+    this.releaseProjection();
     this.painter?.dispose();
     this.painter = null;
     this.modeled?.dispose();

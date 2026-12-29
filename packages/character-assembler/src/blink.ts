@@ -66,7 +66,10 @@ function lids(profile: Atlas, composed: boolean) {
       float corner=mix(${wide ? '315.' : calm ? '317.' : '327.'},378.,u);
       float top=corner-arch*${wide ? '69.' : calm ? '19.' : '42.'};
       float bottom=corner+arch*${wide ? '98.' : calm ? '78.' : '76.'};
-      float seam=mix(top,bottom,.87);
+      // A raised cheek supports the lower lid and curves the closed seam.
+      bottom-=arch*${profile === 'anyaTall' ? '0.' : 'frEye.y'}*${wide ? '15.' : '10.'};
+      float joy=${profile === 'anyaTall' ? '0.' : 'frEye.y'};
+      float seam=mix(mix(top,bottom,.87),mix(338.,363.,u)-arch*36.,joy);
       float upper=mix(top,seam,closure);
       float lower=mix(bottom,seam,closure);
       float aa=feather;

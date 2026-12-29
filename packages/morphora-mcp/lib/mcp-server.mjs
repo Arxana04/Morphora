@@ -84,7 +84,7 @@ const POSE_FIELDS = {
     additionalProperties: false,
     properties: Object.fromEntries(Object.entries({
       browRaiseLeft: '-1 to 1', browRaiseRight: '-1 to 1', browInnerUp: 'worry, 0 to 1', browFrown: '0 to 1', lookX: '-1 to 1, positive is their left', lookY: '-1 to 1, positive is up',
-      eyeCloseLeft: '0 to 1', eyeCloseRight: '0 to 1', eyeWide: '0 to 1', eyeSquint: '0 to 1', noseSneer: '0 to 1', noseFlare: '0 to 1', cheekPuff: '0 to 1', jawOpen: '0 to 1', jawSide: '-1 to 1, positive is their left',
+      eyeCloseLeft: '0 to 1', eyeCloseRight: '0 to 1', eyeWide: '0 to 1', eyeSquint: '0 to 1', noseSneer: '0 to 1', noseFlare: '0 to 1', cheekLift: '0 to 1', cheekPuff: '0 to 1', jawOpen: '0 to 1', jawSide: '-1 to 1, positive is their left',
       mouthOpen: '0 to 1', mouthSmileLeft: '-1 frown to 1 smile', mouthSmileRight: '-1 frown to 1 smile', mouthWide: '-1 to 1', tongue: '0 to 1, needs an open mouth',
     }).map(([key, description]) => [key, { type: ['number', 'null'], description }])),
   },

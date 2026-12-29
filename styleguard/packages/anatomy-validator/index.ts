@@ -60,3 +60,4 @@ export function reviewPerformance(id: string, neutral: SurfaceFrame, frames: Sur
       issue(ruleId, status, message, measuredValue, expectedValue, undefined, 'error', id),
   )
 }
+export { facialContact } from './presence.ts'

@@ -1,3 +1,5 @@
+import {portraitAnatomy} from '@character-studio/character-assembler';
+import {perform, profileFor} from '@character-studio/rigging';
 import React, { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -240,6 +242,7 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
   const cameraLockRotation = useAnatomyStore((s) => s.cameraLockRotation);
   const cameraAutoRotate = useAnatomyStore((s) => s.cameraAutoRotate);
   const cameraAutoRotateSpeed = useAnatomyStore((s) => s.cameraAutoRotateSpeed);
+  const review = useRef(false);
   const debugPose = useAnatomyStore((s) => s.debugPose);
   const morphValuesSnapshot = useAnatomyStore((s) => s.morphValuesSnapshot);
   const isolatedMorph = useAnatomyStore((s) => s.isolatedMorph);
@@ -443,6 +446,7 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
 
     // Cleanup on unmount or character swap
     return () => {
+      if(review.current){instance.pose(undefined);review.current=false;}
       if (origPoseRef.current) restoreBoneSnapshot(origPoseRef.current);
       for (const [m, vals] of origMorphsRef.current.entries()) {
         if (m.morphTargetInfluences) {
@@ -624,6 +628,24 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
     if (!instance || !materialMgrRef.current || !characterMount.current) return;
     const state = useAnatomyStore.getState();
 
+    if(state.activeTab==='animation' && state.reviewCue && state.debugPose==='original' && !useMotion.getState().clip){
+      const t=Math.min(2.6,state.reviewTime+(state.reviewPlaying?delta*state.playbackSpeed:0));
+      const id=instance.config.body.assetId;
+      const expression=state.reviewCue==='friendlyWave'?'cheerfulSmile':state.reviewCue==='tilt'?'curious':'softSmile';
+      const pose=perform({gesture:state.reviewCue,expression,intensity:.9},t,t,'rest',1,1,id,instance.rig);
+      instance.pose(pose);
+      review.current=true;
+      const mesh=findPrimaryBodyMesh(instance.object3D);
+      const corrections=Object.fromEntries(Object.entries(mesh?.morphTargetDictionary??{}).filter(([key])=>/elbow|raise|bend|cheek/.test(key)).map(([key,i])=>[key,mesh?.morphTargetInfluences?.[i]]));
+      const appearance=instance.config.appearance;
+      const anatomy=portraitAnatomy(id,instance.config.slots.head?.assetId??'original',appearance.faceDesign,appearance.alexEyes==='composed');
+      const report=JSON.stringify({owner:state.reviewCue,profile:profileFor(id)??'unsupported',face:pose.face,corrections,anatomy,jaw:instance.boneMap.Jaw?.getWorldPosition(new THREE.Vector3()).toArray()},(_,v)=>typeof v==='number'?Number(v.toFixed(3)):v,2);
+      if(report!==state.reviewReport || t!==state.reviewTime)state.set({reviewReport:report,reviewTime:t,reviewPlaying:t<2.6&&state.reviewPlaying});
+    }else if(review.current){
+      instance.pose(undefined);
+      review.current=false;
+      state.set({reviewCue:'',reviewTime:0,reviewPlaying:false,reviewReport:''});
+    }
     // Keep debug pose applied cleanly when selected (prevents drift from animation/rest)
     if (state.debugPose !== 'original' && origPoseRef.current) {
       applyDebugPose(state.debugPose, instance.boneMap, origPoseRef.current);

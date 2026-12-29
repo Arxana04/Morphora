@@ -8,7 +8,7 @@ import {
   blinkWeight,
   elbowWeights,
   bindPoseCorrectives, applyPoseCorrectives, upperFitDrivers,
-  restHairGeometry,
+  restHairGeometry, neutralPosition, faceShapes,
   type CharacterInstance,
 } from '@character-studio/character-assembler';
 import {
@@ -277,7 +277,9 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
     if (node.name.startsWith('Attachment_')) sockets[node.name] = node.parent!.name;
     if (!(node instanceof THREE.Mesh)) return;
     const rest = restHairGeometry(node.geometry);
+    const originalPosition = neutralPosition(node.geometry.getAttribute('position'));
     node.geometry = (rest ?? node.geometry).clone();
+    if (originalPosition) node.geometry.setAttribute('position', originalPosition.clone());
     // Viewport-only strand frame of the realistic look.
     for (const name of ['rlStrand', 'rlTissue']) node.geometry.deleteAttribute(name);
     geometries.add(node.geometry);
@@ -295,6 +297,7 @@ function snapshot(instance: CharacterInstance, options: SnapshotOptions) {
         weights[index] = 0;
         continue;
       }
+      if (originalPosition && faceShapes.some(shape => shape === key)) weights[index] = 0;
       controls.add(key);
       if (/^(blink|raise|bend|sleeveFold|armhole|hipBreak|turn|swing)(Left|Right)$/.test(key))
         weights[index] = 0;

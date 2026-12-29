@@ -482,7 +482,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
       const blocked = !!(castRoot || state.config.pose || state.config.poseClip ||
         useMotion.getState().clip || usePosing.getState().open || devAnatomyEnabled);
       const presencePose = instance && !document.hidden && !state.isLoadingCharacter
-        ? director.tick(Math.min(delta, 0.25), blocked) : undefined;
+        ? director.tick(Math.min(delta, 0.25), blocked, instance.config.body.assetId, instance.rig) : undefined;
       const head = instance?.boneMap.Head;
       // Follow the camera in head space. Preserve intentional glances away from it.
       if (head && presencePose) {
