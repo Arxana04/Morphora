@@ -47,10 +47,20 @@ It does not judge beauty: a pass means the part moves correctly, not that every 
 - Bone movement plays in any engine. Lids, brows and mouth shapes are painted by Morphora's own materials, so they show in
   the studio and in the Morphora runtime, but not in a plain GLB.
 
-## Verify a portable GLB in another app
+## Verify a portable GLB in Three.js
 
-1. Create an original test character from Alex V2 using assets you have permission to export. Record the height, outfit and pose or animation you chose.
-2. Export a GLB. Open a fresh scene in the receiving app and import the file. Record the app, version, import settings and any required plug-ins.
-3. Compare the height and axis orientation with the studio. Check the mesh, clothing, material slots and textures. Inspect the bone hierarchy and bend a joint to check skinning.
-4. Play the exported clips and compare the held pose or keyed movement with the source. Record what happens to the painted eyelids, brows and mouth separately.
-5. For each check, record the observed result or mark it **unverified**. Limit compatibility claims to the app and version tested.
+Tested with Three.js 0.188.0 in Chromium on macOS, using its standard GLTFLoader and AnimationMixer. No plug-in or Morphora runtime was loaded in the receiving scene.
+
+1. From a clean checkout with Node 24 and pnpm 12.29.0, run `pnpm install --frozen-lockfile`, `pnpm build` and `pnpm --filter @character-studio/creator preview --port 4173`. Open [the studio](http://localhost:4173/#/studio).
+2. Create a male character on Alex V2, name it Robin and keep the default hair, T-shirt and shorts. In Pose choose Guard and export a plain GLB. Turn on animation, put the playhead halfway along the 1.5-second track, select Punch and export a second GLB.
+3. In a separate Three.js page use the [GLB example in the export panel](../apps/creator/src/runtime/exporting.ts). Serve each file over HTTP and leave the root scale at 1. Before playing a clip call `scene.updateMatrixWorld(true)` on the loaded scene and measure `new THREE.Box3().setFromObject(scene, true).getSize(new THREE.Vector3())`. Traverse the scene for bones, skinned meshes, material names and color maps.
+4. Use a new mixer per file, play the named clip, call `mixer.update(0)` and record `LeftHand` in world space. Advance the mixer and measure the distance from the first position.
+
+| Check | Observed result |
+| --- | --- |
+| Scale | Both files measured 1.700 m on Y before playback. Guard lowered the height to 1.630 m. |
+| Skin and skeleton | Both files loaded 62 bones and three skinned meshes. After playing Guard, rotating LeftLowerArm by 0.4 radians about local X moved LeftHand by 0.098 m. |
+| Clips | The one-second `Held_Pose` kept the hand still at 0.2 s. The 1.5-second `Custom_Animation` moved it 0.404 m by 0.75 s. Both also listed Idle, Walk_Forward, Run_Forward, Sprint_Forward and Jump. |
+| Materials | Each loaded one distinct color map and four materials for hair, skin, T-shirt and shorts. |
+
+Plain GLB omits painted facial performance, dynamic screen-space ink width and two-tone cel bands. Setting `studioEffect: true` can bake static `*_StudioInk` outlines. The optional outlines, exact rendered color match, deformation at every joint and compatibility with other applications remain **unverified**.
