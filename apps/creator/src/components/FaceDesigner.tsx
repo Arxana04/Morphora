@@ -1,5 +1,6 @@
 import React from 'react';
-import { Plus, X } from 'lucide-react';
+import { drawRubyDoll, rubyDoll, drawPinkDoll, pinkDoll } from '@character-studio/character-assembler';
+import { CheckCircle2, Plus, X } from 'lucide-react';
 import {
   editFaceDesign,
   faceControlKeys,
@@ -14,6 +15,11 @@ import {
   type FaceMarkKind,
 } from '@character-studio/shared-types';
 import { useCreatorStore } from '../store/useCreatorStore';
+
+const eyeStyles = [
+  [rubyDoll, drawRubyDoll, 'ruby-doll'],
+  [pinkDoll, drawPinkDoll, 'pink-doll'],
+] as const;
 
 const groups = [...new Set(faceControlKeys.map((key) => faceControls[key].group))];
 const paints = [
@@ -34,6 +40,31 @@ export const FaceDesigner: React.FC<{ section: 'eyes' | 'details' }> = ({section
 
   return (
     <section aria-label={section} className="space-y-3 border-y border-white/10 py-3">
+      {section === 'eyes' && bodyId === rubyDoll.body && (
+        <div className="grid grid-cols-2 gap-2" aria-label="Eye styles" role="group">
+          {eyeStyles.map(([profile, draw, testId]) => {
+            const active = design?.eyeStyle === profile.id;
+            return (
+              <button type="button" key={profile.id} data-testid={testId} aria-pressed={active}
+                onClick={() => edit({ eyeStyle: active ? null : profile.id }, 'eyeStyle')}
+                className="relative flex min-w-0 flex-col gap-2 items-center p-2 rounded-xl border border-[#2A2638] bg-[#1A1724] text-xs text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer">
+                <canvas aria-hidden="true" width={384} height={384} className="w-full aspect-square rounded-lg bg-gradient-to-b from-[#b8b4c9] to-[#77738b]"
+                  ref={(canvas) => {
+                    if (!canvas) return;
+                    const ctx = canvas.getContext('2d')!;
+                    ctx.setTransform(1, 0, 0, 1, -109, -156);
+                    ctx.clearRect(109, 156, 384, 384);
+                    draw(ctx, {}, 'transparent');
+                  }} />
+                {profile.name}
+                {active && <CheckCircle2 className="absolute top-1 right-1 size-4 rounded-full bg-[#302A48] text-[#C5B5FF]" />}
+              </button>
+            );
+          })}
+          {design?.eyeStyle && <button type="button" className={button + ' col-span-2'}
+            onClick={() => edit({ eyeStyle: null }, 'eyeStyle')}>Restore original eyes</button>}
+        </div>
+      )}
       {groups.filter(group => section !== 'details' && (group === 'Eyes & brows') === (section === 'eyes')).map((group) => (
         <details key={group} open className="border-t border-white/10 pt-2 first-of-type:border-t-0">
           <summary className="cursor-pointer font-medium">{group}</summary>

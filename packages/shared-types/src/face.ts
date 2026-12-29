@@ -77,6 +77,7 @@ export const faceDesignSchema = z.object({
   browAngle: amount.optional(),
   browThickness: amount.optional(),
   mouthCurve: amount.optional(),
+  eyeStyle: z.enum(['female_ruby_doll_v1', 'female_pink_doll_v1']).optional(),
   irisColor: color.optional(),
   browColor: color.optional(),
   marks: z.array(faceMarkSchema).max(MAX_FACE_MARKS).optional(),
@@ -99,7 +100,7 @@ export function editFaceDesign(current: FaceDesign | undefined, patch: Record<st
   const next: Record<string, unknown> = { ...(current ?? neutralFace()) };
   for (const [key, value] of Object.entries(patch)) {
     if (key === 'version') continue;
-    if (key === 'irisColor' || key === 'browColor' || key === 'marks' || key === 'eyesClosed' || key === 'earrings') {
+    if (key === 'eyeStyle' || key === 'irisColor' || key === 'browColor' || key === 'marks' || key === 'eyesClosed' || key === 'earrings') {
       if (value === null || value === undefined || (Array.isArray(value) && !value.length)) delete next[key];
       else next[key] = value;
     } else if (!Object.hasOwn(faceControls, key)) {
