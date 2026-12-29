@@ -54,3 +54,26 @@ test('makes a 2D puppet from a drawing', async ({ page }) => {
   await expect(page.getByTestId('puppet-error')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('exports modeled spread and pointing gloves from an original drawing', async ({ page }, info) => {
+  test.setTimeout(240_000);
+  const input = encodePng(drawFace({ size: 800, fullBody: true, background: '#FFFFFF', hands: { left: 'spread', right: 'pointing', glove: '#263449' } }));
+  await info.attach('original-drawing', { body: input, contentType: 'image/png' });
+  const errors = await openWith(page, input);
+  await page.getByTestId('picture-model-make').click();
+  const stage = page.getByTestId('picture-model-stage');
+  await expect(stage).toBeVisible({ timeout: 150_000 });
+  for (const side of ['front', 'left', 'back', 'right']) {
+    await page.getByTestId(`picture-model-side-${side}`).click();
+    await info.attach(`gloves-${side}`, { body: await stage.screenshot(), contentType: 'image/png' });
+  }
+  const saved = page.waitForEvent('download');
+  await page.getByTestId('picture-model-save').click();
+  const json = glbJson(await readFile((await (await saved).path())!));
+  const names = json.nodes.map((node) => node.name ?? '');
+  expect(names).toContain('Left_hand');
+  expect(names).toContain('Right_hand');
+  expect(names).not.toContain('Left_nails');
+  expect(names).not.toContain('Right_nails');
+  expect(errors).toEqual([]);
+});
