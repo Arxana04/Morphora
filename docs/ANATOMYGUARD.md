@@ -53,25 +53,71 @@ Tested with Three.js 0.188.0 in Chromium on macOS, using its standard GLTFLoader
 
 1. From a clean checkout with Node 24 and pnpm 12.29.0, run `pnpm install --frozen-lockfile`, `pnpm build` and `pnpm --filter @character-studio/creator preview --port 4173`. Open [the studio](http://localhost:4173/#/studio).
 2. Create a male character on Alex V2, name it Robin and keep the default hair, T-shirt and shorts. In Pose choose Guard and export a plain GLB. Turn on animation, put the playhead halfway along the 1.5-second track, select Punch and export a second GLB.
-3. On a fresh Three.js page load each GLB over HTTP with GLTFLoader. Leave scale at 1. Measure the loaded character before starting any animation. The export panel’s game example automatically starts Idle with a fade, so omit its playback helper and render loop for this check.
-4. Use this measurement in place of the game example, once per file. Use `Held_Pose` for the first and `Custom_Animation` for the second. Inspect the scene’s bones, skinned meshes, materials and color maps with `character.traverse`.
+3. In a second terminal at the repository root, create a temporary viewer folder. These commands require Python 3 and a POSIX shell. The local copy of Three comes from the locked installation.
 
-```js
+```sh
+viewer=$(mktemp -d)
+cp -R -L apps/creator/node_modules/three "$viewer/three"
+cd "$viewer"
+pwd
+```
+
+4. In the printed folder save the following page as `index.html`. Copy the first download there as `held.glb` and the second as `keys.glb`. Run `python3 -m http.server 8080 --bind 127.0.0.1` from that folder. Open [the measurement page](http://127.0.0.1:8080/) and compare both JSON reports with the table. Each file starts in its own loaded scene at scale 1, without the game example's automatic Idle or crossfade.
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<title>GLB playback verification</title>
+<pre id="results"></pre>
+<script type="importmap">
+{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}
+</script>
+<script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-
-const { scene: character, animations } = await new GLTFLoader().loadAsync('/robin.glb');
-character.updateMatrixWorld(true);
-console.log(new THREE.Box3().setFromObject(character, true).getSize(new THREE.Vector3()));
-const mixer = new THREE.AnimationMixer(character);
-const clip = animations.find(c => c.name === 'Held_Pose' || c.name === 'Custom_Animation');
-mixer.clipAction(clip).reset().setEffectiveWeight(1).play();
-mixer.update(0);
-const hand = character.getObjectByName('LeftHand');
-const position = () => hand.getWorldPosition(new THREE.Vector3());
-const start = position();
-mixer.update(clip.name === 'Held_Pose' ? 0.2 : 0.75);
-console.log(clip.name, position().distanceTo(start));
+const results = document.getElementById('results');
+for (const [file, name, seconds] of [
+  ['held.glb', 'Held_Pose', 0.2], ['keys.glb', 'Custom_Animation', 0.75]
+]) {
+  try {
+    const {scene, animations} = await new GLTFLoader().loadAsync(file);
+    const clip = animations.find(c => c.name === name);
+    if (!clip) throw Error('Expected ' + name + '. Check the exported pose and filename.');
+    let bones = 0, skins = 0;
+    const materials = new Set(), maps = new Set();
+    scene.traverse(node => {
+      if (node.isBone) bones++;
+      if (node.isSkinnedMesh) skins++;
+      if (node.isMesh) for (const material of [node.material].flat()) {
+        materials.add(material.name);
+        if (material.map) maps.add(material.map);
+      }
+    });
+    const height = () => {
+      scene.updateMatrixWorld(true);
+      return new THREE.Box3().setFromObject(scene, true).getSize(new THREE.Vector3()).y;
+    };
+    const initial = height();
+    const mixer = new THREE.AnimationMixer(scene);
+    mixer.clipAction(clip).reset().setEffectiveWeight(1).play();
+    mixer.update(0);
+    const guard = height();
+    const position = () => scene.getObjectByName('LeftHand').getWorldPosition(new THREE.Vector3());
+    const start = position();
+    mixer.update(seconds);
+    const travel = position().distanceTo(start);
+    const report = {file, initial, guard, bones, skins, materials: [...materials],
+      colorMaps: maps.size, clips: animations.map(c => c.name), duration: clip.duration, travel};
+    if (name === 'Held_Pose') {
+      scene.getObjectByName('LeftLowerArm').rotation.x += 0.4;
+      report.bend = position().distanceTo(start);
+    }
+    results.textContent += JSON.stringify(report, null, 2) + '\n';
+  } catch (error) {
+    results.textContent += file + ' failed. ' + error.message + '\n';
+  }
+}
+</script>
 ```
 
 | Check | Observed result |
