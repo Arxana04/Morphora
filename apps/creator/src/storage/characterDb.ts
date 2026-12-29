@@ -21,10 +21,12 @@ const DB_VERSION = 1;
 const STORE_NAME = 'characters';
 const FALLBACK_KEY = 'character_studio_saved_characters_v1';
 
+class IndexedDbUnavailableError extends Error {}
+
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
-      reject(new Error('IndexedDB is unavailable'));
+      reject(new IndexedDbUnavailableError('IndexedDB is unavailable'));
       return;
     }
     const req = indexedDB.open(DB_NAME, DB_VERSION);
@@ -35,7 +37,7 @@ function openDb(): Promise<IDBDatabase> {
       }
     };
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error ?? new Error('Failed to open IndexedDB'));
+    req.onerror = () => reject(new IndexedDbUnavailableError(req.error?.message ?? 'Failed to open IndexedDB'));
   });
 }
 
@@ -95,15 +97,34 @@ function writeFallback(records: SavedCharacterRecord[]): void {
   localStorage.setItem(FALLBACK_KEY, JSON.stringify(records));
 }
 
+function mergeByNewest(primary: SavedCharacterRecord[], fallback: SavedCharacterRecord[]): SavedCharacterRecord[] {
+  if (fallback.length === 0) return primary;
+  const byId = new Map<string, SavedCharacterRecord>();
+  for (const record of fallback) {
+    byId.set(record.id, record);
+  }
+  for (const record of primary) {
+    const existing = byId.get(record.id);
+    if (!existing || record.updatedAt.localeCompare(existing.updatedAt) >= 0) {
+      byId.set(record.id, record);
+    }
+  }
+  return Array.from(byId.values()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
 export async function listSavedCharacters(): Promise<SavedCharacterRecord[]> {
   try {
-    return await withStore<SavedCharacterRecord[]>('readonly', (store, resolve, reject) => {
+    const dbRecords = await withStore<SavedCharacterRecord[]>('readonly', (store, resolve, reject) => {
       const req = store.getAll();
       req.onsuccess = () => resolve(sanitizeSavedRecords(req.result));
       req.onerror = () => reject(req.error);
     });
-  } catch {
-    return readFallback();
+    return mergeByNewest(dbRecords, readFallback());
+  } catch (err) {
+    if (err instanceof IndexedDbUnavailableError) {
+      return readFallback();
+    }
+    throw err;
   }
 }
 
@@ -119,12 +140,16 @@ export async function saveCharacterRecord(config: CharacterConfig, appliedSculpt
 
   try {
     await withStore<void>('readwrite', (store, resolve, reject) => {
-      store.put(record);
+      const req = store.put(record);
+      req.onerror = () => reject(req.error ?? new Error('Failed to write character record'));
       store.transaction.oncomplete = () => resolve();
-      store.transaction.onerror = () => reject(store.transaction.error);
+      store.transaction.onerror = () => reject(store.transaction.error ?? new Error('IndexedDB transaction failed'));
     });
     return record;
-  } catch {
+  } catch (err) {
+    if (!(err instanceof IndexedDbUnavailableError)) {
+      throw err;
+    }
     if (appliedSculpt) throw Error('Sculpt project requires IndexedDB. The previous save is unchanged.');
     const existing = readFallback().filter((r) => r.id !== record.id);
     existing.unshift(record);
@@ -168,14 +193,21 @@ export async function duplicateCharacterRecord(id: string): Promise<SavedCharact
 }
 
 export async function deleteCharacterRecord(id: string): Promise<void> {
+  const fallback = readFallback();
+  const remaining = fallback.filter((r) => r.id !== id);
+  if (remaining.length !== fallback.length) {
+    writeFallback(remaining);
+  }
   try {
     await withStore<void>('readwrite', (store, resolve, reject) => {
-      store.delete(id);
+      const req = store.delete(id);
+      req.onerror = () => reject(req.error ?? new Error('Failed to delete character record'));
       store.transaction.oncomplete = () => resolve();
-      store.transaction.onerror = () => reject(store.transaction.error);
+      store.transaction.onerror = () => reject(store.transaction.error ?? new Error('IndexedDB delete transaction failed'));
     });
-  } catch {
-    const remaining = readFallback().filter((r) => r.id !== id);
-    writeFallback(remaining);
+  } catch (err) {
+    if (!(err instanceof IndexedDbUnavailableError)) {
+      throw err;
+    }
   }
 }
