@@ -71,6 +71,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
 
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState('');
+  const [confirmingId, setConfirmingId] = useState <string | null>(null);
 
   useEffect(() => {
     void refreshSavedCharacters();
@@ -128,54 +129,82 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
                   {new Date(rec.updatedAt).toLocaleString()}
                 </div>
               </div>
+                {
+                  confirmingId===rec.id ? (
+                    <div className="flex items-center gap-1.5 shrink-0 text-xs text-[#F5F3FB]">
+                      <span>Delete {rec.config.name}?</span>
+                      <button
+                        type="button"
+                        onClick={()=> void deleteSavedCharacter(rec.id)}
+                        className="px-2 py-1 rounded text-[11px] text-red-400 hover:bg-[#2A2638] cursor-pointer"
+                        >
+                          Delete
+                      </button>
+                      <button 
+                      type="button"
+                      autoFocus
+                      onClick={() => setConfirmingId(null)}
+                      className="px-2 py-1 rounded text-[11px] hover:bg-[#2A2638] cursor-pointer">
+                        Cancel
+                      </button>
+                      </div>
+              ):(
+                
+  <div className="flex items-center gap-1 shrink-0">
+    {/* 1. Load */}
+    <button
+      type="button"
+      data-testid={`load-saved-${rec.id}`}
+      onClick={() => {
+        openSavedCharacter(rec);
+        onClose();
+      }}
+      className="px-2.5 py-1 rounded text-[11px] bg-[#7C5CFF] hover:bg-[#B4A2FF] text-[#0A0910] font-medium cursor-pointer"
+    >
+      Load
+    </button>
 
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  data-testid={`load-saved-${rec.id}`}
-                  onClick={() => {
-                    openSavedCharacter(rec);
-                    onClose();
-                  }}
-                  className="px-2.5 py-1 rounded text-[11px] bg-[#7C5CFF] hover:bg-[#B4A2FF] text-[#0A0910] font-medium cursor-pointer"
-                >
-                  Load
-                </button>
-                <button
-                  type="button"
-                  title="Rename"
-                  onClick={() => {
-                    setRenamingId(rec.id);
-                    setRenameText(rec.config.name);
-                  }}
-                  className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  title="Duplicate"
-                  onClick={() => void duplicateSavedCharacter(rec.id)}
-                  className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
-                >
-                  <Files className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  title="Delete"
-                  onClick={() => void deleteSavedCharacter(rec.id)}
-                  className="p-1.5 rounded text-[#A19CB5] hover:text-red-400 hover:bg-[#2A2638] cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
+    {/* 2. Rename */}
+    <button
+      type="button"
+      title="Rename"
+      onClick={() => {
+        setRenamingId(rec.id);
+        setRenameText(rec.config.name);
+      }}
+      className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
+    >
+      <Edit3 className="w-3.5 h-3.5" />
+    </button>
+
+    {/* 3. Duplicate */}
+    <button
+      type="button"
+      title="Duplicate"
+      onClick={() => void duplicateSavedCharacter(rec.id)}
+      className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
+    >
+      <Files className="w-3.5 h-3.5" />
+    </button>
+
+    {/* 4. Bin: now only asks */}
+    <button
+      type="button"
+      title="Delete"
+      onClick={() => setConfirmingId(rec.id)}
+      className="p-1.5 rounded text-[#A19CB5] hover:text-red-400 hover:bg-[#2A2638] cursor-pointer"
+    >
+      <Trash2 className="w-3.5 h-3.5" />
+    </button>
+    </div>
+)}
             </div>
           ))}
         </div>
       )}
     </ModalWrapper>
-  );
-};
+  )
+}
 
 export const ImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const loadNewConfig = useCreatorStore((s) => s.loadNewConfig);
