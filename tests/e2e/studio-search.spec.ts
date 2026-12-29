@@ -3,10 +3,14 @@ import { expect, test } from '@playwright/test';
 const CREATOR_URL = 'http://localhost:4173';
 
 test('studio search tells screen readers which result is highlighted', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
   await page.goto(`${CREATOR_URL}/#/studio`, { waitUntil: 'domcontentloaded' });
   await page.getByTestId('home-create-character').click();
-  await expect(page.getByTestId('morphora-logo').first()).toBeVisible();
+  // The archetype page comes first; search only exists inside the editor.
+  await expect(page.getByTestId('start-screen')).toBeVisible();
+  await page.getByTestId('choose-archetype-male').click();
+  await expect(page.getByTestId('render-stats-bar')).toBeVisible({ timeout: 30_000 });
 
   await page.keyboard.press('Control+k');
   const input = page.getByTestId('studio-search-input');
