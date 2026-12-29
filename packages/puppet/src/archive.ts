@@ -51,4 +51,3 @@ export function storedEntries(input:Uint8Array):Map<string,Uint8Array> {
   if (next!==z) throw invalid();
   return files;
 }
-

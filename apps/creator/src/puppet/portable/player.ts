@@ -1,4 +1,4 @@
-import { blinkAt, clampValues, ease, parameterIds, durationOf, expressions, Follow, gestures, Idle, PuppetPlayer, readPuppet, samplePerformance, type Values } from '@character-studio/puppet';
+import { blendWave, waveFor, blinkAt, clampValues, ease, parameterIds, durationOf, expressions, Follow, gestures, Idle, PuppetPlayer, readPuppet, samplePerformance, type Values } from '@character-studio/puppet';
 import type { CastMember } from './page';
 
 const byId = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as E;
@@ -157,7 +157,7 @@ async function start() {
         if (mode.value === 'take' && takeLength && entry.take) {
           values = samplePerformance(entry.take, clock * takeLength / period());
         } else if (mode.value === 'hello') {
-          const t = clock-0.22, live = gestures.wave.at(t);
+          const t = clock-0.22, live = waveFor(player.puppet,t);
           const blink = blinkAt(clock-0.04), wink = ease((t-1.35)/0.13)*(1-ease((t-1.68)/0.19));
           values = { ...live, 'eye.left':blink,'eye.right':Math.max(blink,wink),
             'head.roll':(live['head.roll'] ?? 0) + wink*2.6, 'mouth.smile':0.11+0.94*(live['mouth.smile'] ?? 0),
@@ -172,15 +172,15 @@ async function start() {
         // Keep the underlying take running. Blend into and out of an action
         // even when the button is pressed in the middle of another pose.
         if (action === 't') values = { 'arm.left': entry.tPose, 'arm.right': entry.tPose };
+        else if (action === 'wave') values = blendWave(values,before,waveFor(player.puppet,actionTime),actionTime);
         else if (action) {
           const duration = gesture?.seconds ?? 1.65;
           const frame: Values = gesture ? gesture.at(actionTime) :
             action === 'wink' || action === 'laugh' ? expressions[action].values : {};
-          const wave = action === 'wave';
-          const enter = ease(actionTime/(wave ? 0.66 : 0.2));
-          const exit = ease((duration-actionTime)/(wave ? 0.7 : 0.36));
+          const enter = ease(actionTime/0.2);
+          const exit = ease((duration-actionTime)/0.36);
           for (const id of parameterIds) {
-            if (!wave && frame[id] === undefined) continue;
+            if (frame[id] === undefined) continue;
             const base = values[id] ?? 0;
             const goal = frame[id] ?? (id === 'body.breath' ? base : 0);
             const blended = (before[id] ?? 0)*(1-enter) + goal*enter;

@@ -240,3 +240,40 @@ describe('drawing from the studio page', () => {
     await begun; halt.abort(); await request; await expect.poll(() => stopped).toBe(true);
   });
 });
+
+describe('2D Live generation', () => {
+  it('requires the local studio even for a holder of the regular bridge token', async () => {
+    let started = 0;
+    const {url,bridge} = await startBridge({connectLive:async()=>{started++;}});
+    const endpoint = url+'/__morphora/agent/live';
+    for (const suffix of ['', '/export']) {
+      for (const site of ['same-site','cross-site','none']) {
+        const response = await fetch(endpoint+suffix,{method:'POST',
+          headers:{'Sec-Fetch-Site':site, 'Content-Type':'application/json',Authorization:'Bearer '+bridge.token},
+          body: JSON.stringify({prompt:'Mira'})});
+        expect(response.status).toBe(403);
+      }
+    }
+    expect((await fetch(endpoint,{method:'POST',headers:sameOrigin,body:'{}'})).status).toBe(415);
+    expect((await fetch(endpoint,{method:'POST',headers:{...sameOrigin,'Content-Type':'application/json'},body:'{}'})).status).toBe(400);
+    expect(started).toBe(0);
+  });
+
+  it('runs a scoped drawing and deletes its folder before delivering the picture',async()=>{
+    const {readLiveBrief}=await import('../../packages/morphora-mcp/lib/live-brief.mjs');
+    let directory='';
+    const {url}=await startBridge({connectLive:async()=>{},draw:async({folder,liveJob})=>{
+      const brief=await readLiveBrief({job:liveJob!});
+      expect(JSON.parse(brief[0]!.text).description).toBe('Mira');
+      directory=folder;
+      const file=path.join(folder,'mira.png');
+      fs.writeFileSync(file,Buffer.from('89504e470d0a1a0a','hex'));
+      return {file,seconds:1};
+    }});
+    const r=await fetch(url+'/__morphora/agent/live',{method:'POST',
+      headers:{...sameOrigin,'Content-Type':'application/json'},body:JSON.stringify({prompt:'Mira'})});
+    expect(r.status).toBe(200);
+    expect(r.headers.get('Content-Type')).toBe('image/png');
+    expect(fs.existsSync(directory)).toBe(false);
+  });
+});

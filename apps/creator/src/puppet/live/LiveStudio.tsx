@@ -63,7 +63,7 @@ export function LiveStudio({open,guard,onBusy}:Props) {
       open(result,true);
     } catch (err) { if(!signal.aborted)warn(errorMessage(err)); }
     finally {
-      active.current=null;
+      if (active.current===abort) active.current=null;
       if (!signal.aborted) { report('');onBusy(false);refresh(); }
     }
   };

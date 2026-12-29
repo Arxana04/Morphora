@@ -1,5 +1,5 @@
 import React from 'react';
-import { clampValues, Follow, gestures, Idle, PuppetPlayer, type Values } from '@character-studio/puppet';
+import { blendWave, waveFor, clampValues, Follow, gestures, Idle, PuppetPlayer, type Values } from '@character-studio/puppet';
 import { puppetFace, currentValues, usePuppet, viewOf } from './session';
 
 /** Loudness of the microphone, 0 to 1. The sound is measured here and never stored or sent. */
@@ -32,6 +32,7 @@ export const PuppetStage: React.FC = () => {
     holder.append(canvas);
     let player: PuppetPlayer | null = null, frame = 0, last = 0, gone = false, clock = 0, played = 0, playing = 0, idle = new Idle(usePuppet.getState().seed);
     const follow = new Follow();
+    let before: Values = {};
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
       if (!player) return;
@@ -50,16 +51,27 @@ export const PuppetStage: React.FC = () => {
         const { x, y } = pointer.current;
         for (const [id, add] of [['head.yaw', 28 * x], ['head.pitch', 18 * y], ['gaze.x', x], ['gaze.y', y], ['body.yaw', 7 * x]] as const) target[id] = (target[id] ?? 0) + add;
       }
-      if (!s.playhead && s.gesture) {
-        if (s.gesture.count !== playing) { playing = s.gesture.count; played = 0; }
-        const { at, seconds: length } = gestures[s.gesture.id];
-        for (const [id, v] of Object.entries(at(played)) as [keyof Values, number][]) target[id] = (target[id] ?? 0) + v;
-        if ((played += seconds) > length) usePuppet.setState({ gesture: null });
-      }
       if (!s.playhead && s.microphone) target['mouth.open'] = Math.max(target['mouth.open'] ?? 0, 0.75 * voice.current!);
       const full = clampValues(target,puppet.header.limits);
       const now_ = { ...follow.towards(full, s.playhead || s.drive === 'sliders' ? 10 : seconds) };
       if (!s.playhead && s.drive !== 'sliders') for (const [id, v] of Object.entries(idle.at(clock)) as [keyof Values, number][]) now_[id] = id.startsWith('eye') ? Math.max(now_[id] ?? 0, v) : (now_[id] ?? 0) + v;
+      if (!s.playhead && s.gesture) {
+        if (s.gesture.count !== playing) {
+          before = { ...player.values };
+          playing = s.gesture.count;
+          played = 0;
+        }
+        const { at, seconds: length } = gestures[s.gesture.id];
+        if (s.gesture.id === 'wave') {
+          Object.assign(now_, blendWave(now_, before, waveFor(puppet, played), played));
+        } else {
+          for (const [id,v] of Object.entries(at(played)) as [keyof Values,number][]) {
+            now_[id] = (now_[id] ?? 0) + v;
+          }
+        }
+        if (played >= length) usePuppet.setState({gesture:null});
+        played = Math.min(length, played + seconds);
+      }
       const view = viewOf(puppet, s.frame), shape = w / h, { left, right } = puppet.header.canvas;
       // On a narrow stage the whole width still fits.
       player.view = { ...view, height: Math.max(view.height, (s.frame === 'body' ? right - left : view.height * 0.8) / shape) };

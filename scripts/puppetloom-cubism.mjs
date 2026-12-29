@@ -48,7 +48,7 @@ export function cubismFiles(report, session) {
       return [...(i ? [0] : []), atMs / 1000, convert(v)];
     }),
   }));
-  const Meta = { Duration: durationMs / 1000, Fps: 30, Loop: false, AreBeziersRestricted: true, CurveCount: Curves.length,
+  const Meta = { Duration: durationMs / 1000, Fps: Math.max(1, Math.min(120, Math.round(1000 * (events.length - 1) / durationMs))), Loop: false, AreBeziersRestricted: true, CurveCount: Curves.length,
     TotalSegmentCount: (events.length - 1) * Curves.length, TotalPointCount: events.length * Curves.length,
     UserDataCount: 0, TotalUserDataSize: 0 };
   return { expressions, motion: { Version: 3, Meta, Curves } };

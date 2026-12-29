@@ -1,4 +1,4 @@
-import type { Values } from './format.js';
+import { parameterIds, type Puppet, type Values } from './format.js';
 
 export const greetingSeconds = 3.46;
 
@@ -43,4 +43,34 @@ export function greeting(time: number): Values {
     'mouth.smile': 0.8*arc(0,0.6,2.69,3.46), 'brow.up': 0.35*arc(0,0.61,1.14,2.73),
     'mouth.open': 0.38*arc(0.48,0.77,0.84,1.18) + 0.13*arc(0.94,1.29,1.41,1.72),
   };
+}
+
+/** Align horizontally authored arms with the relaxed (-65 degree) rig.
+ * A zero signal at either end always returns to the original drawing. */
+export function waveFor(puppet: Puppet, time: number): Values {
+  const values = greeting(time);
+  const amount = ease((time-.05)/.75)*(1-ease((time-2.42)/.9));
+  puppet.header.arms?.forEach((arm,i) => {
+    if (!arm) return;
+    const [[sx,sy],[ex,ey]] = arm;
+    const angle = Math.atan2(ey-sy, Math.abs(ex-sx))*180/Math.PI;
+    const key = i ? 'arm.right' : 'arm.left';
+    const adjustment = Math.abs(angle+65)<1 ? 0 : Math.max(-20, Math.min(70,angle+65));
+    values[key] = (values[key] ?? 0) - amount*adjustment;
+  });
+  return values;
+}
+
+/** Crossfade from the frame actually on screen, including interrupted waves.
+ * Release to the current live input. The breath track continues uninterrupted. */
+export function blendWave(base: Values, before: Values, wave: Values, time: number): Values {
+  const enter = ease(time/.66), exit = ease((greetingSeconds-time)/.7);
+  const out: Values = {};
+  for (const id of parameterIds) {
+    const rest = base[id] ?? 0;
+    const target = wave[id] ?? (id === 'body.breath' ? rest : 0);
+    const value = (before[id] ?? 0)*(1-enter) + target*enter;
+    out[id] = rest*(1-exit) + value*exit;
+  }
+  return out;
 }

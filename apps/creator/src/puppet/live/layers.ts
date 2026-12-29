@@ -210,6 +210,9 @@ export function portrait(art:Art, layout:Layout, face:Features) {
       const fill=tint(cheek,[212,129,128],outer*(around?.08:.03));
       return [...tint([c[0],c[1],c[2]],fill,Math.max(around,lips)),c[3]];
     }
+    // Feather only the overlapping side locks. The central jaw keeps its outline.
+    const end=chin-.45*d*smooth(.07,1.82,dx)+.11*d;
+    c[3]*=1-smooth(1.56,2.05,dx)*smooth(end-.68*d,end,y);
     return c;
   });
   return { head, eyes, mouth, lips:[lip(false),lip(true)] };
