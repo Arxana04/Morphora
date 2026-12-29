@@ -377,6 +377,7 @@ const Studio: React.FC = () => {
           {import.meta.env.DEV && devSculptOpen && devSculptMod ? (
             <devSculptMod.MeshSculptWorkspace onExitSculpt={() => devSculptMod.useSculptStore.getState().set({ enabled: false })}>
               <Viewport3D
+                covered={modal === 'workshop' || modal === 'live'}
                 devAnatomyEnabled={false}
                 devAnatomyClay={false}
                 onToggleDevAnatomy={toggleDevAnatomy}
@@ -455,6 +456,7 @@ const Studio: React.FC = () => {
         if (!card.mounted || (hasEnteredStudio && card !== live)) return null;
         return createPortal(
               <Viewport3D
+                covered={modal === 'workshop' || modal === 'live'}
                 cardPreview={hasEnteredStudio ? undefined : gender}
                 devAnatomyEnabled={import.meta.env.DEV && devAnatomyOpen}
                 devAnatomyClay={import.meta.env.DEV && devAnatomyClay}

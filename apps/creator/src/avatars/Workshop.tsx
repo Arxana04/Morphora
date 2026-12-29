@@ -15,11 +15,15 @@ import { helloTake, type RigResult } from '../puppet/live/client';
 
 const LiveStudio = lazy(() => import('../puppet/live/LiveStudio').then(m=>({default:m.LiveStudio})));
 
-const Editor = lazy(() => import('./Editor').then((m) => ({ default: m.Editor })));
+const loadEditor = () => import('./Editor').then((m) => ({ default: m.Editor }));
+const Editor = lazy(loadEditor);
 
 export default function Workshop({ close,startLive }: { close: () => void; startLive?:boolean }) {
   const dialog = useRef<HTMLDialogElement>(null), file = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<'vrm' | 'puppet' | 'live'>(startLive?'live':'vrm'), [avatar, setAvatar] = useState<Avatar>();
+  useEffect(() => {
+    if (tab === 'vrm') void loadEditor().catch(() => {});
+  }, [tab]);
   const [creating,setCreating]=useState(false);
   const [progress, report] = useState('');
   const [error, setError] = useState(''), [busy, setBusy] = useState(false);
