@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { readCharacterJson } from '@character-studio/character-document';
 import { exportCharacterConfigJson } from '@character-studio/character-exporter';
 import {
@@ -23,26 +23,69 @@ interface ModalWrapperProps {
   title: string;
   testId: string;
   onClose: () => void;
+  onCancel?: () => void;
   children: React.ReactNode;
 }
 
-const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, children }) => {
-  // Escape closes the dialog, as users expect.
-  React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+function focusableInside(container: HTMLElement): HTMLElement[] {
+  return [...container.querySelectorAll<HTMLElement>(
+    'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+  )].filter((el) => {
+    const style = getComputedStyle(el);
+    return style.display !== 'none' && style.visibility !== 'hidden' && el.getClientRects().length > 0;
+  });
+}
+
+const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, onCancel, children }) => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closingRef = useRef(false);
+
+  useEffect(() => {
+    const el = dialogRef.current;
+    if (!el) return;
+    closingRef.current = false;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!el.open) el.showModal();
+    return () => {
+      closingRef.current = true;
+      if (el.open) el.close();
+      if (opener?.isConnected) opener.focus();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
+
   return (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-label={title}
       data-testid={testId}
-      className="w-full max-w-lg rounded-2xl border border-white/[0.08] bg-[#110F18] shadow-2xl shadow-black/60 overflow-hidden flex flex-col max-h-[85vh]"
+      onClose={(e) => {
+        if (!e.currentTarget.open && !closingRef.current) onClose();
+      }}
+      onCancel={(e) => {
+        if (onCancel) {
+          e.preventDefault();
+          onCancel();
+        }
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Tab' || !dialogRef.current) return;
+        const items = focusableInside(dialogRef.current);
+        if (!items.length) return;
+        const first = items[0]!;
+        const last = items[items.length - 1]!;
+        const active = document.activeElement;
+        if (e.shiftKey && (active === first || active === dialogRef.current)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }}
+      onClick={(e) => {
+        if (e.target === dialogRef.current) onClose();
+      }}
+      className="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[85vh] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#110F18] p-0 text-[#F5F3FB] shadow-2xl shadow-black/60 backdrop:bg-black/65 backdrop:backdrop-blur-xs open:flex open:flex-col"
     >
       <div className="px-4 py-2.5 border-b border-[#2A2638] flex items-center justify-between bg-[#1A1724]">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F5F3FB]">{title}</h2>
@@ -56,9 +99,8 @@ const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, chi
         </button>
       </div>
       <div className="p-4 overflow-y-auto flex-1">{children}</div>
-    </div>
-  </div>
-);
+    </dialog>
+  );
 };
 
 export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
@@ -71,10 +113,25 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
 
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState('');
+  const renameButtonsRef = useRef<Record<string, HTMLButtonElement | null>>({});
+  const restoreFocusId = useRef<string | null>(null);
 
   useEffect(() => {
     void refreshSavedCharacters();
   }, [refreshSavedCharacters]);
+
+  useEffect(() => {
+    if (renamingId === null && restoreFocusId.current) {
+      const id = restoreFocusId.current;
+      restoreFocusId.current = null;
+      renameButtonsRef.current[id]?.focus();
+    }
+  }, [renamingId]);
+
+  const cancelRename = (id: string) => {
+    restoreFocusId.current = id;
+    setRenamingId(null);
+  };
 
   const commitRename = async (id: string) => {
     if (!renameText.trim()) return;
@@ -83,7 +140,12 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
   };
 
   return (
-    <ModalWrapper title="Saved Characters (Local Library)" testId="saved-library-modal" onClose={onClose}>
+    <ModalWrapper
+      title="Saved Characters (Local Library)"
+      testId="saved-library-modal"
+      onClose={onClose}
+      onCancel={renamingId !== null ? () => cancelRename(renamingId) : undefined}
+    >
       {savedCharacters.length === 0 ? (
         <div className="py-8 text-center text-xs text-[#A19CB5]">
           No saved characters yet. Use <strong>Save</strong> in the top bar to store your current
@@ -102,10 +164,16 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
                   <div className="flex items-center gap-1.5">
                     <input
                       type="text"
+                      aria-label={`New name for ${rec.config.name}`}
                       value={renameText}
                       onChange={(e) => setRenameText(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') void commitRename(rec.id);
+                        if (e.key === 'Escape') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          cancelRename(rec.id);
+                        }
                       }}
                       className="flex-1 bg-[#0A0910] border border-[#7C5CFF] rounded px-2 py-0.5 text-xs text-[#F5F3FB]"
                       autoFocus
@@ -142,6 +210,9 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
                   Load
                 </button>
                 <button
+                  ref={(el) => {
+                    renameButtonsRef.current[rec.id] = el;
+                  }}
                   type="button"
                   title="Rename"
                   onClick={() => {
