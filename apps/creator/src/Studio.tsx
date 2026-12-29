@@ -35,6 +35,12 @@ import { Viewport3D } from './components/Viewport3D';
 import { useCreatorStore } from './store/useCreatorStore';
 import { useMotion } from './runtime/alexMotion';
 
+const LEFT_MIN = 170;
+const LEFT_MAX = 320;
+const RIGHT_MIN = 270;
+const RIGHT_MAX = 440;
+const RESIZE_STEP = 10;
+
 type DevSection = 'anatomy' | 'sculpt' | 'skeleton' | 'weights' | 'measurements' | 'clothing' | 'animation';
 
 /** The character studio (route `#/studio`). Loaded on demand. */
@@ -73,7 +79,7 @@ const Studio: React.FC = () => {
   }, [directNinja]);
   const [showIntro, setShowIntro] = useState(() => !directNinja && !introSeen());
 
-  const draggingRef = useRef<'left' | 'right' | null>(null);
+  const draggingRef = useRef<{ side: 'left' | 'right'; pointerId: number } | null>(null);
 
   // Developer-only Anatomy View and Mesh Sculpt (dead-code eliminated in production builds).
   const [devInstance, setDevInstance] = useState<CharacterInstance | null>(null);
@@ -282,25 +288,50 @@ const Studio: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [hasEnteredStudio, undo, redo, toggleDevAnatomy, toggleDevSculpt, modal, devSculptOpen, devAnatomyOpen, saveCurrentCharacter]);
 
-  // Resizable panel drag handlers
-  useEffect(() => {
-    const onMouseMove = (e: MouseEvent) => {
-      if (draggingRef.current === 'left') {
-        setLeftWidth(Math.min(320, Math.max(170, e.clientX)));
-      } else if (draggingRef.current === 'right') {
-        setRightWidth(Math.min(440, Math.max(270, window.innerWidth - e.clientX)));
-      }
-    };
-    const onMouseUp = () => {
+  const startResize = (side: 'left' | 'right') => (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    draggingRef.current = { side, pointerId: e.pointerId };
+  };
+
+  const moveResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = draggingRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    if (drag.side === 'left') {
+      setLeftWidth(Math.min(LEFT_MAX, Math.max(LEFT_MIN, Math.round(e.clientX))));
+    } else {
+      setRightWidth(Math.min(RIGHT_MAX, Math.max(RIGHT_MIN, Math.round(window.innerWidth - e.clientX))));
+    }
+  };
+
+  const endResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (draggingRef.current?.pointerId === e.pointerId) {
       draggingRef.current = null;
-    };
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
-    return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-    };
-  }, []);
+    }
+  };
+
+  const resizeByKey = (side: 'left' | 'right') => (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const isLeft = side === 'left';
+    const min = isLeft ? LEFT_MIN : RIGHT_MIN;
+    const max = isLeft ? LEFT_MAX : RIGHT_MAX;
+    const setter = isLeft ? setLeftWidth : setRightWidth;
+    const delta =
+      e.key === 'ArrowRight'
+        ? isLeft ? RESIZE_STEP : -RESIZE_STEP
+        : e.key === 'ArrowLeft'
+          ? isLeft ? -RESIZE_STEP : RESIZE_STEP
+          : 0;
+    if (delta) {
+      e.preventDefault();
+      setter((w) => Math.min(max, Math.max(min, w + delta)));
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setter(min);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setter(max);
+    }
+  };
 
   return (
     <StudioTheme>
@@ -364,12 +395,20 @@ const Studio: React.FC = () => {
               <div
                 role="separator"
                 aria-orientation="vertical"
-                onMouseDown={() => {
-                  draggingRef.current = 'left';
-                }}
-                className="group w-2 shrink-0 flex justify-center cursor-col-resize"
+                aria-label="Resize left panel"
+                aria-valuemin={LEFT_MIN}
+                aria-valuemax={LEFT_MAX}
+                aria-valuenow={leftWidth}
+                tabIndex={0}
+                onPointerDown={startResize('left')}
+                onPointerMove={moveResize}
+                onPointerUp={endResize}
+                onPointerCancel={endResize}
+                onLostPointerCapture={endResize}
+                onKeyDown={resizeByKey('left')}
+                className="group w-2 shrink-0 flex justify-center cursor-col-resize touch-none select-none rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF]"
               >
-                <span className="my-6 w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-[#7C5CFF]/70" />
+                <span className="my-6 w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-[#7C5CFF]/70 group-focus-visible:bg-[#7C5CFF]" />
               </div>
 
               <div className="studio-viewport-slot flex-1 min-w-0 h-full" ref={live.studio} />
@@ -378,12 +417,20 @@ const Studio: React.FC = () => {
               <div
                 role="separator"
                 aria-orientation="vertical"
-                onMouseDown={() => {
-                  draggingRef.current = 'right';
-                }}
-                className="group w-2 shrink-0 flex justify-center cursor-col-resize"
+                aria-label="Resize right panel"
+                aria-valuemin={RIGHT_MIN}
+                aria-valuemax={RIGHT_MAX}
+                aria-valuenow={rightWidth}
+                tabIndex={0}
+                onPointerDown={startResize('right')}
+                onPointerMove={moveResize}
+                onPointerUp={endResize}
+                onPointerCancel={endResize}
+                onLostPointerCapture={endResize}
+                onKeyDown={resizeByKey('right')}
+                className="group w-2 shrink-0 flex justify-center cursor-col-resize touch-none select-none rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF]"
               >
-                <span className="my-6 w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-[#7C5CFF]/70" />
+                <span className="my-6 w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-[#7C5CFF]/70 group-focus-visible:bg-[#7C5CFF]" />
               </div>
 
               {import.meta.env.DEV && devAnatomyOpen && devAnatomyMod ? (
