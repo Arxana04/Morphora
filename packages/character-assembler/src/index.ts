@@ -734,7 +734,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       if (!changesPaint(design)) return;
       this.painter = new FacePainter(body.scene);
     }
-    this.painter.apply(design);
+    this.painter.apply(design?.eyeStyle && body.metadata.id !== 'body_female_anya_v2'
+      ? { ...design, eyeStyle: undefined } : design);
     this.face?.followFace(design && changesPaint(design) ? planFace(design) : null);
   }
 
@@ -1564,3 +1565,6 @@ function ownedGeometry(asset: AcquiredAssetInstance) {
   };
   return owned;
 }
+
+export { rubyDoll, drawRubyDoll } from './rubyDoll.js';
+export { pinkDoll, drawPinkDoll } from './pinkDoll.js';

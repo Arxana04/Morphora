@@ -65,6 +65,27 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   const setGridColor = useCreatorStore((s) => s.setGridColor);
   const setShowGrid = useCreatorStore((s) => s.setShowGrid);
 
+  // The name being typed stays here until it is kept, so the store's cleanup does not remove a
+  // space before the next letter arrives. null means the box shows the saved name.
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const keepName = (value: string | null) => {
+    setDraftName(null);
+    // An empty box keeps the last name, and an unchanged one adds no undo step.
+    const typed = value?.trim();
+    if (typed && typed !== config.name) setName(value!);
+  };
+  const onNameKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      keepName(draftName);
+    } else if (e.key === 'Escape') {
+      e.stopPropagation();
+      setDraftName(null);
+    } else if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 's') {
+      // The save shortcut runs after this, so it saves what is in the box.
+      keepName(draftName);
+    }
+  };
+
   const [showSettings, setShowSettings] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
 
@@ -131,9 +152,11 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             id="char-name-input"
             data-testid="character-name-input"
             type="text"
-            value={config.name}
+            value={draftName ?? config.name}
             maxLength={64}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => setDraftName(e.target.value)}
+            onKeyDown={onNameKeyDown}
+            onBlur={() => keepName(draftName)}
             className="w-48 min-w-0 max-w-full bg-[#0F0D16] border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-xs text-[#F5F3FB] focus:outline-none focus:border-[#7C5CFF] focus:ring-2 focus:ring-[#7C5CFF]/25"
           />
           {hasUnsavedChanges && (

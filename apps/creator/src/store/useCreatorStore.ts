@@ -1,4 +1,4 @@
-import { newStudioConfig, onBody } from './newStudioConfig';
+import { newStudioConfig, onBody, selectedStudioConfig } from './newStudioConfig';
 
 import outfits from './outfits.json';
 import { create } from 'zustand';
@@ -806,20 +806,12 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   },
 
   enterStudioWithGender: (gender, bodyAssetId, bodyAssetVersion) => {
-    const fresh = newStudioConfig(gender);
     if (bodyAssetId === 'body_male_alex') return;
-    if (bodyAssetId) fresh.body.assetId = bodyAssetId;
-    if (bodyAssetVersion) fresh.body.assetVersion = bodyAssetVersion;
-    if (bodyAssetId === 'body_female_anya_v2') {
-      fresh.body.morphs = { ...fresh.body.morphs, neckThickness: 0.4 };
-      fresh.slots.hair = violetTwins();
-      fresh.slots.upperClothing = { assetId: 'anya_crew_tee_v2', assetVersion: '2.0.0' };
-      fresh.slots.lowerClothing = { assetId: 'anya_shorts_v2', assetVersion: '2.0.0' };
-    }
-    if (bodyAssetId && isAdultTemplate(bodyAssetId)) Object.assign(fresh, onBody(fresh, bodyAssetId, fresh.body.assetVersion));
+    const fresh = selectedStudioConfig(gender, bodyAssetId, bodyAssetVersion);
     set({
       hasEnteredStudio: true,
       selectedCategory: 'body',
+      cameraRequest: { preset: 'front', nonce: get().cameraRequest.nonce + 1 },
       config: fresh,
       undoStack: [],
       redoStack: [],

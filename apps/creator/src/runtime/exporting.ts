@@ -1,3 +1,4 @@
+import {director} from '../presence/director';
 import { characterFileJson } from '@character-studio/character-document';
 import { sectionsFor } from '../document/documentStore';
 import { exportCharacterConfigJson, validateExportedGlb } from '@character-studio/character-exporter';
@@ -26,7 +27,7 @@ export function gameCodeSnippet(file: string): string {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Put ${file} in your public folder, next to index.html.
-const { scene: character, animations } = await new GLTFLoader().loadAsync('/${file}');
+const { scene: character, animations } = await new GLTFLoader().loadAsync('/${encodeURIComponent(file)}');
 character.traverse((part) => {
   if (!part.isMesh) return;
   part.castShadow = part.receiveShadow = true;
@@ -63,6 +64,7 @@ export async function downloadGlb() {
   const result = await exportCurrentCharacterGlb(), report = await validateExportedGlb(result.buffer);
   if (!report.valid) throw new Error(`Exported GLB validation failed: ${report.errors.join(', ')}`);
   download(new Blob([result.buffer], { type: 'model/gltf-binary' }), result.filename);
+  if (director.phase.startsWith('CUSTOMIZATION')) director.complete();
   return { ...result, report };
 }
 

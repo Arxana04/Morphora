@@ -33,3 +33,20 @@ export function onBody(prev: CharacterConfig, assetId: string, assetVersion: str
   next.slots = fresh.slots;
   return next;
 }
+
+/** The picker and the editor must resolve exactly the same body and slots. */
+export function selectedStudioConfig(gender: Gender, assetId?: string, version?: string) {
+  const fresh = newStudioConfig(gender);
+  if (assetId) fresh.body.assetId = assetId;
+  if (version) fresh.body.assetVersion = version;
+  if (assetId === 'body_female_anya_v2') {
+    fresh.body.morphs = { ...fresh.body.morphs, neckThickness: 0.4 };
+    fresh.slots.hair = { assetId: 'anya_low_twins', assetVersion: '1.0.0' };
+    fresh.slots.upperClothing = { assetId: 'anya_crew_tee_v2', assetVersion: '2.0.0' };
+    fresh.slots.lowerClothing = { assetId: 'anya_shorts_v2', assetVersion: '2.0.0' };
+  }
+  if (assetId && isAdultTemplate(assetId)) Object.assign(fresh, onBody(fresh, assetId, fresh.body.assetVersion));
+  return fresh;
+}
+
+export const pickerBodies = { male: 'body_male_alex_v2', female: 'body_female_anya_v2' } as const;

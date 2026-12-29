@@ -4,7 +4,7 @@ import type { PictureSplit } from '../../apps/creator/src/puppet/picture/split';
 import { splitPicture } from '../../apps/creator/src/puppet/picture/split';
 import { rgb } from './drawn-face';
 
-export type HairStyle = 'short' | 'two tails' | 'one side tail' | 'loose' | 'loose over the shoulders' | 'short with face strands' | 'short with wide face strands' | 'short with strands at the ears' | 'braid';
+export type HairStyle = 'short' | 'two tails' | 'one side tail' | 'loose' | 'loose over the shoulders' | 'loose and parted at the jaw' | 'short with face strands' | 'short with wide face strands' | 'short with strands at the ears' | 'braid';
 export const W = 440, H = 600, U = 40, CX = W / 2, EYES = 80;
 const HAIR = '#6A3FA0', SKIN = '#E8B99A', TOP = '#2F7D5B', LEGS = '#20304A', SHOES = '#B0452C', LINE = '#4B2A78';
 type Inside = (u: number, v: number) => boolean;
@@ -34,6 +34,8 @@ function hairOf(style: HairStyle): { under: [string, Inside][]; front: [string, 
     case 'one side tail': return { ...none, front: tail(1), back: tail(1), side: (s) => (s > 0 ? sideTail : []) };
     case 'loose': { const down: Inside = (u, v) => v > -0.35 && v < 3 && Math.abs(u) < 1; return { under: [[HAIR, down]], front: both((s) => [[HAIR, box(s > 0 ? 0.7 : -1, 0, s > 0 ? 1 : -0.7, 3)]]), back: [[HAIR, down]], side: () => [[HAIR, box(-1.05, -0.35, -0.1, 3)]] }; }
     case 'loose over the shoulders': { const own = both((s) => [[HAIR, strand(() => s * 0.8, 0.3, -0.35, 3.2)]]); return { ...none, front: own, back: own.map(([c, f]) => [c, (u, v) => v < 1.6 && f(u, v)] as [string, Inside]), side: () => [[HAIR, strand((v) => 0.1 + 0.2 * Math.min(1, Math.max(0, v)), 0.45, -0.35, 3.2)]] }; }
+    // The same hair, but beside the jaw it parts into two strands with a thin line of skin between them.
+    case 'loose and parted at the jaw': { const own = hairOf('loose over the shoulders'), part = box(0.2, 0.52, 0.25, 0.86); return { ...own, side: (s) => own.side(s).map(([c, f]) => [c, (u, v) => f(u, v) && !part(u, v)] as [string, Inside]) }; }
     case 'short with face strands': return face(0);
     case 'short with wide face strands': return face(0.45);
     case 'short with strands at the ears': return face(0.45, 0.1);

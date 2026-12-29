@@ -80,7 +80,9 @@ export const StudioSearch: React.FC<Parameters<typeof commands>[0] & { mode: 'se
         <>
           <label className="flex items-center gap-2.5 border-b border-[var(--line)] px-4">
             <Search className="size-4 text-[var(--muted)]" />
-            <input autoFocus data-testid="studio-search-input" role="combobox" aria-expanded aria-controls="studio-search-list" aria-label="Search tools, poses and actions" placeholder="Search tools, poses and actions" value={query}
+            <input autoFocus data-testid="studio-search-input" role="combobox" aria-expanded aria-controls="studio-search-list" aria-autocomplete="list"
+              aria-activedescendant={found.length ? `studio-search-option-${Math.min(at, found.length - 1)}` : undefined}
+              aria-label="Search tools, poses and actions" placeholder="Search tools, poses and actions" value={query}
               onChange={(e) => { setQuery(e.target.value); setAt(0); }}
               onKeyDown={(e) => {
                 const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
@@ -89,15 +91,20 @@ export const StudioSearch: React.FC<Parameters<typeof commands>[0] & { mode: 'se
               }}
               className="w-full bg-transparent py-3.5 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)]" />
           </label>
+          {/* Polite status outside the listbox: result count, or that nothing
+              matches, so a screen reader hears it without leaving the input. */}
+          <p role="status" aria-live="polite" data-testid="studio-search-status" className="sr-only">
+            {found.length ? `${found.length} result${found.length === 1 ? '' : 's'}` : `Nothing matches “${query}”.`}
+          </p>
           <ul id="studio-search-list" ref={list} role="listbox" aria-label="Results" className="max-h-[52vh] overflow-y-auto p-1.5">
             {found.map((c, i) => (
-              <li key={c.group + c.name} role="option" aria-selected={i === at} onPointerMove={() => setAt(i)} onClick={() => void run(c)}
+              <li key={c.group + c.name} id={`studio-search-option-${i}`} role="option" aria-selected={i === at} onPointerMove={() => setAt(i)} onClick={() => void run(c)}
                 className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-xs aria-selected:bg-[#7C5CFF]/22">
                 <span className="w-20 shrink-0 text-[10.5px] text-[var(--muted)]">{c.group}</span>{c.name}
                 {c.keys && <kbd className="ml-auto font-mono text-[10.5px] text-[var(--muted)]">{c.keys}</kbd>}
               </li>
             ))}
-            {!found.length && <li className="px-3 py-6 text-center text-xs text-[var(--muted)]">Nothing matches “{query}”.</li>}
+            {!found.length && <li aria-hidden="true" className="px-3 py-6 text-center text-xs text-[var(--muted)]">Nothing matches “{query}”.</li>}
           </ul>
         </>
       )}

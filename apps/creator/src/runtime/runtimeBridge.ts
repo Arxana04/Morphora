@@ -40,6 +40,13 @@ export async function getCreatorAssembler(): Promise<CharacterAssembler> {
   return sharedAssembler;
 }
 
+// Promote the selected card without reloading its skinned meshes or textures.
+export function adoptPreview(assembler: CharacterAssembler) {
+  if (assembler === sharedAssembler) return;
+  sharedAssembler?.dispose();
+  sharedAssembler = assembler;
+}
+
 export function getActiveCharacterInstance(): CharacterInstance | null {
   return sharedAssembler?.getInstance() ?? null;
 }

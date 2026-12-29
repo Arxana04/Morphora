@@ -9,7 +9,10 @@ const PAPER: Rgb = [217, 217, 217], SKIN: Rgb = [240, 200, 175], HAIR: Rgb = [90
 /** A plain figure 400 high: hair, face, top, legs, white shoes. */
 function draw({ face = 'front', crotch = 250, hem = 200, top = TOP, arm = 0, second = false, shift = 0, paper = PAPER }: { face?: 'front' | 'left' | 'right' | 'none'; crotch?: number; hem?: number; top?: Rgb; arm?: number; second?: boolean; shift?: number; paper?: Rgb } = {}): Pixels {
   const width = 400, height = 500, data = new Uint8ClampedArray(width * height * 4);
-  const box = (x0: number, y0: number, x1: number, y1: number, c: Rgb) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) data.set([...c, 255], 4 * (y * width + x)); };
+  const box = (x0: number, y0: number, x1: number, y1: number, c: Rgb) => {
+    const row = Uint8ClampedArray.from({ length: (x1 - x0) * 4 }, (_, i) => i % 4 === 3 ? 255 : c[i % 4]!);
+    for (let y = y0; y < y1; y++) data.set(row, 4 * (y * width + x0));
+  };
   box(0, 0, width, height, paper);
   const m = 200 + shift, y = 50;
   box(m - 28, y, m + 28, y + 60, HAIR);

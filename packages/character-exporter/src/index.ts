@@ -30,6 +30,7 @@ import {
   CharacterConfig,
   CharacterConfigSchema,
   SECURITY_LIMITS,
+  safeFilename,
 } from '@character-studio/shared-types';
 
 export { bakeRealistic, projectTiles, REALISTIC_EXPORT_NOTES } from './realistic.js';
@@ -62,16 +63,6 @@ export function exportCharacterConfigJson(config: CharacterConfig): string {
 
 export function importCharacterConfigJson(jsonText: string): CharacterConfig {
   return readCharacterJson(jsonText).config;
-}
-
-function safeFilename(name: string): string {
-  const collapsed = name.toLowerCase().replace(/[^a-z0-9_-]+/g, '_');
-  // Trim underscores with indices: an anchored /_+$/ regex backtracks quadratically.
-  let start = 0;
-  let end = collapsed.length;
-  while (start < end && collapsed[start] === '_') start++;
-  while (end > start && collapsed[end - 1] === '_') end--;
-  return collapsed.slice(start, end) || 'character';
 }
 
 export interface SnapshotOptions {

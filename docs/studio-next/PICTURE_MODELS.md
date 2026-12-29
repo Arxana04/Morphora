@@ -28,7 +28,11 @@ where such an arm is seen end on, the clothes are carried on over the hand.
    become a piece as well. That needs a back picture and a side picture, open ground between each tail and the neck, and
    a nape without hair.
 6. A bare hand that is held clear of the body becomes a modeled hand with five fingers. The picture gives its length,
-   direction, skin and nail color. Gloves, fists on the hips and hands that touch the clothes stay as they are drawn.
+   direction, skin and nail color. A glove can also become a modeled hand when it has a distinct outline and color
+   separate from the sleeve; it has no nails. Clear spread, closed and pointing silhouettes give the finger pose.
+   Unclear bare hands keep the relaxed pose. Small contrasting ring and tattoo marks on bare hands are painted on the
+   visible front, not modeled as separate jewelry. Hands that blend into clothes or have an unclear silhouette may stay
+   as drawn.
 7. A white collar that stands up beside the neck becomes its own piece. An ear that the side picture shows between
    strands lies under the hair, so it does not show from the front.
 8. A thin outline is added, and all movements are written into the GLB.
@@ -39,7 +43,8 @@ where such an arm is seen end on, the clothes are carried on over the hand.
 of the model's own legs, so the standing foot does not slide. They replace the recorded walk and run on these models.
 
 Long hair is followed into dyed ends when its colour fades from one into the other. Cloth that begins at an edge is never
-taken for hair. Locks in front of the shoulders are a layer on the clothes and move with the chest.
+taken for hair. Locks in front of the shoulders go on from the hair above them, as far forward as the side picture shows.
+At the top they swing with that hair, further down they move with the chest.
 
 Hair hangs on 8 chains of three joints. Hair that ends close to the head stays still. A braid, a ponytail and each of
 two side tails has its own chain of five joints. A skirt, dress or long coat hangs
@@ -53,8 +58,13 @@ The paces and springs adapt [Anime Pilot](https://github.com/andrewtdiz/anime-pi
 
 ## Known limits
 
-- Modeled hands all have the same relaxed pose. Rings, tattoos and drawn finger poses are not carried over.
-- Where two pictures meet, at about 40° from the front, a seam can show in hair and at the hem.
+- The finger pose and glove must be clear in the silhouette and color. Ambiguous hands stay relaxed or flat.
+  Only marks visible in the front drawing are carried over; thin lines along fingers are ignored as line art,
+  and hidden tattoos or jewelry geometry are not invented.
+- Where two pictures meet, at about 40° from the front, a seam can show at the hem.
+- In fast movements the dark inside of long hair can show for a moment beside a lock on the chest.
+- Thin lines of shine in the hair that have nearly the color of the skin can be taken for skin in the side and back
+  pictures. This mostly concerns very pale shine on ginger or brown hair.
 - Fingers hidden by a T-pose fist or seen end on are not invented.
 - The undersides of shoes are guessed and look rough.
 - Side tails that lie against the neck, and a single side tail, stay part of the hair of the head and look rough from the

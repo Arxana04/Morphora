@@ -28,11 +28,17 @@ export function applySculptSnapshotToInstance(
   const canonical = instance.bodyReference?.sources.get(bodyMesh);
   if(!canonical)return false;
   let source=canonical;
-  if(snapshot?.refinement){
+  if (snapshot?.refinement && snapshot.validationStatus !== 'red') {
     if(snapshot.sourceAssetId!==instance.config.body.assetId||snapshot.sourceAssetVersion!==instance.config.body.assetVersion||snapshot.reference!==sculptReference(instance))return false;
-    try {source=refine(canonical,snapshot.sourceAssetId,snapshot.refinement).g}
-    catch {return false}
-    if(fingerprint(source)!==snapshot.topologyFingerprint){source.dispose();return false}
+    try {
+      source = refine(canonical, snapshot.sourceAssetId, snapshot.refinement).g;
+    } catch {
+      return false;
+    }
+    if (fingerprint(source) !== snapshot.topologyFingerprint) {
+      source.dispose();
+      return false;
+    }
   }
   RigAdaptation.release(instance);
   if (
