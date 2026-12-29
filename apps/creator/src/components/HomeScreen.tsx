@@ -31,6 +31,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimation
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const mounted = React.useRef(false);
+  const afterDiscard = React.useRef(false);
+  const restoreButton = React.useRef<HTMLButtonElement>(null);
+  const createButton = React.useRef<HTMLButtonElement>(null);
+
+  React.useLayoutEffect(() => {
+    if (busy || !afterDiscard.current) return;
+    afterDiscard.current = false;
+    (restoreButton.current ?? createButton.current)?.focus();
+  }, [busy, draft]);
 
   React.useLayoutEffect(() => {
     mounted.current = true;
@@ -48,6 +57,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimation
 
   const handleDraft = async (restore: boolean) => {
     if (!draft || busy) return;
+    afterDiscard.current = !restore;
     setBusy(true);
     setNotice('');
     try {
@@ -90,7 +100,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimation
             <div className="studio-copy">
               <h1>Character studio</h1>
               <p>Shape a silhouette, style your character and bring it to life in 3D.</p>
-              <button data-testid="home-create-character" onClick={onCreateNew}>
+              <button ref={createButton} data-testid="home-create-character" onClick={onCreateNew}>
                 <Plus size={18} /> Create new character
               </button>
             </div>
@@ -116,7 +126,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimation
               </p>
             </div>
             <div className="studio-restore-actions">
-              <button type="button" data-testid="btn-restore-draft" onClick={() => void handleDraft(true)}>
+              <button ref={restoreButton} type="button" data-testid="btn-restore-draft" onClick={() => void handleDraft(true)}>
                 <RotateCcw size={15} /> Restore
               </button>
               <button type="button" data-testid="btn-discard-draft" className="discard" onClick={() => void handleDraft(false)}>

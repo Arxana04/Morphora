@@ -144,6 +144,7 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
     for (const name of ['Third','Second','Original']) {
       await expect(duplicate.getByTestId('restore-draft-card')).toContainText(name);
       await duplicate.getByTestId('btn-discard-draft').click();
+      await expect(duplicate.getByTestId(name === 'Original' ? 'home-create-character' : 'btn-restore-draft')).toBeFocused();
     }
     await expect.poll(() => storedNames(duplicate)).toEqual([]);
   });
