@@ -10,6 +10,8 @@ const sides = [sampleSide(-1), sampleSide(1)] as const;
 const presetIds = Object.keys(tissuePresets) as TissuePresetId[], moveIds = Object.keys(moves) as MoveId[];
 const front = (s: TissueSolver, side = 1) => [...s.output.subarray(side * SIDE_VALUES + 6, side * SIDE_VALUES + 9)];
 const size = (v: number[]) => Math.hypot(...v);
+// Rest geometry is immutable throughout these simulations.
+const restVolumes = sides.map(({ skin }) => skinVolume(skin!.positions, skin!.triangles));
 
 const engines = [scriptEngine, await wasmEngine(Uint8Array.from(readFileSync('packages/mo-engine/wasm/mo-engine.wasm')))];
 
@@ -48,7 +50,7 @@ describe.each(engines)('game-level tissue, $kind', ({ createTissueSolver }) => {
     for (const move of moveIds) {
       const s = solver(preset); let worst = 0;
       play(s, move, 60, 3, () => { for (const side of [0, 1]) {
-        const { shape, skin } = sides[side]!, before = skinVolume(skin!.positions, skin!.triangles), after = skinVolume(movedSkin(sides[side]!, s.output, side), skin!.triangles);
+        const { shape, skin } = sides[side]!, before = restVolumes[side]!, after = skinVolume(movedSkin(sides[side]!, s.output, side), skin!.triangles);
         worst = Math.max(worst, Math.abs(after - before) / shape.volume);
       } });
       expect(worst, move).toBeLessThan(0.01);

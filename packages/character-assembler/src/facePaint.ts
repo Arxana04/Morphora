@@ -1,3 +1,5 @@
+import { drawPinkDoll, pinkDoll } from './pinkDoll.js';
+import { drawRubyDoll } from './rubyDoll.js';
 import * as T from 'three';
 import type { FaceDesign, FaceMark } from '@character-studio/shared-types';
 
@@ -33,7 +35,7 @@ export const paintKeys = [
 ] as const;
 const movesInk = (d: FaceDesign) => !!d.browColor || paintKeys.some((k) => !!d[k]);
 /** Colors that must be repainted when the skin tone under them changes. */
-export const paintsColor = (d: FaceDesign | undefined) => !!d && !!(d.irisColor || d.browColor || d.marks?.length);
+export const paintsColor = (d: FaceDesign | undefined) => !!d && !!(d.eyeStyle || d.irisColor || d.browColor || d.marks?.length);
 export const changesPaint = (d: FaceDesign | undefined) => !!d && (paintsColor(d) || movesInk(d));
 
 function place(source: [number, number], move: [number, number], sx: number, sy: number, angle = 0): Placement {
@@ -388,11 +390,20 @@ export function paintFace(source: Uint8ClampedArray, design: FaceDesign | undefi
   if (!design || !changesPaint(design)) return null;
   if (source.length !== SIZE * SIZE * 4) throw new Error('Face designs need the 1024px portrait atlas.');
   const out = source.slice();
-  if (design.irisColor) tintIris(out, design.irisColor, tone);
+  const customEyes = design.eyeStyle && portrait(source) === irisArt.anya;
+  if (customEyes) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = SIZE;
+    const ctx = canvas.getContext('2d')!;
+    ctx.putImageData(new ImageData(out, SIZE, SIZE), 0, 0);
+    const draw = design.eyeStyle === pinkDoll.id ? drawPinkDoll : drawRubyDoll;
+    draw(ctx, design, 'rgb(' + SKIN.join(',') + ')');
+    out.set(ctx.getImageData(0, 0, SIZE, SIZE).data);
+  } else if (design.irisColor) tintIris(out, design.irisColor, tone);
   for (const { kind, side } of design.marks ?? []) if (kind === 'underEye') clearDashes(out, side, portrait(source) === irisArt.anya ? 458 : 420);
   const plan = planFace(design);
-  if (design.irisSize || design.eyeOpen) resizeIris(source, out, design.irisSize ?? 0, plan.open);
-  if (design.lashWeight || design.eyeOpen) weighLash(source, out, plan);
+  if (!customEyes && (design.irisSize || design.eyeOpen)) resizeIris(source, out, design.irisSize ?? 0, plan.open);
+  if (!customEyes && (design.lashWeight || design.eyeOpen)) weighLash(source, out, plan);
   if (movesInk(design)) moveInk(out, source, design, plan, tone);
   if (design.marks) drawMarks(out, design.marks, plan.eye, tone);
   return out;

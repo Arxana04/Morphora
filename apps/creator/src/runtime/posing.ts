@@ -173,14 +173,14 @@ export function beforeMotion(instance: CharacterInstance | null): void {
   clipped = clip;
 }
 
-export function afterMotion(instance: CharacterInstance | null, delta: number, blocked: boolean): void {
+export function afterMotion(instance: CharacterInstance | null, delta: number, blocked: boolean, presence?: CharacterPose): void {
   if (!instance?.rig) return;
   const state = usePosing.getState(), { poseClip } = studio().config;
   if (state.playing && poseClip && !blocked && !state.suspended && !sweep) {
     const time = state.time + delta / poseClip.duration;
     usePosing.setState(time < 1 ? { time } : poseClip.loop ? { time: time % 1 } : { time: 1, playing: false });
   }
-  const pose = blocked || state.suspended ? undefined : (sweep ?? currentPose());
+  const pose = blocked || state.suspended ? undefined : (sweep ?? presence ?? currentPose());
   const rest = isRestPose(pose);
   if (rest && !posed) return;
   // A check needs the body even while a clip is selected.

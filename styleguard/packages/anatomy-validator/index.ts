@@ -51,3 +51,12 @@ export function landmarks(model: Model, base: Model, category: Category, id: str
     id,
   )
 }
+
+import { animatedSurface, type SurfaceFrame } from './presence.ts'
+
+export function reviewPerformance(id: string, neutral: SurfaceFrame, frames: SurfaceFrame[], restored: SurfaceFrame) {
+  return animatedSurface(id, neutral, frames, restored).map(
+    ({ruleId, status, message, measuredValue, expectedValue}) =>
+      issue(ruleId, status, message, measuredValue, expectedValue, undefined, 'error', id),
+  )
+}
