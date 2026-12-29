@@ -856,8 +856,10 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
     // 7. Build style key to avoid recreating materials/overlays unnecessarily
     const styleKey = JSON.stringify({
       m: state.mode,
-      reviewPose: state.crossSectionEnabled || ['deformation','clothing','normals','symmetry','morphDisplacement'].includes(state.mode)
-        ? reviewPose : undefined,
+      reviewPose: state.crossSectionEnabled ||
+        (state.mode === 'wireframe' && (state.wireframeShowVertices || state.wireframeEdgeLoopVertex !== null)) ||
+        ['deformation','clothing','normals','symmetry','morphDisplacement'].includes(state.mode)
+          ? reviewPose : undefined,
       h: state.hiddenMeshes,
       cv: state.categoryVisibility,
       ao: state.clayAOEnabled,
