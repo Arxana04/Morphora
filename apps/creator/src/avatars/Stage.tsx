@@ -41,8 +41,12 @@ function sceneFor(canvas: HTMLCanvasElement, avatar: Avatar) {
   orbit.enableDamping = true; orbit.dampingFactor = 0.18;
   orbit.minZoom = 0.3; orbit.maxZoom = 18;
   const center = avatar.bounds.getCenter(new THREE.Vector3()), size = avatar.bounds.getSize(new THREE.Vector3());
-  let face = false;
+  let face = false, dirty = true;
+  const invalidate = () => { dirty = true; };
+  orbit.addEventListener('change', invalidate);
+  canvas.addEventListener('webglcontextrestored', invalidate);
   function resize() {
+    invalidate();
     const width = Math.max(1, canvas.clientWidth), height = Math.max(1, canvas.clientHeight);
     const ratio = width / height;
     const half = face ? size.y * 0.145 / Math.min(ratio, 1) : Math.max(size.y, size.x / ratio, size.z / ratio) * 0.56;
@@ -69,8 +73,21 @@ function sceneFor(canvas: HTMLCanvasElement, avatar: Avatar) {
   const channels = new Set(avatar.expressions);
   let lastClip: THREE.AnimationClip | null = null, action: THREE.AnimationAction | undefined;
   let seek: Playback['seek'] | undefined, clock = 0;
+  let previous: Props | undefined;
+  let hadTracking = false;
   function render(delta: number, props: Props) {
     const { clip, speed, playing, idle } = props.playback;
+    // The preserved canvas already contains the current pose. Keep polling
+    // controls for damping, but don't reskin and draw a static mesh every frame.
+    orbit.update();
+    const trackingActive = !!props.live.current && !props.locked;
+    const draw = dirty || playing || idle || trackingActive || hadTracking ||
+      avatar.vrm.springBoneManager?.joints.size || previous?.edits !== props.edits ||
+      previous.playback !== props.playback;
+    if (!draw) return action?.time ?? 0;
+    dirty = false;
+    previous = props;
+    hadTracking = trackingActive;
     if (lastClip !== clip) {
       action?.stop();
       if (lastClip) mixer.uncacheClip(lastClip);
@@ -97,13 +114,13 @@ function sceneFor(canvas: HTMLCanvasElement, avatar: Avatar) {
       } else applyPose(avatar, props.edits, clock, idle);
     }
     avatar.vrm.update(delta);
-    orbit.update();
     renderer.render(scene, camera);
     return action?.time ?? 0;
   }
   return {
     render, view,
     lighting(mode: string) {
+      invalidate();
       const light = mode === 'Morning' ? [0xffdfb6,0xdac9ff,2.15,1.8] as const
         : mode === 'Dusk' ? [0xc4caff,0xffaf8d,1.35,2.8] as const
         : [0xfff5e7,0xc3cdff,1.85,1.4] as const;
@@ -165,6 +182,8 @@ function sceneFor(canvas: HTMLCanvasElement, avatar: Avatar) {
         .divideScalar(camera.zoom).applyQuaternion(camera.quaternion);
     },
     dispose() {
+      canvas.removeEventListener('webglcontextrestored', invalidate);
+      orbit.removeEventListener('change', invalidate);
       observer.disconnect(); orbit.dispose(); mixer.stopAllAction(); mixer.uncacheRoot(avatar.scene);
       scene.remove(avatar.scene); renderer.dispose();
     },
