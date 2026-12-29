@@ -53,8 +53,26 @@ Tested with Three.js 0.188.0 in Chromium on macOS, using its standard GLTFLoader
 
 1. From a clean checkout with Node 24 and pnpm 12.29.0, run `pnpm install --frozen-lockfile`, `pnpm build` and `pnpm --filter @character-studio/creator preview --port 4173`. Open [the studio](http://localhost:4173/#/studio).
 2. Create a male character on Alex V2, name it Robin and keep the default hair, T-shirt and shorts. In Pose choose Guard and export a plain GLB. Turn on animation, put the playhead halfway along the 1.5-second track, select Punch and export a second GLB.
-3. In a separate Three.js page use the [GLB example in the export panel](../apps/creator/src/runtime/exporting.ts). Serve each file over HTTP and leave the root scale at 1. Before playing a clip call `scene.updateMatrixWorld(true)` on the loaded scene and measure `new THREE.Box3().setFromObject(scene, true).getSize(new THREE.Vector3())`. Traverse the scene for bones, skinned meshes, material names and color maps.
-4. Use a new mixer per file, play the named clip, call `mixer.update(0)` and record `LeftHand` in world space. Advance the mixer and measure the distance from the first position.
+3. On a fresh Three.js page load each GLB over HTTP with GLTFLoader. Leave scale at 1. Measure the loaded character before starting any animation. The export panel’s game example automatically starts Idle with a fade, so omit its playback helper and render loop for this check.
+4. Use this measurement in place of the game example, once per file. Use `Held_Pose` for the first and `Custom_Animation` for the second. Inspect the scene’s bones, skinned meshes, materials and color maps with `character.traverse`.
+
+```js
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const { scene: character, animations } = await new GLTFLoader().loadAsync('/robin.glb');
+character.updateMatrixWorld(true);
+console.log(new THREE.Box3().setFromObject(character, true).getSize(new THREE.Vector3()));
+const mixer = new THREE.AnimationMixer(character);
+const clip = animations.find(c => c.name === 'Held_Pose' || c.name === 'Custom_Animation');
+mixer.clipAction(clip).reset().setEffectiveWeight(1).play();
+mixer.update(0);
+const hand = character.getObjectByName('LeftHand');
+const position = () => hand.getWorldPosition(new THREE.Vector3());
+const start = position();
+mixer.update(clip.name === 'Held_Pose' ? 0.2 : 0.75);
+console.log(clip.name, position().distanceTo(start));
+```
 
 | Check | Observed result |
 | --- | --- |
