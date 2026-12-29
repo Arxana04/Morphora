@@ -1,3 +1,4 @@
+import { refine, migrate, fingerprint, type Revision, type Refinement } from './QuadRevision';
 import * as THREE from 'three';
 import type { CharacterInstance } from '@character-studio/character-assembler';
 
@@ -44,6 +45,8 @@ import type {
 } from './types';
 
 export interface SculptAppliedSnapshot {
+  refinement?: Revision;
+  mask?: number[];
   sourceAssetId: string;
   sourceAssetVersion: string;
   reference: string;
@@ -118,6 +121,7 @@ export class SculptSession {
 
   private editorState(): EditorState {
     return {
+      mask: this.mask.weights.slice(),
       params: this.getAnatomicalParams(),
       weights: this.weightAdaptation.serializeModifiedWeights(),
       rig: this.rigAdaptation.getAppliedCorrections(),
@@ -125,6 +129,7 @@ export class SculptSession {
     };
   }
   private restoreEditor(state: EditorState) {
+    if(state.mask)this.mask.restorePaint(state.mask);
     this.anatomyLayerId = state.anatomyId;
     this.anatomicalParams = { ...state.params };
     this.weightAdaptation.restoreOriginalWeights();
@@ -161,6 +166,13 @@ export class SculptSession {
   private prevFaceAuto: boolean;
   private prevFaceSuppressed: boolean;
 
+  refineSnapshot(plan: Refinement) {
+    if(this.isEditing)throw Error('Finish the active stroke first');
+    const patch = refine(this.geometry.sourceGeometry, this.instance.config.body.assetId, plan);
+    try { return migrate(this.buildAppliedSnapshot(), patch); }
+    finally { patch.g.dispose(); }
+  }
+
   constructor(instance: CharacterInstance, initialApplied?: SculptAppliedSnapshot | null) {
     this.instance = instance;
     const bodyMesh = findPrimaryBodyMesh(instance.object3D);
@@ -178,6 +190,12 @@ export class SculptSession {
         initialApplied.sourceAssetVersion !== instance.config.body.assetVersion)
     )
       throw Error('Incompatible applied sculpt reference');
+
+    const canonical = instance.bodyReference.sources.get(bodyMesh)!;
+    const source = initialApplied?.refinement ? refine(canonical, instance.config.body.assetId, initialApplied.refinement).g : canonical;
+    if (initialApplied && fingerprint(source) !== initialApplied.topologyFingerprint)
+      throw Error('Incompatible applied sculpt topology');
+    if(initialApplied?.mask && (initialApplied.mask.length!==source.attributes.position!.count || initialApplied.mask.some(x=>!Number.isFinite(x)||x<0||x>1)))throw Error('Invalid migrated mask');
 
     // Pause idle/secondary motion & place character in canonical neutral editing pose
     this.prevHairEnabled = instance.hair.enabled;
@@ -198,14 +216,16 @@ export class SculptSession {
     this.geometry = SculptGeometry.isolateFromMesh(
       bodyMesh,
       instance.object3D,
-      instance.bodyReference?.sources.get(bodyMesh),
+      source,
     );
     this.provenance = detectBodyProvenance(instance.config.body.assetId, instance.config.body.assetVersion);
-    this.revisionMgr = new GeometryRevisionManager();
+    this.revisionMgr = new GeometryRevisionManager(this.geometry.topologyFingerprint);
     this.layers = new SculptLayerStack(this.geometry.vertexCount, 'Custom Sculpt');
     this.history = new SculptHistory(150, 48 * 1024 * 1024);
     this.selection = new SculptSelection(this.geometry);
     this.mask = new SculptMask(this.geometry);
+    if(initialApplied?.mask)this.mask.weights.set(initialApplied.mask);
+    if(initialApplied?.refinement && initialApplied.validationStatus==="red")this.dirtyUnsaved=true;
     this.symmetry = new SculptSymmetry(this.geometry, 6.0);
     this.brushEngine = new SculptBrushEngine(this.geometry, this.symmetry, this.mask);
     this.rigAdaptation = new RigAdaptation(instance, this.geometry);
@@ -958,6 +978,8 @@ export class SculptSession {
       kind,
       characterId: this.instance.config.characterId,
       gender: this.instance.config.gender,
+      refinement: this.geometry.sourceGeometry.userData.sculptRevision,
+      mask: Array.from(this.mask.weights),
       sourceAssetId: this.instance.config.body.assetId,
       reference: this.reference,
       anatomyLayerId: this.anatomyLayerId,
@@ -996,6 +1018,7 @@ export class SculptSession {
     const beforeActiveId = this.layers.getActiveLayerId();
     const beforeState = this.editorState();
 
+    if (preset.mask) this.mask.restorePaint(preset.mask);
     this.layers.deserializeSparse(preset.layers);
     this.anatomyLayerId = preset.anatomyLayerId;
     this.layers.setActiveLayer(preset.activeLayerId);
@@ -1031,6 +1054,8 @@ export class SculptSession {
 
   buildAppliedSnapshot(): SculptAppliedSnapshot {
     return {
+      refinement: this.geometry.sourceGeometry.userData.sculptRevision,
+      mask: Array.from(this.mask.weights),
       sourceAssetId: this.instance.config.body.assetId,
       reference: this.reference,
       anatomyLayerId: this.anatomyLayerId,

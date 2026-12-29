@@ -34,6 +34,7 @@ export interface SculptCameraCommand {
 
 export interface SculptState {
   enabled: boolean;
+  candidate?: SculptAppliedSnapshot;
   session: SculptSession | null;
   /** Per-character applied sculpt snapshots keyed by characterId so instances stay isolated */
   appliedByCharacter: Record<string, SculptAppliedSnapshot>;
