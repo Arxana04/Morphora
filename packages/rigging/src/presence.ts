@@ -1,3 +1,7 @@
+import { chestTarget } from './contact.js';
+import { articulate, profileFor, type Articulation, type Sound } from './articulation.js';
+import { blendPoses, type PoseRig } from './anatomyGuard.js';
+export * from './articulation.js';
 import {
   bodyPose,
   mirrorPose,
@@ -11,16 +15,15 @@ import {
 const smile = (left: number, right = left): FacePose => ({
   mouthSmileLeft: left,
   mouthSmileRight: right,
-  eyeSquint: Math.max(0, left * 0.36),
-  cheekPuff: Math.max(0, left * 0.12),
 });
 const brows = (v: number) => ({ browRaiseLeft: v, browRaiseRight: v });
 export const moods = {
   neutral: {},
-  softSmile: smile(0.5),
-  cheerfulSmile: { ...smile(0.95), ...brows(0.35), mouthOpen: 0.16 },
-  closedEyeSmile: { ...smile(0.9), eyeCloseLeft: 1, eyeCloseRight: 1 },
-  curious: { ...smile(0.52), browRaiseRight: 0.8, browInnerUp: 0.22 },
+  softSmile: { ...smile(0.48, 0.42), cheekLift: 0.31 },
+  speaking: { mouthOpen: 0.18, jawOpen: 0.08 },
+  cheerfulSmile: { ...smile(0.92, 0.85), cheekLift: 0.87, eyeSquint: 0.18, mouthOpen: 0.23, jawOpen: 0.08 },
+  closedEyeSmile: { ...smile(0.87, 0.91), cheekLift: 1, eyeCloseLeft: 1, eyeCloseRight: 1 },
+  curious: { ...smile(0.21, 0.33), browRaiseRight: 0.48, browInnerUp: 0.14 },
   excited: { ...smile(1), ...brows(0.64), eyeWide: 0.58, mouthOpen: 0.32 },
   confidentSmirk: { ...smile(0.9, 0.32), browRaiseLeft: 0.45 },
   surprised: { ...brows(0.85), eyeWide: 0.9, mouthWide: -0.48, mouthOpen: 0.65, jawOpen: 0.35 },
@@ -32,26 +35,6 @@ export const moods = {
   laughing: { ...smile(1), eyeCloseLeft: 0.9, eyeCloseRight: 0.9, mouthOpen: 0.8, jawOpen: 0.46 },
 } satisfies Record<string, FacePose>;
 
-export const visemes = {
-  rest: [0, 0],
-  A: [0.62, 0.12],
-  E: [0.32, 0.46],
-  I: [0.18, 0.56],
-  O: [0.49, -0.56],
-  U: [0.2, -0.72],
-  MBP: [0, -0.08],
-  FV: [0.08, 0.16],
-  L: [0.23, 0.14],
-  ST: [0.1, 0.33],
-} as const;
-export function shape(letter: string): keyof typeof visemes {
-  const c = letter.toUpperCase();
-  if (!/^[A-Z]$/.test(c)) return 'rest';
-  if (/[MBP]/.test(c)) return 'MBP';
-  if (/[FV]/.test(c)) return 'FV';
-  if (/[STZCX]/.test(c)) return 'ST';
-  return /^[AEIOUL]$/.test(c) ? (c as keyof typeof visemes) : 'E';
-}
 const stance = bodyPose('standing').joints,
   wave = mirrorPose(bodyPose('wave')).joints;
 const arms = (side: number, flex: number, bend: number, twist = 0) => ({
@@ -73,6 +56,36 @@ const chest = {
   rightLowerArm: { flex: 126 },
   rightHand: { flex: 12 },
 };
+const ease = (t: number, start: number, end: number) => {
+  const x = Math.max(0, Math.min(1, (t - start) / (end - start)));
+  return x * x * (3 - 2 * x);
+};
+function transition(a: Joints, b: Joints, mix: number) {
+  const pose = (joints: Joints): CharacterPose => ({ version: 1, joints, face: {} });
+  return blendPoses(pose(a), pose(b), mix).joints;
+}
+const greeting = (t: number, id = 'body_male_alex_v2') => {
+  const profile = profileFor(id);
+  const up = ease(t, 0.04, 0.59) * (1 - ease(t, 1.89, 2.48));
+  const prepare = pulse(t, 0, 0.31);
+  const beat = pulse(t, 0.56, 0.31) - pulse(t, 0.87, 0.31) + pulse(t, 1.18, 0.31) - pulse(t, 1.49, 0.31);
+  const fingers = transition(handJoints('right', 'relaxed'), handJoints('right', 'open'), ease(t, 0.23, 0.64));
+  return transition(
+    stance,
+    {
+      ...stance,
+      ...fingers,
+      head: { side: 3, twist: 5 },
+      spine: { side: 2 },
+      chest: { twist: -4 },
+      rightShoulder: { flex: (profile?.shoulder ?? 8) + prepare * 4, side: 4 },
+      rightUpperArm: { side: 68, flex: 20, twist: 63 },
+      rightLowerArm: { flex: 107 + beat * 3, twist: 16 + beat * 6 },
+      rightHand: { flex: -8, side: beat * 16 * (profile?.wrist ?? 1) },
+    },
+    up,
+  );
+};
 const nod = (t: number) => 13 * pulse(t, 0.04, 0.58) - 3 * pulse(t, 0.62, 0.38);
 type Joints = CharacterPose['joints'];
 export const gestures = {
@@ -80,14 +93,7 @@ export const gestures = {
     head: { flex: 13 * (1 - Math.min(1, t / 0.85)) },
     chest: { flex: -4 * pulse(t, 0, 1.2) },
   }),
-  friendlyWave: (t: number) => ({
-    ...wave,
-    head: { side: 3, twist: 6 },
-    rightUpperArm: { side: 74, flex: 18, twist: 64 },
-    rightShoulder: { flex: 7, side: 5 },
-    rightLowerArm: { flex: 109 + 7 * Math.sin(t * 7), twist: 17 },
-    rightHand: { flex: -9, side: 17 * Math.sin(2 * Math.PI * Math.min(2, Math.max(0, t - 0.45) / 0.68)) },
-  }),
+  friendlyWave: greeting,
   smallWave: (t: number) => ({
     ...wave,
     rightHand: { side: 10 * Math.sin(t * 8) },
@@ -98,18 +104,21 @@ export const gestures = {
   tilt: () => ({ head: { side: -8 }, chest: { flex: 4 } }),
   shrug: () => ({ leftShoulder: { side: 14 }, rightShoulder: { side: 14 }, ...arms(22, 5, 62, 34) }),
   openPalm: () => palm,
-  handToChest: (t: number) => ({
-    ...(t < 1.6 ? chest : palm),
+  handToChest: (t: number): Joints => ({
+    ...transition(stance, { ...stance, ...chest }, ease(t, 0, 0.68) * (1 - ease(t, 1.42, 2.16))),
     head: { flex: 17 * pulse(t, 0, 1.45) },
     spine: { side: -3 },
   }),
-  lookDown: (t: number) => ({ head: { flex: t < 1 ? 18 : nod(t - 1) }, chest: { twist: 8 } }),
+  lookDown: (t: number) => ({
+    head: { flex: 18 * (1 - ease(t, 0.75, 1.15)) + nod(t - 1) },
+    chest: { twist: 8 },
+  }),
   lookHands: () => ({ ...arms(19, 32, 72, 29), head: { flex: 19 } }),
   flex: (t: number) => ({
     ...arms(77, 14, 117, 65),
     ...handJoints('right', 'fist'),
     ...handJoints('left', 'fist'),
-    head: { flex: t < 0.65 ? 18 : 5, twist: t < 1.4 ? -22 : 18 },
+    head: { flex: 18 - 13 * ease(t, 0.5, 0.83), twist: -22 + 40 * ease(t, 1.18, 1.66) },
   }),
   stretch: () => arms(109, 18, 25, 38),
   crossedArms: () => arms(12, 45, 117, -68),
@@ -120,26 +129,27 @@ export const gestures = {
   attentive: () => ({ head: { side: 4 }, chest: { flex: 2 } }),
 } satisfies Record<string, (t: number) => Joints>;
 
-export type PerformanceCue = { gesture: keyof typeof gestures; expression: keyof typeof moods; intensity: number };
+export type PerformanceCue = {
+  gesture: keyof typeof gestures;
+  expression: keyof typeof moods;
+  intensity: number;
+};
+const performances = new WeakSet<CharacterPose>();
+export const isPerformance = (pose: CharacterPose) => performances.has(pose);
 export function perform(
   cue: PerformanceCue,
   t: number,
   clock: number,
-  voice: keyof typeof visemes,
+  voice: Sound | Articulation,
   energy = 1,
   contact = 1,
+  assetId = 'body_male_alex_v2',
+  rig?: PoseRig | null,
 ): CharacterPose {
   energy = Math.max(0, Math.min(1, energy));
   const face: FacePose = { ...moods[cue.expression] };
   for (const key of Object.keys(face) as FaceChannel[])
     face[key] = face[key]! * Math.max(0, Math.min(1, cue.intensity));
-  if (voice !== 'rest') {
-    const [open, width] = visemes[voice];
-    face.mouthOpen = open * (0.88 + 0.12 * Math.cos(clock * 13));
-    face.jawOpen = face.mouthOpen * 0.52;
-    face.mouthWide = width;
-    if (voice === 'L') face.tongue = 0.22;
-  }
   const g = cue.gesture;
   if (g === 'tilt' || cue.expression === 'excited' || g === 'nod') {
     const blink = pulse(t, g === 'tilt' ? 0.9 : 0.26, 0.34);
@@ -148,7 +158,10 @@ export function perform(
   if (g === 'awakening') face.eyeCloseLeft = face.eyeCloseRight = 0.65 * Math.max(0, 1 - t / 0.6);
   face.lookX ??= (0.05 + 0.25 * (1 - contact)) * Math.sin(clock * 1.7);
   face.lookY ??= g === 'handToChest' || g === 'lookDown' || g === 'flex' ? -0.52 * pulse(t, 0, 1.4) : 0;
-  const joints: Joints = { ...stance, ...gestures[g](t) };
+  if (cue.expression === 'closedEyeSmile')
+    face.eyeCloseLeft = face.eyeCloseRight = ease(cue.intensity, 0, 0.85);
+  articulate(face, voice, assetId);
+  const joints: Joints = { ...stance, ...(g === 'friendlyWave' ? greeting(t, assetId) : gestures[g](t)) };
   for (const key of Object.keys(joints)) {
     const a = (joints[key] = { ...joints[key] });
     for (const m of Object.keys(a) as Motion[]) a[m] = (a[m] ?? 0) * energy;
@@ -159,7 +172,20 @@ export function perform(
   joints.chest.flex = (joints.chest.flex ?? 0) - 1.3 * Math.sin(clock * 1.9);
   joints.head ??= {};
   joints.head.twist = (joints.head.twist ?? 0) + 1.6 * Math.sin(clock * 0.87);
-  return { version: 1, joints, face };
+  const pose: CharacterPose = { version: 1, joints, face };
+  if (
+    g === 'handToChest' &&
+    rig &&
+    ['rightUpperArm', 'rightLowerArm', 'rightHand', 'chest', 'neck'].every((k) => rig.joints.has(k))
+  ) {
+    const contactWeight = ease(t, 0.24, 0.75) * (1 - ease(t, 1.42, 1.96));
+    if (contactWeight > 0) {
+      const reach = rig.reach('rightHand', chestTarget(rig), pose);
+      pose.joints = transition(joints, { ...joints, ...reach }, contactWeight);
+    }
+  }
+  performances.add(pose);
+  return pose;
 }
 
 /** Exponential smoothing also releases channels omitted by the next cue. */

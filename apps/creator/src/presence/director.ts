@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { blendPerformance, perform, shape, type PerformanceCue } from '@character-studio/rigging';
+import { blendPerformance, perform, speechTrack, type PoseRig, type PerformanceCue } from '@character-studio/rigging';
 import type { CharacterConfig, CharacterPose } from '@character-studio/shared-types';
 
 type Phase =
@@ -27,11 +27,11 @@ export const cheerful = {
     line('Hey there!', 'friendlyWave', 'cheerfulSmile', 0.9, 1.55),
     line('Nice to meet ya!', 'nod', 'softSmile'),
     line(
-      "Looks like I'm in your hands now. Let's see what kind of character you'll turn me into!",
+      "Looks like I'm in your hands now.",
       'handToChest',
-      'confidentSmirk',
+      'softSmile',
     ),
-    line('So... before we get started, wanna give me a name?', 'tilt', 'curious', 0.74, 0),
+    line('So... wanna give me a name first?', 'tilt', 'curious', 0.74, 0),
   ],
   confirmation: (name: string) => [
     line('Ohhh, ' + name + "! I like that. Guess that's who I am now, huh?", 'nod', 'excited'),
@@ -76,6 +76,7 @@ export function change(a: CharacterConfig, b: CharacterConfig): Reaction | undef
   )
     return 'hair';
   if (
+    a.appearance.faceDesign?.eyeStyle !== b.appearance.faceDesign?.eyeStyle ||
     a.appearance.faceDesign?.irisColor !== b.appearance.faceDesign?.irisColor ||
     different(a.slots.eyes, b.slots.eyes)
   )
@@ -97,6 +98,7 @@ export class Director {
   private cooldown = 0;
   private lastActivity = 0;
   private idleShown = false;
+  private speech = speechTrack('',0);
   private previous?: CharacterPose;
   private speaker = 'Your Character';
   get cue() {
@@ -116,6 +118,7 @@ export class Director {
     this.phase = phase;
     this.script = script;
     this.index = index;
+    this.speech = speechTrack(this.cue?.text ?? '',this.personality.interval);
     this.elapsed = this.cursor = this.due = 0;
     if (this.reduced) this.cursor = this.cue?.text.length ?? 0;
     this.publish();
@@ -149,6 +152,7 @@ export class Director {
     if (this.cursor < cue.text.length) {
       this.cursor = cue.text.length;
       this.due = this.elapsed;
+      this.speech = speechTrack('',0);
       this.publish();
       return;
     }
@@ -168,7 +172,7 @@ export class Director {
     if (!this.pending || priority[event] >= priority[this.pending]) this.pending = event;
     this.debounce = this.clock + 0.45;
   }
-  tick(dt: number, blocked = false) {
+  tick(dt: number, blocked = false, assetId?: string, rig?: PoseRig | null) {
     if (this.phase === 'SELECTION_IDLE' || this.phase === 'CREATION_COMPLETE') return;
     this.clock += dt;
     this.elapsed += dt;
@@ -195,7 +199,7 @@ export class Director {
           this.due += /[.!?]/.test(c) ? 0.21 : /[,;]/.test(c) ? 0.14 : p.interval;
         }
         this.publish();
-      } else if (this.elapsed >= this.due + cue.hold + (this.reduced ? cue.text.length * p.interval : 0))
+      } else if (this.elapsed >= Math.max(this.due,this.speech.duration) + cue.hold + (this.reduced ? cue.text.length * p.interval : 0))
         this.advance();
     }
     if (this.reduced || blocked) {
@@ -211,7 +215,7 @@ export class Director {
         : this.phase === 'AWAITING_NAME'
           ? p.waiting
           : p.posture);
-    const sound = this.cue && this.elapsed < this.due ? shape(action.text[this.cursor - 1] ?? '') : 'rest';
+    const sound = this.speech.at(this.elapsed);
     const target = perform(
       { ...action, intensity: action.intensity * p.expression },
       action === p.introduction[0] ? Math.max(0, this.clock - 0.24) : this.elapsed,
@@ -219,6 +223,7 @@ export class Director {
       sound,
       p.energy,
       p.contact,
+      assetId, rig,
     );
     if (action.gaze) target.face.lookY = action.gaze * Math.max(0, 1 - this.elapsed);
     return (this.previous = this.previous ? blendPerformance(this.previous, target, dt) : target);

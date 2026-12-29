@@ -1096,6 +1096,25 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
         {/* ================= 9. ANIMATION ================= */}
         {s.activeTab === 'animation' && (
           <>
+            <Section title="Character presence">
+              <div className="grid grid-cols-2 gap-1 text-[10px]">
+                {(['friendlyWave','nod','tilt','handToChest'] as const).map(cue=><button type="button" key={cue}
+                  className="rounded border p-1 aria-pressed:bg-violet-900" aria-pressed={s.reviewCue===cue}
+                  onClick={()=>{useMotion.setState({clip:'',playing:false});s.set({reviewCue:cue,debugPose:'original',reviewTime:0,reviewPlaying:true});}}>
+                  {cue.replace(/[A-Z]/g,c=>' '+c.toLowerCase())}</button>)}
+              </div>
+              {s.reviewCue && <>
+                <SliderLine label="Time (s)" value={s.reviewTime} min={0} max={2.6} step={1/30} onChange={reviewTime=>s.set({reviewTime,reviewPlaying:false})}/>
+                <SliderLine label="Speed" value={s.playbackSpeed} min={.1} max={2} step={.1} onChange={playbackSpeed=>s.set({playbackSpeed})}/>
+                <div className="flex justify-between text-[10px]">
+                  <button onClick={()=>s.set({reviewTime:Math.max(0,s.reviewTime-1/30),reviewPlaying:false})}>−1f</button>
+                  <button onClick={()=>s.set({reviewPlaying:!s.reviewPlaying,reviewTime:s.reviewTime>=2.6?0:s.reviewTime})}>{s.reviewPlaying?'Pause':'Play'}</button>
+                  <button onClick={()=>s.set({reviewTime:Math.min(2.6,s.reviewTime+1/30),reviewPlaying:false})}>+1f</button>
+                  <button onClick={()=>s.set({reviewCue:''})}>Exit</button>
+                </div>
+                <pre className="text-[9px] overflow-auto max-h-48">{s.reviewReport}</pre>
+              </>}
+            </Section>
             <Section title="Debug Pose Library">
               <div className="grid grid-cols-2 gap-1">
                 {DEBUG_POSES.map((p) => (
