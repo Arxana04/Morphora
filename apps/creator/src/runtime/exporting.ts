@@ -27,7 +27,7 @@ export function gameCodeSnippet(file: string): string {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Put ${file} in your public folder, next to index.html.
-const { scene: character, animations } = await new GLTFLoader().loadAsync('/${file}');
+const { scene: character, animations } = await new GLTFLoader().loadAsync('/${encodeURIComponent(file)}');
 character.traverse((part) => {
   if (!part.isMesh) return;
   part.castShadow = part.receiveShadow = true;
