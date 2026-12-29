@@ -503,6 +503,10 @@ vec3 rlVisible(int index, vec3 N, vec3 L, RL_SHADOW_MAP map, vec2 size, float in
           broad+=texture(map,vec3(o.xy,o.z+bias));
         }
         broad=mix(1.,broad*.125,intensity);
+        #ifndef RL_PORTRAIT
+          // Beside thin locks the lit side would lose so much red that it turns green.
+          broad=max(broad,s-.12);
+        #endif
         return max(vec3(0.),vec3(s)+(broad-s)*vec3(.85,.30,.14)*smoothstep(0.,.35,nl));
       }
       #endif
@@ -602,9 +606,14 @@ export function lightLoop() {
 const ambient = `
   rlOpen=rlOpenSum>0.?(rlOpen-1.)/rlOpenSum:1.;
   float rlAmbient=mix(.34,1.,rlOpen)*mix(1.,rlCavity,.75);
+  // three.js adds a reflection of the ambient and sky lights since r188. This look was tuned without it.
+  irradiance*=rlAmbient; radiance=vec3(0.);
+  #ifdef USE_CLEARCOAT
+    clearcoatRadiance=vec3(0.);
+  #endif
   #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )
     #ifdef RL_SKIN
-      iblIrradiance+=getIBLIrradiance(rlSoft)*pow(vec3(rlAmbient),vec3(.72,1.,1.1));
+      irradiance+=getIBLIrradiance(rlSoft)*pow(vec3(rlAmbient),vec3(.72,1.,1.1));
       radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*rlAmbient*rlOil*.8;
       #ifdef RL_PORTRAIT
         radiance*=1.-max(rlEye,rlInk*.85);
@@ -612,19 +621,19 @@ const ambient = `
         if(rlEye>.002) reflectedLight.indirectSpecular+=getIBLRadiance(geometryViewDir,rlEyeN,.07)*wetFresnel*rlEye*rlLid*(1.-rlClay);
       #endif
     #elif defined( RL_HAIR )
-      iblIrradiance+=getIBLIrradiance(geometryNormal)*rlAmbient;
+      irradiance+=getIBLIrradiance(geometryNormal)*rlAmbient;
       // Reflections stretch across the strands, not along them.
       vec3 bent=normalize(cross(cross(rlT,geometryViewDir),rlT));
       bent=normalize(mix(geometryNormal,bent,.55)+rlT*rlJitter*.35);
       radiance+=getIBLRadiance(geometryViewDir,bent,.38)*rlAmbient*rlAmbient*(.3+.8*(rlJitter+.5))*.55*sqrt(material.diffuseColor/max(.02,max(material.diffuseColor.r,max(material.diffuseColor.g,material.diffuseColor.b))))*(1.-rlClay);
     #else
-      iblIrradiance+=getIBLIrradiance(rlSoftCloth)*rlAmbient;
+      vec3 rlAround=getIBLIrradiance(rlSoftCloth)*rlAmbient;
+      irradiance+=rlAround;
       radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*rlAmbient;
       float rimFuzz=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),3.);
-      reflectedLight.indirectSpecular+=iblIrradiance*RECIPROCAL_PI*rlFabric.y*rimFuzz*mix(vec3(.6),sqrt(material.diffuseColor),.7)*1.6;
+      reflectedLight.indirectSpecular+=rlAround*RECIPROCAL_PI*rlFabric.y*rimFuzz*mix(vec3(.6),sqrt(material.diffuseColor),.7)*1.6;
     #endif
   #endif
-  irradiance*=rlAmbient;
 `;
 
 /** Floor under the character: darker where the overhead light is blocked. */
@@ -870,12 +879,14 @@ export function realize(root: T.Object3D) {
   const tissue = new Map<T.Mesh, T.BufferGeometry>();
 
   function hook(material: T.MeshStandardMaterial, mesh: T.Mesh) {
+    // Modeled eyes, lashes and teeth are finished as they are. Cloth fibres do not belong on them.
+    if (/^mat_(eyes|lashes|mouth)$/.test(material.name)) return;
     const kind = surfaceKind(material.name);
     const portrait = kind === 'skin' && !!material.map && !!mesh.geometry.getAttribute('uv');
     const blink = mesh.userData.blinkAtlas as string | undefined;
     const profile: PortraitProfile = root.getObjectByName('AlexBody') || blink === 'alex' ? 'alex' : 'anya';
     // The first Anya atlas is twice as tall and does not follow the shared layout.
-    const mapped = portrait && blink !== 'anyaTall' && (blink !== undefined || !!mesh.geometry.getAttribute('_facezone'));
+    const mapped = portrait && blink !== 'anyaTall' && (blink !== undefined || (!!mesh.geometry.getAttribute('_facezone') && !mesh.userData.expressions));
     const uv = kind === 'hair' || /^mat_outfit_(tshirt|shorts)$/.test(material.name);
     const hem = profile === 'alex' && /^mat_outfit_(tshirt|shorts)$/.test(material.name);
     // Frayed tips need discard, which makes the GPU shade every hidden lock as well.

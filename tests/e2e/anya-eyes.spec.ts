@@ -1,0 +1,28 @@
+import { expect, test } from '@playwright/test';
+
+test('Anya can switch between wardrobe eye cards and restore her original eyes', async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
+  await page.goto('http://localhost:4173/#/studio');
+  const id = (name: string) => page.getByTestId(name);
+  await id('home-create-character').click();
+  await id('choose-archetype-female').click();
+  await id('category-eyes').click();
+  await expect(id('export-glb-btn')).toBeEnabled({ timeout: 30000 });
+  await page.getByRole('button', { name: 'Focus face', exact: true }).click();
+  const ruby = id('ruby-doll');
+  const pink = id('pink-doll');
+  await expect(ruby).toBeVisible();
+  expect((await ruby.boundingBox())!.y).toBe((await pink.boundingBox())!.y);
+  for (const card of [ruby, pink]) {
+    await card.click();
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+    await expect(card === ruby ? pink : ruby).toHaveAttribute('aria-pressed', 'false');
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: info.outputPath((await card.innerText()) + '.png') });
+  }
+  await page.getByRole('button', { name: 'Restore original eyes' }).click();
+  await expect(pink).toHaveAttribute('aria-pressed', 'false');
+  expect(errors).toEqual([]);
+});

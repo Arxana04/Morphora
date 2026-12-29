@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { adultBodies, isAdultTemplate } from './bodies.ts';
 
 /** One slider definition drives validation, the panel and the MCP documentation. 0 is the authored face. */
 export const faceControls = {
@@ -28,9 +29,13 @@ export type FaceControl = keyof typeof faceControls;
 export const faceControlKeys = Object.keys(faceControls) as FaceControl[];
 
 /** Bodies whose head can be shaped. */
-export const faceDesignBodies = ['body_male_alex_v2', 'body_female_anya_v2'] as const;
+export const faceDesignBodies = ['body_male_alex_v2', 'body_female_anya_v2', adultBodies.female, adultBodies.male] as const;
 export const supportsFaceDesign = (bodyAssetId: string) =>
   faceDesignBodies.some((id) => id === bodyAssetId);
+
+/** Modeled faces have no portrait to draw marks on, and their neck has its own body slider. */
+export const faceControlsOf = (bodyAssetId: string) => faceControlKeys.filter((key) => !isAdultTemplate(bodyAssetId) || key !== 'neckWidth');
+export const supportsFaceMarks = (bodyAssetId: string) => supportsFaceDesign(bodyAssetId) && !isAdultTemplate(bodyAssetId);
 
 export const faceMarkKinds = { underEye: 'Under-eye line', scar: 'Cheek scar', eyeScar: 'Scar over the eye', mole: 'Mole', nostrils: 'Nostrils' } as const;
 export type FaceMarkKind = keyof typeof faceMarkKinds;
@@ -72,6 +77,7 @@ export const faceDesignSchema = z.object({
   browAngle: amount.optional(),
   browThickness: amount.optional(),
   mouthCurve: amount.optional(),
+  eyeStyle: z.enum(['female_ruby_doll_v1', 'female_pink_doll_v1']).optional(),
   irisColor: color.optional(),
   browColor: color.optional(),
   marks: z.array(faceMarkSchema).max(MAX_FACE_MARKS).optional(),
@@ -94,7 +100,7 @@ export function editFaceDesign(current: FaceDesign | undefined, patch: Record<st
   const next: Record<string, unknown> = { ...(current ?? neutralFace()) };
   for (const [key, value] of Object.entries(patch)) {
     if (key === 'version') continue;
-    if (key === 'irisColor' || key === 'browColor' || key === 'marks' || key === 'eyesClosed' || key === 'earrings') {
+    if (key === 'eyeStyle' || key === 'irisColor' || key === 'browColor' || key === 'marks' || key === 'eyesClosed' || key === 'earrings') {
       if (value === null || value === undefined || (Array.isArray(value) && !value.length)) delete next[key];
       else next[key] = value;
     } else if (!Object.hasOwn(faceControls, key)) {

@@ -44,6 +44,7 @@ export function useStudioWheel(
       const ctrl = controlsRef.current;
       if (!ctrl) return;
 
+      ctrl.dispatchEvent({ type: 'start', target: ctrl });
       if (e.ctrlKey || e.metaKey) {
         // Pinch-to-zoom (or Ctrl/Cmd + wheel)
         const zoomFactor = Math.exp(e.deltaY * 0.008);

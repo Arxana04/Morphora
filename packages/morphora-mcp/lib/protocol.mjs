@@ -30,4 +30,8 @@ export const STUDIO_COMMANDS = [
   'design_outfit',
   'play_motion',
   'pose',
+  'tissue_motion',
+  'sheet_plan',
+  'sheet_submit',
+  'sheet_task',
 ];

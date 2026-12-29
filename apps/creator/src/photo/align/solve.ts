@@ -27,7 +27,8 @@ export interface Controls<M> {
   observe?: (x: number[], model: M, error: number) => void;
   stop?: () => boolean;
 }
-export interface Measured<M> { model: M; residual: number[] }
+/** `model` may be a getter: it is read for accepted steps only. */
+export interface Measured<M> { readonly model: M; residual: number[] }
 
 const clamp = (v: number, l: number, h: number) => Math.min(h, Math.max(l, v));
 const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => {
@@ -91,17 +92,17 @@ export async function solve<M>(controls: Controls<M>, evaluate: (x: number[]) =>
     for (const scale of [1, 0.5, 0.25, 0.125, 0.0625]) {
       const y = x.map((v, i) => clamp(Math.round((v + scale * delta[i]!) / quantum) * quantum, params[i]!.lo, params[i]!.hi));
       if (y.every((v, i) => v === x[i])) continue;
-      const { model, residual } = await evaluate(y);
+      const trial = await evaluate(y), { residual } = trial;
       const loss = sumOfSquares(residual) + penalty * sumOfSquares(y);
       if (secant && residual.length === current.length) {
         // Every step also shows how the residual really moved. Broyden's update keeps the slopes usable for longer.
         const d = y.map((v, i) => v - x[i]!), size = sumOfSquares(d), off = residual.map((r, k) => r - current[k]! - cols!.reduce((s, c, i) => s + c[k]! * d[i]!, 0));
         cols = cols.map((c, i) => (d[i] ? c.map((v, k) => v + (off[k]! * d[i]!) / size) : c));
       }
-      if (!(loss < cost - 1e-5) || (valid && !valid(y, model))) continue;
+      if (!(loss < cost - 1e-5) || (valid && !valid(y, trial.model))) continue;
       [x, current, cost, accepted] = [y, residual, loss, true];
       steps++;
-      controls.observe?.(x, model, sumOfSquares(current));
+      controls.observe?.(x, trial.model, sumOfSquares(current));
       break;
     }
     // Measure again before giving up on corrected derivatives.

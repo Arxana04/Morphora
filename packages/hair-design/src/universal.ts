@@ -173,8 +173,6 @@ function generateRegionLocks(
 ): HairLockDefinition[] {
   const rnd = seededRng(design.seed + 1337);
   const generated: HairLockDefinition[] = [];
-  const p = new V();
-  const out = new V();
 
   for (const r of design.regions) {
     // BUG 4 FIX: Never disable an entire region just because one explicit lock exists.

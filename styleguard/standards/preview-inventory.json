@@ -1,7 +1,7 @@
 {
   "channel": "preview",
   "note": "In-review models served on the website and labelled as such. Not StyleGuard approvals; the signed channel is legacy-inventory.json.",
-  "records": "630a4d78487c81287de38bb3ca5811764accb7d2c36a86d25ec8e482c393253c",
+  "records": "5cb91c28131cd2da900375c5d10ed172b541eaf09f985f1525054ba3b2e82d36",
   "files": {
     "/assets/alex-preview/academy_shirt.glb": {
       "source": "review/alex-v2/creator-dev/academy_shirt.glb",
@@ -307,6 +307,46 @@
       "source": "assets/clothing/studio/anya_wave.png",
       "sha256": "b644e694b03dfd2f17c6c8fd8f32285730e685384dc79286d2e8dc4674ac1054"
     },
+    "/assets/gaby/accessory_gaby_choker_v1.glb": {
+      "source": "assets/gaby/accessory_gaby_choker_v1.glb",
+      "sha256": "ac293a4fe26e94d60e4d8de5e1f14516eb6caba580b21e49043e5fcff887371c"
+    },
+    "/assets/gaby/accessory_gaby_goggles_v1.glb": {
+      "source": "assets/gaby/accessory_gaby_goggles_v1.glb",
+      "sha256": "36c3f9ac5b6895b46537e431dfe5056c28624b6fb79d00d3fcf3fc7337a6d40e"
+    },
+    "/assets/gaby/accessory_gaby_thigh_tool_pouch_v1.glb": {
+      "source": "assets/gaby/accessory_gaby_thigh_tool_pouch_v1.glb",
+      "sha256": "17986e9c9e79a7014ad4b8bf4b67c8d6006360894a9a92ba694dc4b72cccab63"
+    },
+    "/assets/gaby/accessory_gaby_utility_belt_v1.glb": {
+      "source": "assets/gaby/accessory_gaby_utility_belt_v1.glb",
+      "sha256": "29b795e90b4942385b7cd0c3cecded671dadf2a2aa3e736587d1a4c6c3afacc0"
+    },
+    "/assets/gaby/accessory_gaby_wristband_v1.glb": {
+      "source": "assets/gaby/accessory_gaby_wristband_v1.glb",
+      "sha256": "f82e9e2a8fefef22517b0341610315321970ae353ec5ea4135f26e24ccf52003"
+    },
+    "/assets/gaby/footwear_gaby_chunky_boots_v1.glb": {
+      "source": "assets/gaby/footwear_gaby_chunky_boots_v1.glb",
+      "sha256": "831b57520797e1688539d4cb6db0e175baca9fbaa058b887bfa71f046e77e373"
+    },
+    "/assets/gaby/lower_gaby_wide_trousers_v1.glb": {
+      "source": "assets/gaby/lower_gaby_wide_trousers_v1.glb",
+      "sha256": "2138cf48735b43c0b3c897704e82960ebf344a99a557366018b7781e178bf232"
+    },
+    "/assets/gaby/tool_gaby_wrench_v1.glb": {
+      "source": "assets/gaby/tool_gaby_wrench_v1.glb",
+      "sha256": "abdb6c54ce7e36e2ce639e829b075b62b35d75936cdb4d29c6264436c6961665"
+    },
+    "/assets/gaby/upper_gaby_crop_tank_v1.glb": {
+      "source": "assets/gaby/upper_gaby_crop_tank_v1.glb",
+      "sha256": "d29e3532b65256112cbea71a8e5a08da52750aeebba91a8fe1d749470642bd9f"
+    },
+    "/assets/gaby/upper_gaby_oversized_jacket_v1.glb": {
+      "source": "assets/gaby/upper_gaby_oversized_jacket_v1.glb",
+      "sha256": "444b3f8087b05f458cc26f7a05f1b13143cefe46fe830c57cf074e72f9b934d9"
+    },
     "/assets/hair/alex_swept.glb": {
       "source": "assets/hair/alex_swept.glb",
       "sha256": "6804e5fd37af30ebb7b70afcd681f7e6585aa68c2f668a1bb7274e47986271b2"
@@ -314,6 +354,46 @@
     "/assets/hair/anya_low_twins.glb": {
       "source": "assets/hair/anya_low_twins.glb",
       "sha256": "b9e18d64cad9405f0d644073f3817af37b265af3c206792c9a1fe0e188ae9718"
+    },
+    "/assets/hair/gaby_half_tied.png": {
+      "source": "assets/hair/gaby_half_tied.png",
+      "sha256": "e2815deab6acc00b370f8cca62e0a43e9d2a2206993ec8c421b733f1486137c0"
+    },
+    "/assets/hair/gaby_hybrid_v1.glb": {
+      "source": "assets/hair/gaby_hybrid_v1.glb",
+      "sha256": "9b61b098ea0a08d4eb3adfd00e1d5c0ffa4aac84173a9c02267954fa5953c199"
+    },
+    "/assets/hair/gaby_hybrid.png": {
+      "source": "assets/hair/gaby_hybrid.png",
+      "sha256": "53bbe474f713bdd7a2f2d86d744dbf9054d15168039db85116b76424580cc51e"
+    },
+    "/assets/hair/hair_gaby_half_tied_v1.glb": {
+      "source": "assets/hair/hair_gaby_half_tied_v1.glb",
+      "sha256": "eeb942929470fdb8b3550cbf5aa83a7df4e513e6576505048d5aee9b42efba31"
+    },
+    "/assets/hair/hair_short_layered_v2.glb": {
+      "source": "assets/hair/hair_short_layered_v2.glb",
+      "sha256": "6cca7b30abf5ca6778847373380d728ca9edb43570d9031becfaf036c371e6a4"
+    },
+    "/assets/hair/hair_short_layered_v2.png": {
+      "source": "assets/hair/hair_short_layered_v2.png",
+      "sha256": "99c2f306afa4f28dcd0639b6a649638dabb3a6d3150d6e6ea4e132b2b84eeaea"
+    },
+    "/assets/hair/hair_windswept_layered_v1.glb": {
+      "source": "assets/hair/hair_windswept_layered_v1.glb",
+      "sha256": "ef79083e5b5d3281e2cbb1072927b17d0382288e267eca4d61e23adb1945b185"
+    },
+    "/assets/hair/hair_windswept_layered_v1.png": {
+      "source": "assets/hair/hair_windswept_layered_v1.png",
+      "sha256": "4b7251f83fc7fb00ce9058f19d1b5953ccfa6e24366b9c04157fb021763100ae"
+    },
+    "/assets/hair/luffy_template_v1.glb": {
+      "source": "assets/hair/luffy_template_v1.glb",
+      "sha256": "b6501d211f48a8949b335c53eb7cdfa284e17e02d6c19e0bd3d224bd3c612767"
+    },
+    "/assets/hair/luffy_template.png": {
+      "source": "assets/hair/luffy_template.png",
+      "sha256": "06709b9a7701362d5ff43033596c23be8b728524ad223fe2b61b0c5b0079fdb9"
     },
     "/assets/studio-cast/Blueno.glb": {
       "source": "submissions/cp9/Blueno.glb",

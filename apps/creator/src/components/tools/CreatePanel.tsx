@@ -4,6 +4,8 @@ import { MAX_PROP_SIZE, MIN_PROP_SIZE, PROP_PLACEMENTS, propManager } from '../.
 import { useCreatorStore, type PropPlacement } from '../../store/useCreatorStore';
 import { PICTURE_VIEWS, type PictureView } from '../../photo/pictures';
 import { PhotoToCharacter } from './PhotoToCharacter';
+import { PictureModelCard } from './PictureModelCard';
+import { SheetsPanel } from './SheetsPanel';
 import { VideoTo4D } from './VideoTo4D';
 import { AssistantPanel } from './AssistantPanel';
 import { Card, CopyBlock, DropZone, Folding, PanelHeader, StatusDot } from './ui';
@@ -157,6 +159,10 @@ export const CreatePanel: React.FC = () => {
           )}
         </Card>
 
+        <PictureModelCard />
+
+        <SheetsPanel />
+
         <div role="tablist" aria-label="Who builds the character" className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper)] p-1">
           {([['here', 'On this computer', Cpu], ['assistant', 'AI assistant', BotMessageSquare]] as const).map(([id, label, Icon]) => (
             <button key={id} type="button" role="tab" aria-selected={assisted === (id === 'assistant')} data-testid={'create-with-' + id}
@@ -170,7 +176,7 @@ export const CreatePanel: React.FC = () => {
         <div hidden={assisted}><PhotoToCharacter /></div>
         {assisted && <AssistantPanel />}
 
-        <Folding step={3} title="Props and video" open={props.length > 0}>
+        <Folding step={4} title="Props and video" open={props.length > 0}>
         <Card title="Turn an object into a 3D prop">
           <label className="flex items-center justify-between gap-2 text-[11px] text-[#A19CB5]">
             Attach to

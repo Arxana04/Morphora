@@ -11,12 +11,14 @@ export interface Point {
 export interface Evidence {
   /** 478 MediaPipe face landmarks. */
   face?: Point[];
+  /** The landmarks were measured on the drawing, because the detector did not see this face well. */
+  drawn?: boolean;
   /** Likelihood 0..255 that a pixel belongs to a person. */
   person?: Uint8Array;
   /** Non-zero where the model saw hair. */
   hair?: Uint8Array;
   /** The head again at higher resolution, for eyes and skin. */
-  closeUp?: { pixels: Pixels; face: Point[] };
+  closeUp?: { pixels: Pixels; face: Point[]; drawn?: boolean; /** Where the head lies in the original image. */ area?: { x: number; y: number; w: number; h: number } };
 }
 
 export interface Foreground {
@@ -49,6 +51,28 @@ export function findForeground(image: Pixels, lab: Float32Array, person?: Uint8A
   // The person model often drops loose hair that the hair model sees.
   if (found.method === 'person model' && hair) for (let i = 0; i < hair.length; i++) if (hair[i] && person![i]! > 25) found.mask[i] = 1;
   return { ...found, core: erode(found.mask, image.width, image.height, Math.max(image.width, image.height) > 400 ? 2 : 1) };
+}
+
+/** The person model fills the gap between two legs. It is background where its color says so, with a leg on either side. */
+export function openLegs(mask: Uint8Array, w: number, h: number, behind: (i: number) => boolean): void {
+  const top = Math.floor(mask.indexOf(1) / w), tall = Math.floor(mask.lastIndexOf(1) / w) - top;
+  if (tall < 20) return;
+  for (let y = top + Math.round(0.45 * tall); y < h; y++) for (let x = 1; x < w; x++) {
+    const from = y * w + x;
+    if (!mask[from] || !behind(from)) continue;
+    let end = x;
+    while (end < w && mask[y * w + end] && behind(y * w + end)) end++;
+    if (mask[from - 1] && end < w && mask[y * w + end] && end - x < 0.12 * tall) mask.fill(0, from, y * w + end);
+    x = end;
+  }
+}
+
+/** White shoes on a white ground have the color of the background. There the person model decides, which is less sure of feet than of the rest. */
+export function keepShoes(mask: Uint8Array, w: number, person: Uint8Array): void {
+  const top = Math.floor(mask.indexOf(1) / w);
+  let foot = -1;
+  for (let i = person.length - 1; i >= 0 && foot < 0; i--) if (person[i]! > 110) foot = Math.floor(i / w);
+  for (let i = Math.max(0, Math.round(foot - 0.08 * (foot - top))) * w; i < (foot + 1) * w; i++) if (person[i]! > 110) mask[i] = 1;
 }
 
 function outline({ data, width: w, height: h }: Pixels, lab: Float32Array, person?: Uint8Array): Omit<Foreground, 'core'> {
@@ -94,6 +118,10 @@ function outline({ data, width: w, height: h }: Pixels, lab: Float32Array, perso
       // Background seen through a closed gap, such as a raised arm, is never reached by the flood.
       const gap = person && person[i]! < 100 && distance(labAt(lab, i), main.color) < 7;
       mask[i] = (!back[i] && !gap) || (person && person[i]! > 200) ? 1 : 0;
+    }
+    if (person) {
+      openLegs(mask, w, h, (i) => back[i] === 1 && distance(labAt(lab, i), main.color) < 2.5);
+      keepShoes(mask, w, person);
     }
     return { mask, confidence: 0.6 + 0.35 * plain, method: 'plain background' };
   }
@@ -394,5 +422,13 @@ export function faceScore(landmarks: Point[], { width: w, height: h }: Pixels, l
   // A real face has the unit well below its width; collapsed detections do not.
   const shape = face.width / face.unit;
   if (shape < 0.7 || shape > 3) return 0;
-  return (skin / count) * (on / count) * (1 - 0.6 * (face.y / h));
+  // Pale, rosy or tan hair passes for skin, and very large eyes reach the cheeks. Eyes are what hair does not have.
+  const seen = face.eyes.map((eye) => {
+    const r = Math.max(1, 0.2 * face.unit), light: number[] = [];
+    for (let y = Math.max(0, Math.round(eye.y - r)); y <= Math.min(h - 1, eye.y + r); y++) for (let x = Math.max(0, Math.round(eye.x - r)); x <= Math.min(w - 1, eye.x + r); x++) light.push(lab[3 * (y * w + x)]!);
+    light.sort((a, b) => a - b);
+    return light.length ? Math.min(1, (light[Math.floor(0.9 * light.length)]! - light[Math.floor(0.1 * light.length)]!) / 35) : 0;
+  });
+  const eyes = 0.65 * Math.max(...seen) + 0.35 * Math.min(...seen);
+  return (0.5 + (0.5 * skin) / count) * (on / count) * (1 - 0.6 * (face.y / h)) * eyes * Math.max(0.1, Math.cos(face.roll)) * (1 - 0.5 * Math.min(1, face.turn));
 }

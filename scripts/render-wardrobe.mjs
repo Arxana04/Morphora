@@ -79,4 +79,4 @@ try {
   },{pieces,outfit});
   if(outfit) fs.writeFileSync('apps/creator/public/outfits/' + outfit.thumbnail + '.png',Buffer.from(images[0],'base64'));
   else for(const [i,item] of pieces.entries()) fs.writeFileSync(item.thumbnailUrl.slice(1),Buffer.from(images[i],'base64'));
-}finally{await browser.close()}
+}finally{await browser.close();}

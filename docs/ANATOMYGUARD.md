@@ -47,20 +47,10 @@ It does not judge beauty: a pass means the part moves correctly, not that every 
 - Bone movement plays in any engine. Lids, brows and mouth shapes are painted by Morphora's own materials, so they show in
   the studio and in the Morphora runtime, but not in a plain GLB.
 
-  ## Portable GLB Export & Receiving-App Verification
+## Verify a portable GLB in another app
 
-A plain `.glb` export is a portable interchange snapshot, not a full Morphora runtime state.
-
-### Scope & Asset Rules
-- Use only a fresh original character or authorized asset (Alex V2 foundation only; no ripped or noncommercial assets)[cite: 11].
-- Documentation-only change; do not modify runtime or engine code[cite: 11].
-
-### What Transfers vs. What Doesn't
-- **Expected to transfer (verify in receiver):** mesh geometry, scale, skeleton/hierarchy, animation clips, and basic PBR/material slots[cite: 11].
-- **Not preserved in plain GLB:** Morphora's painted facial performance (verify and describe exact behavior rather than assuming full fidelity)[cite: 11].
-
-### Walkthrough
-1. Create a fresh original character using the Alex V2 foundation[cite: 11].
-2. Export the character to `.glb`.
-3. Open the `.glb` in the receiving app/fixture (note exact app name and version tested, plus any prerequisites)[cite: 11].
-4. Inspect **scale**, **skeleton**, **clips**, and **materials**, and record anything **not verified** (do not claim unsupported engine compatibility)[cite: 11].
+1. Create an original test character from Alex V2 using assets you have permission to export. Record the height, outfit and pose or animation you chose.
+2. Export a GLB. Open a fresh scene in the receiving app and import the file. Record the app, version, import settings and any required plug-ins.
+3. Compare the height and axis orientation with the studio. Check the mesh, clothing, material slots and textures. Inspect the bone hierarchy and bend a joint to check skinning.
+4. Play the exported clips and compare the held pose or keyed movement with the source. Record what happens to the painted eyelids, brows and mouth separately.
+5. For each check, record the observed result or mark it **unverified**. Limit compatibility claims to the app and version tested.

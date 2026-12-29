@@ -4,7 +4,7 @@ import { analyzePhoto, type PhotoAnalysis } from '../../apps/creator/src/photo/a
 import { labToHex, hexToLab, toLab } from '../../apps/creator/src/photo/color';
 import { buildFrom } from '../../apps/creator/src/photo/character';
 import { readRobe, readSpreadArms, type Figure } from '../../apps/creator/src/photo/costume';
-import { readFaceMarks } from '../../apps/creator/src/photo/faceMarks';
+import { readFaceMarks, sternness } from '../../apps/creator/src/photo/faceMarks';
 import type { FaceFrame, Point } from '../../apps/creator/src/photo/regions';
 import { checkRules, describeRules, shortfall, type Measured } from '../../apps/creator/src/photo/rules';
 import { drawFace, rgb } from '../fixtures/drawn-face';
@@ -40,7 +40,7 @@ function figure({ sash = true } = {}): Figure {
 }
 
 /** A plain drawn head: one unit is the distance from the eyes to the chin. */
-function head({ shut = false, scar = false, gold = false, neck = 0.3 } = {}) {
+function head({ shut = false, scar = false, gold = false, neck = 0.3, brow = 0, iris = '' } = {}) {
   const w = 600, h = 640, unit = 200, cx = 300, cy = 260, { data, fill, mask } = painter(w, h);
   const at = (x: number, y: number) => [(x - cx) / unit, (y - cy) / unit] as const;
   const paint = (hex: string, inside: (u: number, v: number) => boolean) => fill(hex, (x, y) => inside(...at(x, y)));
@@ -50,9 +50,10 @@ function head({ shut = false, scar = false, gold = false, neck = 0.3 } = {}) {
     if (side > 0 && shut) paint('#101010', (u, v) => Math.abs(u - 0.33) < 0.16 && Math.abs(v) < 0.012);
     else {
       paint('#FFFFFF', (u, v) => ((u - side * 0.33) / 0.18) ** 2 + (v / 0.09) ** 2 < 1);
+      if (iris) paint(iris, (u, v) => Math.hypot(u - side * 0.33, v) < 0.085);
       paint('#101010', (u, v) => Math.hypot(u - side * 0.33, v) < 0.04);
     }
-    paint('#201008', (u, v) => Math.abs(Math.abs(u) - 0.33) < 0.2 && Math.abs(v + 0.25) < 0.015);
+    paint('#201008', (u, v) => Math.abs(Math.abs(u) - 0.33) < 0.2 && Math.abs(v + 0.25 - (0.33 - Math.abs(u)) * Math.tan(brow)) < 0.015);
   }
   if (scar) paint('#7A2A20', (u, v) => Math.abs(u - 0.35) < 0.008 && v > -0.42 && v < 0.3);
   if (gold) for (const k of [0, 1]) paint('#E0B830', (u, v) => Math.abs(u - 0.78 - k * 0.07) < 0.02 && v > 0.3 && v < 0.55);
@@ -68,6 +69,18 @@ function head({ shut = false, scar = false, gold = false, neck = 0.3 } = {}) {
   const m = mask();
   return readFaceMarks(toLab({ data, width: w, height: h }), w, h, face, landmarks, hexToLab(SKIN), new Uint8Array(w * h), (x, y) => !!m[y * w + x]);
 }
+
+describe('brows and eyes of ordinary faces', () => {
+  it('takes only brows steeper than an ordinary arch for a frown', () => {
+    expect(sternness(head().frown)).toBe(0);
+    expect(sternness(head({ brow: 0.28 }).frown)).toBe(0);
+    expect(sternness(head({ brow: 0.45 }).frown)).toBeGreaterThan(0.6);
+  });
+  it('does not take a brown iris for an eye without one', () => {
+    expect(head().pupil).toBeGreaterThan(0.1);
+    for (const iris of ['#926232', '#5C3B1C', '#2F6FC0']) expect(head({ iris }).pupil).toBeNull();
+  });
+});
 
 describe('garments a plain top cannot describe', () => {
   it('reads a robe with its sash, tail, open chest and hem', () => {

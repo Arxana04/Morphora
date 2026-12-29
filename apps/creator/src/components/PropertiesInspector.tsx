@@ -1,12 +1,16 @@
+import { FaceDesigner } from './FaceDesigner';
 import {idleLabel,idles,isIdle} from '../aniguard/idle';
 import { ATTACK } from '../aniguard/attack';
 import { SPRINT_START, SPRINT_STOP, NINJA_SPRINT, NINJA_JUMP, NINJA_IDLE } from '../aniguard/ninja';
 import { VideoMotion } from '../aniguard/VideoMotion';
-import { HeadPanel } from './HeadPanel';
+import { FineSculpt, HeadPanel } from './HeadPanel';
+import { WardrobePresets } from './WardrobePresets';
 import { OutfitsPanel } from './OutfitsPanel';
 import { HairDesigner } from './HairDesigner';
 import { TextMotion } from './TextMotion';
-import { resolveAssetUrl } from '@character-studio/shared-types';
+import { resolveAssetUrl, isAdultTemplate, isRiggedBody } from '@character-studio/shared-types';
+import { BodyTemplatePicker } from './BodyTemplatePicker';
+import { SoftTissuePanel } from './SoftTissuePanel';
 import React from 'react';
 import {
   type AssetMetadata,
@@ -125,6 +129,7 @@ const SliderRow: React.FC<SliderRowProps> = ({
 interface PropertiesInspectorProps {
   width: number;
 }
+
 
 function OuterLayerPicker({layer}: {layer: 2 | 3 | NonNullable<AssetMetadata['accessoryGroup']>}) {
   const {body, slots} = useCreatorStore(s => s.config);
@@ -363,6 +368,8 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
   );
 };
 
+const PuppetPanel = React.lazy(() => import('./PuppetPanel').then((m) => ({ default: m.PuppetPanel })));
+
 export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width }) => {
   const setEyes = useCreatorStore(s => s.setAlexEyes);
   const focus = useCreatorStore(s => s.triggerCameraPreset);
@@ -400,6 +407,13 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
       </aside>
     );
   }
+  if (selectedCategory === 'puppet') {
+    return (
+      <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
+        <React.Suspense fallback={null}><PuppetPanel /></React.Suspense>
+      </aside>
+    );
+  }
   if (selectedCategory === 'pose') {
     return (
       <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
@@ -409,8 +423,8 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   }
 
   if (
-    (selectedCategory === 'accessories' || selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing' || (selectedCategory === 'footwear' && ['body_male_alex_v2','body_female_anya_v2'].includes(config.body.assetId))) &&
-    (config.gender === 'male' || config.body.assetId === 'body_female_anya_v2')
+    (selectedCategory === 'accessories' || selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing' || (selectedCategory === 'footwear' && isRiggedBody(config.body.assetId))) &&
+    (config.gender === 'male' || isRiggedBody(config.body.assetId)) && !isAdultTemplate(config.body.assetId)
   ) {
     return (
       <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
@@ -421,16 +435,64 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
     );
   }
 
+  if (selectedCategory === 'presets') return <WardrobePresets width={width} />;
   if (selectedCategory === 'outfits') return <OutfitsPanel width={width} />;
 
-  if (selectedCategory === 'eyes' && config.body.assetId === 'body_male_alex_v2') {
+  if (selectedCategory === 'skin') return (
+    <aside style={{width}} className="shrink-0 h-full overflow-y-auto rounded-2xl bg-[#0F0D16] p-3 text-xs text-[#E7E2F6]">
+        {/* Skin Tone */}
+        <section className="space-y-2 pt-1">
+          <div className="flex items-center justify-between">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
+              Skin Tone
+            </h3>
+            <span className="font-mono text-[10px] text-[#A19CB5]">
+              {config.appearance.skinTone}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {SKIN_TONE_SWATCHES.map((swatch) => {
+              const active =
+                config.appearance.skinTone.toLowerCase() === swatch.hex.toLowerCase();
+              return (
+                <button
+                  key={swatch.hex}
+                  type="button"
+                  data-testid={`skin-swatch-${swatch.hex.slice(1)}`}
+                  onClick={() => setSkinTone(swatch.hex)}
+                  title={swatch.name}
+                  className={`w-6 h-6 rounded border cursor-pointer transition-transform ${
+                    active
+                      ? 'border-[#7C5CFF] scale-110'
+                      : 'border-[#2A2638] hover:border-[#A19CB5]'
+                  }`}
+                  style={{ backgroundColor: swatch.hex }}
+                />
+              );
+            })}
+            <input
+              aria-label="Custom skin tone"
+              data-testid="skin-color-picker"
+              type="color"
+              value={config.appearance.skinTone}
+              onChange={(e) => setSkinTone(e.target.value.toUpperCase())}
+              className="w-7 h-6 bg-transparent border border-[#2A2638] rounded cursor-pointer"
+            />
+          </div>
+        </section>
+
+    </aside>
+  );
+
+  if (selectedCategory === 'eyes' || selectedCategory === 'details') {
     return (
-      <aside style={{ width }} className="shrink-0 h-full rounded-2xl bg-[#0F0D16] p-3 text-xs text-[#E7E2F6] space-y-3">
+      <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl bg-[#0F0D16] p-3 text-xs text-[#E7E2F6] space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold uppercase tracking-wide">Alex · Eyes</h2>
+          <h2 className="font-semibold uppercase tracking-wide">{selectedCategory === 'eyes' ? 'Eyes' : 'Details'}</h2>
           <button className="text-[#BEAAFF]" onClick={() => focus('face')}>Focus face</button>
         </div>
-        {(['composed','original'] as const).map(style => (
+        {selectedCategory === 'eyes' && config.body.assetId === 'body_male_alex_v2' && (['composed','original'] as const).map(style => (
           <button key={style} data-testid={`eyes-${style}`} type="button"
             aria-pressed={(config.appearance.alexEyes ?? 'original') === style}
             onClick={() => setEyes(style === 'original' ? undefined : style)}
@@ -440,13 +502,17 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
             <span className="block mt-1 text-[#BEAAFF]">{style === 'original' ? 'Open eyes · Arched brows' : 'Sharper lids · Relaxed brows'}</span>
           </button>
         ))}
+        <FaceDesigner section={selectedCategory} />
+        {selectedCategory === 'eyes' && ['body_male_alex_v2','body_female_anya_v2'].includes(config.body.assetId) && <FineSculpt eyes />}
       </aside>
     );
   }
+  // Finished garments are cut for Alex and Anya. The V3 bodies wear designed clothes.
+  if (isAdultTemplate(config.body.assetId) && ['upperClothing', 'lowerClothing', 'footwear', 'accessories'].includes(selectedCategory)) return <OutfitsPanel width={width} />;
   if (selectedCategory === 'face') return <HeadPanel width={width} />;
-  if (selectedCategory === 'hair' && ['body_female_anya_v2','body_male_alex_v2'].includes(config.body.assetId)) {
+  if (selectedCategory === 'hair' && isRiggedBody(config.body.assetId)) {
     const male = config.body.assetId === 'body_male_alex_v2';
-    const choices = [
+    const choices = isAdultTemplate(config.body.assetId) ? [] : [
       { id: male ? 'alex_layered' : 'anya_bob', name: male ? 'Layered fringe' : 'Layered bob',
         src: import.meta.env.BASE_URL+'site/studio/'+(male ? 'layered' : 'bob')+'.webp', item: null },
       ...styles.map(item => ({ id: item.id, name: item.name, item,
@@ -454,7 +520,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
     ];
     return (
       <aside style={{width}} className="shrink-0 h-full overflow-y-auto p-3 rounded-2xl border border-[#2A2638] bg-[#0F0D16]">
-        <h2 className="text-xs font-semibold uppercase text-[#A19CB5] mb-3">Hair · {choices.length} styles</h2>
+        <h2 className="text-xs font-semibold uppercase text-[#A19CB5] mb-3">Hair{choices.length > 0 && ` · ${choices.length} styles`}</h2>
         <div className="grid grid-cols-2 gap-2">
           {choices.map(({id,name,src,item})=>{
             const active = !config.appearance.hairDesign && (item ? config.slots.hair?.assetId === id : !config.slots.hair);
@@ -473,7 +539,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
     );
   }
 
-  if (selectedCategory === 'animations' && ['body_male_alex_v2','body_female_anya_v2'].includes(config.body.assetId)) {
+  if (selectedCategory === 'animations' && isRiggedBody(config.body.assetId)) {
     return <AnimationInspector width={width} />;
   }
 
@@ -566,6 +632,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
           </div>
         </section>
 
+        <BodyTemplatePicker />
         {config.body.assetId === 'body_male_alex_v2' && (
           <p className="text-xs text-[#A19CB5]">Alex V2 · Preview. The plaid overshirt requires Lean.</p>
         )}
@@ -686,47 +753,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
           </div>
         </section>
 
-        {/* Skin Tone */}
-        <section className="space-y-2 border-t border-[#2A2638] pt-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
-              Skin Tone
-            </h3>
-            <span className="font-mono text-[10px] text-[#A19CB5]">
-              {config.appearance.skinTone}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {SKIN_TONE_SWATCHES.map((swatch) => {
-              const active =
-                config.appearance.skinTone.toLowerCase() === swatch.hex.toLowerCase();
-              return (
-                <button
-                  key={swatch.hex}
-                  type="button"
-                  data-testid={`skin-swatch-${swatch.hex.slice(1)}`}
-                  onClick={() => setSkinTone(swatch.hex)}
-                  title={swatch.name}
-                  className={`w-6 h-6 rounded border cursor-pointer transition-transform ${
-                    active
-                      ? 'border-[#7C5CFF] scale-110'
-                      : 'border-[#2A2638] hover:border-[#A19CB5]'
-                  }`}
-                  style={{ backgroundColor: swatch.hex }}
-                />
-              );
-            })}
-            <input
-              aria-label="Custom skin tone"
-              data-testid="skin-color-picker"
-              type="color"
-              value={config.appearance.skinTone}
-              onChange={(e) => setSkinTone(e.target.value.toUpperCase())}
-              className="w-7 h-6 bg-transparent border border-[#2A2638] rounded cursor-pointer"
-            />
-          </div>
-        </section>
+        <SoftTissuePanel />
 
         {/* Technical Asset Info */}
         <section

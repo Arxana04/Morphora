@@ -1,3 +1,4 @@
+import { inMacApp } from '../desktop/app';
 import React from 'react';
 import { ArrowUpRight, Plus, Upload, FolderOpen, Play, Library } from 'lucide-react';
 import { MorphoraLineMark } from '../brand/MorphoraLogo';
@@ -58,7 +59,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimation
         <section className="studio-recent">
           <h2>Recent projects</h2>
           {saved.length === 0 ? (
-            <p>Characters you save in this browser will appear here.</p>
+            <p>Characters you save {inMacApp() ? 'on this Mac' : 'in this browser'} will appear here.</p>
           ) : [...saved].sort((a,b) => +new Date(b.updatedAt) - +new Date(a.updatedAt)).slice(0, 4).map(rec => (
             <button key={rec.id} onClick={() => open(rec)}>
               <FolderOpen size={17} /> {rec.config.name}

@@ -14,7 +14,7 @@ const BODIES: { id: Gender; label: string }[] = [
   { id: 'male', label: 'Male · Alex' },
   { id: 'female', label: 'Female · Anya' },
 ];
-const FRINGES: Record<HairFringeId, string> = { none: 'None', spikes: 'Spikes', swept: 'Swept', curtain: 'Curtain', blunt: 'Blunt' };
+const FRINGES: Record<HairFringeId, string> = { none: 'None', spikes: 'Spikes', swept: 'Swept', curtain: 'Curtain', blunt: 'Blunt', parted: 'Parted' };
 const PARTS = { top: 'Top', bottom: 'Bottoms', shoes: 'Shoes' } as const;
 
 const trust = (confidence: number) => (confidence >= 0.7 ? 'measured' : confidence >= 0.4 ? 'estimated' : 'guess');
@@ -124,7 +124,7 @@ export const PhotoToCharacter: React.FC = () => {
   const a = review?.analysis;
 
   return (
-    <Card step={2} title="Make my character from these pictures">
+    <Card step={3} title="Or match an editable studio character">
       <div role="radiogroup" aria-label="Body" className="grid grid-cols-2 gap-1.5">
         {BODIES.map(({ id, label }) => (
           <button

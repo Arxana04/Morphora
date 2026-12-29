@@ -44,6 +44,23 @@ All three run in CI and must pass.
 - New UI must work with the keyboard, respect `prefers-reduced-motion`, and keep text contrast at WCAG AA.
 - Never commit secrets, `.env` files or `.morphora/` session files.
 
+## Pull request titles and labels
+
+Use conventional pull request titles so history stays readable (for example `feat(studio): add eye highlight control`, `fix(runtime): validate GLB chunk alignment`, `docs: clarify WOCS workflow`). Allowed types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`, `asset`. Start the summary after the colon with a lowercase letter.
+
+GitHub Actions automatically applies `area:` labels from the files changed, a `size:` label (ignoring lockfiles and binary assets), and welcomes first-time contributors. The WOCS label check warns in the workflow summary if a PR has missing or conflicting scoring labels.
+
+## Automated checks
+
+| Check | What it verifies |
+| --- | --- |
+| **CI** | Typecheck, unit tests, production builds, GitHub Pages sub-path build, Playwright E2E, AniGuard, presets and StyleGuard tests |
+| **CodeQL** | Security and quality analysis across TypeScript and JavaScript |
+| **Dependency review** | Blocks high-severity vulnerable dependencies and incompatible licences |
+| **StyleGuard** | Asset submission checks and signed runtime library integrity |
+| **Community** | Conventional PR titles, size labels and first-time contributor welcome |
+| **Pull request triage** | Area labels and `wocs` + single `level 1` / `level 2` / `level 3` label consistency |
+
 ## Commit messages
 
 Use short imperative subjects (`Add hip socket placement`, `Fix GLB truncation check`).

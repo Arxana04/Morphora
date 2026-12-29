@@ -1,4 +1,4 @@
-import { newStudioConfig } from './newStudioConfig';
+import { newStudioConfig, onBody, selectedStudioConfig } from './newStudioConfig';
 
 import outfits from './outfits.json';
 import { create } from 'zustand';
@@ -22,8 +22,13 @@ import {
   getPresetById,
   FaceDesign,
   faceDesignSchema,
+  isAdultTemplate,
   HairDesign,
   hairDesignSchema,
+  AuthoredHairEdit,
+  authoredHairEditSchema,
+  UniversalHairDesign,
+  universalHairDesignSchema,
   HexColorSchema,
   OUTFIT_PIECE_SLOT,
   OutfitDesign,
@@ -35,6 +40,7 @@ import {
   SavedCharacterRecord,
   sanitizeDisplayText,
   SECURITY_LIMITS,
+  proportionLimits,
 } from '@character-studio/shared-types';
 import {
   deleteCharacterRecord,
@@ -42,7 +48,9 @@ import {
   listSavedCharacters,
   renameCharacterRecord,
   saveCharacterRecord,
+  savedSections,
 } from '../storage/characterDb';
+import { adoptSections } from '../document/documentStore';
 
 const violetTwins = () => ({ assetId: 'anya_low_twins', assetVersion: '1.0.0' });
 
@@ -54,6 +62,11 @@ function openAlexCopy(source: CharacterConfig) {
   return config;
 }
 
+const sectionViews: Partial<Record<StudioSection, CameraViewPreset>> = {
+  face: 'face', eyes: 'face', details: 'face', hair: 'hair',
+  upperClothing: 'upperBody', lowerClothing: 'fullBody',
+};
+
 export type CameraViewPreset =
   | 'front'
   | 'left'
@@ -63,6 +76,7 @@ export type CameraViewPreset =
   | 'threeQuarterRight'
   | 'top'
   | 'face'
+  | 'hair'
   | 'upperBody'
   | 'fullBody'
   | 'fit'
@@ -77,8 +91,8 @@ export type LightingPreset =
 export type CameraProjection = 'perspective' | 'orthographic';
 
 /** Sidebar sections: asset categories plus studio tools that are not assets. */
-export type StudioTool = 'imageTo3d' | 'assistant' | 'pose';
-export type StudioSection = AssetCategory | StudioTool | 'outfits';
+export type StudioTool = 'imageTo3d' | 'assistant' | 'pose' | 'puppet';
+export type StudioSection = AssetCategory | StudioTool | 'outfits' | 'details' | 'presets';
 
 export type PropPlacement = 'ground' | 'hand_r' | 'hand_l' | 'back' | 'head_top' | 'hips_l' | 'hips_r';
 
@@ -211,6 +225,10 @@ interface CreatorState {
   setHair: (item: { id: string; version: string } | null) => void;
   /** Sets or removes generated hair. `key` groups a slider drag into one undo step. */
   setHairDesign: (design: HairDesign | null, key?: string) => void;
+  /** Sets or removes universal blueprint hair. `key` groups a slider drag into one undo step. */
+  setUniversalHairDesign: (design: UniversalHairDesign | null, key?: string) => void;
+  /** Sets or clears non-destructive edits on the active authored hairstyle. */
+  setAuthoredHairEdit: (edit: AuthoredHairEdit | null, key?: string) => void;
   /** Sets or removes the face shape. `key` groups a slider drag into one undo step. */
   setFaceDesign: (design: FaceDesign | null, key?: string) => void;
   /** Generated clothing. `null` returns to the wardrobe. Repeated calls with one key are one undo step. */
@@ -227,6 +245,7 @@ interface CreatorState {
   setHeadView: (view:string) => void;
   setShirt: (assetId: string, assetVersion: string) => void;
   setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string, resetShirt?: boolean, reset?: { hair: boolean; pants: boolean }) => void;
+  setBodyTemplate: (assetId: string, assetVersion: string) => void;
   setHeight: (height: number) => void;
   setMorph: (key: BodyMorphKey, value: number) => void;
   resetMorph: (key: BodyMorphKey) => void;
@@ -374,6 +393,9 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   setTopLayer: topLayer => set({ topLayer }),
   setSelectedCategory: category => set(state => ({
     selectedCategory: category,
+    cameraRequest: sectionViews[category] || sectionViews[state.selectedCategory]
+      ? { preset: sectionViews[category] ?? 'fullBody', nonce: state.cameraRequest.nonce + 1 }
+      : state.cameraRequest,
     topLayer: state.selectedCategory === 'upperClothing' && category === 'upperClothing' ? state.topLayer : 1,
   })),
 
@@ -511,8 +533,26 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     set((state) => {
       if (!design && !state.config.appearance.hairDesign) return {};
       return applyWithHistory(state, 'hairDesign:' + key, (prev) => {
-        const { hairDesign: _previous, ...appearance } = prev.appearance;
+        const { hairDesign: _previous, universalHairDesign: _u, ...appearance } = prev.appearance;
         return { ...prev, appearance: design ? { ...appearance, hairDesign: hairDesignSchema.parse(design) } : appearance };
+      });
+    }),
+
+  setUniversalHairDesign: (design, key = 'set') =>
+    set((state) => {
+      if (!design && !state.config.appearance.universalHairDesign) return {};
+      return applyWithHistory(state, 'universalHairDesign:' + key, (prev) => {
+        const { universalHairDesign: _previous, hairDesign: _d, ...appearance } = prev.appearance;
+        return { ...prev, appearance: design ? { ...appearance, universalHairDesign: universalHairDesignSchema.parse(design) } : appearance };
+      });
+    }),
+
+  setAuthoredHairEdit: (edit, key = 'set') =>
+    set((state) => {
+      if (!edit && !state.config.appearance.authoredHairEdit) return {};
+      return applyWithHistory(state, 'authoredHairEdit:' + key, (prev) => {
+        const { authoredHairEdit: _previous, ...appearance } = prev.appearance;
+        return { ...prev, appearance: edit ? { ...appearance, authoredHairEdit: authoredHairEditSchema.parse(edit) } : appearance };
       });
     }),
 
@@ -534,7 +574,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
 
   setHair: (item) =>
     set((state) =>
-      applyWithHistory(state, 'hair:' + (item?.id ?? 'default'), ({ appearance: { hairDesign: _replaced, ...appearance }, ...prev }) => ({
+      applyWithHistory(state, 'hair:' + (item?.id ?? 'default'), ({ appearance: { hairDesign: _replaced, universalHairDesign: _u, authoredHairEdit: _a, ...appearance }, ...prev }) => ({
         ...prev,
         appearance,
         slots: { ...prev.slots, hair: item ? { assetId: item.id, assetVersion: item.version } : null },
@@ -629,6 +669,9 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       }),
     ),
 
+  setBodyTemplate: (assetId, assetVersion) =>
+    set((state) => state.config.body.assetId === assetId ? {} : applyWithHistory(state, 'body:' + assetId, (prev) => onBody(prev, assetId, assetVersion))),
+
   setHeight: (height) =>
     set((state) => {
       const next = normalizeSliderValue(height, SECURITY_LIMITS.minHeightMeters, SECURITY_LIMITS.maxHeightMeters, 2);
@@ -675,8 +718,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     set((state) => {
       const next = normalizeSliderValue(
         value,
-        SECURITY_LIMITS.minProportionMultiplier,
-        SECURITY_LIMITS.maxProportionMultiplier,
+        ...proportionLimits(key),
         3,
       );
       if (next === null) return {};
@@ -764,19 +806,12 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   },
 
   enterStudioWithGender: (gender, bodyAssetId, bodyAssetVersion) => {
-    const fresh = newStudioConfig(gender);
     if (bodyAssetId === 'body_male_alex') return;
-    if (bodyAssetId) fresh.body.assetId = bodyAssetId;
-    if (bodyAssetVersion) fresh.body.assetVersion = bodyAssetVersion;
-    if (bodyAssetId === 'body_female_anya_v2') {
-      fresh.body.morphs = { ...fresh.body.morphs, neckThickness: 0.4 };
-      fresh.slots.hair = violetTwins();
-      fresh.slots.upperClothing = { assetId: 'anya_crew_tee_v2', assetVersion: '2.0.0' };
-      fresh.slots.lowerClothing = { assetId: 'anya_shorts_v2', assetVersion: '2.0.0' };
-    }
+    const fresh = selectedStudioConfig(gender, bodyAssetId, bodyAssetVersion);
     set({
       hasEnteredStudio: true,
       selectedCategory: 'body',
+      cameraRequest: { preset: 'front', nonce: get().cameraRequest.nonce + 1 },
       config: fresh,
       undoStack: [],
       redoStack: [],
@@ -861,6 +896,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       get().loadNewConfig(record.config, { clearHistory: true });
       return;
     }
+    adoptSections(record.config.characterId, savedSections(record));
     if (import.meta.env.DEV) {
       const saved = record as SavedCharacterRecord & { appliedSculpt?: SculptAppliedSnapshot };
       // The sculpt module is already loaded in dev, so this lands before the character mounts.

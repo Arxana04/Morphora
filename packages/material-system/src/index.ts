@@ -136,8 +136,9 @@ export function estimateTextureMemoryBytes(root: THREE.Object3D): number {
   return totalBytes;
 }
 
-export { illustrate } from './anime.js';
-export { mountStudioEffects } from './studio-effects.js';
+export { ramps } from './anime.js';
+export { illustrate } from './modeled.js';
+export { illustrateWithoutBakedInk, mountStudioEffects } from './studio-effects.js';
 
 export * from './detail.js';
 export * from './portrait.js';

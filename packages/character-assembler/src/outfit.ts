@@ -56,6 +56,20 @@ export class DesignedOutfit {
     }
   }
 
+  /**
+   * Shoulder straps of a body's own base layer, which would show inside the neckline of a closed top. Everything from
+   * 6 cm below the shoulder joints down stays, so the chest is covered whatever is worn over it.
+   */
+  straps(source: T.BufferGeometry, design: OutfitDesign): number[] {
+    const closure = design.top?.closure;
+    if (!closure || closure === 'open' || closure === 'wrap') return [];
+    const at = source.getAttribute('position'), index = source.index!, out: number[] = [];
+    const height = Math.max(this.form.joint('LeftUpperArm').y, this.form.joint('RightUpperArm').y) - 0.06;
+    const above = (i: number) => at.getY(index.getX(i)) > height;
+    for (let i = 0; i < index.count; i += 3) if (above(i) && above(i + 1) && above(i + 2)) out.push(i / 3);
+    return out;
+  }
+
   collarMeshes(): T.SkinnedMesh[] {
     const top = this.meshes.get(NAMES.top);
     return top ? [top] : [];

@@ -12,20 +12,20 @@
     }
   },
   "peerDependencies": {
-    "three": "^0.187.0"
+    "three": "^0.188.0"
   },
   "dependencies": {
     "gltf-validator": "2.0.0-dev.3.10",
-    "fast-png": "7.0.1",
+    "fast-png": "8.0.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {
     "@character-studio/character-runtime": "workspace:1.0.0",
     "@character-studio/material-system": "workspace:1.0.0",
-    "@types/three": "^0.187.0",
-    "three": "^0.187.0",
-    "typescript": "^5.9.3",
-    "vite": "^8.4.3"
+    "@types/three": "^0.188.0",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   },
   "scripts": {
     "build": "vite build && tsc --emitDeclarationOnly",

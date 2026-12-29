@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { readCharacter } from '../../packages/character-runtime/dist/importer.js';
+import { readCharacterBytes } from '../../packages/character-runtime/dist/importer.js';
 
 const creator = 'http://localhost:' + (process.env.CREATOR_TEST_PORT ?? 4173);
 
@@ -28,7 +28,7 @@ for (const [gender, name] of [['male', 'alex'], ['female', 'anya']] as const) {
     const download = page.waitForEvent('download');
     await page.getByTestId('export-glb-btn').click();
     const glb = await readFile(await (await download).path());
-    const { metadata, report } = await readCharacter(glb);
+    const { metadata, report } = await readCharacterBytes(glb);
     expect(report.issues.numErrors).toBe(0);
     expect(metadata?.rendering.profile).toBe('morphora-realistic-1');
     expect(metadata?.rendering.parameters.notExported).toMatch(/subsurface/i);

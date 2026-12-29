@@ -1,3 +1,7 @@
+import { createPortal } from 'react-dom';
+import { useLiveCard } from './presence/useLiveCard';
+import {usePresence} from './presence/CharacterDialogue';
+import {director} from './presence/director';
 import {idleLabel,idles} from './aniguard/idle';
 import { ATTACK } from './aniguard/attack';
 import { NINJA_SPRINT, NINJA_JUMP, NINJA_IDLE } from './aniguard/ninja';
@@ -22,6 +26,7 @@ function introSeen(): boolean {
     return true;
   }
 }
+import { inMacApp, leaving } from './desktop/app';
 import { StudioSearch } from './components/StudioSearch';
 import { playPoses, savedPose, setPose, usePosing } from './runtime/posing';
 import { TopNavBar } from './components/TopNavBar';
@@ -29,13 +34,22 @@ import { Viewport3D } from './components/Viewport3D';
 import { useCreatorStore } from './store/useCreatorStore';
 import { useMotion } from './runtime/alexMotion';
 
+const LEFT_MIN = 170;
+const LEFT_MAX = 320;
+const RIGHT_MIN = 270;
+const RIGHT_MAX = 440;
+const RESIZE_STEP = 10;
+
 type DevSection = 'anatomy' | 'sculpt' | 'skeleton' | 'weights' | 'measurements' | 'clothing' | 'animation';
 
 /** The character studio (route `#/studio`). Loaded on demand. */
 const Studio: React.FC = () => {
+  const phase=usePresence();
+  const holding=phase==='CHARACTER_SELECTED'||phase==='STUDIO_TRANSITION';
   const [leftWidth, setLeftWidth] = useState(210);
   const [rightWidth, setRightWidth] = useState(320);
   const [modal, setModal] = useState<'library' | 'import' | 'export' | null>(null);
+  const replaceFrom = (from: 'library' | 'import') => leaving(() => setModal(from));
   const [search, setSearch] = useState<'search' | 'keys' | null>(null);
   const [entryView, setEntryView] = useState<'home' | 'create' | 'anime' | 'motion'>(() =>
     import.meta.env.DEV && new URLSearchParams(location.search).get('model') === 'naruto-v2' ? 'anime' : 'home',
@@ -64,7 +78,7 @@ const Studio: React.FC = () => {
   }, [directNinja]);
   const [showIntro, setShowIntro] = useState(() => !directNinja && !introSeen());
 
-  const draggingRef = useRef<'left' | 'right' | null>(null);
+  const draggingRef = useRef<{ side: 'left' | 'right'; pointerId: number } | null>(null);
 
   // Developer-only Anatomy View and Mesh Sculpt (dead-code eliminated in production builds).
   const [devInstance, setDevInstance] = useState<CharacterInstance | null>(null);
@@ -88,6 +102,13 @@ const Studio: React.FC = () => {
   const setCameraProjection = useCreatorStore((s) => s.setCameraProjection);
 
   const hasEnteredStudio = useCreatorStore((s) => s.hasEnteredStudio);
+  const [selectedCard, selectCard] = useState<'male' | 'female'>('male');
+  const sculpting = !!(import.meta.env.DEV && devSculptOpen && devSculptMod);
+  const cards = {
+    male: useLiveCard(hasEnteredStudio && selectedCard === 'male', sculpting),
+    female: useLiveCard(hasEnteredStudio && selectedCard === 'female', sculpting),
+  };
+  const live = cards[selectedCard];
   // "New character" from inside the studio returns to the archetype picker, not the menu.
   useEffect(() => {
     if (hasEnteredStudio) setEntryView('create');
@@ -202,6 +223,10 @@ const Studio: React.FC = () => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!hasEnteredStudio) return;
+      if (director.phase === 'AWAITING_NAME' && e.key === 'Escape' && !modal && !search) {
+        director.skip();
+        return;
+      }
       const target = e.target as HTMLElement | null;
       const command = (e.metaKey || e.ctrlKey) && !e.altKey;
       if (command && e.key.toLowerCase() === 'k') {
@@ -209,6 +234,8 @@ const Studio: React.FC = () => {
         setSearch('search');
         return;
       }
+      // The Mac app has its own Save, which writes to a file.
+      if (command && e.key.toLowerCase() === 's' && inMacApp()) return;
       if (command && e.key.toLowerCase() === 's') {
         e.preventDefault();
         void saveCurrentCharacter().catch((err) => useCreatorStore.getState().setErrorMessage(err instanceof Error ? err.message : String(err)));
@@ -260,29 +287,55 @@ const Studio: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [hasEnteredStudio, undo, redo, toggleDevAnatomy, toggleDevSculpt, modal, devSculptOpen, devAnatomyOpen, saveCurrentCharacter]);
 
-  // Resizable panel drag handlers
-  useEffect(() => {
-    const onMouseMove = (e: MouseEvent) => {
-      if (draggingRef.current === 'left') {
-        setLeftWidth(Math.min(320, Math.max(170, e.clientX)));
-      } else if (draggingRef.current === 'right') {
-        setRightWidth(Math.min(440, Math.max(270, window.innerWidth - e.clientX)));
-      }
-    };
-    const onMouseUp = () => {
+  const startResize = (side: 'left' | 'right') => (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    draggingRef.current = { side, pointerId: e.pointerId };
+  };
+
+  const moveResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = draggingRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    if (drag.side === 'left') {
+      setLeftWidth(Math.min(LEFT_MAX, Math.max(LEFT_MIN, Math.round(e.clientX))));
+    } else {
+      setRightWidth(Math.min(RIGHT_MAX, Math.max(RIGHT_MIN, Math.round(window.innerWidth - e.clientX))));
+    }
+  };
+
+  const endResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (draggingRef.current?.pointerId === e.pointerId) {
       draggingRef.current = null;
-    };
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
-    return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-    };
-  }, []);
+    }
+  };
+
+  const resizeByKey = (side: 'left' | 'right') => (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const isLeft = side === 'left';
+    const min = isLeft ? LEFT_MIN : RIGHT_MIN;
+    const max = isLeft ? LEFT_MAX : RIGHT_MAX;
+    const setter = isLeft ? setLeftWidth : setRightWidth;
+    const delta =
+      e.key === 'ArrowRight'
+        ? isLeft ? RESIZE_STEP : -RESIZE_STEP
+        : e.key === 'ArrowLeft'
+          ? isLeft ? -RESIZE_STEP : RESIZE_STEP
+          : 0;
+    if (delta) {
+      e.preventDefault();
+      setter((w) => Math.min(max, Math.max(min, w + delta)));
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setter(min);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setter(max);
+    }
+  };
 
   return (
     <StudioTheme>
-      {!hasEnteredStudio ? (
+      {(!hasEnteredStudio||holding)&&<div inert={holding} className={holding?'picker-out'+(phase==='STUDIO_TRANSITION'?' ready':''):''}>
+      {
         entryView === 'home' ? (
           <HomeScreen
             onImport={() => setModal('import')}
@@ -294,18 +347,21 @@ const Studio: React.FC = () => {
         ) : (
           <StartScreen
             key={entryView}
+            cardRefs={{male: cards.male.setCard, female: cards.female.setCard}}
+            selectCard={selectCard}
             initialLibrary={entryView === 'create' ? null : 'anime'}
             motion={entryView === 'motion'}
             onBackToHome={() => setEntryView('home')}
-            onOpenLibrary={() => setModal('library')}
-            onOpenImport={() => setModal('import')}
+            onOpenLibrary={() => replaceFrom('library')}
+            onOpenImport={() => replaceFrom('import')}
           />
         )
-      ) : (
+      }</div>}
+      {hasEnteredStudio && (
         <div className="human-editor h-screen w-screen flex flex-col bg-[#07060b] text-[#F5F3FB] overflow-hidden">
           <TopNavBar
-            onOpenLibrary={() => setModal('library')}
-            onOpenImport={() => setModal('import')}
+            onOpenLibrary={() => replaceFrom('library')}
+            onOpenImport={() => replaceFrom('import')}
             onOpenExport={() => setModal('export')}
             onSearch={() => setSearch('search')}
             devAnatomyEnabled={import.meta.env.DEV ? devAnatomyOpen : undefined}
@@ -336,34 +392,42 @@ const Studio: React.FC = () => {
               <div
                 role="separator"
                 aria-orientation="vertical"
-                onMouseDown={() => {
-                  draggingRef.current = 'left';
-                }}
-                className="group w-2 shrink-0 flex justify-center cursor-col-resize"
+                aria-label="Resize left panel"
+                aria-valuemin={LEFT_MIN}
+                aria-valuemax={LEFT_MAX}
+                aria-valuenow={leftWidth}
+                tabIndex={0}
+                onPointerDown={startResize('left')}
+                onPointerMove={moveResize}
+                onPointerUp={endResize}
+                onPointerCancel={endResize}
+                onLostPointerCapture={endResize}
+                onKeyDown={resizeByKey('left')}
+                className="group w-2 shrink-0 flex justify-center cursor-col-resize touch-none select-none rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF]"
               >
-                <span className="my-6 w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-[#7C5CFF]/70" />
+                <span className="my-6 w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-[#7C5CFF]/70 group-focus-visible:bg-[#7C5CFF]" />
               </div>
 
-              <Viewport3D
-                devAnatomyEnabled={import.meta.env.DEV && devAnatomyOpen}
-                devAnatomyClay={import.meta.env.DEV && devAnatomyClay}
-                onToggleDevAnatomy={import.meta.env.DEV ? toggleDevAnatomy : undefined}
-                devSculptEnabled={false}
-                devSculptClay={false}
-                onToggleDevSculpt={import.meta.env.DEV ? toggleDevSculpt : undefined}
-                onDevInstanceChange={import.meta.env.DEV ? setDevInstance : undefined}
-              />
+              <div className="studio-viewport-slot flex-1 min-w-0 h-full" ref={live.studio} />
 
               {/* Right Resize Handle */}
               <div
                 role="separator"
                 aria-orientation="vertical"
-                onMouseDown={() => {
-                  draggingRef.current = 'right';
-                }}
-                className="group w-2 shrink-0 flex justify-center cursor-col-resize"
+                aria-label="Resize right panel"
+                aria-valuemin={RIGHT_MIN}
+                aria-valuemax={RIGHT_MAX}
+                aria-valuenow={rightWidth}
+                tabIndex={0}
+                onPointerDown={startResize('right')}
+                onPointerMove={moveResize}
+                onPointerUp={endResize}
+                onPointerCancel={endResize}
+                onLostPointerCapture={endResize}
+                onKeyDown={resizeByKey('right')}
+                className="group w-2 shrink-0 flex justify-center cursor-col-resize touch-none select-none rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF]"
               >
-                <span className="my-6 w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-[#7C5CFF]/70" />
+                <span className="my-6 w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-[#7C5CFF]/70 group-focus-visible:bg-[#7C5CFF]" />
               </div>
 
               {import.meta.env.DEV && devAnatomyOpen && devAnatomyMod ? (
@@ -383,7 +447,22 @@ const Studio: React.FC = () => {
         </div>
       )}
 
-      {modal === 'library' && <SavedLibraryModal onClose={() => setModal(null)} />}
+      {(['male','female'] as const).map(gender => {
+        const card = cards[gender];
+        if (!card.mounted || (hasEnteredStudio && card !== live)) return null;
+        return createPortal(
+              <Viewport3D
+                cardPreview={hasEnteredStudio ? undefined : gender}
+                devAnatomyEnabled={import.meta.env.DEV && devAnatomyOpen}
+                devAnatomyClay={import.meta.env.DEV && devAnatomyClay}
+                onToggleDevAnatomy={import.meta.env.DEV ? toggleDevAnatomy : undefined}
+                devSculptEnabled={false}
+                devSculptClay={false}
+                onToggleDevSculpt={import.meta.env.DEV ? toggleDevSculpt : undefined}
+                onDevInstanceChange={import.meta.env.DEV ? setDevInstance : undefined}
+              />, card.host, gender);
+      })}
+      {modal === 'library'  && <SavedLibraryModal onClose={() => setModal(null)} />}
       {modal === 'import' && <ImportModal onClose={() => setModal(null)} />}
       {modal === 'export' && <ExportModal onClose={() => setModal(null)} />}
       {search && hasEnteredStudio && (
@@ -391,10 +470,10 @@ const Studio: React.FC = () => {
           key={search}
           mode={search}
           onClose={() => setSearch(null)}
-          save={() => void saveCurrentCharacter()}
+          save={() => void (inMacApp() ? import('./desktop/desktop').then((desktop) => desktop.run('save')) : saveCurrentCharacter())}
           openExport={() => setModal('export')}
-          openLibrary={() => setModal('library')}
-          openImport={() => setModal('import')}
+          openLibrary={() => replaceFrom('library')}
+          openImport={() => replaceFrom('import')}
         />
       )}
       {showIntro && (

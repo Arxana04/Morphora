@@ -1,3 +1,6 @@
+import {director} from '../presence/director';
+import { characterFileJson } from '@character-studio/character-document';
+import { sectionsFor } from '../document/documentStore';
 import { exportCharacterConfigJson, validateExportedGlb } from '@character-studio/character-exporter';
 import type { CharacterConfig } from '@character-studio/shared-types';
 import { download, fileName } from './capture';
@@ -24,7 +27,7 @@ export function gameCodeSnippet(file: string): string {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Put ${file} in your public folder, next to index.html.
-const { scene: character, animations } = await new GLTFLoader().loadAsync('/${file}');
+const { scene: character, animations } = await new GLTFLoader().loadAsync('/${encodeURIComponent(file)}');
 character.traverse((part) => {
   if (!part.isMesh) return;
   part.castShadow = part.receiveShadow = true;
@@ -52,13 +55,16 @@ export const update = (delta) => mixer.update(delta);
 }
 
 export const characterJson = (config: CharacterConfig) => exportCharacterConfigJson(config);
-export const downloadJson = () => download(new Blob([characterJson(useCreatorStore.getState().config)], { type: 'application/json' }), fileName('json'));
+/** The file that opens again in Morphora, with everything the studio knows about the character. */
+export const projectJson = (config: CharacterConfig) => characterFileJson(config, sectionsFor(config));
+export const downloadJson = () => download(new Blob([projectJson(useCreatorStore.getState().config)], { type: 'application/json' }), fileName('json'));
 
 /** Exports, validates and downloads the character. */
 export async function downloadGlb() {
   const result = await exportCurrentCharacterGlb(), report = await validateExportedGlb(result.buffer);
   if (!report.valid) throw new Error(`Exported GLB validation failed: ${report.errors.join(', ')}`);
   download(new Blob([result.buffer], { type: 'model/gltf-binary' }), result.filename);
+  if (director.phase.startsWith('CUSTOMIZATION')) director.complete();
   return { ...result, report };
 }
 

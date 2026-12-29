@@ -22,6 +22,8 @@ import { getCreatorRuntime } from '../runtime/runtimeBridge'
 import { useMotion } from '../runtime/alexMotion'
 import { useCreatorStore } from '../store/useCreatorStore'
 
+import { emptySections, toDocument } from '@character-studio/character-document'
+import type { StudioRecord } from '../storage/characterDb'
 import { customModel, customNames } from './customModels'
 
 const CustomPreview = React.lazy(() => import('./CustomPreview'))
@@ -80,7 +82,9 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
     const config = structuredClone(source)
     config.characterId = 'char_' + crypto.randomUUID().slice(0, 18)
     const now = new Date().toISOString()
-    useCreatorStore.getState().openSavedCharacter({ id: config.characterId, updatedAt: now, config })
+    // The copy still counts as a built-in character for the adult-only rule.
+    const document = toDocument(config, { ...emptySections(), identity: { ageGroup: 'unknown', source: 'library', libraryId: source.characterId, realPerson: null } })
+    useCreatorStore.getState().openSavedCharacter({ id: config.characterId, updatedAt: now, config, document } as StudioRecord)
   }
 
   const openAnimations = async (clip: string) => {

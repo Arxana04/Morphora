@@ -62,6 +62,9 @@ export function readRobe(f: Figure): { top: Partial<Top> & { color: string; acce
   if (!sash) return null;
   const { color: band, from, to } = sash;
   const plain = (c: Lab) => cloth(c) && !near(c, band);
+  // A plain shirt above the hips is a band in one color as well, but it goes on up to the neck.
+  const chest = cells(at(0.06), from - 3, 0.13 * body, cloth);
+  if (chest.filter((c) => near(c, band)).length > 0.4 * chest.length) return null;
   const above = palette(cells(at(0.06), from - 3, 0.13 * body, plain), 5, 14, 0.5)[0]?.color;
   const under = palette(cells(to + 4, to + Math.round(0.18 * body), 0.11 * body, plain), 5, 14, 0.5)[0]?.color;
   if (!above || !under || distance(above, band, 0.45) < 18 || distance(above, under, 0.45) > 12) return null;
@@ -124,6 +127,47 @@ export function readRobe(f: Figure): { top: Partial<Top> & { color: string; acce
       ...(open ? { closure: 'wrap' as const, underlayer: 'none' as const, opening: clamp((Math.asin(Math.min(0.99, half / 0.13)) * 0.1 - 0.045) / 0.05) } : { closure: 'hidden' as const }),
     },
   };
+}
+
+/**
+ * How much of the arm shows below the sleeve, 0 at the fingertips and 1 at the shoulder, for arms that hang or
+ * stand off the body. Follows the outer edge of the figure down each side: sleeve, then skin, then the legs.
+ * Null when neither arm shows a hand.
+ */
+export function readHangingArms({ lab, fg, hair, w, h, chin, body, isSkin }: Figure): number | null {
+  const wide = Math.max(3, Math.round(0.03 * body)), y0 = Math.round(chin.y + 0.05 * body), y1 = Math.min(h, Math.round(chin.y + 0.68 * body));
+  const bare: number[] = [];
+  for (const side of [-1, 1]) {
+    type Run = { x0: number; y0: number; x1: number; y1: number };
+    let best = null as Run | null, run = null as Run | null;
+    for (let y = y0; y < y1; y++) {
+      let x = side > 0 ? w - 1 : 0;
+      while (x !== Math.round(chin.x) && !fg.core[y * w + x]) x -= side;
+      let skin = 0, all = 0;
+      for (let k = 0; k < wide; k++) {
+        const i = y * w + x - side * k;
+        if (!fg.core[i]) break;
+        if (hair[i]) continue;
+        all++;
+        if (isSkin(labAt(lab, i))) skin++;
+      }
+      const far = side * (x - chin.x) > 0.06 * body;
+      if (far && all > 1 && skin > 0.6 * all) {
+        run ??= { x0: x, y0: y, x1: x, y1: y };
+        // Past the fingertips the edge jumps to the legs, and a thigh is no hand.
+        if (Math.abs(x - run.x1) > 0.04 * body) run = { x0: x, y0: y, x1: x, y1: y };
+        run.x1 = x;
+        run.y1 = y;
+        if (!best || run.y1 - run.y0 > best.y1 - best.y0) best = run;
+      } else if (run && y - run.y1 > 0.012 * body) run = null;
+    }
+    // Fingers end between the hip and the middle of the thigh.
+    if (!best || best.y1 < chin.y + 0.2 * body || best.y1 > chin.y + 0.62 * body || best.y1 - best.y0 < 0.03 * body) continue;
+    const joint = { x: chin.x + side * 0.1 * body, y: chin.y + 0.078 * body };
+    bare.push(Math.hypot(best.x1 - best.x0, best.y1 - best.y0) / Math.hypot(best.x1 - joint.x, best.y1 - joint.y));
+  }
+  // A hand behind the back or on the hip shows less, so the arm that shows more is right.
+  return bare.length ? Math.min(1, Math.max(...bare)) : null;
 }
 
 /** Sleeve length and a tied band, readable when both arms are held out sideways. */

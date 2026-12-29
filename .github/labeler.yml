@@ -1,0 +1,46 @@
+'area: studio':
+  - changed-files:
+      - any-glob-to-any-file: 'apps/creator/**'
+
+'area: runtime':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'apps/playground/**'
+          - 'packages/character-runtime/**'
+          - 'packages/engine/**'
+
+'area: mcp':
+  - changed-files:
+      - any-glob-to-any-file: 'packages/morphora-mcp/**'
+
+'area: packages':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/**'
+          - '!packages/morphora-mcp/**'
+          - '!packages/character-runtime/**'
+          - '!packages/engine/**'
+
+'area: characters':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'assets/**'
+          - 'presets/**'
+          - 'submissions/**'
+          - 'review/**'
+
+'area: styleguard':
+  - changed-files:
+      - any-glob-to-any-file: 'styleguard/**'
+
+'area: docs':
+  - changed-files:
+      - any-glob-to-any-file:
+          - '*.md'
+          - 'docs/**'
+
+'area: automation':
+  - changed-files:
+      - any-glob-to-any-file:
+          - '.github/**'
+          - 'scripts/**'

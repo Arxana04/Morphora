@@ -2,6 +2,7 @@ import { authoredHairEditSchema, hairDesignSchema } from './hair.ts';
 import { universalHairDesignSchema } from './universalHair.ts';
 import { faceDesignSchema } from './face.ts';
 import { outfitDesignSchema } from './outfit.ts';
+import { isAdultTemplate } from './bodies.ts';
 import { poseClipSchema, poseSchema } from './pose.ts';
 import { z } from 'zod';
 export const headCuts = [
@@ -79,6 +80,7 @@ export const SECURITY_LIMITS = {
   maxMorphValue: 1,
   minProportionMultiplier: 0.75,
   maxProportionMultiplier: 1.3,
+  maxHeadSizeMultiplier: 2,
 } as const;
 
 export const GenderSchema = z.enum(['male', 'female']);
@@ -222,7 +224,7 @@ export const ANYA_MORPH_DEFINITIONS: typeof BODY_MORPH_DEFINITIONS = [
 ];
 
 export function bodyMorphDefinitions(assetId: string) {
-  return assetId === 'body_female_anya_v2' ? ANYA_MORPH_DEFINITIONS : BODY_MORPH_DEFINITIONS;
+  return assetId === 'body_female_anya_v2' || isAdultTemplate(assetId) ? ANYA_MORPH_DEFINITIONS : BODY_MORPH_DEFINITIONS;
 }
 
 // Presets describe the saved shape. Each revision explicitly declares which
@@ -257,6 +259,7 @@ export const BodyProportionKeySchema = z.enum([
   'armProportion',
   'legProportion',
   'neckProportion',
+  'headSize',
   'handSize',
   'footSize',
 ]);
@@ -308,6 +311,15 @@ export const BODY_PROPORTION_DEFINITIONS: ReadonlyArray<{
     description: 'Cervical spine segment scale.',
   },
   {
+    key: 'headSize',
+    label: 'Head Size',
+    min: 0.85,
+    max: 2,
+    step: 0.01,
+    defaultValue: 1.0,
+    description: 'Uniform head scale, hair included. Drawn characters often have much larger heads.',
+  },
+  {
     key: 'handSize',
     label: 'Hand Size',
     min: 0.8,
@@ -357,6 +369,7 @@ const DEFAULT_PROPORTIONS: Record<BodyProportionKey, number> = {
   armProportion: 1.0,
   legProportion: 1.0,
   neckProportion: 1.0,
+  headSize: 1.0,
   handSize: 1.0,
   footSize: 1.0,
 };
@@ -580,6 +593,9 @@ export const EquippedSlotRefSchema = z.object({
 });
 export type EquippedSlotRef = z.infer<typeof EquippedSlotRefSchema>;
 
+/** Limits a proportion is held to. Heads may grow much further than limbs. */
+export const proportionLimits = (key: BodyProportionKey): [number, number] => [SECURITY_LIMITS.minProportionMultiplier, key === 'headSize' ? SECURITY_LIMITS.maxHeadSizeMultiplier : SECURITY_LIMITS.maxProportionMultiplier];
+
 const ProportionValueSchema = z
   .number()
   .finite()
@@ -619,6 +635,8 @@ export const CharacterConfigV1Schema = z.object({
         armProportion: ProportionValueSchema,
         legProportion: ProportionValueSchema,
         neckProportion: ProportionValueSchema,
+        // Characters saved before this setting existed have the usual head.
+        headSize: z.number().finite().min(SECURITY_LIMITS.minProportionMultiplier).max(SECURITY_LIMITS.maxHeadSizeMultiplier).default(1),
         handSize: ProportionValueSchema,
         footSize: ProportionValueSchema,
       })
@@ -689,6 +707,7 @@ export const AssetMetadataSchema = z.object({
     'armProportion',
     'legProportion',
     'neckProportion',
+    'headSize',
     'handSize',
     'footSize',
   ]),
@@ -1041,5 +1060,18 @@ export * from './portable.ts';
 export * from './hair.ts';
 export * from './universalHair.ts';
 export * from './face.ts';
+export * from './bodies.ts';
 export * from './outfit.ts';
 export * from './pose.ts';
+
+/** Turns a character name into a portable filename stem, keeping letters, combining marks, digits and hyphens. */
+export function safeFilename(name: string): string {
+  const collapsed = name.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}-]+/gu, '_');
+  // Trim underscores with indices: an anchored /_+$/ regex backtracks quadratically.
+  let start = 0;
+  let end = collapsed.length;
+  while (start < end && collapsed[start] === '_') start++;
+  while (end > start && collapsed[end - 1] === '_') end--;
+  const trimmed = collapsed.slice(start, end);
+  return trimmed && /[\p{L}\p{N}]/u.test(trimmed) ? trimmed : 'character';
+}

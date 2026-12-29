@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createBridgeClient } from './bridge-client.mjs';
+import { SHEET_TOOLS, sheetHandlers } from './sheet-tools.mjs';
+import { TISSUE_COMMAND, TISSUE_TOOL } from './tissue-tool.mjs';
 
 export const SERVER_INFO = { name: 'morphora', title: 'Morphora Character Studio', version: '1.0.0' };
 export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -18,6 +20,8 @@ Image → 3D (img2threejs): when the user wants an object from a photo added to 
 Photo → character: morphora_character_from_image reads skin, hair, eyes, face and clothing from a picture of one person or drawn character and applies the closest settings in one undo step. The picture stays on this computer. Ask the user which body to use; never infer it. Then compare the photo with fullBody and face screenshots and refine with morphora_design_hair and morphora_update_character. Tell the user what was only estimated and which clothing has no exact match.
 
 Description → character: when the user describes an original character and you can generate images, first settle its body, colors, hair, clothing and props in a short written sheet. Generate separate pictures of that one design on a plain light background: the face close up, the full body from the front, and the full body from the back, arms slightly away from the body, nothing cropped. Keep the sheet identical in every prompt. Save them as PNG and pass all paths together to morphora_character_from_image. Then compare every view with morphora_screenshot and fix hair, face, clothing and colors one group at a time. Build held or worn objects as separate GLB files and import them with a placement, rotation and offset. Model weapons and staffs upright (+Y towards the tip) and pass grip, so the hand closes around the handle. Finish with morphora_play_motion and check that nothing breaks while moving. Report what still differs.
+
+Character sheets: for a new character, morphora_sheet_plan gives a fixed set of pictures and prompts. Draw each with your own image tool and hand it in with morphora_sheet_submit, or use morphora_generate_sheet when you have none. The user approves the master in the studio before the rest. Build only from approved sheets.
 
 Hair: morphora_design_hair grows an editable hairstyle that fits the current head. Start from the closest style, adjust lengths, volume, fringe and colors, then add hand-placed locks for details a preset cannot give (a signature spike, a braid-like strand, an antenna). Check front, side and back screenshots.
 
@@ -127,7 +131,7 @@ export const TOOLS = [
         skinTone: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
         look: { type: 'string', enum: ['anime', 'realistic'], description: 'anime: cel shading with outlines (default). realistic: physically based skin, hair, eyes and cloth without outlines.' },
         morphs: numberMap('Body morph values 0..1 keyed by morph name (bodyMass, muscularity, shoulderWidth, chestWidth, waistWidth, hipWidth, neckThickness).'),
-        proportions: numberMap('Skeletal multipliers 0.75..1.3 keyed by torsoProportion, armProportion, legProportion, neckProportion, handSize, footSize.'),
+        proportions: numberMap('Skeletal multipliers 0.75..1.3 keyed by torsoProportion, armProportion, legProportion, neckProportion, handSize, footSize, and headSize 0.75..2.'),
         upperClothing: { type: ['string', 'null'], description: 'Asset id, or null for the default top.' },
         lowerClothing: { type: ['string', 'null'], description: 'Asset id, or null for the default shorts.' },
       },
@@ -193,6 +197,7 @@ export const TOOLS = [
         facePath: { type: 'string', description: 'Optional close-up of the same face, looking at the camera. Face, eyes and hair are read from it, clothing and proportions from path.' },
         headBackPath: { type: 'string', description: 'Optional picture of the back of the same head. Shows a shaved nape and where the hair ends.' },
         bodyBackPath: { type: 'string', description: 'Optional picture of the whole figure from behind, down to the feet. The pose may differ from the front. Checks proportions a second time and shows a hanging hood.' },
+        sidePath: { type: 'string', description: 'Optional picture of the whole figure straight from its left or right side, down to the feet. Measures how deep the torso and neck are, which no other view shows. Not a three-quarter view.' },
         scoreOnly: { type: 'boolean', description: 'Only compare the current character with the pictures and return scores per view. Changes nothing.' },
         fitSeconds: { type: 'number', minimum: 0, maximum: 60, description: 'Time limit for comparing the character with the picture and refining it. Default 20 to 40, more with more pictures. 0 turns it off.' },
         rounds: { type: 'integer', minimum: 1, maximum: 3, description: 'Fit again from the last result, up to this many times, while rules are missed and it still gets closer. Each round takes one to two minutes, and a round that would not fit in the time of one call is not started. Default 1.' },
@@ -245,7 +250,7 @@ export const TOOLS = [
       additionalProperties: false,
       properties: {
         style: { type: 'string', enum: HAIR_STYLES, description: '"custom" draws only the locks you list.' },
-        fringe: { type: 'string', enum: ['none', 'spikes', 'swept', 'curtain', 'blunt'] },
+        fringe: { type: 'string', enum: ['none', 'spikes', 'swept', 'curtain', 'blunt', 'parted'] },
         baseColor: hexColor, tipColor: hexColor, accentColor: hexColor,
         undercutColor: optionalColor('Adds short, close-lying sides and nape in this color below the main hair. null removes them.'),
         settings: numberMap(
@@ -311,6 +316,7 @@ export const TOOLS = [
       },
     },
   },
+  TISSUE_TOOL,
   {
     name: 'morphora_pose',
     title: 'Pose and animate',
@@ -367,6 +373,8 @@ export const TOOLS = [
           fit: unit('Slim to loose.'),
           flare: unit('Straight to wide at the hem.'),
           sockColor: optionalColor('Adds socks. Boots with a shaft hide calf socks, so raise sockHeight with them. null removes them.'),
+          hemColor: optionalColor('Skirts only: a band of another color along the hem. null removes it.'),
+          hemWidth: unit('With hemColor: 0 is a narrow trim, 1 is half of the skirt.'),
           sockHeight: unit('With sockColor: 0 ends at the calf, about 0.4 is over the knee, 1 is tights that end under the skirt.'),
         }),
         shoes: piece(['dress', 'boots', 'sneakers'], { soleColor: hexColor, height: unit('Boots only: shaft from the ankle to just below the knee. Long trousers tuck in.'), laces: { type: 'boolean', description: 'Boots only: false for a plain shaft.' } }),
@@ -409,6 +417,7 @@ export const TOOLS = [
       },
     },
   },
+  ...SHEET_TOOLS,
 ];
 
 const text = (value) => ({ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) });
@@ -464,6 +473,7 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
     return { blobId: await client.upload(data, type, name), name };
   };
   return {
+    ...sheetHandlers({ client, uploadImage, text, tmpDir }),
     async morphora_status() {
       const health = await client.health();
       return [
@@ -497,13 +507,13 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
     async morphora_set_reference_image(args) {
       return [text(await client.command('set_reference_image', await uploadImage(args.path)))];
     },
-    async morphora_character_from_image({ path: file, paths, facePath, headBackPath, bodyBackPath, ...rest }) {
+    async morphora_character_from_image({ path: file, paths, facePath, headBackPath, bodyBackPath, sidePath, ...rest }) {
       if (paths && file !== undefined) throw new Error('Pass either path or paths, not both.');
       // One at a time: the bridge only holds a few files.
       for (const [i, item] of (paths ?? []).entries()) await client.command('set_reference_image', { ...(await uploadImage(item)), add: i > 0 });
       const image = file === undefined ? {} : await uploadImage(file);
       const views = {};
-      for (const [key, view] of Object.entries({ faceBlobId: facePath, headBackBlobId: headBackPath, bodyBackBlobId: bodyBackPath })) {
+      for (const [key, view] of Object.entries({ faceBlobId: facePath, headBackBlobId: headBackPath, bodyBackBlobId: bodyBackPath, sideBlobId: sidePath })) {
         if (view !== undefined) views[key] = (await uploadImage(view)).blobId;
       }
       return [text(await client.command('character_from_image', { ...rest, ...image, ...views }))];
@@ -539,6 +549,9 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
     async morphora_shape_face(args) {
       return [text(await client.command('shape_face', args))];
     },
+    async morphora_tissue_motion(args) {
+      return [text(await client.command(TISSUE_COMMAND, args))];
+    },
     async morphora_pose(args) {
       return [text(await client.command('pose', args))];
     },
@@ -565,8 +578,42 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
         throw new Error('outputPath must be an absolute path ending in .glb.');
       }
       const result = await client.command('export_character', { format: 'glb' });
-      const bytes = Buffer.from(String(result.base64 ?? ''), 'base64');
-      if (bytes.length < 12 || bytes.readUInt32LE(0) !== 0x46546c67) throw new Error('The studio returned an invalid GLB.');
+      const encoded = typeof result.base64 === 'string' ? result.base64 : '';
+      const bytes = Buffer.from(encoded, 'base64');
+      // Validate binary glTF 2.0 header, size bounds, JSON chunk and optional BIN chunk before writing.
+      if (
+        bytes.length < 28 ||
+        bytes.length > MAX_MODEL_BYTES ||
+        bytes.readUInt32LE(0) !== 0x46546c67 ||
+        bytes.readUInt32LE(4) !== 2 ||
+        bytes.readUInt32LE(8) !== bytes.length ||
+        bytes.readUInt32LE(16) !== 0x4e4f534a
+      ) {
+        throw new Error('The studio returned an invalid GLB.');
+      }
+      const jsonLen = bytes.readUInt32LE(12);
+      const binStart = 20 + jsonLen;
+      if (jsonLen % 4 !== 0 || binStart > bytes.length) {
+        throw new Error('The studio returned a malformed GLB JSON chunk.');
+      }
+      let gltf;
+      try {
+        gltf = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(20, binStart)));
+      } catch {
+        throw new Error('The studio returned invalid GLB JSON metadata.');
+      }
+      if (gltf?.asset?.version !== '2.0') {
+        throw new Error('The studio returned an unsupported glTF asset version.');
+      }
+      if (binStart < bytes.length) {
+        if (
+          binStart + 8 > bytes.length ||
+          bytes.readUInt32LE(binStart + 4) !== 0x004e4942 ||
+          binStart + 8 + bytes.readUInt32LE(binStart) !== bytes.length
+        ) {
+          throw new Error('The studio returned a malformed GLB binary chunk.');
+        }
+      }
       // One open decides everything: O_EXCL refuses an existing file unless overwrite is set,
       // and O_NOFOLLOW refuses a symlink planted at the destination.
       const { O_WRONLY, O_CREAT, O_TRUNC, O_EXCL, O_NOFOLLOW = 0 } = fs.constants;

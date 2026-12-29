@@ -1,3 +1,4 @@
+import { isAdultTemplate, isRiggedBody } from '@character-studio/shared-types';
 import React, { useState } from 'react';
 import { Bone, Box, Camera, Download, Eye, Film, Grid3X3, Image as ImageIcon, ImageOff, Loader2, Maximize2, Minimize2, RotateCcw, Sun, ZoomIn, ZoomOut } from 'lucide-react';
 import { savePicture, saveTurntable } from '../runtime/capture';
@@ -5,7 +6,7 @@ import { inspectionModes, type FaceMode } from '../runtime/anime';
 import { useCreatorStore, type CameraViewPreset, type LightingPreset } from '../store/useCreatorStore';
 import { LIGHTING_PRESETS } from './StudioLights';
 
-export const isIllustratedBody = (id: string) => id === 'body_male_alex_v2' || id === 'body_female_anya_v2';
+export const isIllustratedBody = isRiggedBody;
 
 const VIEWS: Array<[CameraViewPreset, string, string]> = [
   ['front', 'Front', '1'], ['left', 'Left', '3'], ['right', 'Right', ''], ['back', 'Back', ''], ['threeQuarterLeft', '3/4 L', ''], ['threeQuarterRight', '3/4 R', ''], ['top', 'Top', '7'],
@@ -85,7 +86,7 @@ export const ViewportBar: React.FC<Props> = ({ cast, onExport, zoom, fullscreen,
             {Object.entries(LIGHTING_PRESETS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
         </label>
-        {!cast && import.meta.env.DEV && look === 'anime' && isIllustratedBody(bodyId) && (
+        {!cast && import.meta.env.DEV && look === 'anime' && !isAdultTemplate(bodyId) && isIllustratedBody(bodyId) && (
           <select aria-label={label} title={label} value={faceMode} onChange={(e) => onFaceMode(e.target.value as FaceMode)}
             className="max-w-24 rounded border border-[var(--line)] bg-[var(--paper)] px-1 py-0.5 text-[11px] text-[var(--ink)]">
             {inspectionModes.map((mode) => <option key={mode}>{mode}</option>)}

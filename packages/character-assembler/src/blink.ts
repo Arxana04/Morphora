@@ -227,7 +227,7 @@ export class FacialAnimation {
     root.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh) return;
-      if (mesh.userData.head) this.expressionMeshes.push(mesh);
+      if (mesh.userData.head || mesh.userData.expressions) this.expressionMeshes.push(mesh);
       for (const name of faceShapes) {
         const index = mesh.morphTargetDictionary?.[name];
         if (index !== undefined && mesh.morphTargetInfluences) this.shapes.push({ values: mesh.morphTargetInfluences, index, name });
@@ -308,6 +308,13 @@ export class FacialAnimation {
         mat.needsUpdate = true;
       });
     }
+  }
+  get performanceSupport() {
+    return {
+      blink: this.bindings.length >= 2 || this.paints.size > 0,
+      smile: this.paints.size > 0 || this.shapes.some(s => s.name === 'mouthSmileLeft') ||
+        this.expressionMeshes.some(m => m.morphTargetDictionary?.smile !== undefined),
+    };
   }
   get state() {
     return !this.active

@@ -6,18 +6,27 @@ import {
   sanitizeDisplayText,
 } from '@character-studio/shared-types';
 
+import { sectionsOf, toDocument, withinRules, CharacterDocumentV2Schema, type CharacterDocument, type DocumentSections } from '@character-studio/character-document';
+import { sectionsFor } from '../document/documentStore';
 import type { SculptAppliedSnapshot } from '../mesh-sculpt/SculptSession';
 
-type LocalRecord = SavedCharacterRecord & { appliedSculpt?: SculptAppliedSnapshot };
+/**
+ * `config` is the version 1 save and `document` is version 2 of the same character, written together. Keeping both
+ * means an older copy of the studio still opens every save after a rollback.
+ */
+export type StudioRecord = SavedCharacterRecord & { document?: CharacterDocument };
+type LocalRecord = StudioRecord & { appliedSculpt?: SculptAppliedSnapshot };
 const DB_NAME = 'character_studio_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'characters';
 const FALLBACK_KEY = 'character_studio_saved_characters_v1';
 
+class IndexedDbUnavailableError extends Error {}
+
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
-      reject(new Error('IndexedDB is unavailable'));
+      reject(new IndexedDbUnavailableError('IndexedDB is unavailable'));
       return;
     }
     const req = indexedDB.open(DB_NAME, DB_VERSION);
@@ -28,7 +37,7 @@ function openDb(): Promise<IDBDatabase> {
       }
     };
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error ?? new Error('Failed to open IndexedDB'));
+    req.onerror = () => reject(new IndexedDbUnavailableError(req.error?.message ?? 'Failed to open IndexedDB'));
   });
 }
 
@@ -46,7 +55,9 @@ export function sanitizeSavedRecords(rows: unknown): SavedCharacterRecord[] {
       // the exact body asset, version and reference when it is applied.
       const sculpt = (row as LocalRecord).appliedSculpt;
       const keep = sculpt && typeof sculpt === 'object' && sculpt.sourceAssetId === config.body.assetId;
-      const record: LocalRecord = { id: candidate.id, updatedAt: candidate.updatedAt, config, ...(keep ? { appliedSculpt: sculpt } : {}) };
+      // A damaged or refused document costs its extra sections, never the character.
+      const document = CharacterDocumentV2Schema.safeParse((row as LocalRecord).document);
+      const record: LocalRecord = { id: candidate.id, updatedAt: candidate.updatedAt, config, ...(document.success ? { document: document.data } : {}), ...(keep ? { appliedSculpt: sculpt } : {}) };
       valid.push(record);
     } catch {
       // Skip records that no longer satisfy the schema.
@@ -86,35 +97,59 @@ function writeFallback(records: SavedCharacterRecord[]): void {
   localStorage.setItem(FALLBACK_KEY, JSON.stringify(records));
 }
 
+function mergeByNewest(primary: SavedCharacterRecord[], fallback: SavedCharacterRecord[]): SavedCharacterRecord[] {
+  if (fallback.length === 0) return primary;
+  const byId = new Map<string, SavedCharacterRecord>();
+  for (const record of fallback) {
+    byId.set(record.id, record);
+  }
+  for (const record of primary) {
+    const existing = byId.get(record.id);
+    if (!existing || record.updatedAt.localeCompare(existing.updatedAt) >= 0) {
+      byId.set(record.id, record);
+    }
+  }
+  return Array.from(byId.values()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
 export async function listSavedCharacters(): Promise<SavedCharacterRecord[]> {
   try {
-    return await withStore<SavedCharacterRecord[]>('readonly', (store, resolve, reject) => {
+    const dbRecords = await withStore<SavedCharacterRecord[]>('readonly', (store, resolve, reject) => {
       const req = store.getAll();
       req.onsuccess = () => resolve(sanitizeSavedRecords(req.result));
       req.onerror = () => reject(req.error);
     });
-  } catch {
-    return readFallback();
+    return mergeByNewest(dbRecords, readFallback());
+  } catch (err) {
+    if (err instanceof IndexedDbUnavailableError) {
+      return readFallback();
+    }
+    throw err;
   }
 }
 
-export async function saveCharacterRecord(config: CharacterConfig, appliedSculpt?: SculptAppliedSnapshot): Promise<SavedCharacterRecord> {
+export async function saveCharacterRecord(config: CharacterConfig, appliedSculpt?: SculptAppliedSnapshot, sections: DocumentSections = sectionsFor(config)): Promise<StudioRecord> {
   const validated = migrateCharacterConfig(config);
   const record: LocalRecord = {
     ...(appliedSculpt ? {appliedSculpt: structuredClone(appliedSculpt)} : {}),
     id: validated.characterId,
     updatedAt: new Date().toISOString(),
     config: validated,
+    document: toDocument(validated, withinRules(validated, sections)),
   };
 
   try {
     await withStore<void>('readwrite', (store, resolve, reject) => {
-      store.put(record);
+      const req = store.put(record);
+      req.onerror = () => reject(req.error ?? new Error('Failed to write character record'));
       store.transaction.oncomplete = () => resolve();
-      store.transaction.onerror = () => reject(store.transaction.error);
+      store.transaction.onerror = () => reject(store.transaction.error ?? new Error('IndexedDB transaction failed'));
     });
     return record;
-  } catch {
+  } catch (err) {
+    if (!(err instanceof IndexedDbUnavailableError)) {
+      throw err;
+    }
     if (appliedSculpt) throw Error('Sculpt project requires IndexedDB. The previous save is unchanged.');
     const existing = readFallback().filter((r) => r.id !== record.id);
     existing.unshift(record);
@@ -130,6 +165,8 @@ export async function loadCharacterRecord(id: string): Promise<SavedCharacterRec
   return found;
 }
 
+export const savedSections = (record: StudioRecord): DocumentSections | undefined => record.document && sectionsOf(record.document);
+
 export async function renameCharacterRecord(
   id: string,
   newName: string,
@@ -141,7 +178,7 @@ export async function renameCharacterRecord(
   return saveCharacterRecord({
     ...existing.config,
     name: cleanName,
-  }, (existing as LocalRecord).appliedSculpt);
+  }, (existing as LocalRecord).appliedSculpt, savedSections(existing));
 }
 
 export async function duplicateCharacterRecord(id: string): Promise<SavedCharacterRecord | null> {
@@ -152,18 +189,25 @@ export async function duplicateCharacterRecord(id: string): Promise<SavedCharact
     ...structuredClone(existing.config),
     characterId: copyId,
     name: `${existing.config.name} (Copy)`,
-  }, (existing as LocalRecord).appliedSculpt);
+  }, (existing as LocalRecord).appliedSculpt, savedSections(existing));
 }
 
 export async function deleteCharacterRecord(id: string): Promise<void> {
+  const fallback = readFallback();
+  const remaining = fallback.filter((r) => r.id !== id);
+  if (remaining.length !== fallback.length) {
+    writeFallback(remaining);
+  }
   try {
     await withStore<void>('readwrite', (store, resolve, reject) => {
-      store.delete(id);
+      const req = store.delete(id);
+      req.onerror = () => reject(req.error ?? new Error('Failed to delete character record'));
       store.transaction.oncomplete = () => resolve();
-      store.transaction.onerror = () => reject(store.transaction.error);
+      store.transaction.onerror = () => reject(store.transaction.error ?? new Error('IndexedDB delete transaction failed'));
     });
-  } catch {
-    const remaining = readFallback().filter((r) => r.id !== id);
-    writeFallback(remaining);
+  } catch (err) {
+    if (!(err instanceof IndexedDbUnavailableError)) {
+      throw err;
+    }
   }
 }

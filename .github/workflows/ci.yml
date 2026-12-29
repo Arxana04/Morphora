@@ -36,6 +36,75 @@ jobs:
         env:
           MORPHORA_BASE: /Morphora/
         run: pnpm --filter @character-studio/creator build
+  crates:
+    name: Rust engine (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # The runners have rustup, which installs what this file names.
+      - name: Rust from crates/rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+        working-directory: crates
+      - run: cargo fmt --all --check
+        working-directory: crates
+      - run: cargo clippy --locked --all-targets
+        working-directory: crates
+      - run: cargo clippy --locked --target wasm32-unknown-unknown
+        working-directory: crates
+      - run: cargo test --locked
+        working-directory: crates
+      - name: Licences
+        run: node scripts/check-crates.mjs
+      - name: The stored engine belongs to these sources
+        run: node scripts/engine.mjs check
+      - name: Install
+        run: |
+          npm install -g pnpm@12.29.0
+          pnpm install --frozen-lockfile
+      # Built here, not the stored file, so that both systems are shown to give the same results.
+      - name: WebAssembly build
+        run: node scripts/engine.mjs build
+      - name: Same results as TypeScript
+        run: pnpm exec vitest run tests/unit/engine-parity.test.ts tests/unit/tissue-physics.test.ts
+  desktop:
+    name: Mac app
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Rust from apps/desktop/rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+        working-directory: apps/desktop
+      - run: cargo fmt --all --check
+        working-directory: apps/desktop
+      - run: cargo clippy --locked --all-targets
+        working-directory: apps/desktop
+      - run: cargo test --locked
+        working-directory: apps/desktop
+      - name: Licences
+        run: node scripts/check-crates.mjs desktop
+      - name: Install
+        run: |
+          npm install -g pnpm@12.29.0
+          pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Package the app
+        run: node scripts/mac-app.mjs
   e2e:
     name: End-to-end (Playwright, ${{ matrix.part }})
     runs-on: ubuntu-latest
@@ -135,7 +204,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: npm ci --ignore-scripts --no-audit --no-fund

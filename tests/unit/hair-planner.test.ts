@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import * as T from 'three';
 import {
   HairField,
-  hairSurface,
   planHairConstruction,
   validateHairConstructionPlan,
   executeHairConstructionPlan,

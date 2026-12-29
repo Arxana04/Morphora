@@ -18,23 +18,28 @@
     "aniguard": "vitest run --maxWorkers=1 tests/unit/aniguard.test.ts tests/unit/ninja-attack.test.ts tests/unit/neji-fit.test.ts tests/unit/anya-motion.test.ts tests/unit/upper-fit.test.ts",
     "motion:setup": "node packages/generators/setup-motion.mjs",
     "test": "vitest run",
+    "engine:build": "node scripts/engine.mjs build",
+    "engine:check": "node scripts/engine.mjs check",
     "presets:check": "node scripts/presets.mjs",
     "presets:generate": "node scripts/presets.mjs --write",
     "test:watch": "vitest",
     "test:engine": "node scripts/check-engine.mjs",
+    "bench:body": "node tests/bench/run.mjs",
+    "bench:sculpt": "vitest run -c vitest.bench.config.ts tests/bench/mesh-sculpt.bench.test.ts --maxWorkers=1",
     "test:sdk": "node apps/creator/tests/sdk.mjs && cd styleguard && node --import tsx check-runtime.mjs",
     "test:e2e": "playwright test",
     "check": "pnpm typecheck && pnpm test",
     "generate:dev-assets": "node scripts/generate-dev-assets.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.0.0",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "jsdom": "^31.3.0",
-    "three": "^0.187.0",
-    "three-mesh-bvh": "0.8.3",
-    "typescript": "^5.9.3",
+    "three": "^0.188.0",
+    "three-mesh-bvh": "0.10.1",
+    "typescript": "^7.1.2",
+    "typescript-api": "npm:typescript@^5.9.3",
     "vitest": "^5.1.2"
   }
 }

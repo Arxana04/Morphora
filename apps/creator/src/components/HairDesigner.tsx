@@ -22,7 +22,7 @@ import { HairReconstructionInspector } from './HairReconstructionInspector';
 const chip =
   'rounded-lg border border-[#39334b] bg-[#191622] px-2 py-1.5 text-[11px] text-[#E7E2F6] cursor-pointer hover:border-violet-400 aria-pressed:border-violet-400 aria-pressed:bg-violet-500/20 focus-visible:outline-2 focus-visible:outline-[#B4A2FF]';
 const fringeLabels: Record<(typeof hairFringes)[number], string> = {
-  none: 'None', spikes: 'Spikes', swept: 'Swept', curtain: 'Curtain', blunt: 'Blunt',
+  none: 'None', spikes: 'Spikes', swept: 'Swept', curtain: 'Curtain', blunt: 'Blunt', parted: 'Parted',
 };
 const flowLabels: Record<(typeof hairFlows)[number], string> = {
   down: 'Down', forward: 'Forward', backward: 'Backward', sideways: 'Sideways',

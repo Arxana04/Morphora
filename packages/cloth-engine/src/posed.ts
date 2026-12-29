@@ -373,7 +373,7 @@ export function posedClothing(root: Object3D) {
         attached.set(node, parent);
         break;
       }
-      if (slot === 'body' || node.name === 'AlexBody' || node.name === 'AnyaBody') {
+      if (slot === 'body' || node.name === 'AlexBody' || node.name === 'AnyaBody' || node.name === 'AdultFemale' || node.name === 'AdultMale') {
         body = node;
         break;
       }

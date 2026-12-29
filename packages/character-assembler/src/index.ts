@@ -4,7 +4,15 @@ import { blendWaist } from './waist.js';
 import { bindPoseCorrectives } from './upperFit.js';
 export { elbowWeights, upperFitDrivers, bindPoseCorrectives, applyPoseCorrectives } from './upperFit.js';
 import { HairAnimation } from './hair.js';
-import { buildHair, HairField, hairSurface } from '@character-studio/hair-design';
+import {
+  applyAuthoredHairEdit,
+  buildHair,
+  buildUniversalHair,
+  HairField,
+  hairSurface,
+  restoreAuthoredHair,
+} from '@character-studio/hair-design';
+export { applyUniversalHairControl, universalHairPresets } from '@character-studio/hair-design';
 import { Earrings } from './earrings.js';
 import { DesignedOutfit, outfitSignature } from './outfit.js';
 export { outfitSignature } from './outfit.js';
@@ -14,6 +22,8 @@ import { composedPortrait } from './alexEyes.js';
 import { FaceShaper } from './faceDesign.js';
 import { changesPaint, FacePainter, paintsColor, planFace } from './facePaint.js';
 export { FaceShaper } from './faceDesign.js';
+import { isModeledFace, ModeledFace } from './modeledFace.js';
+export { isModeledFace, ModeledFace } from './modeledFace.js';
 export { paintFace, planFace } from './facePaint.js';
 import { FacialAnimation } from './blink.js';
 import { rigFace } from './faceRig.js';
@@ -58,15 +68,22 @@ import {
   getPresetById,
   defaultUpperClothing,
   FaceDesign,
+  isAdultTemplate,
+  isRiggedBody,
   faceDesignSchema,
   HairDesign,
   hairDesignSchema,
+  AuthoredHairEdit,
+  authoredHairEditSchema,
+  UniversalHairDesign,
+  universalHairDesignSchema,
   OutfitDesign,
   outfitDesignSchema,
   OUTFIT_PIECE_SLOT,
   OutfitPiece,
   RigidTransform,
   SECURITY_LIMITS,
+  proportionLimits,
 } from '@character-studio/shared-types';
 
 export interface BodyReference {
@@ -118,6 +135,10 @@ export interface CharacterAssembler {
   setSkinTone(hexColor: string): void;
   /** Reshapes generated hair in place. Adding or removing a design needs loadCharacter. */
   setHairDesign(design: HairDesign): void;
+  /** Reshapes universal blueprint hair in place. Adding or removing needs loadCharacter. */
+  setUniversalHairDesign(design: UniversalHairDesign): void;
+  /** Applies or clears a non-destructive edit on the active authored hairstyle. */
+  setAuthoredHairEdit(edit: AuthoredHairEdit | null): void;
   /** Fits generated hair again after body or clothing changes. Cheap when nothing changed. */
   refitHair(): void;
   /** Reshapes the face in place and regrows designed hair on it. Omit the design to restore the authored face. */
@@ -213,15 +234,20 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private activeController: AbortController | null = null;
   private generation = 0;
   private readonly visibility = new BodyVisibility();
+  /** A body's own base top, for the straps a closed top hides. */
+  private readonly baseTop = new BodyVisibility((_material, mesh) => mesh.name.endsWith('_BaseTop'));
   private customShape = false;
   /** A morph changed since the height was last measured. */
   private shapeChanged = false;
   private designedHair: { mesh: THREE.Mesh; field: HairField; geometry: THREE.BufferGeometry; stale?: boolean } | null = null;
+  private universalHair: { mesh: THREE.Mesh; field: HairField; geometry: THREE.BufferGeometry; stale?: boolean } | null = null;
   /** Hair assets that make room for a wider face, with their authored positions. */
   private readonly pushedHair = new Map<THREE.Mesh, Float32Array>();
   private growthRest = new WeakMap<THREE.Mesh, number[]>();
   private shaper: FaceShaper | null = null;
   private painter: FacePainter | null = null;
+  /** The V3 bodies have a face of geometry instead of a painted one. */
+  private modeled: ModeledFace | null = null;
   private earrings: Earrings | null = null;
   private outfit: DesignedOutfit | null = null;
 
@@ -358,7 +384,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.bodyInstance = acquiredBody;
       this.reference = this.newReference();
       if (bodyMeta.id === 'body_male_alex_v2') fitAlexArms(acquiredBody.scene, ownedGeometry(acquiredBody));
-      else if (FaceShaper.supports(bodyMeta.id) && !headFit) this.ownSkin(acquiredBody);
+      else if ((FaceShaper.supports(bodyMeta.id) && !headFit) || isModeledFace(bodyMeta.id)) this.ownSkin(acquiredBody);
       acquiredBody.scene.updateMatrixWorld(true);
       acquiredBody.scene.traverse(node => {
         if (node instanceof THREE.Bone) this.reference.bindWorld.set(node, node.matrixWorld.clone());
@@ -369,7 +395,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.boneMap = rigCheck.boneMap;
       this.allBones = rigCheck.allBones;
       this.restPoseMap = captureRestBoneTransforms(rigCheck.boneMap);
-      if (bodyMeta.id === 'body_female_anya_v2') {
+      if (bodyMeta.id === 'body_female_anya_v2' || isAdultTemplate(bodyMeta.id)) {
         const preset = getPresetById(config.body.preset);
         for (const [key, value] of Object.entries(bodyMeta.defaultMorphs)) {
           config.body.morphs[key] ??= preset?.morphs[key as BodyMorphKey] ?? value;
@@ -424,7 +450,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         discoveredMorphs,
         supportedMorphs,
         unsupportedMorphs,
-        supportedProportions: [...bodyMeta.supportedProportions],
+        // Every body has a head bone, also those registered before this setting existed.
+        supportedProportions: [...new Set([...bodyMeta.supportedProportions, 'headSize' as const])],
         triangleCount: acquiredBody.triangleCount,
         meshCount: acquiredBody.meshCount,
         materialCount: acquiredBody.materialCount,
@@ -440,10 +467,16 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       if (config.appearance.hairDesign) {
         this.attachDesignedHair(config.appearance.hairDesign);
         this.hair.rebind();
+      } else if (config.appearance.universalHairDesign) {
+        this.attachUniversalHair(config.appearance.universalHairDesign);
+        this.hair.rebind();
+      } else if (config.appearance.authoredHairEdit) {
+        this.applyAuthoredHairEditToScene(config.appearance.authoredHairEdit);
+        this.hair.rebind();
       }
       applySkinTone(rootGroup, config.appearance.skinTone);
       if (config.appearance.faceDesign) this.paintFace(config.appearance.faceDesign);
-      if (bodyMeta.id === 'body_male_alex_v2' || bodyMeta.id === 'body_female_anya_v2') {
+      if (isRiggedBody(bodyMeta.id)) {
         this.rig = new PoseRig(acquiredBody.scene, (node) => this.reference.locals.get(node) ?? node.matrix);
         if (config.pose) this.holdPose(config.pose);
       }
@@ -596,8 +629,14 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   }
 
   /** Returns true if the head surface moved. */
-  private shapeFace(design: FaceDesign | undefined): boolean {
+  private shapeFace(design: FaceDesign | undefined, express = true): boolean {
     const id = this.bodyInstance?.metadata.id;
+    if (id && isModeledFace(id)) {
+      if (!design && !this.modeled) return false;
+      const modeled = (this.modeled ??= this.modelFace(id)), moved = modeled.shape(design), shapes = express && modeled.express();
+      if (moved || shapes) this.visibility.follow(shapes);
+      return moved;
+    }
     if (!id || !FaceShaper.supports(id)) return false;
     if (!this.shaper) {
       const [skin] = this.reference.sources.values();
@@ -612,11 +651,24 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     return moved;
   }
 
+  private modelFace(id: string): ModeledFace {
+    const body = this.bodyInstance!, owned = ownedGeometry(body);
+    return new ModeledFace(body.scene, id, (mesh) => {
+      // Skin under clothes is drawn from a copy. Its original already belongs to this character.
+      const source = this.reference.sources.get(mesh) ?? mesh.geometry;
+      if (owned.includes(source)) return source;
+      const copy = source.clone();
+      owned.push(copy);
+      mesh.geometry = copy;
+      return copy;
+    });
+  }
+
   /** Moves side locks of hair assets out with the cheeks. Designed hair regrows instead. */
   private pushHair(design: FaceDesign | undefined): void {
     const shaper = this.shaper, pivot = this.boneMap.Head && this.reference.bindWorld.get(this.boneMap.Head);
     const wide = !!design && (design.jawWidth > 0 || design.cheekWidth > 0);
-    if (!shaper || !pivot || this.designedHair || (!wide && !this.pushedHair.size)) return;
+    if (!shaper || !pivot || this.designedHair || this.universalHair || (!wide && !this.pushedHair.size)) return;
     const meshes: [THREE.Mesh, AcquiredAssetInstance][] = [];
     const slot = this.slotInstances.get('hair'), body = this.bodyInstance!;
     slot?.scene.traverse((node) => { if (node instanceof THREE.Mesh) meshes.push([node, slot]); });
@@ -668,6 +720,13 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   private paintFace(design: FaceDesign | undefined): void {
     const body = this.bodyInstance;
+    if (body && isModeledFace(body.metadata.id)) {
+      if (!design && !this.modeled) return;
+      this.face?.wear(design);
+      this.hangEarrings(design);
+      (this.modeled ??= this.modelFace(body.metadata.id)).apply(design);
+      return;
+    }
     if (!body || !FaceShaper.supports(body.metadata.id)) return;
     this.face?.wear(design);
     this.hangEarrings(design);
@@ -675,7 +734,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       if (!changesPaint(design)) return;
       this.painter = new FacePainter(body.scene);
     }
-    this.painter.apply(design);
+    this.painter.apply(design?.eyeStyle && body.metadata.id !== 'body_female_anya_v2'
+      ? { ...design, eyeStyle: undefined } : design);
     this.face?.followFace(design && changesPaint(design) ? planFace(design) : null);
   }
 
@@ -686,7 +746,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     if (JSON.stringify(parsed) === JSON.stringify(this.config.appearance.faceDesign)) return;
     if (parsed) this.config.appearance.faceDesign = parsed;
     else delete this.config.appearance.faceDesign;
-    const moved = this.shapeFace(parsed);
+    const moved = this.shapeFace(parsed, refit);
     this.paintFace(parsed);
     if (!moved) return;
     invalidateSkinnedBounds(this.bodyInstance.scene);
@@ -694,6 +754,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     if (this.outfit && this.config.appearance.outfitDesign && neck !== (parsed?.neckWidth ?? 0)) {
       // Skin hidden by the clothes is missing from the drawn mesh. Measure the whole body.
       this.visibility.remove(OUTFIT_MASK);
+      this.baseTop.clear();
       this.outfit.remeasure();
       this.tailorOutfit(this.config.appearance.outfitDesign);
     }
@@ -794,6 +855,13 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       counts: skins.map(([, g]) => (g.index?.count ?? g.getAttribute('position').count) / 3),
       faces: skins.map(([mesh]) => (mesh === outfit.body ? outfit.covers : [])),
     });
+    this.baseTop.clear();
+    body.traverse((node) => {
+      if (!(node instanceof THREE.Mesh) || !node.name.endsWith('_BaseTop')) return;
+      this.baseTop.apply(body, OUTFIT_MASK, {
+        preset: '', asset: OUTFIT_MASK, version: '1', bodyHash: '', assetHash: '', counts: [node.geometry.index.count / 3], faces: [outfit.straps(node.geometry, design)],
+      });
+    });
   }
 
   setOutfitDesign(design: OutfitDesign): void {
@@ -833,22 +901,122 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.config!.appearance.hairDesign = design;
   }
 
+  /** Grows a universal hair blueprint on the head that is mounted right now. */
+  private attachUniversalHair(design: UniversalHairDesign): void {
+    const field = this.measureHairField();
+    if (!field || !this.boneMap.Head) return;
+    const built = buildUniversalHair(design, field);
+    const mesh = new THREE.Mesh(built.geometry, new THREE.MeshStandardMaterial({
+      name: 'mat_hair_design', vertexColors: true, roughness: 0.62, metalness: 0,
+    }));
+    mesh.name = 'UniversalHair';
+    mesh.userData.hairAnimation = { profile: built.profile };
+    mesh.userData.morphoraSlot = 'hair';
+    this.boneMap.Head.add(mesh);
+    this.bodyInstance!.scene.traverse((node) => {
+      if (node.name.endsWith('_Hair')) node.userData.hairAnimation = { ...node.userData.hairAnimation, enabled: false };
+    });
+    this.universalHair = { mesh, field, geometry: built.geometry };
+    this.syncHairFit();
+  }
+
+  private getAuthoredHairMeshes(): THREE.Mesh[] {
+    const meshes: THREE.Mesh[] = [];
+    const slotHair = this.slotInstances.get('hair')?.scene;
+    if (slotHair) {
+      slotHair.traverse((node) => {
+        if (node instanceof THREE.Mesh) meshes.push(node);
+      });
+      return meshes;
+    }
+    const body = this.bodyInstance?.scene;
+    const original = body?.getObjectByName('AnyaBody_Hair') ?? body?.getObjectByName('AlexBody_Hair');
+    if (original) {
+      original.traverse((node) => {
+        if (node instanceof THREE.Mesh) meshes.push(node);
+      });
+    }
+    return meshes;
+  }
+
+  private applyAuthoredHairEditToScene(edit: AuthoredHairEdit | null): void {
+    const meshes = this.getAuthoredHairMeshes();
+    if (!meshes.length) return;
+    const field = edit ? (this.measureHairField() ?? undefined) : undefined;
+    for (const mesh of meshes) {
+      if (!edit) restoreAuthoredHair(mesh);
+      else applyAuthoredHairEdit(mesh, edit, field);
+    }
+  }
+
+  setUniversalHairDesign(design: UniversalHairDesign): void {
+    const hair = this.universalHair;
+    if (!hair || !this.config) throw new Error('Load a character with a universal hair design before editing it.');
+    const parsed = universalHairDesignSchema.parse(design);
+    if (JSON.stringify(parsed) === JSON.stringify(this.config.appearance.universalHairDesign)) return;
+    if (hair.stale) hair.field = this.measureHairField() ?? hair.field;
+    hair.stale = false;
+    const built = buildUniversalHair(parsed, hair.field);
+    hair.geometry.dispose();
+    hair.geometry.copy(built.geometry);
+    hair.mesh.userData.hairAnimation = { profile: built.profile };
+    this.hair?.rebind();
+    this.config.appearance.universalHairDesign = parsed;
+  }
+
+  setAuthoredHairEdit(edit: AuthoredHairEdit | null): void {
+    if (!this.config) throw new Error('No character loaded.');
+    const parsed = edit ? authoredHairEditSchema.parse(edit) : null;
+    const meshes = this.getAuthoredHairMeshes();
+    // HairAnimation.rebind() releases its saved rest buffer before scanning.
+    // Release first with these meshes disabled, apply the edit to the clean rest
+    // geometry, then restore animation state and rebind onto the edited buffer.
+    const saved = meshes.map((m) => ({
+      mesh: m,
+      had: 'hairAnimation' in m.userData,
+      prev: m.userData.hairAnimation,
+    }));
+    for (const entry of saved) {
+      entry.mesh.userData.hairAnimation = { ...entry.prev, enabled: false };
+    }
+    this.hair?.rebind();
+    this.applyAuthoredHairEditToScene(parsed);
+    for (const entry of saved) {
+      if (entry.had) entry.mesh.userData.hairAnimation = entry.prev;
+      else delete entry.mesh.userData.hairAnimation;
+    }
+    this.hair?.rebind();
+    if (parsed) this.config.appearance.authoredHairEdit = parsed;
+    else delete this.config.appearance.authoredHairEdit;
+  }
+
   /** The body or clothes changed shape. refitHair or the next hair edit measures them again. */
   private hairFitChanged(): void {
     if (this.designedHair) this.designedHair.stale = true;
+    if (this.universalHair) this.universalHair.stale = true;
   }
 
   /** Regrows generated hair if the body or clothes changed since it was fitted. */
   refitHair(): void {
+    if (this.modeled?.express()) this.visibility.follow(true);
     const design = this.config?.appearance.hairDesign;
     if (this.designedHair?.stale && design) this.growDesignedHair(design);
+    const universal = this.config?.appearance.universalHairDesign;
+    if (this.universalHair?.stale && universal) {
+      const built = buildUniversalHair(universal, this.measureHairField() ?? this.universalHair.field);
+      this.universalHair.stale = false;
+      this.universalHair.geometry.dispose();
+      this.universalHair.geometry.copy(built.geometry);
+      this.universalHair.mesh.userData.hairAnimation = { profile: built.profile };
+      this.hair?.rebind();
+    }
   }
 
   private syncHairFit(): void {
-    const hair = this.designedHair ? undefined : this.slotInstances.get('hair');
+    const hair = this.designedHair || this.universalHair ? undefined : this.slotInstances.get('hair');
     const body = this.bodyInstance?.scene;
     const original = body?.getObjectByName('AnyaBody_Hair') ?? body?.getObjectByName('AlexBody_Hair');
-    if (original) original.visible = !hair && !this.designedHair;
+    if (original) original.visible = !hair && !this.designedHair && !this.universalHair;
     const topId = this.slotInstances.get('upperClothing')?.metadata.id;
     const hasHood = topId === 'ridgeline_hoodie_anya' || topId === 'anya_hoodie_v2' || topId === 'anya_studio_circuit_v2' || topId === 'anya_studio_garden_v2';
     hair?.scene.traverse((node) => {
@@ -1090,21 +1258,22 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     const next = (key: BodyProportionKey): number => {
       const value = proportions?.[key];
       return typeof value === 'number' && Number.isFinite(value)
-        ? clamp(value, SECURITY_LIMITS.minProportionMultiplier, SECURITY_LIMITS.maxProportionMultiplier)
-        : current[key];
+        ? clamp(value, ...proportionLimits(key))
+        : current[key] ?? 1;
     };
     const clamped: Record<BodyProportionKey, number> = {
       torsoProportion: next('torsoProportion'),
       armProportion: next('armProportion'),
       legProportion: next('legProportion'),
       neckProportion: next('neckProportion'),
+      headSize: next('headSize'),
       handSize: next('handSize'),
       footSize: next('footSize'),
     };
     this.visibility.clear(OUTFIT_MASK);
     this.customShape = true;
     // An unrelated edit must not drop an animated character back to its rest pose.
-    if (!this.shapeChanged && (Object.keys(clamped) as BodyProportionKey[]).every((key) => clamped[key] === current[key])) return;
+    if (!this.shapeChanged && (Object.keys(clamped) as BodyProportionKey[]).every((key) => clamped[key] === (current[key] ?? 1))) return;
     this.hairFitChanged();
     this.config.body.proportions = clamped;
     this.applyProportionsAndHeight();
@@ -1325,6 +1494,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   private releaseCurrentResources(): void {
     this.painter?.dispose();
     this.painter = null;
+    this.modeled?.dispose();
+    this.modeled = null;
     this.rig = null;
     this.lastPose = [undefined];
     this.shaper = null;
@@ -1333,6 +1504,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     this.eyeMap = undefined;
     this.headFit = undefined;
     this.visibility.clear();
+    this.baseTop.clear();
     this.customShape = false;
     if (this.bodyInstance) {
       this.hair?.dispose();
@@ -1344,6 +1516,12 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         this.designedHair.geometry.dispose();
         (this.designedHair.mesh.material as THREE.Material).dispose();
         this.designedHair = null;
+      }
+      if (this.universalHair) {
+        this.universalHair.mesh.removeFromParent();
+        this.universalHair.geometry.dispose();
+        (this.universalHair.mesh.material as THREE.Material).dispose();
+        this.universalHair = null;
       }
       this.earrings?.dispose();
       this.earrings = null;
@@ -1387,3 +1565,6 @@ function ownedGeometry(asset: AcquiredAssetInstance) {
   };
   return owned;
 }
+
+export { rubyDoll, drawRubyDoll } from './rubyDoll.js';
+export { pinkDoll, drawPinkDoll } from './pinkDoll.js';

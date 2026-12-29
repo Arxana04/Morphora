@@ -46,3 +46,46 @@ SOFTWARE.
 
 The skin diffusion weights are the six-Gaussian fit published by Eugene d'Eon and David Luebke in
 "Advanced Techniques for Realistic Real-Time Skin Rendering", GPU Gems 3, chapter 14 (2007).
+
+## jiggle-sim
+
+The game-level soft-tissue solver adapts the spring, creep, support and ligament model and its default ratios from
+[jiggle-sim](https://github.com/gcnai/jiggle-sim) (commit `0daf9e5d9be542f8fa89701a45d83841b36e59cc`), used under the
+MIT License. The frame stepper, the skin field and the volume correction are Morphora's own.
+
+| Morphora | Adapted from |
+| --- | --- |
+| `packages/mo-engine/src/tissue.ts` | the three-mass model |
+| `crates/mo-sim/src/tissue.rs`, and `mo-engine.wasm` built from it | the same model in Rust |
+
+```
+MIT License
+
+Copyright (c) 2026 gcnai
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Mac app
+
+`apps/desktop` is built on [Tauri](https://github.com/tauri-apps/tauri) (MIT or Apache-2.0) and the Rust libraries it uses.
+Packaging collects the licence text of every one of them into `LICENCES.txt` inside the app, shown by **Help → Licences**.
+
+Five are under the Mozilla Public License 2.0 and are used unchanged. Their source is at crates.io, under these names:
+`cssparser`, `cssparser-macros`, `dtoa-short`, `option-ext` and `selectors`.

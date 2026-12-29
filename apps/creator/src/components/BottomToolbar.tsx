@@ -1,3 +1,4 @@
+import { isRiggedBody } from '@character-studio/shared-types';
 import React from 'react';
 import { Play } from 'lucide-react';
 import { ATTACK } from '../aniguard/attack';
@@ -36,7 +37,7 @@ function MotionPlayback() {
 
 export const BottomToolbar: React.FC = () => {
   const showStats = useCreatorStore((s) => s.showStats), stats = useCreatorStore((s) => s.renderStats);
-  const posable = useCreatorStore((s) => ['body_male_alex_v2', 'body_female_anya_v2'].includes(s.config.body.assetId));
+  const posable = useCreatorStore((s) => isRiggedBody(s.config.body.assetId));
   const animated = useCreatorStore((s) => !!s.config.poseClip), posing = usePosing((s) => s.open);
   const figures: Array<[string, string | number]> = [
     ['FPS', stats.fps], ['Tris', stats.triangles.toLocaleString()], ['Draws', stats.drawCalls], ['Meshes', stats.meshes], ['Mats', stats.materials], ['Bones', stats.bones], ['Tex', (stats.estimatedTextureBytes / 1048576).toFixed(2) + ' MB'],

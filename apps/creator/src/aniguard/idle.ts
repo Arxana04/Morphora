@@ -225,7 +225,7 @@ function placeWrist(root: Object3D, pose: Pose, target: Vector3) {
   pose.rotations.set(lower.name, arm.invert().multiply(forearm));
 }
 
-export function ninjaIdle(root: Object3D, id: IdleId = idles[0]) {
+function idleSampler(root: Object3D, id: IdleId) {
   const style = poses[id],
     hips = bone(root, 'Hips'),
     chains = legs(root);
@@ -267,7 +267,7 @@ export function ninjaIdle(root: Object3D, id: IdleId = idles[0]) {
   root.traverse((o) => {
     if (/^[LR](Index|Middle|Ring|Little)[0-2]$/.test(o.name)) digits.add(o.name);
   });
-  const clip = clipFrom(root, id, style.duration, (u) => {
+  return (u: number) => {
     const t = 2 * Math.PI * u;
     const breath = Math.sin(t * style.cycles + 0.16 * Math.sin(t));
     const release = Math.sin(t * style.cycles - 0.48);
@@ -372,7 +372,46 @@ export function ninjaIdle(root: Object3D, id: IdleId = idles[0]) {
     });
     if (pocket) placeWrist(root, p, pocket);
     return p;
+  };
+}
+
+/** One fixed sample, with no mixer or playback. Restore the underlying pose
+ * before the next frame so the editor never reads a blended pose as its base. */
+export function ninjaCardPose(root: Object3D) {
+  const still = idleSampler(root, 'Shinobi_Idle_Casual')(0);
+  const hips = bone(root, 'Hips');
+  const position = hips.position.clone();
+  const joints = Array.from(still.rotations, ([name, rotation]) => {
+    const joint = bone(root, name);
+    return { joint, rotation, previous: joint.quaternion.clone() };
   });
+  let applied = false;
+  return {
+    root,
+    restore() {
+      if (!applied) return;
+      hips.position.copy(position);
+      for (const { joint, previous } of joints) joint.quaternion.copy(previous);
+      applied = false;
+    },
+    overlay(seconds: number) {
+      const weight = 1 - MathUtils.smoothstep(seconds, 0, 0.55);
+      if (!weight) return;
+      position.copy(hips.position);
+      hips.position.lerp(still.hip, weight);
+      for (const { joint, rotation, previous } of joints) {
+        previous.copy(joint.quaternion);
+        joint.quaternion.slerp(rotation, weight);
+      }
+      applied = true;
+    },
+  };
+}
+
+export function ninjaIdle(root: Object3D, id: IdleId = idles[0]) {
+  const style = poses[id];
+  const alert = id === idles[1], combat = id === idles[2];
+  const clip = clipFrom(root, id, style.duration, idleSampler(root, id));
   clip.userData.idle = {
     id,
     version: 2,

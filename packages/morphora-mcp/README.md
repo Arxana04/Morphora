@@ -50,6 +50,10 @@ Environment overrides: `MORPHORA_BRIDGE_FILE=/path/agent.json`, or `MORPHORA_URL
 | `morphora_design_hair` | Grow and edit hair that fits the head, including hand-placed locks |
 | `morphora_shape_face` | Shape jaw, chin, cheeks, eyes, brows, nose and mouth (-1..1, 0 is the authored face), set iris and brow colors, add under-eye lines, scars, moles or nostrils, keep an eye shut, and add earrings |
 | `morphora_design_outfit` | Tailor a top, bottom and shoes to the body, piece by piece, including open coats, sashes, tights and tall boots |
+| `morphora_tissue_motion` | Soft-tissue motion for characters the user has confirmed as adults. Refused otherwise. Switched off until the physics panel is released |
+| `morphora_sheet_plan` / `morphora_sheet_status` | The reference pictures one character needs, with prompts, what blocks each one, and every measurement |
+| `morphora_sheet_submit` | Hand in a drawn picture. It is measured, and passes or comes back with the reason. Only the user approves, in the studio |
+| `morphora_generate_sheet` | Draws one planned sheet with the user's own signed-in `agy` command. The user must allow it in the studio first, and can stop it there at any time |
 | `morphora_pose` | Pose every joint, finger and face control, animate with keys, or check that every movement works |
 | `morphora_play_motion` | Play a clip, load a Kimodo `.npz`, or generate motion from a sentence |
 | `morphora_export_character` | Validated JSON inline, or a rigged `.glb` written to disk |

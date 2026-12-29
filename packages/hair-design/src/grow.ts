@@ -78,6 +78,16 @@ export function undercutLine(az: number) {
   return -11 * RAD;
 }
 
+/** Lower edge of the main mass of one design. Sideburns pull it down in front of the ears. */
+export function lineOf({ undercutColor, sideburns = 0 }: Pick<HairDesign, 'undercutColor' | 'sideburns'>) {
+  const line = undercutColor ? undercutLine : hairline;
+  if (!sideburns) return line;
+  return (az: number) => {
+    const a = Math.abs(((az / RAD + 540) % 360) - 180);
+    return line(az) - 26 * RAD * sideburns * smoothstep(a, 68, 78) * (1 - smoothstep(a, 90, 98));
+  };
+}
+
 /** Whorl-centred frame. Hair radiates from here, which is what sells a crown. */
 class Crown {
   readonly axis: T.Vector3;
@@ -247,7 +257,7 @@ function comb(field: HairField, root: T.Vector3, tie: T.Vector3, offset: number)
 export function growHair(design: HairDesign, field: HairField): Growth {
   const rnd = random(design.seed);
   const jitter = (amount = 1) => (rnd() * 2 - 1) * amount * design.variation;
-  const crown = new Crown(design.part, design.undercutColor ? undercutLine : hairline);
+  const crown = new Crown(design.part, lineOf(design));
   const locks: GrownLock[] = [];
   const ties: HairTie[] = [];
   const cm = 0.01;
@@ -327,7 +337,7 @@ export function growHair(design: HairDesign, field: HairField): Growth {
         const root = crown.dir(theta, phi);
         const end = crown.dir(theta, edge);
         const az = Math.abs(Math.atan2(end.x, end.z)) / RAD;
-        if (az < 52) continue; // The fringe pass owns the face.
+        if (az < (design.fringe === 'parted' && !tied ? 74 : 52)) continue; // The fringe pass owns the face.
         const width = (0.0165 + 0.004 * (1 - ring.at)) * design.lockWidth / Math.sqrt(design.density) * (1 + jitter(0.25));
         if (tied) {
           const tie = tieDirs.reduce((best, d) => (d.angleTo(root) < best.angleTo(root) ? d : best));
@@ -355,7 +365,7 @@ export function growHair(design: HairDesign, field: HairField): Growth {
           hug: effectiveHug,
           lift: flare * 0.9 + volume * 0.06,
           gravity: straight ? 1.1 : lerp(0.8, 0.1, flare),
-          offset: 0.004 + (0.004 + 0.017 * volume) * ring.layer + 0.003 * rnd(),
+          offset: design.fringe === 'parted' ? 0.002 + 0.019 * volume * ring.layer + 0.002 * rnd() : 0.004 + (0.004 + 0.017 * volume) * ring.layer + 0.003 * rnd(),
           flick: straight ? (style === 'bob' ? -0.2 : 0) : flare * 0.25 + jitter(0.14),
           front: az < 88,
         }, width, { blunt: straight });
@@ -363,7 +373,8 @@ export function growHair(design: HairDesign, field: HairField): Growth {
     });
 
     if (style === 'tousled') tufts(design, field, crown, rnd, jitter, add);
-    fringe(design, field, crown, jitter, add);
+    if (design.fringe === 'parted') locks.push(...parted(design, field, crown, rnd, jitter));
+    else fringe(design, field, crown, jitter, add);
 
     // Face-framing sidelocks cover the edge between fringe and side hair.
     if (style === 'hime' || tied || style === 'long' || style === 'wolf') {
@@ -462,8 +473,9 @@ type Add = (name: string, s: Strand, width: number, options?: LockOptions) => vo
  * instead of the scalp, so their roots never show.
  */
 export function massLift(design: HairDesign, az: number, el: number) {
-  const line = (design.undercutColor ? undercutLine : hairline)(az);
-  return 0.003 + (0.004 + 0.015 * design.volume) * Math.sqrt(smoothstep(el - line, -0.04, 0.62));
+  // Sideburns stay flat however thick the rest is.
+  const line = lineOf(design)(az), full = (design.undercutColor ? undercutLine : hairline)(az);
+  return 0.003 + (0.004 + 0.015 * design.volume) * Math.sqrt(smoothstep(el - line, -0.04, 0.62)) + 0.03 * (design.bulk ?? 0) * Math.sqrt(smoothstep(el - full, -0.02, 0.5));
 }
 
 /** Curved tufts over the mass. The upper ones form the burst, the lower ones its jagged edge. */
@@ -496,7 +508,8 @@ function tufts(design: HairDesign, field: HairField, crown: Crown, rnd: () => nu
       const reach = lerp(design.sideLength, design.backLength, back) * 0.01;
       const wide = rnd();
       let length = Math.max(0.02, reach * ring.reach * (0.85 + 0.35 * wide + jitter(0.16)));
-      const temple = 1 - smoothstep(az, 62, 85);
+      // Above sideburns the temples are cut clean.
+      const temple = (1 - smoothstep(az, 62, 85)) * (1 - (design.sideburns ?? 0));
       length *= 1 + 0.35 * low * temple;
       // Tufts above the forehead end before the fringe does.
       const room = (edge - phi) * field.radius(end) + design.frontLength * 0.006;
@@ -567,6 +580,50 @@ function undercut(field: HairField, rnd: () => number, locks: GrownLock[]) {
     const path = Array.from({ length: 5 }, (_, k) => field.nape(az + way * (k / 4 - 0.3), y + 0.0015 - fall * (k / 4), 0.0016));
     locks.push({ name: `Undercut ${i}`, path, width: 0.0004 + 0.0003 * rnd(), anchor: 1, accent: false, undercut: true, root: 0.5 });
   }
+}
+
+/**
+ * No bangs: hair is combed from a parting over the scalp to both temples and falls beside the face. The front rows
+ * dip over the forehead by a quarter of the fringe length, more on the side that carries more hair.
+ */
+function parted(design: HairDesign, field: HairField, crown: Crown, rnd: () => number, jitter: (n?: number) => number): GrownLock[] {
+  const out: GrownLock[] = [], split = design.part * 40, line = lineOf(design), combed = 13;
+  const from = direction(split * RAD, line(split * RAD) + (13 - Math.min(8, design.frontLength)) * RAD), arc = from.angleTo(crown.axis);
+  const along = (s: number) => from.clone().multiplyScalar(Math.sin((1 - s) * arc) / Math.sin(arc)).addScaledVector(crown.axis, Math.sin(s * arc) / Math.sin(arc)).normalize();
+  const width = (0.0175 * design.lockWidth) / Math.sqrt(design.density), straight = design.style === 'hime' || design.style === 'bob', tied = design.style === 'ponytail' || design.style === 'twinTails';
+  for (const side of [1, -1]) for (const [layer, { count, lift, offset }] of [{ count: 13, lift: 0, offset: 0 }, { count: 11, lift: 1, offset: 0.45 }].entries()) {
+    const rows = Math.round(count * design.density), heavy = 0.5 - 0.5 * side * Math.sign(design.part) * Math.min(1, Math.abs(design.part) * 2);
+    for (let i = 0; i < rows; i++) {
+      const s = clamp((i + offset + jitter(0.25)) / rows, 0, 0.97), end = lerp(64, 118, s) * side * RAD;
+      const root = along(s), target = direction(end, line(end) + (tied ? 5 : lerp(-3, 8, s)) * RAD), angle = root.angleTo(target);
+      const clear = 0.003 + (0.002 + 0.014 * design.volume) * (0.5 + 0.5 * lift) + 0.001 * rnd();
+      const dip = 0.0025 * design.frontLength * (0.35 + 0.65 * heavy) * (1 - smoothstep(s, 0, 0.45));
+      const path: T.Vector3[] = [];
+      for (let k = 0; k < combed; k++) {
+        const t = k / (combed - 1), d = root.clone().multiplyScalar(Math.sin((1 - t) * angle) / Math.sin(angle)).addScaledVector(target, Math.sin(t * angle) / Math.sin(angle));
+        d.y -= (dip / field.radius(d)) * Math.sin(Math.PI * Math.min(1, t * 1.05));
+        // Hair stands up a little where it leaves the parting.
+        path.push(field.scalp(d.normalize(), lerp(-0.003, clear, smoothstep(t, 0, 0.16)) + 0.004 * design.volume * Math.sin(Math.PI * Math.min(1, t * 2))));
+      }
+      const name = `Parted ${side > 0 ? 'left' : 'right'} ${layer}-${i}`;
+      if (tied) {
+        // The rest is combed back to the tie.
+        out.push({ name, path: relax(path, 1), width, anchor: 1, accent: false, blunt: true });
+        continue;
+      }
+      const last = path.at(-1)!, back = smoothstep(Math.abs(end) / RAD, 78, 118);
+      const reach = lerp(design.sideLength, design.backLength, back) * 0.01 * (1 - (straight ? 0 : 0.16) * lift) * (1 + jitter(0.12));
+      const { path: fall } = grow(field, {
+        root: last.clone().sub(field.center).normalize(), heading: last.clone().sub(path.at(-2)!).normalize().add(new V(0, -0.6, 0)).normalize(), length: Math.max(0.03, reach),
+        hug: 0.12, lift: 0.02 + 0.05 * design.volume, gravity: 1, offset: clear, base: clear, flick: straight ? -0.1 : 0.12 * design.spike + jitter(0.1), front: true, naturalPhysics: true, stiffness: design.stiffness, gravityOverride: design.gravity,
+      });
+      const whole = relax(new T.CatmullRomCurve3([...path, ...fall.slice(1)], false, 'centripetal').getSpacedPoints(STATIONS + 7), 2);
+      for (let k = 2; k < whole.length; k++) field.resolve(whole[k]!, clear * 0.8, 0.012, true);
+      const total = angle * 0.1 + reach;
+      out.push({ name, path: whole, width: width * (1 + jitter(0.18)), anchor: clamp((angle * 0.1) / total, 0.12, 0.75), blunt: straight, full: 0.7, accent: rnd() < design.accentAmount });
+    }
+  }
+  return out;
 }
 
 /** Bangs run from the crown over the forehead, so no seam shows at the hairline. */
