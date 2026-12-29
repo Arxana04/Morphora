@@ -4,8 +4,14 @@ const internals = () => (globalThis as { __TAURI_INTERNALS__?: Internals }).__TA
 
 export const inMacApp = () => internals() !== undefined;
 
-/** Runs `next`, which replaces the character. In the Mac app the user is first asked about unsaved changes. */
-export const leaving = (next: () => void) => void (inMacApp() ? import('./desktop').then((desktop) => desktop.leave(next)) : next());
+/** Runs `next`, which replaces the character. In the Mac app or browser, the user is first asked about unsaved changes. */
+export const leaving = (next: () => void) => {
+  if (inMacApp()) {
+    void import('./desktop').then((desktop) => desktop.leave(next));
+    return;
+  }
+  void import('./browserDrafts').then((browser) => browser.requestBrowserLeave(next));
+};
 
 export interface OpenedFile { file: number; name: string; text: string }
 

@@ -27,6 +27,7 @@ function introSeen(): boolean {
   }
 }
 import { inMacApp, leaving } from './desktop/app';
+import { startBrowserDrafts, useUnsavedPromptStore } from './desktop/browserDrafts';
 import { StudioSearch } from './components/StudioSearch';
 import { playPoses, savedPose, setPose, usePosing } from './runtime/posing';
 import { TopNavBar } from './components/TopNavBar';
@@ -121,6 +122,24 @@ const Studio: React.FC = () => {
   useEffect(() => {
     void refreshSavedCharacters();
   }, [refreshSavedCharacters]);
+
+  useEffect(() => startBrowserDrafts(), []);
+
+  const pendingLeave = useUnsavedPromptStore((s) => s.pending);
+  const leaveDialog = useRef<HTMLDialogElement>(null);
+  const saveButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const dialog = leaveDialog.current;
+    if (!pendingLeave || !dialog) return;
+    const opener = document.activeElement;
+    dialog.showModal();
+    saveButtonRef.current?.focus();
+    return () => {
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [pendingLeave]);
 
   // Leaving the studio stops playback and closes the developer tools.
   const wasInStudioRef = useRef(hasEnteredStudio);
@@ -241,7 +260,7 @@ const Studio: React.FC = () => {
         void saveCurrentCharacter().catch((err) => useCreatorStore.getState().setErrorMessage(err instanceof Error ? err.message : String(err)));
         return;
       }
-      if (document.querySelector('dialog[open]')) return;
+      if (useUnsavedPromptStore.getState().pending || document.querySelector('dialog[open]')) return;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -465,6 +484,52 @@ const Studio: React.FC = () => {
       {modal === 'library'  && <SavedLibraryModal onClose={() => setModal(null)} />}
       {modal === 'import' && <ImportModal onClose={() => setModal(null)} />}
       {modal === 'export' && <ExportModal onClose={() => setModal(null)} />}
+      {pendingLeave && (
+        <dialog
+            ref={leaveDialog}
+            onCancel={event => { event.preventDefault(); pendingLeave.onCancel(); }}
+            aria-modal="true"
+            aria-labelledby="unsaved-changes-title"
+            data-testid="unsaved-changes-dialog"
+            className="m-auto backdrop:bg-black/65 backdrop:backdrop-blur-xs w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#110F18] p-5 shadow-2xl shadow-black/60 text-[#F5F3FB] space-y-4"
+          >
+            <div className="space-y-1.5">
+              <h2 id="unsaved-changes-title" className="text-sm font-semibold">
+                Save changes to &ldquo;{pendingLeave.characterName}&rdquo;?
+              </h2>
+              <p className="text-xs text-[#A19CB5]">
+                Your unsaved changes will be lost if you don&apos;t save them.
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                data-testid="btn-unsaved-cancel"
+                onClick={pendingLeave.onCancel}
+                className="h-9 px-3 rounded-lg border border-white/[0.12] text-xs text-[#F5F3FB] hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                data-testid="btn-unsaved-dont-save"
+                onClick={() => void pendingLeave.onDontSave()}
+                className="h-9 px-3 rounded-lg border border-white/[0.12] text-xs text-[#F5F3FB] hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF] cursor-pointer"
+              >
+                Don&apos;t save
+              </button>
+              <button
+                ref={saveButtonRef}
+                type="button"
+                data-testid="btn-unsaved-save"
+                onClick={() => void pendingLeave.onSave()}
+                className="h-9 px-3.5 rounded-lg bg-[#7C5CFF] text-xs font-medium text-white hover:bg-[#6D4AFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B4A2FF] cursor-pointer"
+              >
+                Save
+              </button>
+            </div>
+        </dialog>
+      )}
       {search && hasEnteredStudio && (
         <StudioSearch
           key={search}
