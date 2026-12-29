@@ -47,6 +47,8 @@ import {
   duplicateCharacterRecord,
   listSavedCharacters,
   renameCharacterRecord,
+  deleteDraftRecord,
+  getTabDraftId,
   saveCharacterRecord,
   savedSections,
 } from '../storage/characterDb';
@@ -886,7 +888,10 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       : undefined;
     const record = await saveCharacterRecord(savedConfig, sculpt);
     // Edits made while the save was in flight are still unsaved.
-    if (get().config === savedConfig) set({ hasUnsavedChanges: false });
+    if (get().config === savedConfig) {
+      set({ hasUnsavedChanges: false });
+      await deleteDraftRecord(getTabDraftId());
+    }
     await get().refreshSavedCharacters();
     return record;
   },

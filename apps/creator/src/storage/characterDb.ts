@@ -17,9 +17,40 @@ import type { SculptAppliedSnapshot } from '../mesh-sculpt/SculptSession';
 export type StudioRecord = SavedCharacterRecord & { document?: CharacterDocument };
 type LocalRecord = StudioRecord & { appliedSculpt?: SculptAppliedSnapshot };
 const DB_NAME = 'character_studio_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_NAME = 'characters';
+const DRAFT_STORE_NAME = 'drafts';
 const FALLBACK_KEY = 'character_studio_saved_characters_v1';
+const TAB_ID_KEY = 'morphora.draft.tabId';
+let memoryTabId: string | null = null;
+
+export interface DraftRecord {
+  tabId: string;
+  updatedAt: string;
+  config: CharacterConfig;
+  document?: CharacterDocument;
+}
+
+export function getTabDraftId(): string {
+  if (memoryTabId) return memoryTabId;
+  const generated =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `tab_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  try {
+    const existing = sessionStorage.getItem(TAB_ID_KEY);
+    if (existing) {
+      memoryTabId = existing;
+      return existing;
+    }
+    sessionStorage.setItem(TAB_ID_KEY, generated);
+    memoryTabId = generated;
+    return generated;
+  } catch {
+    memoryTabId = generated;
+    return generated;
+  }
+}
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -32,6 +63,9 @@ function openDb(): Promise<IDBDatabase> {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(DRAFT_STORE_NAME)) {
+        db.createObjectStore(DRAFT_STORE_NAME, { keyPath: 'tabId' });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -65,20 +99,28 @@ export function sanitizeSavedRecords(rows: unknown): SavedCharacterRecord[] {
 }
 
 /** Runs one transaction and always closes the connection afterwards. */
-async function withStore<T>(
+async function withObjectStore<T>(
+  storeName: string,
   mode: IDBTransactionMode,
   run: (store: IDBObjectStore, resolve: (value: T) => void, reject: (reason: unknown) => void) => void,
 ): Promise<T> {
   const db = await openDb();
   try {
     return await new Promise<T>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, mode);
+      const tx = db.transaction(storeName, mode);
       tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'));
-      run(tx.objectStore(STORE_NAME), resolve, reject);
+      run(tx.objectStore(storeName), resolve, reject);
     });
   } finally {
     db.close();
   }
+}
+
+async function withStore<T>(
+  mode: IDBTransactionMode,
+  run: (store: IDBObjectStore, resolve: (value: T) => void, reject: (reason: unknown) => void) => void,
+): Promise<T> {
+  return withObjectStore(STORE_NAME, mode, run);
 }
 
 function readFallback(): SavedCharacterRecord[] {
@@ -177,5 +219,83 @@ export async function deleteCharacterRecord(id: string): Promise<void> {
   } catch {
     const remaining = readFallback().filter((r) => r.id !== id);
     writeFallback(remaining);
+  }
+}
+
+export function sanitizeDraftRecords(rows: unknown): DraftRecord[] {
+  if (!Array.isArray(rows)) return [];
+  const valid: DraftRecord[] = [];
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue;
+    const candidate = row as Partial<DraftRecord>;
+    if (typeof candidate.tabId !== 'string' || typeof candidate.updatedAt !== 'string') continue;
+    try {
+      const config = migrateCharacterConfig(candidate.config);
+      const document = CharacterDocumentV2Schema.safeParse(candidate.document);
+      valid.push({
+        tabId: candidate.tabId,
+        updatedAt: candidate.updatedAt,
+        config,
+        ...(document.success ? { document: document.data } : {}),
+      });
+    } catch {
+      // Drop malformed drafts instead of breaking the home screen.
+    }
+  }
+  return valid.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export async function listDraftRecords(): Promise<DraftRecord[]> {
+  try {
+    return await withObjectStore<DraftRecord[]>(DRAFT_STORE_NAME, 'readonly', (store, resolve, reject) => {
+      const req = store.getAll();
+      req.onsuccess = () => resolve(sanitizeDraftRecords(req.result));
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function loadLatestDraftForHome(currentTabId = getTabDraftId()): Promise<DraftRecord | null> {
+  const drafts = await listDraftRecords();
+  if (drafts.length === 0) return null;
+  return drafts.find((d) => d.tabId === currentTabId) ?? drafts[0] ?? null;
+}
+
+export async function saveDraftRecord(
+  config: CharacterConfig,
+  sections: DocumentSections = sectionsFor(config),
+  tabId: string = getTabDraftId(),
+): Promise<boolean> {
+  try {
+    const validated = migrateCharacterConfig(config);
+    const draft: DraftRecord = {
+      tabId,
+      updatedAt: new Date().toISOString(),
+      config: validated,
+      document: toDocument(validated, withinRules(validated, sections)),
+    };
+    await withObjectStore<void>(DRAFT_STORE_NAME, 'readwrite', (store, resolve, reject) => {
+      store.put(draft);
+      store.transaction.oncomplete = () => resolve();
+      store.transaction.onerror = () => reject(store.transaction.error);
+    });
+    return true;
+  } catch {
+    // Full or blocked storage must never stop the studio from working.
+    return false;
+  }
+}
+
+export async function deleteDraftRecord(tabId: string = getTabDraftId()): Promise<void> {
+  try {
+    await withObjectStore<void>(DRAFT_STORE_NAME, 'readwrite', (store, resolve, reject) => {
+      store.delete(tabId);
+      store.transaction.oncomplete = () => resolve();
+      store.transaction.onerror = () => reject(store.transaction.error);
+    });
+  } catch {
+    // Ignore blocked/unavailable storage when clearing drafts.
   }
 }

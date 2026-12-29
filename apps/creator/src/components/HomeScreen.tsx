@@ -1,10 +1,18 @@
 import { inMacApp } from '../desktop/app';
-import React from 'react';
-import { ArrowUpRight, Plus, Upload, FolderOpen, Play, Library } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowUpRight, Plus, Upload, FolderOpen, Play, Library, RotateCcw, Trash2 } from 'lucide-react';
 import { MorphoraLineMark } from '../brand/MorphoraLogo';
 import { ThemeToggle } from './StudioTheme';
 import { useCreatorStore } from '../store/useCreatorStore';
 import { TerrainBackground } from './home/TerrainBackground';
+import { adoptSections } from '../document/documentStore';
+import {
+  deleteDraftRecord,
+  getTabDraftId,
+  loadLatestDraftForHome,
+  savedSections,
+  type DraftRecord,
+} from '../storage/characterDb';
 
 interface HomeScreenProps {
   onCreateNew: () => void;
@@ -17,6 +25,34 @@ interface HomeScreenProps {
 export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimations, onAnimeModels, onOpenSaved, onImport }) => {
   const saved = useCreatorStore((s) => s.savedCharacters);
   const open = useCreatorStore((s) => s.openSavedCharacter);
+  const loadNewConfig = useCreatorStore((s) => s.loadNewConfig);
+  const [draft, setDraft] = useState<DraftRecord | null>(null);
+
+  useEffect(() => {
+    if (inMacApp()) return;
+    let active = true;
+    void loadLatestDraftForHome().then((found) => {
+      if (active) setDraft(found);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleRestoreDraft = async () => {
+    if (!draft) return;
+    adoptSections(draft.config.characterId, savedSections(draft));
+    if (draft.tabId !== getTabDraftId()) {
+      await deleteDraftRecord(draft.tabId);
+    }
+    loadNewConfig(draft.config, { clearHistory: true, markSaved: false });
+  };
+
+  const handleDiscardDraft = async () => {
+    if (!draft) return;
+    await deleteDraftRecord(draft.tabId);
+    setDraft(null);
+  };
   const actions = [
     { id: 'anime-models', name: 'Anime models', note: 'Browse the character library', icon: Library, run: onAnimeModels, image: 'studio/models.webp' },
     { id: 'saved-projects', name: 'Saved projects', note: saved.length ? `${saved.length} saved on this device` : 'Open your local library', icon: FolderOpen, run: onOpenSaved, image: 'studio/projects.webp' },
@@ -56,6 +92,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimation
             ))}
           </div>
         </nav>
+        {draft && (
+          <section aria-label="Restore unsaved work" data-testid="restore-draft-card" className="studio-restore">
+            <div>
+              <h2>Restore unsaved work</h2>
+              <p>
+                <span>{draft.config.name.trim() || 'Untitled character'}</span>
+                <time dateTime={draft.updatedAt}>{new Date(draft.updatedAt).toLocaleString()}</time>
+              </p>
+            </div>
+            <div className="studio-restore-actions">
+              <button type="button" data-testid="btn-restore-draft" onClick={() => void handleRestoreDraft()}>
+                <RotateCcw size={15} /> Restore
+              </button>
+              <button type="button" data-testid="btn-discard-draft" className="discard" onClick={() => void handleDiscardDraft()}>
+                <Trash2 size={15} /> Discard
+              </button>
+            </div>
+          </section>
+        )}
         <section className="studio-recent">
           <h2>Recent projects</h2>
           {saved.length === 0 ? (
