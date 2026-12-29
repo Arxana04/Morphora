@@ -72,7 +72,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState('');
   const [confirmingId, setConfirmingId] = useState <string | null>(null);
-
+  const [returnFocusId, setReturnFocusId] = useState<string | null>(null);
   useEffect(() => {
     void refreshSavedCharacters();
   }, [refreshSavedCharacters]);
@@ -82,6 +82,10 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
     await renameSavedCharacter(id, renameText);
     setRenamingId(null);
   };
+   const cancelDelete = (id: string) => {
+      setConfirmingId(null);
+      setReturnFocusId(id);
+    };
 
   return (
     <ModalWrapper title="Saved Characters (Local Library)" testId="saved-library-modal" onClose={onClose}>
@@ -131,7 +135,15 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
               </div>
                 {
                   confirmingId===rec.id ? (
-                    <div className="flex items-center gap-1.5 shrink-0 text-xs text-[#F5F3FB]">
+                    <div className="flex items-center gap-1.5 shrink-0 text-xs text-[#F5F3FB]"
+                    onKeyDown={(e)=>{
+                      if(e.key === 'Escape'){
+                        e.stopPropagation();
+                        cancelDelete(rec.id);
+                      }
+                    }}
+                    >
+
                       <span>Delete {rec.config.name}?</span>
                       <button
                         type="button"
@@ -143,14 +155,15 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
                       <button 
                       type="button"
                       autoFocus
-                      onClick={() => setConfirmingId(null)}
+                      onClick={() => cancelDelete(rec.id)}
                       className="px-2 py-1 rounded text-[11px] hover:bg-[#2A2638] cursor-pointer">
                         Cancel
                       </button>
                       </div>
               ):(
-                
-  <div className="flex items-center gap-1 shrink-0">
+        
+          
+ <div key="actions" className="flex items-center gap-1 shrink-0">
     {/* 1. Load */}
     <button
       type="button"
@@ -191,7 +204,10 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
     <button
       type="button"
       title="Delete"
-      onClick={() => setConfirmingId(rec.id)}
+      onClick={() =>{
+        setReturnFocusId(null);
+         setConfirmingId(rec.id);
+        }}
       className="p-1.5 rounded text-[#A19CB5] hover:text-red-400 hover:bg-[#2A2638] cursor-pointer"
     >
       <Trash2 className="w-3.5 h-3.5" />
