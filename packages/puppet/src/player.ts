@@ -1,33 +1,34 @@
+import { attachHand, HandRenderer } from './hand.js';
 import type { ParameterId, Puppet, PuppetLayer, Values } from './format.js';
 import { HairSprings } from './motion.js';
 import { clampValues, jointFrames, moveLayer, noSway, roomFor, type Moved, type Sway } from './rig.js';
 
 const vertex = `#version 300 es
 precision highp float;
-in vec3 at; in vec3 normal; in vec2 uv;
+in vec3 at; in vec3 normal; in vec2 uv; in float tip;
 uniform vec4 view; uniform vec2 pixels; uniform float ink; uniform float face;
-out vec2 st; out float facing;
+out vec2 st; out float facing; out float dist;
 void main() {
-  st = uv; facing = face * normal.z;
+  dist = tip; st = uv; facing = face * normal.z;
   // Depth towards the viewer. 2 m either way is far more than a figure needs.
   gl_Position = vec4((at.x - view.x) * view.z, (at.y - view.y) * view.w, -at.z * .5, 1.);
   if (ink > 0.) { float l = max(.27, length(normal.xy)); gl_Position.xy += normal.xy / l * ink * 2. / pixels; gl_Position.z += .0002 + .00035 * face; }
 }`;
 const fragment = `#version 300 es
-precision mediump float;
-in vec2 st; in float facing; out vec4 color;
-uniform sampler2D art; uniform vec4 line; uniform bool soft;
+precision highp float;
+in vec2 st; in float facing; in float dist; out vec4 color;
+uniform sampler2D art; uniform vec4 line; uniform bool soft; uniform float opacity; uniform float palm;
 void main() {
   vec4 c = texture(art, st);
   // Thin folds of a face turn away for a moment. Only its outline is drawn.
   if (line.a > 0.) { if (facing > .65) discard; color = vec4(line.rgb, 1.); return; }
-  if (soft) { if (c.a < .004) discard; color = c; return; }
+  if (soft) { if (c.a < .004) discard; color = c * opacity * (1. - palm * smoothstep(-.0006,.0006,dist)); return; }
   if (c.a < .5) discard;
   // The picture's colour is already multiplied by its edge.
   color = vec4(c.rgb / c.a, 1.);
 }`;
 
-interface Drawn { layer: PuppetLayer; moved: Moved; array: WebGLVertexArrayObject; at: WebGLBuffer; normal: WebGLBuffer; count: number; ink: { rgb: [number, number, number]; width: number } | null }
+interface Drawn { hand?: ReturnType<typeof attachHand>; layer: PuppetLayer; moved: Moved; array: WebGLVertexArrayObject; at: WebGLBuffer; normal: WebGLBuffer; count: number; ink: { rgb: [number, number, number]; width: number } | null }
 
 /** Draws a puppet with WebGL 2. One draw a layer, and one more for its outline. */
 export class PuppetPlayer {
@@ -35,6 +36,7 @@ export class PuppetPlayer {
   private readonly program: WebGLProgram;
   private readonly layers: Drawn[] = [];
   private readonly textures: WebGLTexture[] = [];
+  private readonly hands?: HandRenderer;
   private readonly springs: HairSprings;
   private readonly spot: Record<string, WebGLUniformLocation | null> = {};
   private readonly sway: Sway = noSway();
@@ -64,7 +66,7 @@ export class PuppetPlayer {
       gl.attachShader(this.program, shader); gl.deleteShader(shader);
     }
     gl.linkProgram(this.program);
-    for (const name of ['view', 'pixels', 'ink', 'face', 'line', 'soft', 'art']) this.spot[name] = gl.getUniformLocation(this.program, name);
+    for (const name of ['view', 'pixels', 'ink', 'face', 'line', 'soft', 'art', 'opacity', 'palm']) this.spot[name] = gl.getUniformLocation(this.program, name);
     for (const picture of pictures) {
       const texture = gl.createTexture(); this.textures.push(texture);
       gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -84,9 +86,12 @@ export class PuppetPlayer {
       const at = buffer(layer.points.byteLength, 'at', 3), normal = buffer(layer.points.byteLength, 'normal', 3);
       buffer(layer.uvs, 'uv', 2); buffer(layer.triangles, null, 0, gl.ELEMENT_ARRAY_BUFFER);
       const { ink } = layer.part;
-      this.layers.push({ layer, moved: roomFor(layer), array, at, normal, count: layer.triangles.length, ink: ink ? { rgb: [1, 3, 5].map((i) => parseInt(ink.color.slice(i, i + 2), 16) / 255) as [number, number, number], width: ink.width } : null });
+      const hand = layer.part.hand && attachHand(puppet,layer);
+      if (hand) buffer(hand.distance,'tip',1);
+      this.layers.push({ layer, hand, moved: roomFor(layer), array, at, normal, count: layer.triangles.length, ink: ink ? { rgb: [1, 3, 5].map((i) => parseInt(ink.color.slice(i, i + 2), 16) / 255) as [number, number, number], width: ink.width } : null });
     }
     gl.bindVertexArray(null);
+    if (this.layers.some((d) => d.hand)) this.hands = new HandRenderer(gl);
   }
 
   set(values: Values) { Object.assign(this.values, values); }
@@ -102,6 +107,7 @@ export class PuppetPlayer {
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.useProgram(this.program);
     const sy = 2 / this.view.height, sx = (sy * height) / width;
     gl.uniform4f(this.spot.view!, this.view.x, this.view.y, sx, sy); gl.uniform2f(this.spot.pixels!, width, height); gl.uniform1i(this.spot.art!, 0);
+    gl.uniform1f(this.spot.opacity!, 1);
     if (puppet.header.drawing === 'painted') return this.paint(v, frames);
     const shown = this.layers.filter(({ layer }) => (this.shown ? this.shown.has(layer.part.id) : layer.part.visible));
     for (const d of shown) {
@@ -145,8 +151,26 @@ export class PuppetPlayer {
     gl.uniform1f(this.spot.ink!, 0); gl.uniform4f(this.spot.line!, 0, 0, 0, 0);
     const lay = (d: Drawn) => { gl.bindVertexArray(d.array); gl.bindTexture(gl.TEXTURE_2D, this.textures[d.layer.part.texture]!); gl.drawElements(gl.TRIANGLES, d.count, gl.UNSIGNED_INT, 0); };
     for (const d of this.layers) {
-      const { id, visible, clip } = d.layer.part, holder = clip === undefined ? undefined : by.get(clip);
+      const { id, visible, clip, fade } = d.layer.part, holder = clip === undefined ? undefined : by.get(clip);
       if (!(this.shown ? this.shown.has(id) : visible)) continue;
+      if (!this.shown && holder && !holder.layer.part.visible) continue;
+      const [start, end] = fade?.range ?? [0, 1];
+      const progress = fade ? Math.min(1, Math.max(0, (v[fade.channel] - start) / (end - start))) : 0;
+      const alpha = fade && !this.shown ? (fade.reverse ? 1 - progress : progress) : 1;
+      if (alpha <= 0) continue;
+      let palm = 0;
+      if (d.hand && this.hands) {
+        const frame = d.hand.axes(d.moved,v);
+        palm = Math.min(1,Math.max(0,frame.activity/0.145));
+        palm = palm*palm*(3-2*palm);
+        if (palm > 0) {
+          const {x,y,height} = this.view;
+          this.hands.draw(d.hand,frame,palm*alpha,[x,y,2*this.canvas.height/this.canvas.width/height,2/height]);
+          gl.useProgram(this.program);
+        }
+      }
+      gl.uniform1f(this.spot.palm!,palm);
+      gl.uniform1f(this.spot.opacity!, alpha);
       if (holder) {
         gl.enable(gl.STENCIL_TEST); gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT); gl.colorMask(false, false, false, false);
         gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.uniform1i(this.spot.soft!, 0); lay(holder);
@@ -165,6 +189,7 @@ export class PuppetPlayer {
     const { gl } = this;
     for (const d of this.layers) { gl.deleteVertexArray(d.array); gl.deleteBuffer(d.at); gl.deleteBuffer(d.normal); }
     for (const t of this.textures) gl.deleteTexture(t);
+    this.hands?.dispose();
     gl.deleteProgram(this.program); gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 }

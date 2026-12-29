@@ -17,6 +17,7 @@ import { StartScreen } from './components/StartScreen';
 import { HomeScreen } from './components/HomeScreen';
 import { MorphoraIntroSplash } from './components/MorphoraIntroSplash';
 
+const Workshop = React.lazy(() => import('./avatars/Workshop'));
 const INTRO_KEY = 'morphora.intro.seen';
 /** The brand intro plays once per browser session. */
 function introSeen(): boolean {
@@ -42,7 +43,7 @@ const Studio: React.FC = () => {
   const holding=phase==='CHARACTER_SELECTED'||phase==='STUDIO_TRANSITION';
   const [leftWidth, setLeftWidth] = useState(210);
   const [rightWidth, setRightWidth] = useState(320);
-  const [modal, setModal] = useState<'library' | 'import' | 'export' | null>(null);
+  const [modal, setModal] = useState<'library' | 'import' | 'export' | 'workshop' | 'live' | null>(() => location.hash === '#/studio/live' ? 'live' : null);
   const replaceFrom = (from: 'library' | 'import') => leaving(() => setModal(from));
   const [search, setSearch] = useState<'search' | 'keys' | null>(null);
   const [entryView, setEntryView] = useState<'home' | 'create' | 'anime' | 'motion'>(() =>
@@ -216,7 +217,7 @@ const Studio: React.FC = () => {
   // Global keyboard shortcuts for Undo/Redo
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!hasEnteredStudio) return;
+      if (!hasEnteredStudio || modal === 'workshop' || modal === 'live') return;
       if (director.phase === 'AWAITING_NAME' && e.key === 'Escape' && !modal && !search) {
         director.skip();
         return;
@@ -307,6 +308,8 @@ const Studio: React.FC = () => {
       {
         entryView === 'home' ? (
           <HomeScreen
+            onLive={() => setModal('live')}
+            onWorkshop={() => setModal('workshop')}
             onImport={() => setModal('import')}
             onCreateNew={() => setEntryView('create')}
             onAnimations={() => setEntryView('motion')}
@@ -416,7 +419,13 @@ const Studio: React.FC = () => {
               />, card.host, gender);
       })}
       {modal === 'library'  && <SavedLibraryModal onClose={() => setModal(null)} />}
-      {modal === 'import' && <ImportModal onClose={() => setModal(null)} />}
+      {(modal === 'workshop' || modal === 'live') && <React.Suspense fallback={<div role="status" className="fixed inset-0 z-50 grid place-items-center bg-black/70 text-white">Opening avatar workshop…</div>}>
+        <Workshop startLive={modal === 'live'} close={() => {
+          setModal(null);
+          if (location.hash === '#/studio/live') history.replaceState(null, '', '#/studio');
+        }} />
+      </React.Suspense>}
+      {modal === 'import' && <ImportModal onWorkshop={() => setModal('workshop')} onClose={() => setModal(null)} />}
       {modal === 'export' && <ExportModal onClose={() => setModal(null)} />}
       {search && hasEnteredStudio && (
         <StudioSearch

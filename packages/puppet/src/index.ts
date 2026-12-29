@@ -5,3 +5,6 @@ export * from './check.js';
 export * from './player.js';
 export * from './charts.js';
 export * from './files.js';
+export * from './layered.js';
+export * from './performance.js';
+export * from './greeting.js';
