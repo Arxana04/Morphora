@@ -26,7 +26,11 @@ where such an arm is seen end on, the clothes are carried on over the hand.
 5. A braid or ponytail that hangs free of the back in a side picture becomes its own piece, and the clothes go on under
    it. Then thin strands in front of the ears become pieces of their own too.
 6. A bare hand that is held clear of the body becomes a modeled hand with five fingers. The picture gives its length,
-   direction, skin and nail color. Gloves, fists on the hips and hands that touch the clothes stay as they are drawn.
+   direction, skin and nail color. A glove can also become a modeled hand when it has a distinct outline and color
+   separate from the sleeve; it has no nails. Clear spread, closed and pointing silhouettes give the finger pose.
+   Unclear bare hands keep the relaxed pose. Small contrasting ring and tattoo marks on bare hands are painted on the
+   visible front, not modeled as separate jewelry. Hands that blend into clothes or have an unclear silhouette may stay
+   as drawn.
 7. A white collar that stands up beside the neck becomes its own piece. An ear that the side picture shows between
    strands lies under the hair, so it does not show from the front.
 8. A thin outline is added, and all movements are written into the GLB.
@@ -51,7 +55,9 @@ The paces and springs adapt [Anime Pilot](https://github.com/andrewtdiz/anime-pi
 
 ## Known limits
 
-- Modeled hands all have the same relaxed pose. Rings, tattoos and drawn finger poses are not carried over.
+- The finger pose and glove must be clear in the silhouette and color. Ambiguous hands stay relaxed or flat.
+  Only marks visible in the front drawing are carried over; thin lines along fingers are ignored as line art,
+  and hidden tattoos or jewelry geometry are not invented.
 - Where two pictures meet, at about 40° from the front, a seam can show in hair and at the hem.
 - Fingers hidden by a T-pose fist or seen end on are not invented.
 - The undersides of shoes are guessed and look rough.

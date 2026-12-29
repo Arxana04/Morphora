@@ -130,6 +130,16 @@ function handMarkings(art: Art, own: number[], bare: number[], core: Mask, tone:
   const marks: number[] = [];
   for (const group of parts(selected, w)) {
     if (group.length < Math.max(3, 0.001 * long * long) || group.length > 0.12 * own.length) continue;
+    // Thin lines along the fingers are drawing strokes, not surface markings. Measure in the wrist frame
+    // so a tilted hand has the same rule; keep compact patches and narrow bands across the fingers.
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (const i of group) {
+      const x = i % w - o.x, y = Math.floor(i / w) - o.y, a = x * dx + y * dy, b = -x * dy + y * dx;
+      a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b);
+    }
+    const length = a1 - a0 + 1, width = b1 - b0 + 1;
+    if (length >= Math.max(5, 0.12 * long) && width <= 0.35 * length &&
+        group.length / length <= Math.max(2.5, 0.055 * long)) continue;
     // A contrasting patch must have nearby skin on its own side of the wrist, not be a cuff or background.
     let near = 0;
     for (const i of group) {

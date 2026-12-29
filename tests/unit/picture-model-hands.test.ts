@@ -147,6 +147,31 @@ describe('drawn hand details', () => {
       expect(drawnHand(limb, art, mask, rgbToLab(...SKIN), U)?.markings).toBeUndefined();
     }
   });
+  it.each([0, 0.29, -0.43, Math.PI / 4])('ignores thin finger separator lines in a relaxed hand at angle %s', (angle) => {
+    const { limb, art, mask } = poseDrawing('relaxed', SKIN, angle), c = Math.cos(angle), s = Math.sin(angle);
+    for (let i = 0; i < n; i++) {
+      if (!mask[i]) continue;
+      const dx = i % W - 100, dy = Math.floor(i / W) - 213.33, x = c * dx + s * dy, y = -s * dx + c * dy;
+      if (y > 18 && y < 33 && (Math.abs(x - 4.2) < 0.8 || Math.abs(x + 4.2) < 0.8)) art.data.set([44, 47, 58, 255], 4 * i);
+    }
+    const got = drawnHand(limb, art, mask, rgbToLab(...SKIN), U);
+    expect(got?.pose).toBe('relaxed');
+    expect(got?.markings).toBeUndefined();
+  });
+  it('retains a short crosswise ring and a compact tattoo alongside a separator line', () => {
+    const { limb, art, mask } = poseDrawing('relaxed');
+    for (let y = 231; y < 246; y++) for (let x = 95; x < 97; x++) art.data.set([44, 47, 58, 255], 4 * (y * W + x));
+    for (let y = 218; y < 222; y++) for (let x = 100; x < 104; x++) art.data.set([44, 47, 58, 255], 4 * (y * W + x));
+    for (let x = 104; x < 110; x++) art.data.set([200, 166, 51, 255], 4 * (237 * W + x));
+    const got = drawnHand(limb, art, mask, rgbToLab(...SKIN), U);
+    const marks = got!.markings!, pixel = (x: number, y: number) => {
+      if (x < marks.x || y < marks.y || x >= marks.x + marks.width || y >= marks.y + marks.height) return [0, 0, 0, 0];
+      return Array.from(marks.data.subarray(4 * ((y - marks.y) * marks.width + x - marks.x), 4 * ((y - marks.y) * marks.width + x - marks.x) + 4));
+    };
+    expect(pixel(95, 235)[3]).toBe(0);
+    expect(pixel(101, 219)).toEqual([44, 47, 58, 255]);
+    expect(pixel(106, 237)).toEqual([200, 166, 51, 255]);
+  });
   it('projects marks onto the visible front of the posed hand only', () => {
     const { got } = marked(), { skin } = modelHand({ wrist: [100, 213.33, 0], along: [0, 1], side: 1, long: 46.67, round: 13, pose: 'spread' });
     const surface = modelHandMarkings(skin, got!.markings!, 46.67);
