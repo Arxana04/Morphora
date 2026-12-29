@@ -1,6 +1,23 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const CREATOR_URL = 'http://localhost:' + (process.env.CREATOR_TEST_PORT ?? 4173);
+
+async function storedNames(page: Page) {
+  return page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open('character_studio_db');
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    try {
+      return await new Promise<string[]>((resolve, reject) => {
+        const rows = db.transaction('drafts').objectStore('drafts').getAll();
+        rows.onsuccess = () => resolve(rows.result.map(row => row.config.name).sort());
+        rows.onerror = () => reject(rows.error);
+      });
+    } finally { db.close(); }
+  });
+}
 
 test.describe('Studio browser draft recovery & unsaved changes', () => {
   test('does not store or prompt when clean; restores, cancels, saves, and discards unsaved work', async ({ page }) => {
@@ -74,6 +91,7 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
     await page.getByTestId('btn-new-character').click();
     await expect(dialog).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('btn-unsaved-save').click();
+    await expect.poll(() => storedNames(page)).toEqual([]);
     await expect(page.getByTestId('start-screen')).toBeVisible();
 
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -91,5 +109,42 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
     await page.getByTestId('btn-discard-draft').focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('restore-draft-card')).toHaveCount(0);
+    await expect.poll(() => storedNames(page)).toEqual([]);
+  });
+
+  test('duplicated pages isolate live drafts and skipping recovery keeps the original', async ({page,context}) => {
+    test.setTimeout(180_000);
+    await context.addInitScript(() => sessionStorage.setItem('morphora.intro.seen','1'));
+    const open = async (tab: Page, name: string) => {
+      await tab.getByTestId('home-create-character').click();
+      await tab.getByTestId('choose-archetype-male').click();
+      const input = tab.getByTestId('character-name-input');
+      await input.fill(name);
+      await input.press('Enter');
+      await expect.poll(() => storedNames(tab)).toContain(name);
+    };
+    await page.goto(CREATOR_URL + '/#/studio');
+    await open(page, 'Original');
+    const id = () => sessionStorage.getItem('morphora.draft.tabId');
+    const original = await page.evaluate(id);
+    const duplicate = await context.newPage();
+    await duplicate.addInitScript(key => sessionStorage.setItem('morphora.draft.tabId', key!), original);
+    await duplicate.goto(CREATOR_URL + '/#/studio');
+    await expect(duplicate.getByTestId('home-screen')).toBeVisible();
+    await expect.poll(() => duplicate.evaluate(id)).not.toBe(original);
+    await expect(duplicate.getByTestId('restore-draft-card')).toHaveCount(0);
+    await open(duplicate, 'Second');
+    await expect.poll(() => storedNames(page)).toEqual(['Original','Second']);
+    await duplicate.reload();
+    await expect(duplicate.getByTestId('restore-draft-card')).toContainText('Second');
+    await open(duplicate, 'Third');
+    await expect.poll(() => storedNames(page)).toEqual(['Original','Second','Third']);
+    await page.close();
+    await duplicate.reload();
+    for (const name of ['Third','Second','Original']) {
+      await expect(duplicate.getByTestId('restore-draft-card')).toContainText(name);
+      await duplicate.getByTestId('btn-discard-draft').click();
+    }
+    await expect.poll(() => storedNames(duplicate)).toEqual([]);
   });
 });

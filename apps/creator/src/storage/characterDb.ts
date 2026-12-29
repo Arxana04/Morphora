@@ -37,19 +37,46 @@ export function getTabDraftId(): string {
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
       : `tab_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-  try {
-    const existing = sessionStorage.getItem(TAB_ID_KEY);
-    if (existing) {
-      memoryTabId = existing;
-      return existing;
-    }
-    sessionStorage.setItem(TAB_ID_KEY, generated);
-    memoryTabId = generated;
-    return generated;
-  } catch {
-    memoryTabId = generated;
-    return generated;
+  // A duplicated tab inherits sessionStorage. Never use inherited data as
+  // proof of ownership. Each page gets its own key, including on reload.
+  memoryTabId = generated;
+  try { sessionStorage.setItem(TAB_ID_KEY, generated); } catch { /* private browsing */ }
+  return generated;
+}
+
+const lease = (id: string) => 'morphora.draft.' + id;
+export function ownDraft(): () => void {
+  const id = getTabDraftId();
+  if (navigator.locks) {
+    let release!: () => void;
+    const lifetime = new Promise<void>((resolve) => { release = resolve; });
+    void navigator.locks.request(lease(id), () => lifetime).catch(() => {});
+    return release;
   }
+  // Insecure origins may lack Web Locks. Answer direct liveness probes
+  // instead of trusting a timestamp from a throttled background tab.
+  if (typeof BroadcastChannel === 'undefined') return () => {};
+  const channel = new BroadcastChannel(lease(id));
+  channel.onmessage = e => { if (e.data === 'ping') channel.postMessage('active'); };
+  return () => channel.close();
+}
+
+async function available(id: string): Promise<boolean> {
+  if (id === getTabDraftId()) return false;
+  if (navigator.locks) {
+    return navigator.locks.request(lease(id), { ifAvailable: true }, lock => !!lock).catch(() => false);
+  }
+  if (typeof BroadcastChannel === 'undefined') return false;
+  const channel = new BroadcastChannel(lease(id));
+  try {
+    return await new Promise<boolean>(resolve => {
+      const timer = setTimeout(() => resolve(true), 350);
+      channel.onmessage = event => {
+        if (event.data === 'active') { clearTimeout(timer); resolve(false); }
+      };
+      channel.postMessage('ping');
+    });
+  } finally { channel.close(); }
 }
 
 class IndexedDbUnavailableError extends Error {}
@@ -70,7 +97,17 @@ function openDb(): Promise<IDBDatabase> {
         db.createObjectStore(DRAFT_STORE_NAME, { keyPath: 'tabId' });
       }
     };
-    req.onsuccess = () => resolve(req.result);
+    let blocked = false;
+    req.onblocked = () => {
+      blocked = true;
+      reject(new IndexedDbUnavailableError('Close older studio tabs to upgrade the library.'));
+    };
+    req.onsuccess = () => {
+      const db = req.result;
+      if (blocked) { db.close(); return; }
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
     req.onerror = () => reject(new IndexedDbUnavailableError(req.error?.message ?? 'Failed to open IndexedDB'));
   });
 }
@@ -289,10 +326,30 @@ export async function listDraftRecords(): Promise<DraftRecord[]> {
   }
 }
 
-export async function loadLatestDraftForHome(currentTabId = getTabDraftId()): Promise<DraftRecord | null> {
-  const drafts = await listDraftRecords();
-  if (drafts.length === 0) return null;
-  return drafts.find((d) => d.tabId === currentTabId) ?? drafts[0] ?? null;
+export async function loadLatestDraftForHome(): Promise<DraftRecord | null> {
+  for (const draft of await listDraftRecords()) {
+    if (await available(draft.tabId)) return draft;
+  }
+  return null;
+}
+
+// Recheck the exact record in a single write transaction. Concurrent home
+// screens cannot both consume it, and a restore never leaves a gap in recovery.
+export async function consumeDraft(draft: DraftRecord, restore: boolean): Promise<boolean> {
+  if (!await available(draft.tabId)) return false;
+  try {
+    return await withObjectStore<boolean>(DRAFT_STORE_NAME, 'readwrite', (store, resolve) => {
+      let consumed = false;
+      const read = store.get(draft.tabId);
+      read.onsuccess = () => {
+        if (read.result?.updatedAt !== draft.updatedAt) return;
+        if (restore) store.add({ ...read.result, tabId: getTabDraftId() });
+        store.delete(draft.tabId);
+        consumed = true;
+      };
+      store.transaction.oncomplete = () => resolve(consumed);
+    });
+  } catch { return false; }
 }
 
 export async function saveDraftRecord(

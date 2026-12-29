@@ -7,7 +7,7 @@ import { useCreatorStore } from '../store/useCreatorStore';
 import { TerrainBackground } from './home/TerrainBackground';
 import { adoptSections } from '../document/documentStore';
 import {
-  deleteDraftRecord,
+  consumeDraft,
   loadLatestDraftForHome,
   savedSections,
   type DraftRecord,
@@ -40,16 +40,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimation
 
   const handleRestoreDraft = async () => {
     if (!draft) return;
+    if (!await consumeDraft(draft, true)) {
+      setDraft(await loadLatestDraftForHome());
+      return;
+    }
     adoptSections(draft.config.characterId, savedSections(draft));
-    // Another open tab may still own this draft. Copy it into the
-    // current editor without deleting its original recovery record.
     loadNewConfig(draft.config, { clearHistory: true, markSaved: false });
   };
 
   const handleDiscardDraft = async () => {
     if (!draft) return;
-    await deleteDraftRecord(draft.tabId);
-    setDraft(null);
+    await consumeDraft(draft, false);
+    setDraft(await loadLatestDraftForHome());
   };
   const actions = [
     { id: 'anime-models', name: 'Anime models', note: 'Browse the character library', icon: Library, run: onAnimeModels, image: 'studio/models.webp' },

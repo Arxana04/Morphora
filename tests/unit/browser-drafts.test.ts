@@ -64,10 +64,39 @@ describe('browser draft persistence and unsaved guard', () => {
     expect(nextDirty).not.toHaveBeenCalled();
     expect(useUnsavedPromptStore.getState().pending).toBeNull();
 
-    // Don't save clears unsaved flag and continues.
+    // Opening a picker alone does not discard the current character.
     requestBrowserLeave(nextDirty);
     await useUnsavedPromptStore.getState().pending!.onDontSave();
     expect(nextDirty).toHaveBeenCalledTimes(1);
+    expect(useCreatorStore.getState().hasUnsavedChanges).toBe(true);
+    requestBrowserLeave(() => useCreatorStore.getState().returnToStartScreen());
+    await useUnsavedPromptStore.getState().pending!.onDontSave();
     expect(useCreatorStore.getState().hasUnsavedChanges).toBe(false);
+  });
+
+  it('ignores completion from a cancelled save after another prompt opens', async () => {
+    const oldSave = useCreatorStore.getState().saveCurrentCharacter;
+    let finish!: () => void;
+    const waiting = new Promise<void>(resolve => { finish = resolve; });
+    useCreatorStore.setState({ hasEnteredStudio: true, hasUnsavedChanges: true,
+      saveCurrentCharacter: async () => {
+        await waiting;
+        useCreatorStore.setState({ hasUnsavedChanges: false });
+        return {} as Awaited<ReturnType<typeof oldSave>>;
+      } });
+    try {
+      const next = vi.fn();
+      requestBrowserLeave(next);
+      const first = useUnsavedPromptStore.getState().pending!;
+      const saving = first.onSave();
+      first.onCancel();
+      requestBrowserLeave(vi.fn());
+      const second = useUnsavedPromptStore.getState().pending;
+      finish();
+      await saving;
+      await first.onDontSave();
+      expect(next).not.toHaveBeenCalled();
+      expect(useUnsavedPromptStore.getState().pending).toBe(second);
+    } finally { useCreatorStore.setState({ saveCurrentCharacter: oldSave }); }
   });
 });

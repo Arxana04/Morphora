@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { sectionsFor, useDocument } from '../document/documentStore';
-import { deleteDraftRecord, getTabDraftId, saveDraftRecord } from '../storage/characterDb';
+import { deleteDraftRecord, getTabDraftId, ownDraft, saveDraftRecord } from '../storage/characterDb';
 import { useCreatorStore } from '../store/useCreatorStore';
 import { inMacApp } from './app';
 
@@ -22,34 +22,39 @@ export function requestBrowserLeave(next: () => void): void {
     return;
   }
 
+  let saving = false;
+  const current = () => useUnsavedPromptStore.getState().pending === prompt;
   const close = () => useUnsavedPromptStore.setState({ pending: null });
-
-  useUnsavedPromptStore.setState({
-    pending: {
-      characterName: config.name.trim() || 'Untitled character',
-      onSave: async () => {
-        try {
-          await saveCurrentCharacter();
-          if (useCreatorStore.getState().hasUnsavedChanges || !useUnsavedPromptStore.getState().pending) return;
-          close();
-          next();
-        } catch (err) {
-          useCreatorStore
-            .getState()
-            .setErrorMessage(err instanceof Error ? err.message : 'Failed to save character.');
-        }
-      },
-      onDontSave: async () => {
-        await deleteDraftRecord(getTabDraftId());
-        useCreatorStore.setState({ hasUnsavedChanges: false });
+  const prompt: PendingLeavePrompt = {
+    characterName: config.name.trim() || 'Untitled character',
+    onSave: async () => {
+      if (!current() || saving) return;
+      saving = true;
+      try {
+        await saveCurrentCharacter();
+        if (!current() || useCreatorStore.getState().hasUnsavedChanges) return;
         close();
         next();
-      },
-      onCancel: () => {
-        close();
-      },
+      } catch (err) {
+        if (current()) useCreatorStore.getState().setErrorMessage(
+          err instanceof Error ? err.message : 'Failed to save character.',
+        );
+      } finally { saving = false; }
     },
-  });
+    onDontSave: async () => {
+      if (!current() || saving) return;
+      close();
+      next();
+      // Library / import may only open a picker. The original stays dirty
+      // until a replacement actually loads or the user leaves the studio.
+      if (!useCreatorStore.getState().hasEnteredStudio) {
+        useCreatorStore.setState({ hasUnsavedChanges: false });
+        await deleteDraftRecord(getTabDraftId());
+      }
+    },
+    onCancel: () => { if (current()) close(); },
+  };
+  useUnsavedPromptStore.setState({ pending: prompt });
 }
 
 let started = false;
@@ -57,6 +62,7 @@ let started = false;
 export function startBrowserDrafts(): () => void {
   if (inMacApp() || started) return () => {};
   started = true;
+  const releaseDraft = ownDraft();
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   let hadUnsavedInStudio = false;
@@ -129,6 +135,7 @@ export function startBrowserDrafts(): () => void {
   scheduleDraft();
 
   return () => {
+    releaseDraft();
     started = false;
     cancelTimer();
     window.removeEventListener('beforeunload', onBeforeUnload);

@@ -52,7 +52,7 @@ import {
   saveCharacterRecord,
   savedSections,
 } from '../storage/characterDb';
-import { adoptSections } from '../document/documentStore';
+import { adoptSections, useDocument } from '../document/documentStore';
 
 const violetTwins = () => ({ assetId: 'anya_low_twins', assetVersion: '1.0.0' });
 
@@ -882,13 +882,14 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
 
   saveCurrentCharacter: async () => {
     const savedConfig = get().config;
+    const sections = useDocument.getState().byCharacter[savedConfig.characterId];
     // Dev builds keep an applied Mesh Sculpt with the saved project.
     const sculpt = import.meta.env.DEV
       ? (await import('../mesh-sculpt/useSculptStore')).useSculptStore.getState().appliedByCharacter[savedConfig.characterId]
       : undefined;
     const record = await saveCharacterRecord(savedConfig, sculpt);
     // Edits made while the save was in flight are still unsaved.
-    if (get().config === savedConfig) {
+    if (get().config === savedConfig && useDocument.getState().byCharacter[savedConfig.characterId] === sections) {
       set({ hasUnsavedChanges: false });
       await deleteDraftRecord(getTabDraftId());
     }

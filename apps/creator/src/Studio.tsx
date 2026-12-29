@@ -126,19 +126,19 @@ const Studio: React.FC = () => {
   useEffect(() => startBrowserDrafts(), []);
 
   const pendingLeave = useUnsavedPromptStore((s) => s.pending);
+  const leaveDialog = useRef<HTMLDialogElement>(null);
   const saveButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!pendingLeave) return;
+    const dialog = leaveDialog.current;
+    if (!pendingLeave || !dialog) return;
+    const opener = document.activeElement;
+    dialog.showModal();
     saveButtonRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        pendingLeave.onCancel();
-      }
+    return () => {
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
   }, [pendingLeave]);
 
   // Leaving the studio stops playback and closes the developer tools.
@@ -260,7 +260,7 @@ const Studio: React.FC = () => {
         void saveCurrentCharacter().catch((err) => useCreatorStore.getState().setErrorMessage(err instanceof Error ? err.message : String(err)));
         return;
       }
-      if (document.querySelector('dialog[open]')) return;
+      if (useUnsavedPromptStore.getState().pending || document.querySelector('dialog[open]')) return;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -485,13 +485,13 @@ const Studio: React.FC = () => {
       {modal === 'import' && <ImportModal onClose={() => setModal(null)} />}
       {modal === 'export' && <ExportModal onClose={() => setModal(null)} />}
       {pendingLeave && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
-          <div
-            role="dialog"
+        <dialog
+            ref={leaveDialog}
+            onCancel={event => { event.preventDefault(); pendingLeave.onCancel(); }}
             aria-modal="true"
             aria-labelledby="unsaved-changes-title"
             data-testid="unsaved-changes-dialog"
-            className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#110F18] p-5 shadow-2xl shadow-black/60 text-[#F5F3FB] space-y-4"
+            className="m-auto backdrop:bg-black/65 backdrop:backdrop-blur-xs w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#110F18] p-5 shadow-2xl shadow-black/60 text-[#F5F3FB] space-y-4"
           >
             <div className="space-y-1.5">
               <h2 id="unsaved-changes-title" className="text-sm font-semibold">
@@ -528,8 +528,7 @@ const Studio: React.FC = () => {
                 Save
               </button>
             </div>
-          </div>
-        </div>
+        </dialog>
       )}
       {search && hasEnteredStudio && (
         <StudioSearch
