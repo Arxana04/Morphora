@@ -181,6 +181,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
     <button
       type="button"
       title="Rename"
+      aria-label={`Rename ${rec.config.name}`}
       onClick={() => {
         setRenamingId(rec.id);
         setRenameText(rec.config.name);
@@ -194,6 +195,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
     <button
       type="button"
       title="Duplicate"
+      aria-label={`Duplicate ${rec.config.name}`}
       onClick={() => void duplicateSavedCharacter(rec.id)}
       className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
     >
@@ -204,6 +206,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
     <button
       type="button"
       title="Delete"
+      aria-label={`Delete ${rec.config.name}`}
       onClick={() =>{
         setReturnFocusId(null);
          setConfirmingId(rec.id);
