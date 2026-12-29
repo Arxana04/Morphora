@@ -21,8 +21,16 @@ const use = (page: Page) => page.evaluate(async () => {
   const [{ getEngine }, { SoftwareStage }, { getActiveCharacterInstance }, { sampleSide, moves }] = await Promise.all(['/src/engine/index.ts', '/src/outline/softwareStage.ts', '/src/runtime/runtimeBridge.ts', '/@id/@character-studio/mo-engine'].map(load));
   const [engine, again] = await Promise.all([getEngine(), getEngine()]), stage = new SoftwareStage(getActiveCharacterInstance(), 0, engine);
   const figure = stage.mask({ x: 0, y: 0.9, z: 0, half: 1.1 }, 'figure', { size: 256 }) as Uint8Array, tissue = engine.createTissueSolver([sampleSide(-1), sampleSide(1)]);
+  // Compare both engines on the very same animated pose. Independent tabs
+  // reach the greeting at different times, even for the same character.
+  const referenceStage = new SoftwareStage(getActiveCharacterInstance(), 0);
+  const reference = referenceStage.mask({ x: 0, y: 0.9, z: 0, half: 1.1 }, 'figure', { size: 256 }) as Uint8Array;
+  const identical = figure.length === reference.length && figure.every((v, i) => v === reference[i]);
+  const pixels = figure.reduce((s, v) => s + v, 0);
+  stage.dispose();
+  referenceStage.dispose();
   for (let i = 0; i < 60; i++) { const { position, rotation } = moves.walk(i / 60); tissue.advance(position, rotation, i ? 1 / 60 : 0); }
-  return { kind: engine.kind as string, once: engine === again, pixels: figure.reduce((s, v) => s + v, 0), front: Array.from(tissue.output.slice(6, 9) as Float64Array) };
+  return { kind: engine.kind as string, once: engine === again, pixels, identical, front: Array.from(tissue.output.slice(6, 9) as Float64Array) };
 });
 
 test('the studio works the same with the Rust module and without it', async ({ page, context }) => {
@@ -38,7 +46,9 @@ test('the studio works the same with the Rust module and without it', async ({ p
   const without = await openStudio(blocked), script = await use(blocked);
   expect(without.fetched).toHaveLength(1);
   expect(script.kind).toBe('script');
-  expect(script.pixels).toBe(rust.pixels);
+  expect(script.pixels).toBeGreaterThan(3000);
+  expect(rust.identical).toBe(true);
+  expect(script.identical).toBe(true);
   script.front.forEach((v, i) => expect(v).toBeCloseTo(rust.front[i]!, 9));
   expect([...errors, ...without.errors]).toEqual([]);
 });
