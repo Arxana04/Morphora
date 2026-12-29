@@ -719,7 +719,7 @@ export const SculptInspector: React.FC = () => {
               <p>Refined level {session.geometry.sourceGeometry.userData.sculptRevision.level}. Discard to return to the applied version.</p> :
               <>
               <div className="grid grid-cols-2 gap-1 py-2">{regions.map(r=><label key={r}><input type="checkbox" checked={selected.includes(r)} onChange={()=>setSelected(selected.includes(r)?selected.filter(a=>a!==r):[...selected,r])}/> {r}</label>)}</div>
-              <select value={level} onChange={e=>setLevel(e.target.value==='1'?1:2)}><option value="1">1 · Refined</option><option value="2">2 · Detailed</option></select>
+              <select aria-label="Refinement level" value={level} onChange={e=>setLevel(e.target.value==='1'?1:2)}><option value="1">1 · Refined</option><option value="2">2 · Detailed</option></select>
               <p>Starts a new undo history. Layers and masks transfer. Save a preset first to retain the original edits.</p>
               <button disabled={!selected.length} onClick={()=>{try{s.set({candidate:session.refineSnapshot({level,regions:selected})})}catch(error){s.set({statusBanner:String(error)})}}}>Create candidate</button>
               </>}

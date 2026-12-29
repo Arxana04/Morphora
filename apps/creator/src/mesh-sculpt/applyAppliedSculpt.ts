@@ -1,3 +1,4 @@
+import { AttachmentAdaptation, releaseAttachments } from './AttachmentAdaptation';
 import {refine, fingerprint} from './QuadRevision';
 import { recordBindLayers } from '@character-studio/cloth-engine';
 import { sculptReference } from './SculptPersistence';
@@ -24,12 +25,18 @@ export function applySculptSnapshotToInstance(
   const bodyMesh = findPrimaryBodyMesh(instance.object3D);
   if (!bodyMesh) return false;
 
-  // Reject stale candidates before releasing an existing applied rig.
   const canonical = instance.bodyReference?.sources.get(bodyMesh);
-  if(!canonical)return false;
-  let source=canonical;
-  if (snapshot?.refinement && snapshot.validationStatus !== 'red') {
-    if(snapshot.sourceAssetId!==instance.config.body.assetId||snapshot.sourceAssetVersion!==instance.config.body.assetVersion||snapshot.reference!==sculptReference(instance))return false;
+  if (!canonical) return false;
+  let source = canonical;
+  // A changed body invalidates a previously applied sculpt. An invalid
+  // replacement for the same body must leave the applied revision intact.
+  if (snapshot && (
+    snapshot.sourceAssetId !== instance.config.body.assetId ||
+    snapshot.sourceAssetVersion !== instance.config.body.assetVersion ||
+    snapshot.reference !== sculptReference(instance) ||
+    snapshot.validationStatus === 'red'
+  )) snapshot = null;
+  if (snapshot?.refinement) {
     try {
       source = refine(canonical, snapshot.sourceAssetId, snapshot.refinement).g;
     } catch {
@@ -41,13 +48,8 @@ export function applySculptSnapshotToInstance(
     }
   }
   RigAdaptation.release(instance);
-  if (
-    !snapshot ||
-    snapshot.sourceAssetId !== instance.config.body.assetId ||
-    snapshot.sourceAssetVersion !== instance.config.body.assetVersion ||
-    snapshot.reference !== sculptReference(instance) ||
-    snapshot.validationStatus === 'red'
-  ) {
+  if (!snapshot) {
+    releaseAttachments(instance.object3D);
     // If mesh had isolated geometry from a prior sculpt, restore source template geometry
     const srcGeo = bodyMesh.userData.__sculptSourceGeometry as import('three').BufferGeometry | undefined;
     if (srcGeo && bodyMesh.geometry === bodyMesh.userData.__sculptIsolatedGeometry && bodyMesh.geometry !== srcGeo) {
@@ -92,6 +94,7 @@ export function applySculptSnapshotToInstance(
     weights.applySerializedWeights(snapshot.skinWeightCorrections);
   }
 
+  new AttachmentAdaptation(instance, geo).synchronize(snapshot.anatomicalParams);
   recordBindLayers(geo.editableGeometry, snapshot.layers);
   new GarmentFitBridge(instance, geo, new GeometryRevisionManager()).updatePositions();
   return true;

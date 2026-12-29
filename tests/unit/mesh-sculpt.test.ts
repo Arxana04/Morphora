@@ -1,3 +1,4 @@
+import { computeAnatomicalDeformationDeltas } from '../../apps/creator/src/mesh-sculpt/AnatomicalDeformer';
 import * as fs from 'node:fs';
 import { createLocalAssetLoader, spawnAlexV2, spawnAnyaV2, DEFAULT_BRUSH, DEFAULT_SYM } from '../fixtures/sculpt-setup';
 import { SculptBridge, revision } from '@character-studio/cloth-engine';
@@ -485,6 +486,8 @@ describe.each([
       const glb = await exportCharacterGlb(actor);
       expect((await validateExportedGlb(glb.buffer)).valid).toBe(true);
       expect(original.attributes.position!.count).toBe(base.geometry.vertexCount);
+      expect(applySculptSnapshotToInstance(actor, { ...saved, reference: 'obsolete' })).toBe(false);
+      expect(refined.bodyMesh.geometry.attributes.position!.count).toBe(base.geometry.vertexCount);
       if (process.env.MESH_REVIEW)
         fs.writeFileSync(
           process.env.MESH_REVIEW + '/' + name + '-metrics.json',
@@ -506,3 +509,37 @@ describe.each([
     }
   }, 90000);
 });
+
+it('keeps authored volumes, attachment bases and session masks independent of the preview', async () => {
+  const { registry, loader } = createLocalAssetLoader();
+  const actor = await spawnAlexV2(registry, loader);
+  const socket = new THREE.Group();
+  socket.name = 'Attachment_hair_test';
+  actor.object3D.add(socket);
+  try {
+    const session = new SculptSession(actor);
+    const pose = captureBoneSnapshot(actor.allBones);
+    const deltas = () => computeAnatomicalDeformationDeltas(session.geometry, actor.boneMap, { pecLeft: 3, biceps: 5 });
+    const neutral = deltas();
+    expect(neutral.some(v => v !== 0)).toBe(true);
+    applyDebugPose('armsRaised', actor.boneMap, pose);
+    expect(deltas().every((value, i) => value === neutral[i])).toBe(true);
+    restoreBoneSnapshot(pose);
+    const initial = session.mask.weights.slice();
+    const preset = session.buildPresetRecord('Paint', 'preset');
+    preset.mask = Array.from(initial, () => 0.35);
+    session.loadPreset(preset);
+    expect(session.mask.weights[0]).toBeCloseTo(0.35);
+    session.performReset({scope:'sessionStart'});
+    expect(session.mask.weights.every((value,i) => value === initial[i])).toBe(true);
+    session.attachmentAdaptation.synchronize({ headWidth: 8 });
+    const width = socket.scale.x;
+    expect(width).toBeGreaterThan(1);
+    session.dispose(false);
+    const replacement = new SculptSession(actor);
+    replacement.attachmentAdaptation.synchronize({ headWidth: 8 });
+    expect(socket.scale.x).toBe(width);
+    replacement.dispose(true);
+    expect(socket.scale.x).toBe(1);
+  } finally { actor.dispose(); }
+}, 30000);

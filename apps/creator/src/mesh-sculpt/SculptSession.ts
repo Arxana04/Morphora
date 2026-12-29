@@ -121,6 +121,7 @@ export class SculptSession {
 
   private editorState(): EditorState {
     return {
+      mask: this.mask.weights.slice(),
       params: this.getAnatomicalParams(),
       weights: this.weightAdaptation.serializeModifiedWeights(),
       rig: this.rigAdaptation.getAppliedCorrections(),
@@ -1017,7 +1018,7 @@ export class SculptSession {
     const beforeActiveId = this.layers.getActiveLayerId();
     const beforeState = this.editorState();
 
-    if(preset.mask){beforeState.mask=this.mask.weights.slice();this.mask.restorePaint(preset.mask);}
+    if (preset.mask) this.mask.restorePaint(preset.mask);
     this.layers.deserializeSparse(preset.layers);
     this.anatomyLayerId = preset.anatomyLayerId;
     this.layers.setActiveLayer(preset.activeLayerId);
@@ -1040,7 +1041,7 @@ export class SculptSession {
         {
           kind: 'layerStackSnapshot',
           beforeState,
-          afterState: {...this.editorState(), mask:preset.mask?this.mask.weights.slice():undefined},
+          afterState: this.editorState(),
           beforeLayers,
           beforeActiveId,
           afterLayers: this.layers.cloneAllLayers(),

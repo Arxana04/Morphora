@@ -115,15 +115,18 @@ export function computeAnatomicalDeformationDeltas(
   if (activeEntries.length === 0) return out;
 
   const mesh = geometry.mesh;
-  mesh.updateWorldMatrix(true, false);
-  const invMesh = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
+  const skinned = mesh as THREE.SkinnedMesh;
+  const bones = skinned.skeleton?.bones ?? [];
+  const inverseBind = skinned.bindMatrix?.clone().invert();
   const invScale = 1 / Math.max(0.1, geometry.getCharacterScale());
 
   const bpBind = (name: HumanoidBoneName, fallback: [number, number, number]): THREE.Vector3 => {
     const b = boneMap[name];
-    if (!b) return new THREE.Vector3(...fallback);
-    b.updateWorldMatrix(true, false);
-    return b.getWorldPosition(new THREE.Vector3()).applyMatrix4(invMesh);
+    // Geometry deltas are in mesh bind space. Preview transforms must not
+    // enter the authored layer, even while the user inspects a raised arm.
+    const inverse = b && skinned.skeleton?.boneInverses[bones.indexOf(b)];
+    if (!inverse || !inverseBind) return new THREE.Vector3(...fallback);
+    return new THREE.Vector3().setFromMatrixPosition(inverse.clone().invert()).applyMatrix4(inverseBind);
   };
 
   const pos = geometry.originalBindPositions;
@@ -151,8 +154,7 @@ export function computeAnatomicalDeformationDeltas(
 
   const si = geometry.editableGeometry.getAttribute('skinIndex');
   const sw = geometry.editableGeometry.getAttribute('skinWeight');
-  const skinned = geometry.mesh as THREE.SkinnedMesh;
-  const bones = skinned.skeleton?.bones ?? [];
+
 
   const getDominantBone = (vi: number): string => {
     if (!si || !sw || bones.length === 0) return '';

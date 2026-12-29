@@ -2,7 +2,7 @@
   "base": 7065,
   "vertices": 9560,
   "triangles": 18774,
-  "candidateMs": 889,
+  "candidateMs": 464,
   "issues": [
     {
       "id": "val_source_degen",
