@@ -1,0 +1,1004 @@
+{
+  "body": "body_male_alex_v2",
+  "preset": "male_lean",
+  "weightResidual": 5.960464477539063e-8,
+  "bones": [
+    {
+      "name": "Root",
+      "parent": "Scene",
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ],
+      "local": [
+        0,
+        0,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "Hips",
+      "parent": "Root",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        0.9165,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "Spine",
+      "parent": "Hips",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        0.1,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "Chest",
+      "parent": "Spine",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        0.18,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "Neck",
+      "parent": "UpperChest",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        0.14,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "Head",
+      "parent": "Neck",
+      "scale": [
+        1.12,
+        1.12,
+        1.12
+      ],
+      "local": [
+        0,
+        0.024,
+        0
+      ],
+      "inverseDeterminant": 0.830185423471894
+    },
+    {
+      "name": "Hair",
+      "parent": "Head",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        0.13,
+        0
+      ],
+      "inverseDeterminant": 0.830185423471894
+    },
+    {
+      "name": "Tie0",
+      "parent": "Chest",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        0.18,
+        0.11
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "Tie1",
+      "parent": "Tie0",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.07,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "Tie2",
+      "parent": "Tie1",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.07,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "Tie3",
+      "parent": "Tie2",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.07,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "Tie4",
+      "parent": "Tie3",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.07,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "LeftUpperLeg",
+      "parent": "Hips",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0.08,
+        0,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "LeftLowerLeg",
+      "parent": "LeftUpperLeg",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.418,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "LeftFoot",
+      "parent": "LeftLowerLeg",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.40850000000000003,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "LeftToes",
+      "parent": "LeftFoot",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.06,
+        0.13
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "LeftShoulder",
+      "parent": "UpperChest",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0.06,
+        0.08,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "LeftUpperArm",
+      "parent": "LeftShoulder",
+      "scale": [
+        0.96,
+        0.96,
+        0.96
+      ],
+      "local": [
+        0.12105263157894736,
+        -0.037552631578947615,
+        0
+      ],
+      "inverseDeterminant": 1.3183037048650907
+    },
+    {
+      "name": "LeftLowerArm",
+      "parent": "LeftUpperArm",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0.03886403508771932,
+        -0.281299342105263,
+        0
+      ],
+      "inverseDeterminant": 1.3183037048650907
+    },
+    {
+      "name": "LeftHand",
+      "parent": "LeftLowerArm",
+      "scale": [
+        0.92,
+        0.92,
+        0.92
+      ],
+      "local": [
+        0.026350877192982458,
+        -0.2600000000000001,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "LThumb0",
+      "parent": "LeftHand",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        -0.020000000000000018,
+        -0.039999999999999925,
+        0.049999999999999996
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "LThumb1",
+      "parent": "LThumb0",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "LThumb2",
+      "parent": "LThumb1",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.02499999999999991,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "LIndex0",
+      "parent": "LeftHand",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        -0.003575514874141872,
+        -0.07999999999999996,
+        0.029999999999999995
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "LIndex1",
+      "parent": "LIndex0",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "LIndex2",
+      "parent": "LIndex1",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "LMiddle0",
+      "parent": "LeftHand",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        -0.003575514874141872,
+        -0.07999999999999996,
+        0.01
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "LMiddle1",
+      "parent": "LMiddle0",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "LMiddle2",
+      "parent": "LMiddle1",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "LRing0",
+      "parent": "LeftHand",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        -0.003575514874141872,
+        -0.07999999999999996,
+        -0.01
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "LRing1",
+      "parent": "LRing0",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "LRing2",
+      "parent": "LRing1",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "LLittle0",
+      "parent": "LeftHand",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        -0.003575514874141872,
+        -0.07999999999999996,
+        -0.029999999999999995
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "LLittle1",
+      "parent": "LLittle0",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "LLittle2",
+      "parent": "LLittle1",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RightUpperLeg",
+      "parent": "Hips",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        -0.08,
+        0,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "RightLowerLeg",
+      "parent": "RightUpperLeg",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.418,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "RightFoot",
+      "parent": "RightLowerLeg",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.40850000000000003,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "RightToes",
+      "parent": "RightFoot",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.06,
+        0.13
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "RightShoulder",
+      "parent": "UpperChest",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        -0.06,
+        0.08,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "RightUpperArm",
+      "parent": "RightShoulder",
+      "scale": [
+        0.96,
+        0.96,
+        0.96
+      ],
+      "local": [
+        -0.12105263157894736,
+        -0.037552631578947615,
+        0
+      ],
+      "inverseDeterminant": 1.3183037048650907
+    },
+    {
+      "name": "RightLowerArm",
+      "parent": "RightUpperArm",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        -0.03886403508771932,
+        -0.281299342105263,
+        0
+      ],
+      "inverseDeterminant": 1.3183037048650907
+    },
+    {
+      "name": "RightHand",
+      "parent": "RightLowerArm",
+      "scale": [
+        0.92,
+        0.92,
+        0.92
+      ],
+      "local": [
+        -0.026350877192982458,
+        -0.2600000000000001,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RThumb0",
+      "parent": "RightHand",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0.020000000000000018,
+        -0.039999999999999925,
+        0.049999999999999996
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RThumb1",
+      "parent": "RThumb0",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RThumb2",
+      "parent": "RThumb1",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.02499999999999991,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RIndex0",
+      "parent": "RightHand",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0.003575514874141872,
+        -0.07999999999999996,
+        0.029999999999999995
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RIndex1",
+      "parent": "RIndex0",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RIndex2",
+      "parent": "RIndex1",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RMiddle0",
+      "parent": "RightHand",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0.003575514874141872,
+        -0.07999999999999996,
+        0.01
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RMiddle1",
+      "parent": "RMiddle0",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RMiddle2",
+      "parent": "RMiddle1",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RRing0",
+      "parent": "RightHand",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0.003575514874141872,
+        -0.07999999999999996,
+        -0.01
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RRing1",
+      "parent": "RRing0",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RRing2",
+      "parent": "RRing1",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RLittle0",
+      "parent": "RightHand",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0.003575514874141872,
+        -0.07999999999999996,
+        -0.029999999999999995
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RLittle1",
+      "parent": "RLittle0",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "RLittle2",
+      "parent": "RLittle1",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        -0.025000000000000022,
+        0
+      ],
+      "inverseDeterminant": 1.6929805689419561
+    },
+    {
+      "name": "UpperChest",
+      "parent": "Chest",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        0.08,
+        0
+      ],
+      "inverseDeterminant": 1.1663509051329517
+    },
+    {
+      "name": "LeftEye",
+      "parent": "Head",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0.032,
+        0.075,
+        0.075
+      ],
+      "inverseDeterminant": 0.830185423471894
+    },
+    {
+      "name": "RightEye",
+      "parent": "Head",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        -0.032,
+        0.075,
+        0.075
+      ],
+      "inverseDeterminant": 0.830185423471894
+    },
+    {
+      "name": "Jaw",
+      "parent": "Head",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "local": [
+        0,
+        0.015,
+        0.03
+      ],
+      "inverseDeterminant": 0.830185423471894
+    }
+  ],
+  "sampleTimes": [
+    0.3,
+    0.63,
+    1.27,
+    1.68,
+    0,
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1,
+    1.1,
+    1.2,
+    1.3,
+    1.4,
+    1.5,
+    1.6,
+    1.7,
+    1.8,
+    1.9,
+    2,
+    2.1,
+    2.2,
+    2.3,
+    2.4,
+    2.5
+  ],
+  "findings": [
+    {
+      "ruleId": "presence.identity",
+      "status": "pass",
+      "message": "Maximum residual after releasing the pose in metres",
+      "measuredValue": {
+        "id": "body_male_alex_v2",
+        "drift": 0
+      },
+      "expectedValue": 0.000001
+    },
+    {
+      "ruleId": "presence.motion",
+      "status": "pass",
+      "message": "Maximum displacement component across posed samples",
+      "measuredValue": {
+        "id": "body_male_alex_v2",
+        "peak": 1.0309203018342061
+      }
+    },
+    {
+      "ruleId": "presence.edges",
+      "status": "pass",
+      "message": "Regional edge and triangle area limits.",
+      "measuredValue": {
+        "id": "body_male_alex_v2",
+        "minRatio": 0.8391839320672011,
+        "maxRatio": 1.213467097600799,
+        "edges": 1329210,
+        "minArea": 0.770732689801326,
+        "maxArea": 1.2603865114159274,
+        "p99": 0.10068958751081758
+      }
+    }
+  ]
+}
