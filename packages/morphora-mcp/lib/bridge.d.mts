@@ -10,6 +10,7 @@ export interface AgentBridgeOptions {
   commandTimeoutMs?: number;
   /** Draws one picture (tests replace it). */
   draw?: (options: DrawOptions) => Promise<{ file: string; seconds: number }>;
+  connectLive?: typeof import('./live-job.mjs').ensureLive;
   canDraw?: () => boolean;
   /** Fixed token (tests only). A random one is generated otherwise. */
   token?: string;

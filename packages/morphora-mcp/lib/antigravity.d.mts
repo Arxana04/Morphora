@@ -1,5 +1,4 @@
-export interface DrawOptions {
-  prompt: string;
+export type DrawOptions = ({ prompt: string; liveJob?: never } | { liveJob: string; prompt?: never }) & {
   /** Approved pictures, already inside `folder`. */
   references?: string[];
   folder: string;

@@ -17,6 +17,7 @@ test.describe('Studio home menu', () => {
     const menu = page.getByRole('navigation', { name: 'Studio menu' });
     await expect(menu.getByRole('button')).toHaveText([
       /Create new character/i,
+      '2D Live',
       /Anime models/i,
       /Saved projects/i,
       /Animations/i,

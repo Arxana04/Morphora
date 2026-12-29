@@ -11,6 +11,8 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { exportKit, puppetFormats } from './live-export.mjs';
+import { livePicture, liveStatus } from './live-job.mjs';
 import { drawWithAntigravity, findAgy } from './antigravity.mjs';
 import {
   BRIDGE_PREFIX,
@@ -248,6 +250,44 @@ export function createAgentBridge(options) {
       if (body.ok) entry.resolve(body.result ?? null);
       else entry.reject(Object.assign(new Error(String(body.error ?? 'Studio command failed.')), { status: 422 }));
       return sendJson(res, 200, { ok: true });
+    }
+
+    // Only an explicit request from the local studio can create a Live job.
+    // Holding an agent bridge token does not grant access to generation.
+    if (route === '/live' || route === '/live/export') {
+      const address = req.socket?.remoteAddress ?? '', host = req.headers.host ?? '';
+      if (req.headers['sec-fetch-site'] !== 'same-origin' || !LOOPBACK.has(address) ||
+          !/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(host)) return sendJson(res, 403, { error: 'Forbidden' });
+      if (route === '/live/export') {
+        if (method === 'GET') return sendJson(res,200,puppetFormats());
+        if (method !== 'POST' || req.headers['content-type'] !== 'application/zip') return sendJson(res,415,{error:'Expected a local kit.'});
+        const input = await readBody(req,96*1024*1024);
+        const halt = new AbortController();
+        res.on('close', () => { if (!res.writableEnded) halt.abort(); });
+        try {
+          const file = await exportKit(input,{root,signal:halt.signal});
+          res.writeHead(200,{'Content-Type':'application/zip','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+          res.end(file);
+        } catch(error) {
+          if (!halt.signal.aborted) sendJson(res,422,{error:error?.code?'PuppetLoom could not open this project.':String(error.message).slice(0,320)});
+        }
+        return;
+      }
+      const entry = path.join(path.dirname(options.mcpServerPath), 'morphora-live.mjs');
+      if (method === 'GET') return sendJson(res, 200, await liveStatus(entry));
+      if (method !== 'POST' || req.headers['content-type']?.split(';')[0] !== 'application/json')
+        return sendJson(res, 415, { error: 'Expected a JSON drawing brief.' });
+      const body = await readJson(req, 17 * 1024 * 1024);
+      const halt = new AbortController();
+      res.on('close', () => { if (!res.writableEnded) halt.abort(); });
+      try {
+        const { type, bytes } = await livePicture(body, { entry, signal: halt.signal, draw, connect: options.connectLive });
+        res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+        res.end(bytes);
+      } catch (error) {
+        if (!halt.signal.aborted) throw error?.code ? error : Object.assign(error, { status: error?.status ?? 422 });
+      }
+      return;
     }
 
     // Draws one picture with the user's own Antigravity command. The page asks only after the user allowed it there.

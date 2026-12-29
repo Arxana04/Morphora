@@ -1,3 +1,4 @@
+import { VrmExport } from '../avatars/VrmExport';
 import React, { useEffect, useState } from 'react';
 import { readCharacterJson } from '@character-studio/character-document';
 import { exportCharacterConfigJson } from '@character-studio/character-exporter';
@@ -177,7 +178,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
   );
 };
 
-export const ImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void }> = ({ onClose, onWorkshop }) => {
   const loadNewConfig = useCreatorStore((s) => s.loadNewConfig);
   const [jsonText, setJsonText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -208,6 +209,9 @@ export const ImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   return (
     <ModalWrapper title="Import Character JSON" testId="import-modal" onClose={onClose}>
       <div className="space-y-3">
+        <button type="button" data-testid="import-workshop" className="w-full rounded-lg border border-[#7252ac] bg-[#7c5cff]/10 p-3 text-left text-xs text-[var(--ink)] cursor-pointer" onClick={onWorkshop}>
+          <strong>Avatar workshop</strong><span className="block text-[var(--muted)]">Open a Charakuru VRM, PuppetLoom folder or layered PSD</span>
+        </button>
         <div className="flex items-center justify-between gap-2">
           <label className="text-[11px] text-[#A19CB5]">
             Upload a validated <code className="text-[#B4A2FF]">.json</code> configuration or paste below:
@@ -347,6 +351,8 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             </div>
           )}
         </section>
+
+        <VrmExport ready={readyForGlb} />
 
         {/* Code for a game */}
         <section data-testid="export-code" className="rounded border border-[#2A2638] bg-[#1A1724] p-3 space-y-2">

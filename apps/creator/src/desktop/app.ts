@@ -22,6 +22,9 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
 }
 
 export const app = {
+  live: async (mode:'status'|'draw'|'formats', payload:string) => new TextDecoder().decode(await call<ArrayBuffer>('live_request',{mode,payload})),
+  liveExport: (payload:string) => call<ArrayBuffer>('live_request',{mode:'export',payload}),
+  stopLive: () => call<void>('stop_live'),
   start: () => call<{ opened: OpenedFile | null; recovered: string | null }>('start'),
   /** The file Finder asked for. */
   opened: () => call<OpenedFile | null>('opened'),

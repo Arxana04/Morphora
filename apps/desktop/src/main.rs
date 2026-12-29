@@ -1,6 +1,7 @@
 //! Morphora for Mac. The same studio as the website, with menus, character files and exports of a Mac app.
 mod dialogs;
 mod files;
+mod live;
 mod server;
 
 use serde::Serialize;
@@ -309,12 +310,17 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         _ => format!("The studio files are missing or damaged. Install Morphora again. ({e})"),
     })?;
     let origin = format!("http://127.0.0.1:{port}");
-    app.add_capability(["start", "opened", "open-file", "save-file", "keep", "ask-unsaved", "quit"].iter().fold(
-        CapabilityBuilder::new("studio").local(false).remote(format!("{origin}/*")).window("main"),
-        |c, command| c.permission(format!("allow-{command}")),
-    ))?;
+    app.add_capability(
+        ["start", "opened", "open-file", "save-file", "keep", "ask-unsaved", "quit", "live-request", "stop-live"]
+            .iter()
+            .fold(
+                CapabilityBuilder::new("studio").local(false).remote(format!("{origin}/*")).window("main"),
+                |c, command| c.permission(format!("allow-{command}")),
+            ),
+    )?;
     let downloads = app.clone();
-    WebviewWindowBuilder::new(app, "main", WebviewUrl::External(format!("{origin}/#/studio").parse()?))
+    let route = if studio.join("live-examples/library.json").is_file() { "studio/live" } else { "studio" };
+    WebviewWindowBuilder::new(app, "main", WebviewUrl::External(format!("{origin}/#/{route}").parse()?))
         .title("Morphora")
         .inner_size(1440.0, 900.0)
         .min_inner_size(1024.0, 640.0)
@@ -338,6 +344,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 fn main() {
     let app = tauri::Builder::default()
         .manage(Session::default())
+        .manage(live::LiveJob::default())
         .menu(menu)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "quit" | "close" => close(app),
@@ -355,10 +362,21 @@ fn main() {
                 close(window.app_handle());
             }
         })
-        .invoke_handler(tauri::generate_handler![start, opened, open_file, save_file, keep, ask_unsaved, quit])
+        .invoke_handler(tauri::generate_handler![
+            start,
+            opened,
+            open_file,
+            save_file,
+            keep,
+            ask_unsaved,
+            quit,
+            live::live_request,
+            live::stop_live
+        ])
         .build(tauri::generate_context!())
         .expect("the app settings are part of the app");
     app.run(|app, event| match event {
+        RunEvent::Exit => app.state::<live::LiveJob>().stop(),
         RunEvent::Ready => {
             if let Err(why) = setup(app) {
                 dialogs::ask("Morphora cannot start.", &why.to_string(), &["Quit"]);

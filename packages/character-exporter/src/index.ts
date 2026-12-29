@@ -1,3 +1,7 @@
+import { freezeFit, preparePortrait } from './vrmPortrait.js';
+import { prepareToonColors } from './vrmColors.js';
+import { avatarRestPose, studioVrm } from './vrm.js';
+export { writeVrma, type MotionKey, type MotionBone } from './vrma.js';
 export { updateMovingHair } from './sprintHair.js';
 import { bakeSprintHair } from './sprintHair.js';
 import * as THREE from 'three';
@@ -630,4 +634,21 @@ export async function validateExportedGlb(buffer: ArrayBuffer): Promise<GlbValid
     boundingBoxSize: [size.x, size.y, size.z],
     errors,
   };
+}
+
+export { avatarJson, recolorVrm, type Palette } from './vrm.js';
+
+/** A VRM is a humanoid rest model. Keep motion in the GLB route or a separate VRMA. */
+export async function exportCharacterVrm(instance: CharacterInstance, author: string, toon = true) {
+  const copy = snapshot(instance, { mode: 'review' });
+  let release: (() => void) | undefined, portrait: (() => void) | undefined;
+  try {
+    avatarRestPose(copy.root);
+    freezeFit(copy.root);
+    if (instance.config.appearance.look !== 'realistic') portrait = preparePortrait(copy.root, instance.config.appearance.faceDesign);
+    if (toon) release = prepareToonColors(copy.root);
+    const glb = await new GLTFExporter().parseAsync(copy.root, { binary: true, onlyVisible: true, trs: true });
+    if (!(glb instanceof ArrayBuffer)) throw Error('Expected a binary glTF.');
+    return { ...studioVrm(glb, copy.descriptor.name, author, toon), filename: safeFilename(copy.descriptor.name) + '.vrm' };
+  } finally { release?.(); portrait?.(); copy.dispose(); }
 }

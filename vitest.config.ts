@@ -1,3 +1,4 @@
+import { portablePuppet } from './apps/creator/portablePuppet';
 import path from 'node:path';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +25,7 @@ const packages = [
 ];
 
 export default defineConfig({
+  plugins: [portablePuppet()],
   resolve: {
     alias: [
       // First, because a package name also matches everything below it.

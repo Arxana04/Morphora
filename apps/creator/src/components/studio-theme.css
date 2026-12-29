@@ -32,6 +32,8 @@
 .theme-toggle, .studio-import { color: var(--ink); border-radius: 99px; border: 1px solid var(--line); height: 38px; justify-content: center; }
 .theme-toggle { width: 38px; flex: none; }
 .studio-import { margin-left: auto; padding-inline: 16px; font-size: 14px; }
+.studio-import + .studio-import { margin-left: 0; }
+@media (max-width: 560px) { .studio-import + .studio-import span { display: none; } }
 .theme-toggle:hover, .studio-import:hover { background: var(--panel); border-color: var(--accent); }
 .studio-shell :is(button,a):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .studio-feature { position: relative; isolation: isolate; overflow: hidden; border-radius: 22px; color: white; }
@@ -187,3 +189,8 @@
   & .text-emerald-400 { color: #067353; }
   & [class*="text-amber-300/"] { color: #834200; }
 }
+
+.studio-launch { display: flex; flex-wrap: wrap; gap: 10px; }
+.studio-launch button + button { background: #211538bd; color: #f8f3ff; border: 1px solid #eee2ffa6; backdrop-filter: blur(12px); }
+.studio-launch button + button:hover { background: #443269; }
+@media(max-width: 500px) { .studio-launch button { font-size: 13px; padding: 12px; } }

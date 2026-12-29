@@ -1,6 +1,6 @@
 import { inMacApp } from '../desktop/app';
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, Plus, Upload, FolderOpen, Play, Library, RotateCcw, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Plus, Upload, FolderOpen, Play, Library, Box, ScanFace, RotateCcw, Trash2 } from 'lucide-react';
 import { MorphoraLineMark } from '../brand/MorphoraLogo';
 import { ThemeToggle } from './StudioTheme';
 import { useCreatorStore } from '../store/useCreatorStore';
@@ -18,10 +18,12 @@ interface HomeScreenProps {
   onAnimations: () => void;
   onAnimeModels: () => void;
   onImport: () => void;
+  onLive: () => void;
+  onWorkshop: () => void;
   onOpenSaved: () => void;
 }
 
-export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimations, onAnimeModels, onOpenSaved, onImport }) => {
+export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimations, onAnimeModels, onOpenSaved, onImport, onWorkshop, onLive }) => {
   const saved = useCreatorStore((s) => s.savedCharacters);
   const open = useCreatorStore((s) => s.openSavedCharacter);
   const loadNewConfig = useCreatorStore((s) => s.loadNewConfig);
@@ -89,7 +91,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimation
           <MorphoraLineMark className="vt-brand" /> Morphora
         </a>
         <span className="studio-label">Studio</span>
-        <button className="studio-import" onClick={onImport}><Upload size={15} /> Import JSON</button>
+        <button className="studio-import" onClick={onWorkshop} data-testid="home-workshop" title="Charakuru VRM and PuppetLoom artwork"><Box size={15} /> Avatars</button>
+        <button className="studio-import" aria-label="Import JSON" onClick={onImport}><Upload size={15} /> <span>Import JSON</span></button>
         <ThemeToggle />
       </header>
       <main>
@@ -99,10 +102,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimation
             <div className="studio-cover" aria-hidden="true" />
             <div className="studio-copy">
               <h1>Character studio</h1>
-              <p>Shape a silhouette, style your character and bring it to life in 3D.</p>
+              <p>Design a 3D character or animate a drawing from a description or reference.</p>
+              <div className="studio-launch">
               <button ref={createButton} data-testid="home-create-character" onClick={onCreateNew}>
                 <Plus size={18} /> Create new character
               </button>
+              <button data-testid="home-live" onClick={onLive} title="Describe a character or add a reference">
+                <ScanFace size={18}/> 2D Live
+              </button>
+              </div>
             </div>
           </div>
           <div className="studio-actions">

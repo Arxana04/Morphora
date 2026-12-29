@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'">
+<title>Morphora · Puppet stage</title>
+<style>
+:root{font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:dark;color:#eeeef8;background:#101017;--accent:#baa7ff;--line:#ffffff1e;--muted:#aba9be}
+*{box-sizing:border-box}body{margin:0;min-height:420px;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(180px,1fr) auto;overflow:auto}
+header,footer,nav,.bar,.brand,.tag,.controls{display:flex;align-items:center}header{justify-content:space-between;gap:10px;padding:14px 24px;border-bottom:1px solid var(--line)}
+.brand{gap:11px;font-size:16px;font-weight:680;letter-spacing:-.35px}.brand svg{color:var(--accent);width:26px;height:26px}.brand small{color:var(--muted);font-weight:480;letter-spacing:0;font-size:13px;padding-left:12px;border-left:1px solid #ffffff35}
+button,select{font:inherit;font-size:13px;color:inherit;cursor:pointer}button{padding:9px 14px;white-space:nowrap;border-radius:9px;border:1px solid transparent;background:transparent;transition:background .18s}
+button:hover{background:#ffffff15}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button[aria-pressed=true]{color:#fff;background:#47415e}button:disabled{opacity:.45;cursor:default}
+nav{padding:3px;border:1px solid var(--line);border-radius:12px;background:#191920;gap:2px}nav button{color:#c7c3d7;padding:7px 13px}
+.bar{gap:10px}.tile{border:1px solid var(--line);background:#1f1e29}.icon{padding:9px;width:38px;height:38px;display:grid;place-items:center;line-height:0}svg{width:18px;height:18px}
+main{display:flex;min-height:0;isolation:isolate}.panel{min-width:0;flex:1;position:relative;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 40%,#403952 0%,#29263b 45%,#191822 95%);overflow:hidden}.panel+.panel{border-left:1px solid #ffffff25}
+.panel:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#d0c8ff0a 1px,transparent 1px),linear-gradient(90deg,#d0c8ff0a 1px,transparent 1px);background-size:48px 48px;background-position:center}
+body[data-bg=paper] .panel{background:radial-gradient(ellipse at 50% 34%,#fff 0%,#e3e3ef 100%)}body[data-bg=paper] .panel:before{opacity:0}
+body[data-bg=alpha] .panel{background:repeating-conic-gradient(#31313d 0 25%,#262630 0 50%) 50% / 30px 30px}body[data-bg=alpha] .panel:before{opacity:0}
+canvas{width:100%;height:100%;min-height:0;z-index:1;touch-action:none;cursor:crosshair}
+.tag{position:absolute;top:18px;left:20px;gap:10px;background:#12111dd9;border:1px solid #ffffff20;border-radius:12px;padding:9px 13px;z-index:2;backdrop-filter:blur(14px);pointer-events:none}
+.tag div{display:grid;gap:3px}.tag strong{font-size:15px;letter-spacing:-.15px;max-width:min(27vw,280px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.tag span{font-size:11px;color:#c6c3d4}.tag i{display:block;height:23px;width:3px;border-radius:8px;background:#b4a1ff}.panel+.panel i{background:#7cddd4}
+.shot{position:absolute;bottom:16px;right:20px;z-index:2;color:#f9f8ff;background:#12111dd9;border:1px solid #ffffff20;font-size:12px}.shot:hover{background:#343048}
+footer{display:grid;gap:15px;padding:17px 24px 18px;border-top:1px solid var(--line)}.controls{gap:9px;flex-wrap:wrap;justify-content:space-between}
+#play{padding:10px;background:#c8bbff;color:#221943;display:grid;place-items:center;width:38px;height:38px;border-radius:50%}
+#time{color:#d3cfdf;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}#seek{flex:1;width:80px;min-width:40px;height:4px;accent-color:var(--accent)}
+#speed{padding:8px 5px}select{padding:8px 12px;border:1px solid var(--line);background:#23222f;border-radius:9px}.hint{color:var(--muted);font-size:12px;line-height:1.45;margin:0;max-width:46ch}
+dialog{padding:24px;background:#1b1a25;color:#efecff;width:min(530px,95vw);max-height:85vh;border:1px solid #ffffff30;border-radius:18px}dialog::backdrop{background:#050510a8}dialog h2{font-size:19px;margin:0 0 14px}dialog p{line-height:1.55;color:#cac8d9}pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;font-size:12px}dialog form{text-align:right;margin-top:18px}summary{cursor:pointer}
+[hidden]{display:none!important}#loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#242231;z-index:4;margin:0;padding:15px 20px;border-radius:10px}
+@media(max-width:900px){.brand small,.hint{display:none}button,nav button{padding:8px 10px;font-size:12px}header,footer{padding:11px 13px}.controls{justify-content:center}.tag{top:10px;left:10px;padding:7px 9px}.shot{bottom:10px;right:10px}}
+@media(max-width:620px){#time{font-size:11px}#mode{max-width:88px}#speed{padding:7px 1px;max-width:53px}#seek{min-width:15px}header{flex-wrap:wrap;gap:8px}.brand{font-size:15px}.brand svg{width:22px;height:22px}.brand small{font-size:12px}header nav{order:3;justify-content:center;width:100%}nav button{flex:1;padding:7px 8px}.bar{gap:7px}main{flex-direction:column}.panel+.panel{border-left:0;border-top:1px solid #ffffff25}.tag strong{font-size:13px}.tag span{font-size:10px}.tag i{display:none}.tag{left:6px;top:6px;padding:6px;max-width:45vw}.tag strong{max-width:100%}.shot{font-size:11px;padding:7px;bottom:6px;right:6px}.controls>nav{flex:1}footer{gap:9px;padding-bottom:max(10px,env(safe-area-inset-bottom))}.controls .bar{width:100%}.controls .bar button{flex:1}#play{width:32px;height:32px}#time{font-size:11px}select{font-size:12px;max-width:104px}.controls{gap:7px}}
+@media(max-height:530px){body{min-height:340px}header{padding:6px 12px}footer{padding:7px 10px;gap:6px}main{flex-direction:row}.tag span{display:none}.tag{top:6px;left:6px;padding:6px}.shot{bottom:6px;right:6px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"><path d="M3 23V6l11 11L25 6v17M3 6l11 17L25 6"/></svg>Morphora <small>Puppet stage</small></div>
+ <nav id="cast" aria-label="Characters"></nav>
+ <div class="bar">
+  <select id="background" aria-label="Backdrop"><option value="studio">Studio</option><option value="paper">Paper</option><option value="alpha">Alpha grid</option></select>
+  <button class="tile icon" id="about" aria-label="Model credits and controls" title="Model credits and controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v2"/></svg></button>
+ </div>
+</header>
+<main><p id="loading" role="status">Preparing the stage…</p></main>
+<footer>
+ <div class="bar">
+  <button id="play" aria-label="Pause"><svg viewBox="0 0 20 20" fill="currentColor"><path id="glyph" d="M5 3h3v14H5zm7 0h3v14h-3z"/></svg></button>
+  <input type="range" id="seek" aria-label="Position" min="0" max="1" value="0" step="0.001">
+  <output id="time">0.0 / 0.0 s</output>
+  <select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value=".75">¾×</option><option value="1" selected>1×</option></select>
+  <select id="mode" aria-label="Performance"><option value="take">Performance</option><option value="hello">Greeting</option><option value="pointer">Follow pointer</option><option value="idle">Idle</option><option value="rest">Still</option></select>
+ </div>
+ <div class="controls">
+  <nav id="view" aria-label="Framing"><button data-id="full">Full body</button><button data-id="bust">Portrait</button><button data-id="hands">Greeting</button><button data-id="face">Face</button></nav>
+  <div class="bar" id="expressions"><button class="tile" data-id="t" hidden>T-pose</button><button class="tile" data-id="wink">Wink</button><button class="tile" data-id="laugh">Laugh</button><button class="tile" data-id="nod">Nod</button><button class="tile" data-id="wave">Wave</button></div>
+  <p class="hint" id="hint">Use the space bar to pause. Drag the timeline to inspect a pose.</p>
+ </div>
+</footer>
+<dialog><h2>Character details</h2><div id="details"></div>
+ <p>Use the framing controls to zoom. Follow pointer turns the head toward your mouse or touch. PNG saves the current view with a transparent background.</p>
+ <details><summary>Player licenses</summary><pre><!--LICENSES--></pre></details>
+ <form method="dialog"><button class="tile">Close</button></form>
+</dialog>
+<script type="application/json" id="data"><!--CAST--></script>
+<script>/*PROGRAM*/</script>
+</body>
+</html>

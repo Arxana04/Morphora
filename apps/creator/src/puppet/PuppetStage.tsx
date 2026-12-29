@@ -1,6 +1,6 @@
 import React from 'react';
-import { expressions, Follow, gestures, Idle, PuppetPlayer, type Values } from '@character-studio/puppet';
-import { usePuppet, viewOf } from './session';
+import { blendWave, waveFor, clampValues, Follow, gestures, Idle, PuppetPlayer, type Values } from '@character-studio/puppet';
+import { puppetFace, currentValues, usePuppet, viewOf } from './session';
 
 /** Loudness of the microphone, 0 to 1. The sound is measured here and never stored or sent. */
 function useMicrophone(on: boolean): React.RefObject<number> {
@@ -32,6 +32,7 @@ export const PuppetStage: React.FC = () => {
     holder.append(canvas);
     let player: PuppetPlayer | null = null, frame = 0, last = 0, gone = false, clock = 0, played = 0, playing = 0, idle = new Idle(usePuppet.getState().seed);
     const follow = new Follow();
+    let before: Values = {};
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
       if (!player) return;
@@ -40,25 +41,41 @@ export const PuppetStage: React.FC = () => {
       if (!w || !h) return;
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       if (idle.seed !== s.seed) { idle = new Idle(s.seed); clock = 0; }
-      const target: Values = { ...expressions[s.expression].values, ...s.values };
-      if (s.drive === 'pointer' && pointer.current) {
+      const target: Values = currentValues(s, now);
+      if (puppetFace.current && !s.playhead) {
+        for (const [key,value] of Object.entries(puppetFace.current)) {
+          if (/^(head|eye|brow|mouth|gaze)\./.test(key)) target[key as keyof Values] = value;
+        }
+      }
+      if (!s.playhead && s.drive === 'pointer' && pointer.current) {
         const { x, y } = pointer.current;
         for (const [id, add] of [['head.yaw', 28 * x], ['head.pitch', 18 * y], ['gaze.x', x], ['gaze.y', y], ['body.yaw', 7 * x]] as const) target[id] = (target[id] ?? 0) + add;
       }
-      if (s.gesture) {
-        if (s.gesture.count !== playing) { playing = s.gesture.count; played = 0; }
+      if (!s.playhead && s.microphone) target['mouth.open'] = Math.max(target['mouth.open'] ?? 0, 0.75 * voice.current!);
+      const full = clampValues(target,puppet.header.limits);
+      const now_ = { ...follow.towards(full, s.playhead || s.drive === 'sliders' ? 10 : seconds) };
+      if (!s.playhead && s.drive !== 'sliders') for (const [id, v] of Object.entries(idle.at(clock)) as [keyof Values, number][]) now_[id] = id.startsWith('eye') ? Math.max(now_[id] ?? 0, v) : (now_[id] ?? 0) + v;
+      if (!s.playhead && s.gesture) {
+        if (s.gesture.count !== playing) {
+          before = { ...player.values };
+          playing = s.gesture.count;
+          played = 0;
+        }
         const { at, seconds: length } = gestures[s.gesture.id];
-        for (const [id, v] of Object.entries(at(played)) as [keyof Values, number][]) target[id] = (target[id] ?? 0) + v;
-        if ((played += seconds) > length) usePuppet.setState({ gesture: null });
+        if (s.gesture.id === 'wave') {
+          Object.assign(now_, blendWave(now_, before, waveFor(puppet, played), played));
+        } else {
+          for (const [id,v] of Object.entries(at(played)) as [keyof Values,number][]) {
+            now_[id] = (now_[id] ?? 0) + v;
+          }
+        }
+        if (played >= length) usePuppet.setState({gesture:null});
+        played = Math.min(length, played + seconds);
       }
-      if (s.microphone) target['mouth.open'] = Math.max(target['mouth.open'] ?? 0, 0.75 * voice.current!);
-      const full = { 'head.yaw': 0, 'head.pitch': 0, 'head.roll': 0, 'body.yaw': 0, 'body.lean': 0, 'body.breath': 0, 'gaze.x': 0, 'gaze.y': 0, 'eye.left': 0, 'eye.right': 0, 'brow.up': 0, 'brow.down': 0, 'mouth.open': 0, 'mouth.smile': 0, 'mouth.frown': 0, 'mouth.o': 0, 'mouth.press': 0, 'arm.left': 0, 'arm.right': 0, 'elbow.left': 0, 'elbow.right': 0, ...target };
-      const now_ = { ...follow.towards(full, s.drive === 'sliders' ? 10 : seconds) };
-      if (s.drive !== 'sliders') for (const [id, v] of Object.entries(idle.at(clock)) as [keyof Values, number][]) now_[id] = id.startsWith('eye') ? Math.max(now_[id] ?? 0, v) : (now_[id] ?? 0) + v;
       const view = viewOf(puppet, s.frame), shape = w / h, { left, right } = puppet.header.canvas;
       // On a narrow stage the whole width still fits.
       player.view = { ...view, height: Math.max(view.height, (s.frame === 'body' ? right - left : view.height * 0.8) / shape) };
-      player.physics = s.physics; player.values = now_; player.draw(seconds);
+      player.physics = s.physics && s.playhead?.started !== null; player.values = now_; player.draw(seconds);
     };
     PuppetPlayer.open(canvas, puppet).then((p) => { if (gone) p.dispose(); else player = p; }).catch((e: unknown) => usePuppet.setState({ error: e instanceof Error ? e.message : String(e) }));
     frame = requestAnimationFrame(draw);
