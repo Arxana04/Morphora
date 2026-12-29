@@ -809,10 +809,14 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         .filter(([name]) => name in this.config!.body.morphs).map(([, i]) => i));
       first.forEach((value, i) => { if (!shape.has(i)) live[i] = value; });
     }
+    // Sample the unprojected skin, then restore the displayed performance.
+    const projected = this.projected.length > 0;
+    if (projected) this.releaseProjection();
     try {
       return new HairField(hairSurface(meshes, head, rest));
     } finally {
       meshes.forEach((mesh, i) => mesh.morphTargetInfluences?.splice(0, now[i]!.length, ...now[i]!));
+      if (projected) this.holdPose(...this.lastPose);
     }
   }
 

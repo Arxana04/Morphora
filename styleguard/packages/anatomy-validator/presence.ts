@@ -1,3 +1,5 @@
+const jointRegion = (name: string) => /shoulder|elbow|wrist|jaw|knee|hip|ankle/i.test(name)
+
 function measure(
   ruleId: string,
   status: 'pass' | 'fail',
@@ -69,6 +71,7 @@ export function animatedSurface(
       w = p[c + 2]! - p[a + 2]!
     return [y * w - z * v, z * u - x * w, x * v - y * u] as const
   }
+  const joints = neutral.regions?.map(jointRegion)
   for (const [frame, f] of frames.entries()) {
     const fail = (kind: string, i: number, region: string, value: number, limits: number[]) => {
       const key = kind + region
@@ -94,7 +97,8 @@ export function animatedSurface(
       const a = f.indices[i]! * 3,
         b = f.indices[i % 3 === 2 ? i - 2 : i + 1]! * 3
       const region = neutral.regions?.[a / 3] ?? 'surface'
-      const joint = /shoulder|elbow|wrist|jaw|knee|hip|ankle/i.test(region)
+      const end = neutral.regions?.[b / 3] ?? 'surface'
+      const joint = joints?.[a / 3] && joints[b / 3]
       const lo = joint ? 0.6 : 0.8,
         hi = joint ? 1.5 : 1.25
       if (i % 3 === 0) {
@@ -107,11 +111,13 @@ export function animatedSurface(
           maxArea = Math.max(maxArea, ratio)
           // A triangle crossing a boundary must satisfy all three regions,
           // regardless of which corner the exporter listed first.
-          const regions = [a, b, c].map(k => neutral.regions?.[k / 3] ?? 'surface').sort()
-          const strict = regions.some(r => !/shoulder|elbow|wrist|jaw|knee|hip|ankle/i.test(r))
+          const strict = !joint || !joints?.[c / 3]
           const min = strict ? 0.8 ** 2 : 0.6 ** 2
           const max = strict ? 1.25 ** 2 : 1.5 ** 2
-          if (ratio < min || ratio > max) fail('area', i, regions.join('/'), ratio, [min, max])
+          if (ratio < min || ratio > max) {
+            const regions = [region, end, neutral.regions?.[c / 3] ?? 'surface'].sort()
+            fail('area', i, regions.join('/'), ratio, [min, max])
+          }
           if (f.transportedNormals) {
             const dot = n.reduce((s, v, k) => s + v * f.transportedNormals![i + k]!, 0)
             if (!(dot > 0)) fail('inversion', i, region, dot, [0])
@@ -121,7 +127,7 @@ export function animatedSurface(
       const before = distance(base, a, b)
       if (before < 1e-7) continue
       const ratio = distance(f.positions, a, b) / before
-      if (ratio < lo || ratio > hi) fail('strain', i, region, ratio, [lo, hi])
+      if (ratio < lo || ratio > hi) fail('strain', i, [region, end].sort().join('/'), ratio, [lo, hi])
       minRatio = Math.min(minRatio, ratio)
       maxRatio = Math.max(maxRatio, ratio)
       strains.push(Math.abs(ratio - 1))

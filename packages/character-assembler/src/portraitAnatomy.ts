@@ -37,11 +37,12 @@ export function portraitAnatomy(
   body: string,
   head: string,
   design: FaceDesign = neutralFace(),
-  composed = false,
+  alexComposed = false,
 ) {
   const anya = body === 'body_female_anya_v2';
   if ((!anya && body !== 'body_male_alex_v2') || head !== 'original')
     return { supported: false as const, body, head };
+  const composed = !anya && alexComposed;
   const plan = planFace(design);
   function place(p: Placement, x: number, y: number, mirror = false) {
     const [a, b, c, d] = p.inverse;

@@ -628,6 +628,7 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
     if (!instance || !materialMgrRef.current || !characterMount.current) return;
     const state = useAnatomyStore.getState();
 
+    let reviewPose: string | undefined;
     const syncReview = () => instance.object3D.traverse(node => {
       if (node instanceof THREE.SkinnedMesh) materialMgrRef.current?.syncEditedPositions(node);
     });
@@ -637,6 +638,7 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
       const expression=state.reviewCue==='friendlyWave'?'cheerfulSmile':state.reviewCue==='tilt'?'curious':'softSmile';
       const pose=perform({gesture:state.reviewCue,expression,intensity:.9},t,t,'rest',1,1,id,instance.rig);
       instance.pose(pose);
+      reviewPose = state.reviewCue + '/' + t;
       syncReview();
       review.current=true;
       const mesh=findPrimaryBodyMesh(instance.object3D);
@@ -854,6 +856,8 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
     // 7. Build style key to avoid recreating materials/overlays unnecessarily
     const styleKey = JSON.stringify({
       m: state.mode,
+      reviewPose: state.crossSectionEnabled || ['deformation','clothing','normals','symmetry','morphDisplacement'].includes(state.mode)
+        ? reviewPose : undefined,
       h: state.hiddenMeshes,
       cv: state.categoryVisibility,
       ao: state.clayAOEnabled,

@@ -170,6 +170,8 @@ it.each(['male', 'female'] as const)(
       character.dispose();
     }
   },
+  // Load a full rig and evaluate all vertices and edges across 30 poses.
+  30_000,
 );
 
 it('cancels a queued reaction and preserves the activity callback for cleanup', () => {
@@ -266,6 +268,7 @@ it('groups speech sounds, seals bilabials and separates cheek lift from inflatio
 
 it('rebinds portrait contacts to design changes and reports unknown heads', () => {
   const a = portraitAnatomy(pickerBodies.female, 'original');
+  expect(portraitAnatomy(pickerBodies.female, 'original', undefined, true)).toEqual(a);
   const b = portraitAnatomy(pickerBodies.female, 'original', {
     ...neutralFace(),
     mouthWidth: 1,
@@ -315,4 +318,18 @@ it('returns to resting wrist and keeps chest release continuous', () => {
   const before = gestures.handToChest(1.599).rightLowerArm!.flex!;
   const after = gestures.handToChest(1.601).rightLowerArm!.flex!;
   expect(Math.abs(after - before)).toBeLessThan(1);
+});
+
+it('applies the stricter strain limit in both directions at a regional boundary', () => {
+  for (const order of [[0,1,2], [0,2,1]]) {
+    const rest = {
+      indices: new Uint32Array(order),
+      positions: new Float32Array([0,0,0, .01,0,0, 0,.1,0]),
+      regions: ['LeftElbow','LeftUpperArm','LeftUpperArm'],
+    };
+    const frame = { ...rest, positions: rest.positions.slice() };
+    frame.positions[3] = .014;
+    const findings = animatedSurface('boundary', rest, [frame], rest);
+    expect(findings.some(f => f.ruleId === 'presence.strain' && f.status === 'fail')).toBe(true);
+  }
 });
