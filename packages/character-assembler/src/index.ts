@@ -754,6 +754,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     else delete this.config.appearance.faceDesign;
     const moved = this.shapeFace(parsed, refit);
     this.paintFace(parsed);
+    if (this.lastPose[0] && isPerformance(this.lastPose[0])) this.holdPose(...this.lastPose);
     if (!moved) return;
     invalidateSkinnedBounds(this.bodyInstance.scene);
     // The neck carries collars, so generated clothing is measured again.
@@ -1305,9 +1306,11 @@ export class ModularCharacterAssembler implements CharacterAssembler {
         if(!(node instanceof THREE.SkinnedMesh))return;
         applyPoseCorrectives(node);
         if(!performing)return;
-        const owned=ownedGeometry(asset);
-        // The visibility service owns masked copies, including index changes.
-        if(asset!==this.bodyInstance && !owned.includes(node.geometry))owned.push(node.geometry=node.geometry.clone());
+        // The visibility service owns the masked body. Isolate clothing once per asset.
+        if (asset !== this.bodyInstance) {
+          const owned = ownedGeometry(asset);
+          if (!owned.includes(node.geometry)) owned.push(node.geometry = node.geometry.clone());
+        }
         const restore=projectSkin(node);
         if(restore)this.projected.push(restore);
       });
@@ -1431,7 +1434,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     }
     this.reference.locals.set(this.rootGroup,this.rootGroup.matrix.clone());
     if (hair) this.boneMap.Head?.add(hair);
-    this.rig?.apply(...this.lastPose);
+    this.holdPose(...this.lastPose);
   }
 
   private buildInstanceHandle(): CharacterInstance {
@@ -1587,10 +1590,15 @@ export class ModularCharacterAssembler implements CharacterAssembler {
   }
 }
 
+const geometryByAsset = new WeakMap<AcquiredAssetInstance, THREE.BufferGeometry[]>();
 function ownedGeometry(asset: AcquiredAssetInstance) {
+  const existing = geometryByAsset.get(asset);
+  if (existing) return existing;
   const owned: THREE.BufferGeometry[] = [];
+  geometryByAsset.set(asset, owned);
   const release = asset.release;
   asset.release = () => {
+    geometryByAsset.delete(asset);
     for (const geometry of owned.splice(0)) geometry.dispose();
     release();
   };

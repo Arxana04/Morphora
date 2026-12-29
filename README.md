@@ -16,7 +16,7 @@
 <br>
 <a href="https://woc.codesocial.tech"><img src="https://img.shields.io/badge/Winter_of_Code_Social-2026-8C9CFF?style=for-the-badge" alt="Winter of Code Social 2026"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7C5CFF?style=for-the-badge" alt="MIT licence"></a>
-<img src="https://img.shields.io/badge/three.js-r187-E040FB?style=for-the-badge" alt="three.js r187">
+<img src="https://img.shields.io/badge/three.js-r188-E040FB?style=for-the-badge" alt="three.js r188">
 <img src="https://img.shields.io/badge/TypeScript-strict-7C5CFF?style=for-the-badge" alt="TypeScript strict">
 <img src="https://img.shields.io/badge/MCP-ready-E040FB?style=for-the-badge" alt="MCP ready">
 </p>
@@ -161,9 +161,15 @@ Codex, Antigravity, OpenCode and other MCP clients use the same command; **From 
 | `morphora_update_character` | Change body, morphs, height, skin, name and clothing as one undo step |
 | `morphora_screenshot` | Capture the viewport from any camera view so the AI can check its work |
 | `morphora_set_reference_image`, `morphora_get_reference_image` | Share a reference photo between you and the AI |
+| `morphora_character_from_image` | Match the character to any number of pictures (skin, hair, eyes, face, clothing) in one undo step |
 | `morphora_import_model`, `morphora_update_prop` | Attach a self-contained GLB and position it |
 | `morphora_design_hair` | Grow and edit hair that fits the head, including hand-placed locks |
+| `morphora_shape_face` | Shape jaw, chin, cheeks, eyes, brows, nose and mouth (-1 to 1), colors, marks, closed eyes and earrings |
 | `morphora_design_outfit` | Tailor a top, bottom and shoes to the body, piece by piece |
+| `morphora_tissue_motion` | Configure soft-tissue motion for user-confirmed adult characters (refused otherwise) |
+| `morphora_sheet_plan`, `morphora_sheet_status` | List planned character reference sheets, prompts, blockers and measurements |
+| `morphora_sheet_submit` | Hand in a drawn character sheet for measurement before user approval in the studio |
+| `morphora_generate_sheet` | Draw a planned sheet with the user's own signed-in Antigravity command once allowed in the studio |
 | `morphora_pose` | Pose joints, fingers and face, animate with keys, or check that every movement works |
 | `morphora_play_motion` | Play a clip, load a Kimodo `.npz`, or generate motion from a sentence |
 | `morphora_history`, `morphora_save`, `morphora_export_character` | Undo/redo, save to the browser library, export GLB or JSON |
@@ -207,6 +213,7 @@ A typed pnpm monorepo on Three.js, React 19 and Vite.
 | Package | Responsibility |
 | :-- | :-- |
 | [`shared-types`](packages/shared-types) | Zod schemas, security limits, migrations |
+| [`character-document`](packages/character-document) | Version 2 character document schema, measurements, origin tracking and adult-only rules |
 | [`rigging`](packages/rigging) | `humanoid_v1` skeleton, bone aliases, sockets |
 | [`asset-registry`](packages/asset-registry) | Data-driven catalogue and compatibility rules |
 | [`asset-loader`](packages/asset-loader) | Reference-counted, size-checked GLB loading |
@@ -214,6 +221,10 @@ A typed pnpm monorepo on Three.js, React 19 and Vite.
 | [`character-assembler`](packages/character-assembler) | Builds a rigged character from a config |
 | [`character-exporter`](packages/character-exporter) | GLB and JSON export |
 | [`character-runtime`](packages/character-runtime) | One-call spawning for games |
+| [`engine`](packages/engine) | Standalone `@morphora/engine` ESM runtime for exported GLBs in Three.js games |
+| [`cloth-engine`](packages/cloth-engine) | Indexed humanoid skin analysis in metres for garment fitting |
+| [`mo-engine`](packages/mo-engine) | Soft-tissue solver and outline renderer behind one TypeScript / WebAssembly interface |
+| [`puppet`](packages/puppet) | 2D layered mesh puppet format, rigging, motion player and checks |
 | [`hair-design`](packages/hair-design) | Grows editable anime hair on any `humanoid_v1` head |
 | [`outfit-design`](packages/outfit-design) | Tailors editable clothing to the body it is worn on |
 | [`motion-retarget`](packages/motion-retarget) | Reads Kimodo motion and fits it to a character |

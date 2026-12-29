@@ -628,12 +628,16 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
     if (!instance || !materialMgrRef.current || !characterMount.current) return;
     const state = useAnatomyStore.getState();
 
+    const syncReview = () => instance.object3D.traverse(node => {
+      if (node instanceof THREE.SkinnedMesh) materialMgrRef.current?.syncEditedPositions(node);
+    });
     if(state.activeTab==='animation' && state.reviewCue && state.debugPose==='original' && !useMotion.getState().clip){
       const t=Math.min(2.6,state.reviewTime+(state.reviewPlaying?delta*state.playbackSpeed:0));
       const id=instance.config.body.assetId;
       const expression=state.reviewCue==='friendlyWave'?'cheerfulSmile':state.reviewCue==='tilt'?'curious':'softSmile';
       const pose=perform({gesture:state.reviewCue,expression,intensity:.9},t,t,'rest',1,1,id,instance.rig);
       instance.pose(pose);
+      syncReview();
       review.current=true;
       const mesh=findPrimaryBodyMesh(instance.object3D);
       const corrections=Object.fromEntries(Object.entries(mesh?.morphTargetDictionary??{}).filter(([key])=>/elbow|raise|bend|cheek/.test(key)).map(([key,i])=>[key,mesh?.morphTargetInfluences?.[i]]));
@@ -643,6 +647,7 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
       if(report!==state.reviewReport || t!==state.reviewTime)state.set({reviewReport:report,reviewTime:t,reviewPlaying:t<2.6&&state.reviewPlaying});
     }else if(review.current){
       instance.pose(undefined);
+      syncReview();
       review.current=false;
       state.set({reviewCue:'',reviewTime:0,reviewPlaying:false,reviewReport:''});
     }

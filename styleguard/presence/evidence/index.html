@@ -46,7 +46,7 @@ function load(){
     }
   }
   $('legend').textContent=m===5?'Rest, soft smile, cheerful, closed-eye smile, lip seal, A, O and curious.':m===0?'Identical sample times from 0 to 2.1 seconds, every 140 ms.':'Gesture samples every 180 ms with neutral reference frames at each end.';
-  draw()
+  draw();
 }
 for(const [id,name] of [['male','Alex'],['female','Anya']]){
  document.querySelector('section').innerHTML+='<p>'+name+' &nbsp; '+['before/body','after/body','before/face','after/face','after/expressions','after/gestures'].map(s=>{

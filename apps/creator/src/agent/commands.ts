@@ -283,76 +283,89 @@ export const COMMANDS: Record<string, CommandHandler> = {
     const warnings: string[] = [];
     const store = () => useCreatorStore.getState();
 
-    if (gender && gender !== store().config.gender) {
-      await changeGender(gender as Gender);
-      applied.push(`gender → ${gender}`);
-    }
-    if (preset !== undefined) {
-      const def = getPresetById(preset as BodyPresetId);
-      if (!def) fail(`Unknown preset "${preset}". See morphora_list_assets.`);
-      if (def.gender !== store().config.gender) fail(`Preset "${preset}" is for ${def.gender} bodies; set gender first.`);
-      await changeBodyPreset(def.id);
-      applied.push(`preset → ${def.id}`);
-    }
-    if (name !== undefined) {
-      store().setName(name);
-      applied.push(`name → ${store().config.name}`);
-    }
-    if (height !== undefined) {
-      store().setHeight(height);
-      applied.push(`height → ${store().config.body.height} m`);
-      if (store().config.body.height !== Number(height.toFixed(2))) warnings.push(`height clamped to ${store().config.body.height} m`);
-    }
-    if (morphs) {
-      const unsupported = new Set(store().capabilities?.unsupportedMorphs ?? []);
-      for (const [key, value] of Object.entries(morphs)) {
-        if (!BodyMorphKeySchema.safeParse(key).success) {
-          warnings.push(`ignored unknown morph "${key}"`);
-          continue;
+    try {
+      if (gender && gender !== store().config.gender) {
+        await changeGender(gender as Gender);
+        applied.push(`gender → ${gender}`);
+      }
+      if (preset !== undefined) {
+        const def = getPresetById(preset as BodyPresetId);
+        if (!def) fail(`Unknown preset "${preset}". See morphora_list_assets.`);
+        if (def.gender !== store().config.gender) fail(`Preset "${preset}" is for ${def.gender} bodies; set gender first.`);
+        await changeBodyPreset(def.id);
+        applied.push(`preset → ${def.id}`);
+      }
+      if (name !== undefined) {
+        store().setName(name);
+        applied.push(`name → ${store().config.name}`);
+      }
+      if (height !== undefined) {
+        store().setHeight(height);
+        applied.push(`height → ${store().config.body.height} m`);
+        if (store().config.body.height !== Number(height.toFixed(2))) warnings.push(`height clamped to ${store().config.body.height} m`);
+      }
+      if (morphs) {
+        const unsupported = new Set(store().capabilities?.unsupportedMorphs ?? []);
+        for (const [key, value] of Object.entries(morphs)) {
+          if (!BodyMorphKeySchema.safeParse(key).success) {
+            warnings.push(`ignored unknown morph "${key}"`);
+            continue;
+          }
+          if (unsupported.has(key)) warnings.push(`morph "${key}" is not supported by this body asset and has no visible effect`);
+          store().setMorph(key as BodyMorphKey, value);
+          applied.push(`morph ${key} → ${store().config.body.morphs[key]}`);
         }
-        if (unsupported.has(key)) warnings.push(`morph "${key}" is not supported by this body asset and has no visible effect`);
-        store().setMorph(key as BodyMorphKey, value);
-        applied.push(`morph ${key} → ${store().config.body.morphs[key]}`);
       }
-    }
-    if (proportions) {
-      for (const [key, value] of Object.entries(proportions)) {
-        if (!BodyProportionKeySchema.safeParse(key).success) {
-          warnings.push(`ignored unknown proportion "${key}"`);
-          continue;
+      if (proportions) {
+        for (const [key, value] of Object.entries(proportions)) {
+          if (!BodyProportionKeySchema.safeParse(key).success) {
+            warnings.push(`ignored unknown proportion "${key}"`);
+            continue;
+          }
+          store().setProportion(key as BodyProportionKey, value);
+          applied.push(`proportion ${key} → ${store().config.body.proportions[key as BodyProportionKey]}`);
         }
-        store().setProportion(key as BodyProportionKey, value);
-        applied.push(`proportion ${key} → ${store().config.body.proportions[key as BodyProportionKey]}`);
       }
-    }
-    if (skinTone !== undefined) {
-      store().setSkinTone(skinTone);
-      applied.push(`skinTone → ${store().config.appearance.skinTone}`);
-    }
-    if (parsedLook?.success) {
-      store().setLook(parsedLook.data);
-      applied.push(`look → ${store().config.appearance.look ?? 'anime'}`);
-    }
-    if (args.upperClothing !== undefined) {
-      if (args.upperClothing === null) {
-        const first = (await listClothing('upperClothing'))[0];
-        if (first) store().setShirt(first.id, first.version);
-        applied.push(`upperClothing → ${first?.id ?? 'none'}`);
-      } else {
-        const item = await resolveClothing('upperClothing', args.upperClothing as string);
-        store().setShirt(item.id, item.version);
-        applied.push(`upperClothing → ${item.id}`);
+      if (skinTone !== undefined) {
+        store().setSkinTone(skinTone);
+        applied.push(`skinTone → ${store().config.appearance.skinTone}`);
       }
-    }
-    if (args.lowerClothing !== undefined) {
-      if (args.lowerClothing === null) {
-        store().setPants(null);
-        applied.push('lowerClothing → default');
-      } else {
-        const item = await resolveClothing('lowerClothing', args.lowerClothing as string);
-        store().setPants({ id: item.id, version: item.version });
-        applied.push(`lowerClothing → ${item.id}`);
+      if (parsedLook?.success) {
+        store().setLook(parsedLook.data);
+        applied.push(`look → ${store().config.appearance.look ?? 'anime'}`);
       }
+      if (args.upperClothing !== undefined) {
+        if (args.upperClothing === null) {
+          const first = (await listClothing('upperClothing'))[0];
+          if (first) store().setShirt(first.id, first.version);
+          applied.push(`upperClothing → ${first?.id ?? 'none'}`);
+        } else {
+          const item = await resolveClothing('upperClothing', args.upperClothing as string);
+          store().setShirt(item.id, item.version);
+          applied.push(`upperClothing → ${item.id}`);
+        }
+      }
+      if (args.lowerClothing !== undefined) {
+        if (args.lowerClothing === null) {
+          store().setPants(null);
+          applied.push('lowerClothing → default');
+        } else {
+          const item = await resolveClothing('lowerClothing', args.lowerClothing as string);
+          store().setPants({ id: item.id, version: item.version });
+          applied.push(`lowerClothing → ${item.id}`);
+        }
+      }
+    } catch (error) {
+      // A call either applies completely or not at all, so put everything back before reporting.
+      useCreatorStore.setState({
+        config: before.config,
+        undoStack: before.undoStack,
+        redoStack: before.redoStack,
+        hasUnsavedChanges: before.hasUnsavedChanges,
+        lastActionKey: before.lastActionKey,
+      });
+      await waitForStudioIdle();
+      throw error;
     }
 
     // Collapse everything this call did into one undo step.

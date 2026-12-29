@@ -105,7 +105,13 @@ export function animatedSurface(
           const ratio = Math.hypot(...n) / area
           minArea = Math.min(minArea, ratio)
           maxArea = Math.max(maxArea, ratio)
-          if (ratio < lo * lo || ratio > hi * hi) fail('area', i, region, ratio, [lo * lo, hi * hi])
+          // A triangle crossing a boundary must satisfy all three regions,
+          // regardless of which corner the exporter listed first.
+          const regions = [a, b, c].map(k => neutral.regions?.[k / 3] ?? 'surface').sort()
+          const strict = regions.some(r => !/shoulder|elbow|wrist|jaw|knee|hip|ankle/i.test(r))
+          const min = strict ? 0.8 ** 2 : 0.6 ** 2
+          const max = strict ? 1.25 ** 2 : 1.5 ** 2
+          if (ratio < min || ratio > max) fail('area', i, regions.join('/'), ratio, [min, max])
           if (f.transportedNormals) {
             const dot = n.reduce((s, v, k) => s + v * f.transportedNormals![i + k]!, 0)
             if (!(dot > 0)) fail('inversion', i, region, dot, [0])

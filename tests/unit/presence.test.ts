@@ -115,6 +115,7 @@ it.each(['male', 'female'] as const)(
         return names.find(Boolean) ?? 'surface';
       });
       const base = { ...capture(), regions, bodyType: config.body.preset, headAsset: config.body.assetId };
+      const geometry = new Set();
       const frames = [0.3, 0.63, 1.27, 1.68, ...Array.from({ length: 26 }, (_, i) => i / 10)].map((t) => {
         character.pose(
           perform(
@@ -128,6 +129,15 @@ it.each(['male', 'female'] as const)(
             character.rig,
           ),
         );
+        character.object3D.traverse(node => {
+          if (node.userData.morphoraSlot === 'upperClothing') node.traverse(child => {
+            const mesh = child as import('three').SkinnedMesh;
+            if (mesh.isSkinnedMesh) {
+              if (t === 0.3) geometry.add(mesh.geometry);
+              expect(geometry.has(mesh.geometry)).toBe(true);
+            }
+          });
+        });
         return { ...capture(), time: t, animation: 'friendlyWave' };
       });
       character.pose(undefined);
@@ -262,6 +272,13 @@ it('rebinds portrait contacts to design changes and reports unknown heads', () =
     eyeStyle: 'female_ruby_doll_v1',
   });
   if (!a.supported || !b.supported) throw Error('Missing portrait binding');
+  const pink = portraitAnatomy(pickerBodies.female, 'original', {
+    ...neutralFace(), eyeStyle: 'female_pink_doll_v1', mouthWidth: 1, mouthCurve: 1,
+  });
+  if (!pink.supported) throw Error('Missing pink portrait');
+  expect(pink.eyes[0]!.outer[1]).toBeCloseTo(332, 3);
+  expect(b.eyes[0]!.outer[1]).toBeCloseTo(355, 3);
+  expect(pink.corners[0]![1]).toBeCloseTo(633.229, 2);
   expect(a.corners).not.toEqual(b.corners);
   expect(a.eyes[0]!.iris).not.toEqual(b.eyes[0]!.iris);
   expect(portraitAnatomy(pickerBodies.female, 'other').supported).toBe(false);

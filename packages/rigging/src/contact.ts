@@ -37,10 +37,10 @@ export function chestTarget(rig: PoseRig) {
     c = new Vector3();
   let depth = 0;
   for (const root of rig.root.parent?.children ?? [rig.root]) {
-    if (root !== rig.root && root.userData.morphoraSlot !== 'upperClothing') continue;
+    const include = root === rig.root || root.userData.morphoraSlot === 'upperClothing';
     root.traverseVisible((node) => {
       const mesh = node as SkinnedMesh;
-      if (!mesh.isSkinnedMesh) return;
+      if (!mesh.isSkinnedMesh || (!include && mesh.userData.morphoraSlot !== 'designed-top')) return;
       const faces = chestFaces(mesh);
       const at = (i: number, v: Vector3) => mesh.getVertexPosition(faces[i]!, v).applyMatrix4(mesh.matrixWorld);
       for (let k = 0; k < faces.length; k += 3) {
