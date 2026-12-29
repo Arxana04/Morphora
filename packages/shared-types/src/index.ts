@@ -1063,3 +1063,15 @@ export * from './face.ts';
 export * from './bodies.ts';
 export * from './outfit.ts';
 export * from './pose.ts';
+
+/** Turns a character name into a portable filename stem, keeping letters, combining marks, digits and hyphens. */
+export function safeFilename(name: string): string {
+  const collapsed = name.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}-]+/gu, '_');
+  // Trim underscores with indices: an anchored /_+$/ regex backtracks quadratically.
+  let start = 0;
+  let end = collapsed.length;
+  while (start < end && collapsed[start] === '_') start++;
+  while (end > start && collapsed[end - 1] === '_') end--;
+  const trimmed = collapsed.slice(start, end);
+  return trimmed && /[\p{L}\p{N}]/u.test(trimmed) ? trimmed : 'character';
+}
