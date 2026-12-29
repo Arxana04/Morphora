@@ -1,3 +1,4 @@
+import { safeFilename } from '@character-studio/shared-types';
 import * as THREE from 'three';
 import { getViewport } from '../agent/viewportHandle';
 import { useCreatorStore } from '../store/useCreatorStore';
@@ -11,7 +12,7 @@ export function download(blob: Blob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export const fileName = (extension: string) =>
-  `${useCreatorStore.getState().config.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'character'}.${extension}`;
+  `${safeFilename(useCreatorStore.getState().config.name)}.${extension}`;
 
 /** Grid, joints and other tools stay out of pictures. */
 function hideTools(scene: THREE.Scene): () => void {

@@ -34,12 +34,14 @@ export interface DrawnFace {
   trim?: { collar: string; buttons: string };
   /** Arms straight out. */
   tPose?: boolean;
+  /** Original hand illustrations with clear finger gaps or a compact palm. */
+  hands?: { left: 'spread' | 'closed' | 'pointing'; right: 'spread' | 'closed' | 'pointing'; glove?: string };
 }
 
 /** Returns RGBA pixels. The eyes-to-chin distance is `unit`. */
 export function drawFace({
   size = 320, skin = '#E8B99A', hair = '#5A3524', tip, iris = '#2F6FC0', top = '#B03030', bottom = '#20304A', shoes = '#181818', upper, socks, sole,
-  background = '#8FB7A8', cut = 'short', fullBody = false, sleeves = 'long', undercut, trim, skirt, dress, tPose = false,
+  background = '#8FB7A8', cut = 'short', fullBody = false, sleeves = 'long', undercut, trim, skirt, dress, tPose = false, hands,
 }: DrawnFace = {}) {
   const width = tPose ? Math.round(size * 1.5) : size, height = fullBody ? Math.round(size * 1.5) : size;
   const data = new Uint8ClampedArray(width * height * 4);
@@ -99,9 +101,24 @@ export function drawFace({
       paint(top, (u, v) => v > 1.9 && v < 2.7 && Math.abs(u) < 5.4);
       if (trim) paint(trim.collar, (u, v) => v > 1.9 && v < 2.7 && Math.abs(u) > 5 && Math.abs(u) < 5.4);
       paint(skin, (u, v) => v > 2 && v < 2.6 && Math.abs(u) >= 5.4 && Math.abs(u) < 6.6);
-    } else paint(sleeves === 'long' ? top : skin, (u, v) => v > 1.9 && v < 6 && Math.abs(u) > 1.6 && Math.abs(u) < 2.3);
+    } else if (!hands) paint(sleeves === 'long' ? top : skin, (u, v) => v > 1.9 && v < 6 && Math.abs(u) > 1.6 && Math.abs(u) < 2.3);
     if (!tPose && sleeves === 'short') paint(top, (u, v) => v > 1.9 && v < 2.9 && Math.abs(u) > 1.6 && Math.abs(u) < 2.3);
-    if (!tPose) paint(skin, (u, v) => ellipse(1.95, 6.3, 0.4, 0.5)(Math.abs(u), v));
+    if (!tPose && !hands) paint(skin, (u, v) => ellipse(1.95, 6.3, 0.4, 0.5)(Math.abs(u), v));
+    if (!tPose && hands) {
+      const centre = (v: number) => 1.60 + 0.20 * (v - 1.9), wrist = 5.65, mid = centre(wrist);
+      paint(top, (u, v) => v > 1.85 && v < wrist + 0.06 && Math.abs(Math.abs(u) - centre(v)) < 0.28);
+      for (const sign of [-1, 1] as const) {
+        const pose = sign > 0 ? hands.left : hands.right;
+        paint(hands.glove ?? skin, (u, v) => {
+          if (sign * u < 0) return false;
+          const x = (Math.abs(u) - mid) / 1.20, y = (v - wrist) / 1.20;
+          if (y < 0 || y > 1) return false;
+          if (pose === 'closed') return (y < 0.2 && Math.abs(x) < 0.22) || (x / 0.43) ** 2 + ((y - 0.52) / 0.48) ** 2 <= 1;
+          if (pose === 'pointing') return (y < 0.6 && Math.abs(x) < 0.32) || (y > 0.5 && Math.abs(x - 0.12) < 0.075);
+          return (y < 0.44 && Math.abs(x) < 0.35) || [-0.37, -0.12, 0.12, 0.37].some((p, i) => Math.abs(x - p) < 0.077 && y > 0.35 && y < 1 - (i === 0 ? 0.07 : 0));
+        });
+      }
+    }
     paint(top, box(-1.6, 1.6, 1.6, 6));
     if (trim) {
       paint(trim.collar, box(-0.9, 0.95, 0.9, 1.9));

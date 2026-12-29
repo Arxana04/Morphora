@@ -8,7 +8,6 @@ import { TerrainBackground } from './home/TerrainBackground';
 import { adoptSections } from '../document/documentStore';
 import {
   deleteDraftRecord,
-  getTabDraftId,
   loadLatestDraftForHome,
   savedSections,
   type DraftRecord,
@@ -42,9 +41,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimation
   const handleRestoreDraft = async () => {
     if (!draft) return;
     adoptSections(draft.config.characterId, savedSections(draft));
-    if (draft.tabId !== getTabDraftId()) {
-      await deleteDraftRecord(draft.tabId);
-    }
+    // Another open tab may still own this draft. Copy it into the
+    // current editor without deleting its original recovery record.
     loadNewConfig(draft.config, { clearHistory: true, markSaved: false });
   };
 

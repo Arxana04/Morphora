@@ -30,7 +30,7 @@ export function requestBrowserLeave(next: () => void): void {
       onSave: async () => {
         try {
           await saveCurrentCharacter();
-          await deleteDraftRecord(getTabDraftId());
+          if (useCreatorStore.getState().hasUnsavedChanges || !useUnsavedPromptStore.getState().pending) return;
           close();
           next();
         } catch (err) {
@@ -126,7 +126,7 @@ export function startBrowserDrafts(): () => void {
     }
   });
 
-  syncUnloadGuard();
+  scheduleDraft();
 
   return () => {
     started = false;

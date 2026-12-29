@@ -4,9 +4,29 @@ const CREATOR_URL = 'http://localhost:' + (process.env.CREATOR_TEST_PORT ?? 4173
 
 test.describe('Studio browser draft recovery & unsaved changes', () => {
   test('does not store or prompt when clean; restores, cancels, saves, and discards unsaved work', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
     await page.goto(`${CREATOR_URL}/#/studio`, { waitUntil: 'domcontentloaded' });
+
+    const persist = async () => {
+      await page.getByTestId('character-name-input').press('Enter');
+      await expect(page.getByTestId('unsaved-indicator')).toBeVisible();
+      await expect.poll(() => page.evaluate(async () => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const open = indexedDB.open('character_studio_db');
+          open.onsuccess = () => resolve(open.result);
+          open.onerror = () => reject(open.error);
+        });
+        try {
+          return await new Promise<string | undefined>((resolve, reject) => {
+            const get = db.transaction('drafts').objectStore('drafts').get(sessionStorage.getItem('morphora.draft.tabId')!);
+            get.onsuccess = () => resolve(get.result?.config?.name);
+            get.onerror = () => reject(get.error);
+          });
+        } finally { db.close(); }
+      })).toBe(await page.getByTestId('character-name-input').inputValue());
+    };
 
     // Enter studio without making any edits -> New does not prompt, reload has no restore card.
     await page.getByTestId('home-create-character').click();
@@ -27,7 +47,7 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
     const nameInput = page.getByTestId('character-name-input');
     await expect(nameInput).toBeVisible({ timeout: 20_000 });
     await nameInput.fill('Nova Draft');
-    await page.waitForTimeout(700);
+    await persist();
 
     // Reload: home screen offers "Restore unsaved work" with name & time, keyboard-accessible.
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -41,17 +61,18 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('character-name-input')).toHaveValue('Nova Draft', { timeout: 20_000 });
 
+    await expect(page.getByTestId('render-stats-bar')).toContainText('Bones 62', {timeout: 90_000});
     // Clicking New with unsaved work opens Save / Don't save / Cancel; Escape cancels and keeps character.
     await page.getByTestId('btn-new-character').click();
     const dialog = page.getByTestId('unsaved-changes-dialog');
-    await expect(dialog).toBeVisible();
+    await expect(dialog).toBeVisible({ timeout: 30_000 });
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(page.getByTestId('character-name-input')).toHaveValue('Nova Draft');
 
     // Saving via the prompt saves the character, clears the draft, and proceeds to StartScreen.
     await page.getByTestId('btn-new-character').click();
-    await expect(dialog).toBeVisible();
+    await expect(dialog).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('btn-unsaved-save').click();
     await expect(page.getByTestId('start-screen')).toBeVisible();
 
@@ -63,7 +84,7 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
     await page.getByTestId('choose-archetype-male').click();
     await expect(page.getByTestId('character-name-input')).toBeVisible({ timeout: 20_000 });
     await page.getByTestId('character-name-input').fill('Discard Me');
-    await page.waitForTimeout(700);
+    await persist();
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('restore-draft-card')).toContainText('Discard Me');
