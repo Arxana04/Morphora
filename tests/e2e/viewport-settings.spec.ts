@@ -35,7 +35,8 @@ test('Viewport settings closes on Escape and outside click, restores focus, and 
   await expect(menu).toBeVisible();
   const headerBox = await page.locator('header.editor-bar').boundingBox();
   expect(headerBox).not.toBeNull();
-  await page.mouse.click(headerBox!.x + headerBox!.width * 0.45, headerBox!.y + headerBox!.height / 2);
+  // The header's left padding: further in, buttons fill the bar at this width and would take the focus themselves.
+  await page.mouse.click(headerBox!.x + 6, headerBox!.y + headerBox!.height / 2);
   await expect(menu).toHaveCount(0);
   await expect(gearBtn).toHaveAttribute('aria-expanded', 'false');
   await expect(gearBtn).toBeFocused();
