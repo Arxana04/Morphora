@@ -145,7 +145,14 @@ export function bindActions(mesh: THREE.Mesh, anatomy: FaceAnatomy, vertices: nu
       );
       set(`cheekPuff${hand}`, p.x * 0.095 * cheek * f, 0, height * 0.085 * cheek * f);
       set(`noseSneer${hand}`, 0, height * 0.049 * bridge * f, height * 0.012 * bridge * f);
-      set(`noseFlare${hand}`, p.x * 0.15 * flare * f, height * 0.009 * flare * f, 0);
+      // Lift the wing as it opens. Lateral travel alone is nearly invisible head-on.
+      const outward = hand === 'Left' ? noseWidth : -noseWidth;
+      set(
+        `noseFlare${hand}`,
+        (p.x * 0.13 + outward * 0.17) * flare * f,
+        height * 0.029 * flare * f,
+        height * 0.017 * flare * f,
+      );
     }
     set('mouthWide', p.x * 0.14 * lip, 0, -height * 0.026 * lip);
     set('lipPress', 0, -(p.y - mouth.center.y) * 0.21 * lip, height * 0.012 * lip);
@@ -279,15 +286,15 @@ vec2 frWarp(vec2 uv) {
   // Nostrils.
   vec2 np=(p-frNoseAt.xy)*frNoseAt.zw;
   float sneer=mix(frNose.y,frNose.x,smoothstep(-24.,24.,np.x));
-  float flare=mix(frNose.w,frNose.z,smoothstep(-24.,24.,np.x));
+  float flare=mix(frNose.w,frNose.z,smoothstep(-14.,14.,np.x));
   float nose=1.-smoothstep(.55,1.,length(np/vec2(105.,86.)));
   s.x-=(p.x-512.)*(1.-1./(1.+.4*flare+.15*sneer))*nose;
-  s.y+=9.*sneer*nose;
+  s.y+=(9.*sneer+7.*flare)*nose;
   vec2 w=vec2(abs(np.x)-25.-.22*(np.y+70.),np.y+53.);
   frWrinkle=sneer*(1.-smoothstep(1.4,1.4+aa,abs(w.x)))*(1.-smoothstep(9.,17.,abs(w.y)));
 
   // A drawn nose has no nostrils until they flare.
-  vec2 n=vec2(abs(np.x)-${profile === 'alex' ? '17.' : '14.'},np.y-${profile === 'alex' ? '20.' : '16.'}-.25*abs(np.x))/vec2(10.*flare+.01,4.5);
+  vec2 n=vec2(abs(np.x)-${profile === 'alex' ? '17.' : '14.'},np.y-${profile === 'alex' ? '20.' : '16.'}-.25*abs(np.x))/vec2(12.*flare+.01,5.5);
   frNostril=flare*(1.-smoothstep(.55,1.,length(n)));
 
   // The mouth: corners, width, then the lips part along their own line.
