@@ -113,7 +113,9 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
   });
 
   test('duplicated pages isolate live drafts and skipping recovery keeps the original', async ({page,context}) => {
-    test.setTimeout(180_000);
+    test.setTimeout(300_000);
+    // Two tabs load a character at once here, and software rendering can keep the second one busy for over 10 s.
+    const patient = expect.configure({ timeout: 45_000 });
     await context.addInitScript(() => sessionStorage.setItem('morphora.intro.seen','1'));
     const open = async (tab: Page, name: string) => {
       await tab.getByTestId('home-create-character').click();
@@ -121,8 +123,7 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
       const input = tab.getByTestId('character-name-input');
       await input.fill(name);
       await input.press('Enter');
-      // Two tabs load a character at once here, and software rendering can keep the second one busy for over 10 s.
-      await expect.poll(() => storedNames(tab), { timeout: 45_000 }).toContain(name);
+      await patient.poll(() => storedNames(tab)).toContain(name);
     };
     await page.goto(CREATOR_URL + '/#/studio');
     await open(page, 'Original');
@@ -133,23 +134,23 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
     await duplicate.goto(CREATOR_URL + '/#/studio');
     // The second tab can still be loading Studio while the first renders the character.
     const home = duplicate.getByTestId('home-screen');
-    await home.waitFor({ state: 'visible', timeout: 30_000 });
-    await expect(home).toHaveAttribute('aria-busy','false');
-    await expect.poll(() => duplicate.evaluate(id)).not.toBe(original);
-    await expect(duplicate.getByTestId('restore-draft-card')).toHaveCount(0);
+    await home.waitFor({ state: 'visible', timeout: 45_000 });
+    await patient(home).toHaveAttribute('aria-busy','false');
+    await patient.poll(() => duplicate.evaluate(id)).not.toBe(original);
+    await patient(duplicate.getByTestId('restore-draft-card')).toHaveCount(0);
     await open(duplicate, 'Second');
-    await expect.poll(() => storedNames(page)).toEqual(['Original','Second']);
+    await patient.poll(() => storedNames(page)).toEqual(['Original','Second']);
     await duplicate.reload();
-    await expect(duplicate.getByTestId('restore-draft-card')).toContainText('Second');
+    await patient(duplicate.getByTestId('restore-draft-card')).toContainText('Second');
     await open(duplicate, 'Third');
-    await expect.poll(() => storedNames(page)).toEqual(['Original','Second','Third']);
+    await patient.poll(() => storedNames(page)).toEqual(['Original','Second','Third']);
     await page.close();
     await duplicate.reload();
     for (const name of ['Third','Second','Original']) {
-      await expect(duplicate.getByTestId('restore-draft-card')).toContainText(name);
+      await patient(duplicate.getByTestId('restore-draft-card')).toContainText(name);
       await duplicate.getByTestId('btn-discard-draft').click();
-      await expect(duplicate.getByTestId(name === 'Original' ? 'home-create-character' : 'btn-restore-draft')).toBeFocused();
+      await patient(duplicate.getByTestId(name === 'Original' ? 'home-create-character' : 'btn-restore-draft')).toBeFocused();
     }
-    await expect.poll(() => storedNames(duplicate)).toEqual([]);
+    await patient.poll(() => storedNames(duplicate)).toEqual([]);
   });
 });
