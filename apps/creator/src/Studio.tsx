@@ -116,7 +116,7 @@ const Studio: React.FC = () => {
     if (hasEnteredStudio) setEntryView('create');
   }, [hasEnteredStudio]);
   const refreshSavedCharacters = useCreatorStore((s) => s.refreshSavedCharacters);
-  const saveCurrentCharacter = useCreatorStore((s) => s.saveCurrentCharacter);
+  const saveCharacterWithFeedback = useCreatorStore((s) => s.saveCharacterWithFeedback);
   const undo = useCreatorStore((s) => s.undo);
   const redo = useCreatorStore((s) => s.redo);
 
@@ -258,7 +258,7 @@ const Studio: React.FC = () => {
       if (command && e.key.toLowerCase() === 's' && inMacApp()) return;
       if (command && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        void saveCurrentCharacter().catch((err) => useCreatorStore.getState().setErrorMessage(err instanceof Error ? err.message : String(err)));
+        void saveCharacterWithFeedback();
         return;
       }
       if (useUnsavedPromptStore.getState().pending || document.querySelector('dialog[open]')) return;
@@ -305,7 +305,7 @@ const Studio: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hasEnteredStudio, undo, redo, toggleDevAnatomy, toggleDevSculpt, modal, devSculptOpen, devAnatomyOpen, saveCurrentCharacter]);
+  }, [hasEnteredStudio, undo, redo, toggleDevAnatomy, toggleDevSculpt, modal, devSculptOpen, devAnatomyOpen, saveCharacterWithFeedback]);
 
   const startResize = (side: 'left' | 'right') => (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -546,7 +546,13 @@ const Studio: React.FC = () => {
           key={search}
           mode={search}
           onClose={() => setSearch(null)}
-          save={() => void (inMacApp() ? import('./desktop/desktop').then((desktop) => desktop.run('save')) : saveCurrentCharacter())}
+          save={() => {
+            if (inMacApp()) {
+              void import('./desktop/desktop').then((desktop) => desktop.run('save'));
+            } else {
+              void saveCharacterWithFeedback();
+            }
+          }}
           openExport={() => setModal('export')}
           openLibrary={() => replaceFrom('library')}
           openImport={() => replaceFrom('import')}

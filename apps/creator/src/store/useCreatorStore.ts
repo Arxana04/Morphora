@@ -4,6 +4,7 @@ import outfits from './outfits.json';
 import { create } from 'zustand';
 import type { FoundView } from '../photo/photoCharacter';
 import type { Picture, PictureView } from '../photo/pictures';
+import { saveWithFeedback } from '../runtime/saveFeedback';
 import type { SculptAppliedSnapshot } from '../mesh-sculpt/SculptSession';
 import {
   AssetCapabilities,
@@ -188,6 +189,7 @@ interface CreatorState {
   isLoadingCharacter: boolean;
   loadingProgress: number;
   errorMessage: string | null;
+  saveFeedback: string | null;
   capabilities: AssetCapabilities | null;
   renderStats: CharacterRenderStats;
 
@@ -282,12 +284,14 @@ interface CreatorState {
   // Runtime telemetry callbacks
   setLoadingState: (isLoading: boolean, progress?: number) => void;
   setErrorMessage: (msg: string | null) => void;
+  setSaveFeedback: (msg: string | null) => void;
   setCapabilities: (capabilities: AssetCapabilities | null) => void;
   setRenderStats: (stats: Partial<CharacterRenderStats>) => void;
 
   // Persistence
   refreshSavedCharacters: () => Promise<void>;
   saveCurrentCharacter: () => Promise<SavedCharacterRecord>;
+  saveCharacterWithFeedback: () => Promise<boolean>;
   openSavedCharacter: (record: SavedCharacterRecord) => void;
   renameSavedCharacter: (id: string, name: string) => Promise<void>;
   duplicateSavedCharacter: (id: string) => Promise<void>;
@@ -336,6 +340,7 @@ function applyWithHistory(
     lastActionKey: actionKey,
     lastActionTime: now,
     errorMessage: null,
+    saveFeedback: null,
   };
 }
 
@@ -368,6 +373,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   isLoadingCharacter: false,
   loadingProgress: 0,
   errorMessage: null,
+  saveFeedback: null,
   capabilities: null,
   renderStats: {
     fps: 0,
@@ -792,6 +798,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       hasUnsavedChanges: !options?.markSaved,
       lastActionKey: null,
       errorMessage: null,
+      saveFeedback: null,
     }));
   },
 
@@ -804,6 +811,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       hasUnsavedChanges: false,
       lastActionKey: null,
       errorMessage: null,
+      saveFeedback: null,
     });
   },
 
@@ -820,6 +828,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       hasUnsavedChanges: false,
       lastActionKey: null,
       errorMessage: null,
+      saveFeedback: null,
     });
   },
 
@@ -869,6 +878,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   setLoadingState: (isLoading, progress = 0) =>
     set({ isLoadingCharacter: isLoading, loadingProgress: progress }),
   setErrorMessage: (msg) => set({ errorMessage: msg }),
+  setSaveFeedback: (msg) => set({ saveFeedback: msg }),
   setCapabilities: (capabilities) => set({ capabilities }),
   setRenderStats: (stats) =>
     set((state) => ({
@@ -897,6 +907,13 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     return record;
   },
 
+  saveCharacterWithFeedback: () =>
+    saveWithFeedback({
+      saveCurrentCharacter: () => get().saveCurrentCharacter(),
+      setSaveFeedback: (msg) => set({ saveFeedback: msg }),
+      setErrorMessage: (msg) => set({ errorMessage: msg }),
+    }),
+
   openSavedCharacter: (record) => {
     if (record.config.body.assetId === 'body_male_alex') {
       get().loadNewConfig(record.config, { clearHistory: true });
@@ -918,6 +935,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       hasUnsavedChanges: false,
       lastActionKey: null,
       errorMessage: null,
+      saveFeedback: null,
     });
   },
 

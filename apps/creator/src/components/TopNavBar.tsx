@@ -56,7 +56,8 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
   const setName = useCreatorStore((s) => s.setName);
   const returnToStartScreen = useCreatorStore((s) => s.returnToStartScreen);
-  const saveCurrentCharacter = useCreatorStore((s) => s.saveCurrentCharacter);
+  const saveCharacterWithFeedback = useCreatorStore((s) => s.saveCharacterWithFeedback);
+  const saveFeedback = useCreatorStore((s) => s.saveFeedback);
   const undo = useCreatorStore((s) => s.undo);
   const redo = useCreatorStore((s) => s.redo);
   const setDpr = useCreatorStore((s) => s.setDpr);
@@ -87,7 +88,6 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   };
 
   const [showSettings, setShowSettings] = useState(false);
-  const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
 
   const ready = useCreatorStore((s) => Boolean(s.capabilities) && !s.isLoadingCharacter);
   const [busy, setBusy] = useState<'copy' | 'export' | null>(null);
@@ -109,15 +109,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
   const handleSave = async () => {
     if (inMacApp()) return (await import('../desktop/desktop')).run('save');
-    try {
-      await saveCurrentCharacter();
-      setSaveFeedback('Saved');
-      setTimeout(() => setSaveFeedback(null), 1600);
-    } catch (err) {
-      useCreatorStore
-        .getState()
-        .setErrorMessage(err instanceof Error ? err.message : 'Failed to save character.');
-    }
+    await saveCharacterWithFeedback();
   };
 
   return (
@@ -169,7 +161,9 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             </span>
           )}
           {saveFeedback && (
-            <span className="text-[10px] text-emerald-400 shrink-0">{saveFeedback}</span>
+            <span role="status" aria-live="polite" data-testid="save-feedback" className="text-[10px] text-emerald-400 shrink-0">
+              {saveFeedback}
+            </span>
           )}
         </div>
       </div>

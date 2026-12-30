@@ -908,6 +908,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         {/* Error Alert Banner */}
         {!cast && errorMessage && (
           <div
+            role="alert"
             data-testid="viewport-error"
             className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 rounded border border-red-500/50 bg-[#1A1724]/95 px-3 py-2 text-xs text-red-200"
           >
