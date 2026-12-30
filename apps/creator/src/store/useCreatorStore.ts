@@ -23,7 +23,6 @@ import {
   getPresetById,
   FaceDesign,
   faceDesignSchema,
-  isAdultTemplate,
   HairDesign,
   hairDesignSchema,
   AuthoredHairEdit,
@@ -238,7 +237,7 @@ interface CreatorState {
   /** Generated clothing. `null` returns to the wardrobe. Repeated calls with one key are one undo step. */
   setOutfitDesign: (design: OutfitDesign | null, key?: string) => void;
   /** Sets the held pose, the hand-made animation or both. A field that is present and undefined is removed. */
-  setPosing: (next: { pose?: CharacterPose; poseClip?: PoseClip }, key: string) => void;
+  setPosing: (next: { pose?: CharacterPose; poseClip?: PoseClip }, key: string, coalesceMs?: number) => void;
   /** Replaces the appearance and some slots together, as one undo step. */
   patchCharacter: (key: string, patch: { appearance: CharacterConfig['appearance']; slots: Partial<CharacterConfig['slots']>; body?: BodyShape }) => void;
   setPants: (item: { id: string; version: string } | null) => void;
@@ -320,11 +319,12 @@ function applyWithHistory(
   state: CreatorState,
   actionKey: string,
   updater: (prev: CharacterConfig) => CharacterConfig,
+  coalesceMs = COALESCE_MS,
 ): Partial<CreatorState> {
   const now = Date.now();
   const shouldCoalesce =
     state.lastActionKey === actionKey &&
-    now - state.lastActionTime < COALESCE_MS &&
+    now - state.lastActionTime < coalesceMs &&
     state.undoStack.length > 0;
 
   const nextConfig = updater(structuredClone(state.config));
@@ -598,7 +598,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       });
     }),
 
-  setPosing: (next, key) =>
+  setPosing: (next, key, coalesceMs) =>
     set((state) => applyWithHistory(state, 'pose:' + key, (prev) => {
       const config = { ...prev };
       for (const field of ['pose', 'poseClip'] as const) if (field in next) {
@@ -606,7 +606,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         else delete config[field];
       }
       return CharacterConfigSchema.parse(config);
-    })),
+    }, coalesceMs)),
 
   setPants: (item) =>
     set((state) =>
@@ -758,7 +758,12 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     ),
 
   setAlexEyes: alexEyes => set(state => applyWithHistory(state, 'eyes:' + (alexEyes ?? 'original'), prev => ({
-    ...prev, appearance: { ...prev.appearance, alexEyes },
+    ...prev, appearance: {
+      ...prev.appearance, alexEyes,
+      ...(prev.appearance.faceDesign?.eyeStyle && {
+        faceDesign: { ...prev.appearance.faceDesign, eyeStyle: undefined },
+      }),
+    },
   }))),
   setLook: (look) =>
     set((state) => {

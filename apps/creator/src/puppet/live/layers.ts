@@ -186,7 +186,7 @@ function eyeLayers(art:Art, face:Features, side:0|1) {
 }
 
 export function portrait(art:Art, layout:Layout, face:Features) {
-  const {x:cx,y:cy,halfGap:d,mouthY:my,chin,cheek} = face;
+  const {x:cx,halfGap:d,mouthY:my,chin,cheek} = face;
   const half=.42*d, mx=cx;
   const line=(i:number)=>my-.055*d*Math.min(1,((i-mx)/half)**2);
   const mouth={x0:mx-half,x1:mx+half,line:Array.from({length:19},(_,i)=>line(mx-half+i*half/9)),dark:[90,34,50] as RGB};

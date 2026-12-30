@@ -6,7 +6,7 @@ import {
   isRiggedBody,
 } from '@character-studio/shared-types';
 import { getViewport } from '../agent/viewportHandle';
-import { deletePose, libraryPose, patchPose, posedCharacter, runMovementCheck, savePoseAs, setPose, currentPose, stopCheck, usePoseLibrary, usePosing } from '../runtime/posing';
+import { deletePose, libraryPose, patchPose, posedCharacter, runMovementCheck, savePoseAs, setPose, currentPose, wearExpression, stopCheck, usePoseLibrary, usePosing } from '../runtime/posing';
 import { useCreatorStore } from '../store/useCreatorStore';
 import { PanelHeader } from './tools/ui';
 
@@ -141,13 +141,24 @@ function FaceTab() {
   const [speed, setSpeed] = useState(0.2 / (instance?.duration || 0.2));
   const set = (patch: Record<string, number | null>, key: string) => patchPose({ face: patch }, 'face:' + key);
   const groups = [...new Set(Object.values(faceChannels).map((c) => c.group))];
-  const wear = (id: (typeof expressionIds)[number]) => set({ ...Object.fromEntries(Object.keys(faceChannels).map((k) => [k, null])), ...expressions[id].face }, 'expression:' + id);
-  const worn = expressionIds.find((id) => JSON.stringify(Object.entries(expressions[id].face).sort()) === JSON.stringify(Object.entries(face).sort()));
+  const [selection,select]=useState<(typeof expressionIds)[number]>('neutral');
+  const match=expressionIds.map(id=>{
+    const keys=Object.entries(expressions[id].face) as [FaceChannel,number][];
+    const amount=keys.length?(face[keys[0]![0]]??0)/keys[0]![1]:1;
+    return {id,amount,active:amount>0&&amount<=1.000001&&keys.length===Object.keys(face).length&&keys.every(([k,v])=>Math.abs((face[k]??0)-amount*v)<1e-6)};
+  }).find(m=>m.active);
+  const worn=match?.id==='neutral'&&selection!=='neutral'?selection:match?.id;
+  const intensity=match?.id==='neutral'&&selection!=='neutral'?0:match?.amount??1;
+  function wear(id:(typeof expressionIds)[number]){
+    select(id);
+    wearExpression(id);
+  }
   return (
     <>
       <section className="space-y-1.5">
         <h3 className={heading}>Expressions</h3>
-        <div className="grid grid-cols-4 gap-1">
+        {worn&&worn!=='neutral'&&<Slider testId="expression-intensity" label="Intensity" min={0} max={1} step={.01} value={intensity} rest={1} show={Math.round(100*intensity)+'%'} onChange={v=>{select(worn);wearExpression(worn,v,false)}} onReset={()=>wear(worn)}/>}
+        <div className="grid grid-cols-3 gap-1">
           {expressionIds.map((id) => <button key={id} type="button" data-testid={'expression-' + id} aria-pressed={worn === id} className={chip} title={expressions[id].label} onClick={() => wear(id)}>{expressions[id].label}</button>)}
         </div>
       </section>
@@ -213,6 +224,7 @@ export const PosePanel: React.FC = () => {
     return () => usePosing.setState({ open: false, joint: null });
   }, []);
   const pose = currentPose();
+  if (['body_male_alex','body_female_anya'].includes(config.body.assetId)) return <div className="space-y-4 p-3"><FaceTab/></div>;
   if (!isRiggedBody(config.body.assetId)) return <p className="p-4 text-xs text-[var(--muted)]">Posing needs the Alex V2 or Anya V2 body. Pick one under Base body.</p>;
   if (!ready) return <p className="p-4 text-xs text-[var(--muted)]">Loading the character…</p>;
   return (

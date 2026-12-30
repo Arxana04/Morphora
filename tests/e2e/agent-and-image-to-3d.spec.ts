@@ -193,5 +193,5 @@ for (const gender of ['male', 'female'] as const)
     const check = await agent.command('pose', { check: true });
     expect(check.problems).toEqual([]);
     expect(check.works).toBe(check.total);
-    expect(check.total).toBe(73); // Includes the independent cheekLift channel.
+    expect(check.total).toBe(95); // 52 joints and 43 independent facial controls.
   });

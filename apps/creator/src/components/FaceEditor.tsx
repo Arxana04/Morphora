@@ -1,3 +1,4 @@
+import { EyeStyleCards } from './FaceDesigner';
 import React from 'react';
 import { Check, ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { editFaceDesign, faceControls, type FaceControl, type HeadSelection } from '@character-studio/shared-types';
@@ -70,6 +71,7 @@ export function FaceEditor({head, children}: {head: HeadSelection; children: Rea
     </section>}
     <section>
       <h3><SlidersHorizontal size={15}/>{tab==='Shape' ? 'Adjustments' : tab}</h3>
+      {tab === 'Eyes' && <EyeStyleCards />}
       {tabs[tab].map(slider)}
       <details className="fe-more">
         <summary><SlidersHorizontal size={15}/>Advanced<ChevronDown size={16}/></summary>

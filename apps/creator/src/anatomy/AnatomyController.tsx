@@ -644,8 +644,9 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
       const mesh=findPrimaryBodyMesh(instance.object3D);
       const corrections=Object.fromEntries(Object.entries(mesh?.morphTargetDictionary??{}).filter(([key])=>/elbow|raise|bend|cheek/.test(key)).map(([key,i])=>[key,mesh?.morphTargetInfluences?.[i]]));
       const appearance=instance.config.appearance;
-      const anatomy=portraitAnatomy(id,instance.config.slots.head?.assetId??'original',appearance.faceDesign,appearance.alexEyes==='composed');
-      const report=JSON.stringify({owner:state.reviewCue,profile:profileFor(id)??'unsupported',face:pose.face,corrections,anatomy,jaw:instance.boneMap.Jaw?.getWorldPosition(new THREE.Vector3()).toArray()},(_,v)=>typeof v==='number'?Number(v.toFixed(3)):v,2);
+      const eyelids=instance.face.eyeDiagnostics;
+      const anatomy=portraitAnatomy(id,instance.config.slots.head?.assetId??'original',appearance.faceDesign,appearance.alexEyes==='composed', { ...pose.face, eyeCloseLeft: eyelids.eyeCloseLeft, eyeCloseRight: eyelids.eyeCloseRight });
+      const report=JSON.stringify({owner:state.reviewCue,profile:profileFor(id)??'unsupported',face:pose.face,eyelids,corrections,anatomy,jaw:instance.boneMap.Jaw?.getWorldPosition(new THREE.Vector3()).toArray()},(_,v)=>typeof v==='number'?Number(v.toFixed(3)):v,2);
       if(report!==state.reviewReport || t!==state.reviewTime)state.set({reviewReport:report,reviewTime:t,reviewPlaying:t<2.6&&state.reviewPlaying});
     }else if(review.current){
       instance.pose(undefined);
