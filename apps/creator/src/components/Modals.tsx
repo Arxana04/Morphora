@@ -272,9 +272,13 @@ export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void
       setError('Only .json character configuration files are supported for import.');
       return;
     }
-    const text = await file.text();
-    setJsonText(text);
-    setError(null);
+    try {
+      const text = await file.text();
+      setJsonText(text);
+      setError(null);
+    } catch {
+      setError('Could not read that file. Please try choosing it again.');
+    }
   };
 
   return (
