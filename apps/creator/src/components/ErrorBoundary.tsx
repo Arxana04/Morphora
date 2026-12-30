@@ -47,68 +47,55 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     const { error } = this.state;
     if (!error) return this.props.children;
-
-    const details = (
-      <details className="crash-details">
-        <summary>Technical details</summary>
-        <pre>{error.stack || error.message}</pre>
-      </details>
-    );
-
-    if (this.props.variant === 'dialog') {
-      return (
-        <div className="crash-dialog-backdrop">
-          <div className="crash-card" role="alertdialog" aria-modal="true" aria-labelledby="crash-dialog-title">
-            <h1 id="crash-dialog-title">This dialog ran into a problem</h1>
-            <p>
-              The rest of the studio is still there, including your character. Close this dialog and keep
-              working, or reload if things still look wrong.
-            </p>
-            <div className="crash-actions">
-              <button
-                ref={(button) => { this.primaryButton = button; }}
-                type="button"
-                className="crash-primary"
-                autoFocus
-                onClick={this.close}
-              >
-                Close dialog
-              </button>
-              <button type="button" className="crash-secondary" onClick={() => window.location.reload()}>
-                Reload studio
-              </button>
-            </div>
-            {details}
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <main className="studio-shell crash-page" data-theme={storedTheme()}>
-        <div className="crash-card" role="alert">
-          <h1>The studio ran into a problem</h1>
-          <p>
-            Your saved characters and draft are kept in this browser, so reloading should bring you back to
-            where you were.
-          </p>
-          <div className="crash-actions">
+    const dialog = this.props.variant === 'dialog';
+    const card = (
+      <section className="crash-card" role="alert" aria-live="assertive">
+        <h1>{dialog ? 'This dialog hit a snag' : 'The studio hit a snag'}</h1>
+        <p>
+          {dialog
+            ? 'Your character is still here. Close this dialog and keep going where you left off.'
+            : 'Something went wrong while showing the studio. Reloading should bring it back, and any unsaved work we kept for you may be offered again after the reload.'}
+        </p>
+        <div className="crash-actions">
+          {dialog ? (
             <button
               ref={(button) => { this.primaryButton = button; }}
               type="button"
               className="crash-primary"
+              onClick={this.close}
               autoFocus
-              onClick={() => window.location.reload()}
             >
-              Reload studio
+              Close dialog
             </button>
-            <a className="crash-secondary" href="#/">
-              Back to home
-            </a>
-          </div>
-          {details}
+          ) : (
+            <>
+              <button
+                ref={(button) => { this.primaryButton = button; }}
+                type="button"
+                className="crash-primary"
+                onClick={() => window.location.reload()}
+                autoFocus
+              >
+                Reload studio
+              </button>
+              <a className="crash-secondary" href="#/">
+                Back to home
+              </a>
+            </>
+          )}
         </div>
-      </main>
+        <details className="crash-details">
+          <summary>Details</summary>
+          <pre>{error.stack || error.message}</pre>
+        </details>
+      </section>
+    );
+    return dialog ? (
+      <div className="crash-dialog-backdrop">{card}</div>
+    ) : (
+      <div className="studio-shell crash-shell" data-theme={storedTheme()}>
+        {card}
+      </div>
     );
   }
 }
