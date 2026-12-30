@@ -1,10 +1,11 @@
 import { mountStudioEffects } from '@character-studio/material-system';
 import * as T from 'three';
 import {
+  expressionIds, resolveExpression, blendFace, type FacePose,
   loadTemplate,
   restHairGeometry,
   HairAnimation,
-  FacialAnimation,
+  FacialBones, FacialAnimation,
   hairProfiles,
   type PortableCharacter,
 } from '@character-studio/character-runtime';
@@ -65,6 +66,9 @@ export interface CharacterHandle {
   getSocket(name: string): T.Object3D | undefined;
   setMorph(name: string, value: number): void;
   getMorph(name: string): number | undefined;
+  readonly expressions: readonly string[];
+  /** Blend from the current face. Duration is in seconds. Neutral clears the expression. */
+  setExpression(name: string, intensity?: number, duration?: number): void;
   blink(side?: 'left' | 'right' | 'both'): void;
   setSecondaryMotion(enabled: boolean, wind?: T.Vector3): void;
   dispose(): void;
@@ -109,6 +113,24 @@ function instance(id: string, a: PortableCharacter, release: () => void) {
   function transform(x: number, y: number, z: number) {
     live();
     requireValid([x, y, z].every(Number.isFinite), 'Invalid transform');
+  }
+  const facialBones = new FacialBones(a.boneMap);
+  let ownsFace = false;
+  let held: FacePose = {};
+  let fade: { from: FacePose; to: FacePose; elapsed: number; duration: number } | undefined;
+  function facialAnimation() {
+      if (!face) {
+        // Studio wraps the facial shader. Install hooks in that order, even on lazy activation.
+        studio.dispose();
+        face = new FacialAnimation(
+          a.object3D,
+          '',
+          Math.random,
+          a.meshes.some((m) => m.userData.blinkComposed === true),
+        );
+        studio = mountStudioEffects(a.object3D, root);
+      }
+    return face;
   }
   const handle: CharacterHandle = {
     id,
@@ -167,6 +189,9 @@ function instance(id: string, a: PortableCharacter, release: () => void) {
       a.resetPose();
       current = undefined;
       paused = false;
+      ownsFace = false;
+      held = {};
+      fade = undefined;
       face?.reset();
       hair?.reset();
       studio.update(0);
@@ -203,21 +228,30 @@ function instance(id: string, a: PortableCharacter, release: () => void) {
       live();
       return a.getMorph(name);
     },
+    expressions: capabilities.blink ? [...expressionIds] : [],
+    setExpression(name, intensity = 1, duration = 0) {
+      live();
+      const preset = expressionIds.find(id => id === name);
+      requireValid(preset && intensity >= 0 && intensity <= 1 && Number.isFinite(intensity)
+        && Number.isFinite(duration) && duration >= 0, 'Invalid expression or blend');
+      if (!capabilities.blink) throw new EngineError('UNAVAILABLE', 'No facial controls');
+      ownsFace = true;
+      const target = resolveExpression(preset, intensity);
+      const rig = facialAnimation();
+      if (duration > 0) {
+        fade = { from: held, to: target, elapsed: 0, duration };
+      } else {
+        fade = undefined;
+        held = target;
+        rig.pose(held);
+        facialBones.face(held);
+        ownsFace = Object.keys(held).length > 0;
+      }
+    },
     blink(side) {
       live();
       if (!capabilities.blink) throw new EngineError('UNAVAILABLE', 'No eyelid controls');
-      if (!face) {
-        // Studio wraps the facial shader. Install hooks in that order, even on lazy activation.
-        studio.dispose();
-        face = new FacialAnimation(
-          a.object3D,
-          '',
-          Math.random,
-          a.meshes.some((m) => m.userData.blinkComposed === true),
-        );
-        studio = mountStudioEffects(a.object3D, root);
-      }
-      face.blink(side);
+      facialAnimation().blink(side);
     },
     setSecondaryMotion(enabled, wind) {
       live();
@@ -263,6 +297,17 @@ function instance(id: string, a: PortableCharacter, release: () => void) {
       if (paused) return studio.update(0);
       root.updateWorldMatrix(true, false);
       a.update(dt);
+      if (fade && face) {
+        fade.elapsed += dt;
+        const t = Math.min(1, fade.elapsed / fade.duration);
+        held = blendFace(fade.from, fade.to, t * t * (3 - 2 * t));
+        face.pose(held);
+        if (t === 1) fade = undefined;
+      }
+      if (ownsFace) {
+        facialBones.face(held);
+        if (!fade && !Object.keys(held).length) ownsFace = false;
+      }
       face?.update(dt);
       hair?.update(dt);
       studio.update(dt);

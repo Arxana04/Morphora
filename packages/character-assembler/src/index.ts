@@ -1,5 +1,8 @@
+export { FacialBones } from '@character-studio/rigging';
 export {portraitAnatomy} from './portraitAnatomy.js';
-import {refineAlexPortrait, replaceHead} from './head.js';
+import {bindPortrait, type FaceAnatomy} from './facialBinding.js';
+export type {FaceAnatomy} from './facialBinding.js';
+import {headBinding, refineAlexPortrait, replaceHead} from './head.js';
 import { fitAlexArms } from './alexArms.js';
 import { blendWaist } from './waist.js';
 export {neutralPosition} from './strain.js';
@@ -30,7 +33,7 @@ import { isModeledFace, ModeledFace } from './modeledFace.js';
 export { isModeledFace, ModeledFace } from './modeledFace.js';
 export { paintFace, planFace } from './facePaint.js';
 import { FacialAnimation } from './blink.js';
-import { rigFace } from './faceRig.js';
+import { bindActions, rigFace } from './faceRig.js';
 export { FacialAnimation, blinkWeight } from './blink.js';
 import { BodyVisibility, type BodyMask } from './visibility.js';
 export type { BodyMask } from './visibility.js';
@@ -417,7 +420,9 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       }
 
       // Shape the head first. Designed hair grows from the finished surface below.
-      if (config.appearance.faceDesign) this.shapeFace(config.appearance.faceDesign);
+      if (config.appearance.faceDesign || isModeledFace(bodyMeta.id))
+        this.shapeFace(config.appearance.faceDesign);
+      const anatomy = this.resolveAnatomy();
       if (config.appearance.outfitDesign) this.attachDesignedOutfit(config.appearance.outfitDesign);
       this.hair = new HairAnimation(rootGroup);
       const composed = bodyMeta.id === 'body_male_alex_v2' && config.appearance.alexEyes === 'composed';
@@ -433,6 +438,7 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       }
       this.face = new FacialAnimation(rootGroup, bodyMeta.id, Math.random, composed);
 
+      this.face.anatomy = anatomy;
       // Compute authentic asset capabilities from the actual loaded GLB
       const discoveredMorphs = acquiredBody.discoveredMorphs;
       const morphDefinitions = bodyMorphDefinitions(bodyMeta.id);
@@ -483,8 +489,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       if (config.appearance.faceDesign) this.paintFace(config.appearance.faceDesign);
       if (isRiggedBody(bodyMeta.id)) {
         this.rig = new PoseRig(acquiredBody.scene, (node) => this.reference.locals.get(node) ?? node.matrix);
-        if (config.pose) this.holdPose(config.pose);
       }
+      if (config.pose && (this.rig || this.face.anatomy)) this.holdPose(config.pose);
 
       const instance = this.buildInstanceHandle();
       this.currentInstance = instance;
@@ -633,13 +639,51 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     });
   }
 
+  private resolveAnatomy(): FaceAnatomy | undefined {
+    if (this.modeled) return this.modeled.anatomy;
+    const id = this.config!.body.assetId,
+      pack = headBinding(id);
+    if (id === 'body_female_anya' || id === 'body_male_alex') {
+      for (const [mesh, g] of this.reference.sources) {
+        if (!(mesh instanceof THREE.SkinnedMesh)) continue;
+        const joints = g.getAttribute('skinIndex'),
+          weights = g.getAttribute('skinWeight');
+        const head = mesh.skeleton.bones.findIndex((b) => b.name === 'Head');
+        const vertices: number[] = [];
+        for (let i = 0; i < joints.count; i++)
+          for (let k = 0; k < 4; k++) {
+            if (joints.getComponent(i, k) === head && weights.getComponent(i, k) > 0.25) {
+              vertices.push(i);
+              break;
+            }
+          }
+        if (vertices.length) return bindPortrait(g, vertices, id);
+      }
+    }
+    if (!pack || !FaceShaper.supports(id)) return;
+    for (const [mesh, g] of this.reference.sources) {
+      if (g.getAttribute('position').count !== pack.count) continue;
+      const a = bindPortrait(
+        g,
+        pack.vertices,
+        id,
+        this.config!.appearance.faceDesign,
+        this.config!.appearance.alexEyes === 'composed',
+      );
+      bindActions(mesh, a, pack.vertices);
+      this.visibility.follow(true);
+      return a;
+    }
+  }
+
   /** Returns true if the head surface moved. */
   private shapeFace(design: FaceDesign | undefined, express = true): boolean {
     this.releaseProjection();
     const id = this.bodyInstance?.metadata.id;
     if (id && isModeledFace(id)) {
-      if (!design && !this.modeled) return false;
-      const modeled = (this.modeled ??= this.modelFace(id)), moved = modeled.shape(design), shapes = express && modeled.express();
+      const modeled = (this.modeled ??= this.modelFace(id)),
+        moved = modeled.shape(design),
+        shapes = express && modeled.express();
       if (moved || shapes) this.visibility.follow(shapes);
       return moved;
     }
@@ -734,14 +778,16 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       return;
     }
     if (!body || !FaceShaper.supports(body.metadata.id)) return;
+    const maleStyle = design?.eyeStyle === 'male_ash_half_lidded_v1' || design?.eyeStyle === 'male_ocean_blue_half_lidded_v1';
+    const eyeBody = maleStyle ? 'body_male_alex_v2' : 'body_female_anya_v2';
+    if (design?.eyeStyle && body.metadata.id !== eyeBody) design = { ...design, eyeStyle: undefined };
     this.face?.wear(design);
     this.hangEarrings(design);
     if (!this.painter) {
       if (!changesPaint(design)) return;
       this.painter = new FacePainter(body.scene);
     }
-    this.painter.apply(design?.eyeStyle && body.metadata.id !== 'body_female_anya_v2'
-      ? { ...design, eyeStyle: undefined } : design);
+    this.painter.apply(design);
     this.face?.followFace(design && changesPaint(design) ? planFace(design) : null);
   }
 
@@ -752,7 +798,8 @@ export class ModularCharacterAssembler implements CharacterAssembler {
     if (JSON.stringify(parsed) === JSON.stringify(this.config.appearance.faceDesign)) return;
     if (parsed) this.config.appearance.faceDesign = parsed;
     else delete this.config.appearance.faceDesign;
-    const moved = this.shapeFace(parsed, refit);
+    const moved = this.shapeFace(parsed, refit || !!this.lastPose[0]);
+    if (this.face) this.face.anatomy = this.resolveAnatomy();
     this.paintFace(parsed);
     if (this.lastPose[0] && isPerformance(this.lastPose[0])) this.holdPose(...this.lastPose);
     if (!moved) return;
@@ -1009,7 +1056,10 @@ export class ModularCharacterAssembler implements CharacterAssembler {
 
   /** Regrows generated hair if the body or clothes changed since it was fitted. */
   refitHair(): void {
-    if (this.modeled?.express()) this.visibility.follow(true);
+    if (this.modeled?.express()) {
+      this.visibility.follow(true);
+      if (this.face) this.face.anatomy = this.modeled.anatomy;
+    }
     const design = this.config?.appearance.hairDesign;
     if (this.designedHair?.stale && design) this.growDesignedHair(design);
     const universal = this.config?.appearance.universalHairDesign;
@@ -1611,3 +1661,6 @@ function ownedGeometry(asset: AcquiredAssetInstance) {
 
 export { rubyDoll, drawRubyDoll } from './rubyDoll.js';
 export { pinkDoll, drawPinkDoll } from './pinkDoll.js';
+
+export { ashEyes, drawAshEyes } from './ashEyes.js';
+export { oceanEyes, drawOceanEyes } from './oceanEyes.js';

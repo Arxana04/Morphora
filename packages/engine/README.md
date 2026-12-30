@@ -43,3 +43,15 @@ EngineError codes are INVALID, UNAVAILABLE, LOAD and DISPOSED. Failed loads can 
 ## StudioEffects
 
 Every loaded character uses the same composite shader as Morphora Studio. The engine applies ink outlines, material-specific cel shading, portrait protection and hair highlights automatically. The host supplies a Three.js WebGLRenderer and its normal lights. Outline width follows the active viewport. No screen pass or editor is required. The handle contains an ink group beside the model, so traverse the model child for mesh statistics. Disposal releases the outline shaders. Generic GLB viewers still display standard glTF materials.
+
+## Facial expressions
+
+Read `character.expressions` for preset IDs. The list is empty on rigs without recognized eyelid controls. A preset drives only the channels available on the loaded character. A blink-only model still needs mouth and brow targets to show a smile or frown.
+
+```ts
+character.setExpression('relaxed')
+character.setExpression('confidentSmile', 0.8, 0.22)
+character.blink('left')
+```
+
+Intensity ranges from zero to one. Duration is in seconds and defaults to immediate application. Advance transitions with the usual engine update. Selecting another preset starts from the current blend. Use `setExpression('neutral')` to clear the face while keeping body playback.

@@ -57,3 +57,19 @@ it('schedules a single follow-up and carries elapsed time across transitions', (
   face.update(0.29);
   expect(face.state).toBe('waiting');
 });
+
+it('restores relaxed morph lids after full closure without opening the jaw', async () => {
+  const { expressions } = await import('@character-studio/shared-types');
+  const { face, weights } = setup();
+  const pose: import('@character-studio/shared-types').FacePose = expressions.relaxed.face;
+  expect(pose.mouthOpen ?? 0).toBe(0);
+  expect(pose.jawOpen ?? 0).toBe(0);
+  face.pose(pose);
+  const held = weights.slice(0, 2);
+  expect(held[0]).toBeCloseTo(.15);
+  face.blink();
+  face.update(.09);
+  expect(weights.slice(0, 2)).toEqual([1, 1]);
+  face.update(.12);
+  expect(weights.slice(0, 2)).toEqual(held);
+});

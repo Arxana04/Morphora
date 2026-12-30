@@ -3,6 +3,7 @@
 // no command string, input path, output path or executable in the request.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import { readLiveFile } from './read-live-file.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -79,9 +80,14 @@ export async function exportKit(bytes,{root,signal,cli=installed()}) {
         if (entry.isDirectory()) {collect(name);continue;}
         if(!entry.isFile() || files.length>4096 || entry.name.includes('\\'))throw Error('Unexpected PuppetLoom output.');
         const src=path.join(output,name);
-        total+=fs.statSync(src).size;
-        if(total>256*1024*1024)throw Error('The export exceeds 256 MB. Use the downloadable kit instead.');
-        files.push({name,data:fs.readFileSync(src)});
+        let data;
+        try { data = readLiveFile(src, 256 * 1024 * 1024 - total); }
+        catch (error) {
+          if (error.code === 'EFBIG') throw Error('The export exceeds 256 MB. Use the downloadable kit instead.');
+          throw error;
+        }
+        total += data.length;
+        files.push({name, data});
       }
     }
     collect('Project'); collect('Portable');

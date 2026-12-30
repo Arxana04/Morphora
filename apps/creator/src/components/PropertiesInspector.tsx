@@ -494,7 +494,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
         </div>
         {selectedCategory === 'eyes' && config.body.assetId === 'body_male_alex_v2' && (['composed','original'] as const).map(style => (
           <button key={style} data-testid={`eyes-${style}`} type="button"
-            aria-pressed={(config.appearance.alexEyes ?? 'original') === style}
+            aria-pressed={!config.appearance.faceDesign?.eyeStyle && (config.appearance.alexEyes ?? 'original') === style}
             onClick={() => setEyes(style === 'original' ? undefined : style)}
             className="block w-full rounded-xl border border-[#39334b] p-3 text-left hover:bg-[#252134] aria-pressed:border-violet-400 aria-pressed:bg-violet-500/20">
             <img alt="" src={resolveAssetUrl(`/heads/alex-eyes-${style}.png`)} className="mb-2 w-full rounded-lg" />

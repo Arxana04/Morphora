@@ -91,6 +91,35 @@ function skinJoints(root: THREE.Object3D, at: (node: THREE.Object3D) => THREE.Ma
   return found;
 }
 
+const turn = (matrix: THREE.Matrix4) => { const q = new Q(); matrix.decompose(new V(), q, new V()); return q; };
+
+export class FacialBones {
+  private readonly jaw?: { bone: THREE.Object3D; rest: THREE.Quaternion; place: THREE.Vector3; drop: number };
+  private readonly eyes: { bone: THREE.Object3D; rest: THREE.Quaternion }[] = [];
+  constructor(byName: ReadonlyMap<string, THREE.Object3D>, rest: (node: THREE.Object3D) => THREE.Matrix4 = node => node.matrix) {
+    const jaw = byName.get('Jaw'), head = byName.get('Head');
+    if (jaw && head) {
+      const place=new V().setFromMatrixPosition(rest(jaw));
+      this.jaw={bone:jaw,rest:turn(rest(jaw)),place,drop:place.length()*.085};
+    }
+    for (const name of ['LeftEye', 'RightEye']) {
+      const eye = byName.get(name);
+      if (eye) this.eyes.push({ bone: eye, rest: turn(rest(eye)) });
+    }
+  }
+
+  face(face: FacePose = {}): void {
+    if (this.jaw) {
+      const open = clamp(face.jawOpen ?? 0,0,1)*(1-clamp(face.lipPress??0,0,1)), across = clamp(face.jawSide ?? 0,-1,1);
+      this.jaw.bone.quaternion.copy(this.jaw.rest).multiply(new Q().setFromEuler(new THREE.Euler(degToRad(11 * open), degToRad(7 * across), 0)));
+      this.jaw.bone.position.copy(this.jaw.place).add(new V(this.jaw.drop * .25 * across, -this.jaw.drop * open, 0));
+    }
+    for (const { bone, rest } of this.eyes)
+      bone.quaternion.copy(rest).multiply(new Q().setFromEuler(new THREE.Euler(degToRad(-18 * (face.lookY ?? 0)), degToRad(28 * (face.lookX ?? 0)), 0)));
+  }
+
+}
+
 /**
  * Turns anatomical angles into bone rotations and back, for any humanoid_v1
  * skeleton. Build it while the character stands in its rest pose.
@@ -98,8 +127,7 @@ function skinJoints(root: THREE.Object3D, at: (node: THREE.Object3D) => THREE.Ma
 export class PoseRig {
   readonly joints = new Map<string, Joint>();
   private hips?: { bone: THREE.Object3D; rest: () => THREE.Vector3 };
-  private readonly jaw?: { bone: THREE.Object3D; rest: THREE.Quaternion; place: THREE.Vector3; drop: number };
-  private readonly eyes: { bone: THREE.Object3D; rest: THREE.Quaternion }[] = [];
+  private readonly facialBones: FacialBones;
   private readonly fists: Partial<Record<'left' | 'right', { center: THREE.Vector3; turn: THREE.Quaternion }>> = {};
   private readonly held = new Set<string>();
   private moved = false;
@@ -119,7 +147,6 @@ export class PoseRig {
     };
     const bends = skinJoints(root, at);
     const place = (node: THREE.Object3D) => new V().setFromMatrixPosition(at(node));
-    const turn = (matrix: THREE.Matrix4) => { const q = new Q(); matrix.decompose(new V(), q, new V()); return q; };
     // Hands rest differently on every body, so the knuckles say which way the palm faces.
     const hands = Object.fromEntries((['left', 'right'] as const).map((side) => {
       const [hand, index, middle, little] = ['Hand', 'Index0', 'Middle0', 'Little0'].map((part) => byName.get((part === 'Hand' ? side.replace(/^./, (c) => c.toUpperCase()) : side[0]!.toUpperCase()) + part));
@@ -163,12 +190,7 @@ export class PoseRig {
     }
     const hips = byName.get('Hips');
     if (hips) this.hips = { bone: hips, rest: () => new V().setFromMatrixPosition(rest(hips)) };
-    const jaw = byName.get('Jaw'), head = byName.get('Head');
-    if (jaw && head) this.jaw = { bone: jaw, rest: turn(rest(jaw)), place: new V().setFromMatrixPosition(rest(jaw)), drop: 0.006 };
-    for (const name of ['LeftEye', 'RightEye']) {
-      const eye = byName.get(name);
-      if (eye) this.eyes.push({ bone: eye, rest: turn(rest(eye)) });
-    }
+    this.facialBones = new FacialBones(byName, rest);
   }
 
   /** Where a closed hand holds things, for hands that do not line up with their bone: Y up the arm, Z toward the thumb. */
@@ -290,15 +312,7 @@ export class PoseRig {
   }
 
   /** Jaw and eye bones follow the face controls, so exported skeletons carry them too. */
-  face(face: FacePose = {}): void {
-    if (this.jaw) {
-      const open = face.jawOpen ?? 0, across = face.jawSide ?? 0;
-      this.jaw.bone.quaternion.copy(this.jaw.rest).multiply(new Q().setFromEuler(new THREE.Euler(degToRad(11 * open), degToRad(7 * across), 0)));
-      this.jaw.bone.position.copy(this.jaw.place).add(new V(0.0015 * across, -this.jaw.drop * open, 0));
-    }
-    for (const { bone, rest } of this.eyes)
-      bone.quaternion.copy(rest).multiply(new Q().setFromEuler(new THREE.Euler(degToRad(-18 * (face.lookY ?? 0)), degToRad(28 * (face.lookX ?? 0)), 0)));
-  }
+  face(face: FacePose = {}): void { this.facialBones.face(face); }
 
   /** Bends the two joints of a limb so its hand or foot gets to a world position, or as near as it can. */
   reach(limb: Limb, target: THREE.Vector3, pose: CharacterPose): Record<string, JointAngles> {

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { planFace } from '@character-studio/character-assembler';
-import type { FaceDesign } from '@character-studio/shared-types';
+import { isFacialMorph, type FaceDesign } from '@character-studio/shared-types';
 import { remapGeometry } from './vrmColors.js';
 
 const { lerp, smoothstep, clamp } = T.MathUtils;
@@ -17,7 +17,8 @@ export function freezeFit(root: T.Object3D) {
     for (const [name, index] of Object.entries(mesh.morphTargetDictionary)) {
       const amount = mesh.morphTargetInfluences[index];
       if (!amount) continue;
-      if (/^(blink|eyeBlink|squint|mouth|jawOpen|brow|smile|frown|cheekPuff|noseSneer|viseme|happy|angry|sad|surprised|relaxed|aa$|ee$|ih$|oh$|ou$)/i.test(name)) {
+      // The shared registry covers Morphora. Keep legacy third-party VRM names as well.
+      if (isFacialMorph(name) || /^(blink|eyeBlink|squint|mouth|jawOpen|brow|smile|frown|cheekPuff|noseSneer|viseme|happy|angry|sad|surprised|relaxed|aa$|ee$|ih$|oh$|ou$)/i.test(name)) {
         mesh.morphTargetInfluences[index] = 0;
         continue;
       }
