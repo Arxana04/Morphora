@@ -145,7 +145,15 @@ if(ashProfile>0.5) {
       float zone=(1.-smoothstep(1.02,1.09,region))*smoothstep(1.,4.,interior);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*paint,zone);
     }
-    if(closure>0.){
+    vec2 action=vMapUv.x>.5?frEye.xz:frEye.yw;
+    float activity=max(max(closure,frRelax),max(action.x,action.y));
+    if(activity>0.){
+      float height=bottom-top;
+      float neutralTop=top;
+      top+=height*(.06225*frRelax-.13*action.x);
+      bottom-=height*(.01275*frRelax+.09*action.y);
+      // The newly exposed strip under the upper lash is shaded sclera.
+      if(y<neutralTop && y>top) diffuseColor.rgb=diffuse*vec3(.558,.521,.539);
       float seam=mix(top,bottom,.86);
       float upper=mix(top,seam,closure);
       float lower=mix(bottom,seam,closure);
@@ -164,7 +172,7 @@ if(ashProfile>0.5) {
       lid=mix(lid,diffuse*vec3(.003,.003,.004),max(black,rim)*edge);
       float mask=smoothstep(top-23.,top-17.,y)*(1.-smoothstep(bottom+10.,bottom+16.,y));
       mask*=smoothstep(149.,155.,x)*(1.-smoothstep(459.,464.,x));
-      diffuseColor.rgb=mix(diffuseColor.rgb,lid,mask*browClear*smoothstep(0.,.08,closure));
+      diffuseColor.rgb=mix(diffuseColor.rgb,lid,mask*browClear*smoothstep(0.,.08,activity));
     }
   }
 } else

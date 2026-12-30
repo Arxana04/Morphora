@@ -529,9 +529,9 @@ export class FacialAnimation {
   private paintOcean(left: number, right: number) {
     const design = this.oceanDesign;
     const { x: gazeX, y: gazeY } = this.gaze;
-    const wide = this.rig.frEye.value.x;
-    const smile = Math.max(0, (this.rig.frMouth.value.x + this.rig.frMouth.value.y) / 2);
-    const moving = !!(left || right || gazeX || gazeY || wide || smile);
+    const { x: wideLeft, y: wideRight, z: cheekLeft, w: cheekRight } = this.rig.frEye.value;
+    const relax = this.intent.relax;
+    const moving = !!(left || right || gazeX || gazeY || wideLeft || wideRight || cheekLeft || cheekRight || relax);
     this.shift.oceanMoving.value = 0;
     if (!design || !moving || typeof document === 'undefined') return;
     let map = this.shift.oceanInk.value;
@@ -547,13 +547,14 @@ export class FacialAnimation {
       this.shift.oceanInk.value = map;
     }
     this.shift.oceanMoving.value = 1;
-    const key = [left,right,gazeX,gazeY,wide,smile].join(',');
+    const frame = { left, right, gazeX, gazeY, wideLeft, wideRight, cheekLeft, cheekRight, relax };
+    const key = Object.values(frame).join(',');
     if (key === this.oceanKey) return;
     const ctx = (map.image as HTMLCanvasElement).getContext('2d')!;
     ctx.setTransform(1,0,0,1,-128,-272);
     ctx.fillStyle = portraitSkin;
     ctx.fillRect(128,272,768,192);
-    drawOceanEyes(ctx,design,{left,right,gazeX,gazeY,wide,smile});
+    drawOceanEyes(ctx, design, frame);
     map.needsUpdate = true;
     this.oceanKey = key;
   }
