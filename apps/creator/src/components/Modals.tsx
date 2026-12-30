@@ -111,8 +111,15 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
 
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState('');
+
+  const [confirmingId, setConfirmingId] = useState <string | null>(null);
+  const [returnFocusId, setReturnFocusId] = useState<string | null>(null);
+
   const renameButtonsRef = useRef<Record<string, HTMLButtonElement | null>>({});
   const restoreFocusId = useRef<string | null>(null);
+
+  const deletingIds = useRef(new Set<string>());
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     void refreshSavedCharacters();
@@ -136,7 +143,22 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
     await renameSavedCharacter(id, renameText);
     setRenamingId(null);
   };
-
+   const cancelDelete = (id: string) => {
+      if (deletingIds.current.has(id)) return;
+      setConfirmingId(null);
+      setReturnFocusId(id);
+    };
+useEffect(() => {
+  if (!confirmingId) return;
+  const onEscape = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    cancelDelete(confirmingId);
+  };
+  window.addEventListener('keydown', onEscape, true);
+  return () => window.removeEventListener('keydown', onEscape, true);
+}, [confirmingId]);
   return (
     <ModalWrapper
       title="Saved Characters (Local Library)"
@@ -194,62 +216,117 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
                   {new Date(rec.updatedAt).toLocaleString()}
                 </div>
               </div>
+                {
+                  confirmingId===rec.id ? (
+                    <div 
+                    key="confirm"
+                    className="flex items-center gap-1.5 shrink-0 text-xs text-[#F5F3FB]"
+                    
+                    >
 
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  data-testid={`load-saved-${rec.id}`}
-                  onClick={() => {
-                    openSavedCharacter(rec);
-                    onClose();
-                  }}
-                  className="px-2.5 py-1 rounded text-[11px] bg-[#7C5CFF] hover:bg-[#B4A2FF] text-[#0A0910] font-medium cursor-pointer"
-                >
-                  Load
-                </button>
-                <button
-                  ref={(el) => {
-                    renameButtonsRef.current[rec.id] = el;
-                  }}
-                  type="button"
-                  title="Rename"
-                  onClick={() => {
-                    setRenamingId(rec.id);
-                    setRenameText(rec.config.name);
-                  }}
-                  className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  title="Duplicate"
-                  onClick={() => void duplicateSavedCharacter(rec.id)}
-                  className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
-                >
-                  <Files className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  title="Delete"
-                  onClick={() => void deleteSavedCharacter(rec.id)}
-                  className="p-1.5 rounded text-[#A19CB5] hover:text-red-400 hover:bg-[#2A2638] cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
+
+                      <span>Delete {rec.config.name}?</span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          deletingIds.current.add(rec.id);
+                          setDeletingId(rec.id);
+                          try{
+                             await deleteSavedCharacter(rec.id);
+                             setConfirmingId((current) => (current === rec.id ? null : current));
+                          } finally{
+                            deletingIds.current.delete(rec.id);
+                            setDeletingId((current) => (current === rec.id ? null : current));
+                          }
+                      }}
+                        className="px-2 py-1 rounded text-[11px] text-red-400 hover:bg-[#2A2638] cursor-pointer"
+                        >
+                          Delete
+                      </button>
+                      <button 
+                      type="button"
+                      autoFocus
+                      disabled={deletingId === rec.id}
+                      onClick={() => cancelDelete(rec.id)}
+                      className="px-2 py-1 rounded text-[11px] hover:bg-[#2A2638] cursor-pointer disabled:opacity-50 disabled:cursor-default">
+                        Cancel
+                      </button>
+                      </div>
+              ):(
+        
+          
+ <div key="actions" className="flex items-center gap-1 shrink-0">
+    {/* 1. Load */}
+    <button
+      type="button"
+      data-testid={`load-saved-${rec.id}`}
+      onClick={() => {
+        openSavedCharacter(rec);
+        onClose();
+      }}
+      className="px-2.5 py-1 rounded text-[11px] bg-[#7C5CFF] hover:bg-[#B4A2FF] text-[#0A0910] font-medium cursor-pointer"
+    >
+      Load
+    </button>
+
+    {/* 2. Rename */}
+    <button ref={(el) => {
+    renameButtonsRef.current[rec.id] = el;
+      }}
+      type="button"
+      title="Rename"
+      aria-label={`Rename ${rec.config.name}`}
+      onClick={() => {
+        setRenamingId(rec.id);
+        setRenameText(rec.config.name);
+      }}
+      className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
+    >
+      <Edit3 className="w-3.5 h-3.5" />
+    </button>
+
+    {/* 3. Duplicate */}
+    <button
+      type="button"
+      title="Duplicate"
+      aria-label={`Duplicate ${rec.config.name}`}
+      onClick={() => void duplicateSavedCharacter(rec.id)}
+      className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
+    >
+      <Files className="w-3.5 h-3.5" />
+    </button>
+
+    {/* 4. Bin: now only asks */}
+    <button
+      type="button"
+      autoFocus={returnFocusId === rec.id}
+      title="Delete"
+      aria-label={`Delete ${rec.config.name}`}
+      onClick={() =>{
+        setReturnFocusId(null);
+         setConfirmingId(rec.id);
+        }}
+      className="p-1.5 rounded text-[#A19CB5] hover:text-red-400 hover:bg-[#2A2638] cursor-pointer"
+    >
+      <Trash2 className="w-3.5 h-3.5" />
+    </button>
+    </div>
+)}
+
+              
             </div>
           ))}
         </div>
       )}
     </ModalWrapper>
-  );
-};
+  )
+}
 
 export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void }> = ({ onClose, onWorkshop }) => {
   const loadNewConfig = useCreatorStore((s) => s.loadNewConfig);
   const [jsonText, setJsonText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleImportText = () => {
     try {
@@ -264,14 +341,20 @@ export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Clear the value so picking the same file again fires a change event.
+    e.target.value = '';
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.json')) {
       setError('Only .json character configuration files are supported for import.');
       return;
     }
-    const text = await file.text();
-    setJsonText(text);
-    setError(null);
+    try {
+      const text = await file.text();
+      setJsonText(text);
+      setError(null);
+    } catch {
+      setError('Could not read that file. Please try choosing it again.');
+    }
   };
 
   return (
@@ -284,16 +367,24 @@ export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void
           <label className="text-[11px] text-[#A19CB5]">
             Upload a validated <code className="text-[#B4A2FF]">.json</code> configuration or paste below:
           </label>
-          <label className="px-2.5 py-1 rounded border border-[#2A2638] bg-[#1A1724] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer">
+          <button
+            type="button"
+            data-testid="import-choose-file"
+            onClick={() => fileInputRef.current?.click()}
+            className="px-2.5 py-1 rounded border border-[#2A2638] bg-[#1A1724] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer"
+          >
             <Upload className="w-3.5 h-3.5 text-[#7C5CFF]" /> Choose File
-            <input
-              data-testid="import-file-input"
-              type="file"
-              accept=".json,application/json"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-          </label>
+          </button>
+          <input
+            ref={fileInputRef}
+            data-testid="import-file-input"
+            type="file"
+            accept=".json,application/json"
+            onChange={handleFileChange}
+            className="hidden"
+            tabIndex={-1}
+            aria-hidden="true"
+          />
         </div>
 
         <textarea
@@ -310,6 +401,7 @@ export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void
 
         {error && (
           <div
+            role="alert"
             data-testid="import-error-message"
             className="rounded border border-red-500/40 bg-red-950/30 px-3 py-2 text-xs text-red-200"
           >
