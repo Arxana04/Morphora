@@ -226,7 +226,7 @@ useEffect(() => {
                         type="button"
                         onClick={async () => {
                         await deleteSavedCharacter(rec.id);
-                        setConfirmingId(null);
+                        setConfirmingId((current) => (current === rec.id ? null : current));
                       }}
                         className="px-2 py-1 rounded text-[11px] text-red-400 hover:bg-[#2A2638] cursor-pointer"
                         >
