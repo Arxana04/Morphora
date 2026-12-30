@@ -1,5 +1,6 @@
 import { safeFilename } from '@character-studio/shared-types';
 import * as THREE from 'three';
+import { create } from 'zustand';
 import { getViewport } from '../agent/viewportHandle';
 import { useCreatorStore } from '../store/useCreatorStore';
 import { pauseBlinking, usePosing } from './posing';
@@ -30,7 +31,21 @@ function viewport() {
   return view;
 }
 
-export async function savePicture({ transparent = false } = {}): Promise<void> {
+/** The picture or video being made, whichever button or command started it. */
+export const useCapture = create<{ busy: 'Saving…' | 'Filming…' | null }>(() => ({ busy: null }));
+
+/** A capture moves the camera and hides tools, so a second one would put back the wrong view. */
+async function oneAtATime(busy: 'Saving…' | 'Filming…', job: () => Promise<void>): Promise<void> {
+  if (useCapture.getState().busy) throw new Error('Wait until the current picture or video is done.');
+  useCapture.setState({ busy });
+  try { await job(); } finally { useCapture.setState({ busy: null }); }
+}
+
+export const savePicture = (options: { transparent?: boolean } = {}): Promise<void> => oneAtATime('Saving…', () => takePicture(options));
+/** Films one turn around the character. */
+export const saveTurntable = (seconds?: number, progress?: (share: number) => void): Promise<void> => oneAtATime('Filming…', () => filmTurntable(seconds, progress));
+
+async function takePicture({ transparent = false }: { transparent?: boolean }): Promise<void> {
   const { gl, scene, camera } = viewport(), ratio = gl.getPixelRatio(), background = scene.background, alpha = gl.getClearAlpha();
   const studio = useCreatorStore.getState(), grid = studio.showGrid, { open } = usePosing.getState();
   studio.setShowGrid(false);
@@ -57,8 +72,7 @@ export async function savePicture({ transparent = false } = {}): Promise<void> {
   download(blob, fileName('png'));
 }
 
-/** Films one turn around the character. */
-export async function saveTurntable(seconds = 6, progress: (share: number) => void = () => {}): Promise<void> {
+async function filmTurntable(seconds = 6, progress: (share: number) => void = () => {}): Promise<void> {
   const { gl, scene, camera, controls } = viewport();
   const type = ['video/mp4;codecs=avc1.640028', 'video/webm;codecs=vp9', 'video/webm'].find((t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t));
   if (!type) throw new Error('This browser cannot record video.');
@@ -68,11 +82,13 @@ export async function saveTurntable(seconds = 6, progress: (share: number) => vo
   await frame();
   const show = hideTools(scene), cam = camera(), target = orbit?.target.clone() ?? new THREE.Vector3(0, 0.9, 0), home = cam.position.clone();
   if (orbit) orbit.enabled = false;
-  const stream = gl.domElement.captureStream(60), chunks: Blob[] = [];
-  const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 16_000_000 });
-  recorder.ondataavailable = ({ data }) => { if (data.size) chunks.push(data); };
-  const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
+  const chunks: Blob[] = [];
+  let stream: MediaStream | undefined, recorder: MediaRecorder | undefined;
   try {
+    stream = gl.domElement.captureStream(60);
+    recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 16_000_000 });
+    recorder.ondataavailable = ({ data }) => { if (data.size) chunks.push(data); };
+    const stopped = new Promise((resolve) => { recorder!.onstop = resolve; });
     recorder.start();
     const start = performance.now(), offset = home.clone().sub(target), up = new THREE.Vector3(0, 1, 0);
     for (let share = 0; share < 1; ) {
@@ -85,8 +101,8 @@ export async function saveTurntable(seconds = 6, progress: (share: number) => vo
     recorder.stop();
     await stopped;
   } finally {
-    if (recorder.state !== 'inactive') recorder.stop();
-    for (const track of stream.getTracks()) track.stop();
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    for (const track of stream?.getTracks() ?? []) track.stop();
     show();
     cam.position.copy(home);
     if (orbit) { orbit.enabled = true; orbit.update(); }
