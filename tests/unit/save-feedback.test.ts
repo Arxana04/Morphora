@@ -59,6 +59,26 @@ describe('shared save feedback', () => {
     expect(setSaveFeedback).toHaveBeenLastCalledWith('Saved');
   });
 
+  it('raises the alert again when a retry fails with the same message', async () => {
+    let errorMessage: string | null = null;
+    const seen: Array<string | null> = [];
+    const targets = {
+      saveCurrentCharacter: async () => {
+        throw new Error('Quota exceeded');
+      },
+      setSaveFeedback: vi.fn(),
+      setErrorMessage: (msg: string | null) => {
+        errorMessage = msg;
+        seen.push(msg);
+      },
+      getErrorMessage: () => errorMessage,
+    };
+
+    await saveWithFeedback(targets);
+    await saveWithFeedback(targets);
+    expect(seen).toEqual(['Quota exceeded', null, 'Quota exceeded']);
+  });
+
   it('does not show Saved when new unsaved edits arrived while saving', async () => {
     const setSaveFeedback = vi.fn();
     const ok = await saveWithFeedback({

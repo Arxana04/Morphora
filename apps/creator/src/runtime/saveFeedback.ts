@@ -16,13 +16,14 @@ let lastSaveError: string | null = null;
  * and surfaces save errors without clearing unrelated runtime errors.
  */
 export async function saveWithFeedback(targets: SaveFeedbackTargets): Promise<boolean> {
+  // Clear only a prior error created by this save handler so unrelated errors stay visible.
+  // Doing it before the save makes a retry that fails the same way a new alert, so it is announced again.
+  if (lastSaveError !== null && targets.getErrorMessage?.() === lastSaveError) {
+    targets.setErrorMessage(null);
+  }
+  lastSaveError = null;
   try {
     await targets.saveCurrentCharacter();
-    // Clear only a prior error created by this save handler so unrelated errors stay visible.
-    if (lastSaveError !== null && targets.getErrorMessage?.() === lastSaveError) {
-      targets.setErrorMessage(null);
-    }
-    lastSaveError = null;
     if (targets.hasUnsavedChanges?.()) {
       if (clearTimer !== null) {
         clearTimeout(clearTimer);
