@@ -87,17 +87,17 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
       setConfirmingId(null);
       setReturnFocusId(id);
     };
-    useEffect(() => {
-  if (!returnFocusId) return;
-
-  const deleteButton = document.querySelector<HTMLButtonElement>(
-    `[data-testid="delete-saved-${returnFocusId}"]`,
-  );
-
-  deleteButton?.focus();
-  setReturnFocusId(null);
-}, [returnFocusId]);
-
+useEffect(() => {
+  if (!confirmingId) return;
+  const onEscape = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    cancelDelete(confirmingId);
+  };
+  window.addEventListener('keydown', onEscape, true);
+  return () => window.removeEventListener('keydown', onEscape, true);
+}, [confirmingId]);
   return (
     <ModalWrapper title="Saved Characters (Local Library)" testId="saved-library-modal" onClose={onClose}>
       {savedCharacters.length === 0 ? (

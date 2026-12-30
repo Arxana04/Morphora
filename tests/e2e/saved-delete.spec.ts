@@ -29,6 +29,13 @@ test('deleting a saved character asks first', async ({ page }) => {
   await expect(library).toBeVisible();
   await expect(bin).toBeFocused();
 
+  // Escape still cancels after focus has left the question.
+  await bin.press('Enter');
+  await library.getByRole('button', { name: 'Close' }).focus();
+  await page.keyboard.press('Escape');
+  await expect(library).toBeVisible();
+  await expect(bin).toBeFocused();
+
   // Delete removes it.
   await bin.press('Enter');
   await library.getByRole('button', { name: 'Delete', exact: true }).click();
