@@ -1,7 +1,7 @@
 import { isAdultTemplate, isRiggedBody } from '@character-studio/shared-types';
-import React, { useState } from 'react';
+import React from 'react';
 import { Bone, Box, Camera, Download, Eye, Film, Grid3X3, Image as ImageIcon, ImageOff, Loader2, Maximize2, Minimize2, RotateCcw, Sun, ZoomIn, ZoomOut } from 'lucide-react';
-import { savePicture, saveTurntable } from '../runtime/capture';
+import { savePicture, saveTurntable, useCapture } from '../runtime/capture';
 import { inspectionModes, type FaceMode } from '../runtime/anime';
 import { useCreatorStore, type CameraViewPreset, type LightingPreset } from '../store/useCreatorStore';
 import { LIGHTING_PRESETS } from './StudioLights';
@@ -17,12 +17,11 @@ const icon = 'grid size-6 place-items-center rounded text-[var(--muted)] hover:b
 const Rule = () => <span aria-hidden className="mx-0.5 h-4 w-px bg-[var(--line)]" />;
 
 function PictureMenu() {
-  const [busy, setBusy] = useState<string | null>(null), menu = React.useRef<HTMLDivElement>(null);
+  const busy = useCapture((s) => s.busy), menu = React.useRef<HTMLDivElement>(null);
   const setError = useCreatorStore((s) => s.setErrorMessage);
-  const run = async (name: string, job: () => Promise<void>) => {
+  const run = async (job: () => Promise<void>) => {
     menu.current?.hidePopover();
-    setBusy(name);
-    try { await job(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(null); }
+    try { await job(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   };
   const item = 'flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[var(--ink)] hover:bg-[#7C5CFF]/20 cursor-pointer';
   return (
@@ -35,9 +34,9 @@ function PictureMenu() {
         {busy ? <><Loader2 className="size-3.5 animate-spin" /> {busy}</> : <Camera className="size-3.5" />}
       </button>
       <div id="picture-menu" ref={menu} popover="auto" className="fixed m-0 w-50 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-1.5 shadow-xl">
-        <button type="button" data-testid="save-picture" className={item} onClick={() => void run('Saving…', () => savePicture())}><ImageIcon className="size-3.5" /> Save picture</button>
-        <button type="button" data-testid="save-cutout" className={item} onClick={() => void run('Saving…', () => savePicture({ transparent: true }))}><ImageOff className="size-3.5" /> Without background</button>
-        <button type="button" data-testid="save-turntable" className={item} onClick={() => void run('Filming…', () => saveTurntable())}><Film className="size-3.5" /> Turntable video</button>
+        <button type="button" data-testid="save-picture" className={item} onClick={() => void run(() => savePicture())}><ImageIcon className="size-3.5" /> Save picture</button>
+        <button type="button" data-testid="save-cutout" className={item} onClick={() => void run(() => savePicture({ transparent: true }))}><ImageOff className="size-3.5" /> Without background</button>
+        <button type="button" data-testid="save-turntable" className={item} onClick={() => void run(() => saveTurntable())}><Film className="size-3.5" /> Turntable video</button>
       </div>
     </>
   );
