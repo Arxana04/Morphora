@@ -118,6 +118,8 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
   const renameButtonsRef = useRef<Record<string, HTMLButtonElement | null>>({});
   const restoreFocusId = useRef<string | null>(null);
 
+  const deletingIds = useRef(new Set<string>());
+
   useEffect(() => {
     void refreshSavedCharacters();
   }, [refreshSavedCharacters]);
@@ -141,6 +143,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
     setRenamingId(null);
   };
    const cancelDelete = (id: string) => {
+      if (deletingIds.current.has(id)) return;
       setConfirmingId(null);
       setReturnFocusId(id);
     };
@@ -225,8 +228,13 @@ useEffect(() => {
                       <button
                         type="button"
                         onClick={async () => {
-                        await deleteSavedCharacter(rec.id);
-                        setConfirmingId((current) => (current === rec.id ? null : current));
+                          deletingIds.current.add(rec.id);
+                          try{
+                             await deleteSavedCharacter(rec.id);
+                             setConfirmingId((current) => (current === rec.id ? null : current));
+                          } finally{
+                            deletingIds.current.delete(rec.id);
+                          }
                       }}
                         className="px-2 py-1 rounded text-[11px] text-red-400 hover:bg-[#2A2638] cursor-pointer"
                         >
