@@ -263,13 +263,15 @@ const Studio: React.FC = () => {
         return;
       }
       if (useUnsavedPromptStore.getState().pending || document.querySelector('dialog[open]')) return;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) return;
+      const isTextInput =
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLInputElement &&
+          !['range', 'checkbox', 'radio', 'color', 'button', 'submit', 'reset'].includes(target.type)) ||
+        Boolean(target?.isContentEditable);
+      if (isTextInput) return;
+      // Mesh Sculpt keeps its own undo history, so its sliders must not undo a character edit.
+      if (devSculptOpen && target instanceof HTMLInputElement) return;
       if (isRedoShortcut(e)) {
         e.preventDefault();
         redo();
@@ -280,6 +282,7 @@ const Studio: React.FC = () => {
         undo();
         return;
       }
+      if (target instanceof HTMLInputElement) return;
       // Developer shortcuts: Shift+A Anatomy View, Shift+S Mesh Sculpt.
       const plainShift = e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey;
       if (import.meta.env.DEV && plainShift && e.key.toLowerCase() === 'a') {
