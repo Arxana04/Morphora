@@ -83,9 +83,6 @@ const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, onC
           first.focus();
         }
       }}
-      onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
-      }}
       className="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[85vh] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#110F18] p-0 text-[#F5F3FB] shadow-2xl shadow-black/60 backdrop:bg-black/65 backdrop:backdrop-blur-xs open:flex open:flex-col"
     >
       <div className="px-4 py-2.5 border-b border-[#2A2638] flex items-center justify-between bg-[#1A1724]">
