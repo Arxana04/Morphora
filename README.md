@@ -19,6 +19,7 @@
 <img src="https://img.shields.io/badge/three.js-r188-E040FB?style=for-the-badge" alt="three.js r188">
 <img src="https://img.shields.io/badge/TypeScript-strict-7C5CFF?style=for-the-badge" alt="TypeScript strict">
 <img src="https://img.shields.io/badge/MCP-ready-E040FB?style=for-the-badge" alt="MCP ready">
+<a href="https://m8ven.ai/mcp/arxana04/morphora?s=readme"><img src="https://m8ven.ai/badge/mcp/arxana04/morphora" alt="M8ven Score"></a>
 </p>
 
 <p>
