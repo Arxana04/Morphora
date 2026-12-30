@@ -4,7 +4,7 @@ test('Anya can switch between wardrobe eye cards and restore her original eyes',
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
-  await page.goto('http://localhost:4173/#/studio');
+  await page.goto(`http://localhost:${process.env.CREATOR_TEST_PORT ?? 4173}/#/studio`);
   const id = (name: string) => page.getByTestId(name);
   await id('home-create-character').click();
   await id('choose-archetype-female').click();
