@@ -30,10 +30,12 @@ test('Viewport settings closes on Escape and outside click, restores focus, and 
   await expect(gearBtn).toHaveAttribute('aria-expanded', 'false');
   await expect(gearBtn).toBeFocused();
 
-  // Clicking outside closes the menu and restores focus to the gear button.
+  // Clicking empty space outside the menu closes it and restores focus to the gear button.
   await gearBtn.click();
   await expect(menu).toBeVisible();
-  await page.mouse.click(20, 200);
+  const headerBox = await page.locator('header.editor-bar').boundingBox();
+  expect(headerBox).not.toBeNull();
+  await page.mouse.click(headerBox!.x + headerBox!.width * 0.45, headerBox!.y + headerBox!.height / 2);
   await expect(menu).toHaveCount(0);
   await expect(gearBtn).toHaveAttribute('aria-expanded', 'false');
   await expect(gearBtn).toBeFocused();

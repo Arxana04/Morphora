@@ -109,7 +109,12 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
         !settingsBtnRef.current?.contains(target)
       ) {
         setShowSettings(false);
-        settingsBtnRef.current?.focus();
+        // Wait for browser default focus handling so clicking another control keeps its focus.
+        requestAnimationFrame(() => {
+          if (!document.activeElement || document.activeElement === document.body) {
+            settingsBtnRef.current?.focus();
+          }
+        });
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
