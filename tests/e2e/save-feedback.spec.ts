@@ -26,7 +26,7 @@ test('failed save from studio search shows viewport error alert and never shows 
   const input = page.getByTestId('studio-search-input');
   await expect(input).toBeVisible();
   await input.fill('Save');
-  await page.locator('#studio-search-list [role="option"]', { hasText: /Character\s*Save\b/ }).first().click();
+  await page.locator('#studio-search-list [role="option"]', { hasText: /Character\s*Save(?![a-z])/ }).first().click();
 
   const alert = page.getByTestId('viewport-error');
   await expect(alert).toBeVisible();
