@@ -84,7 +84,8 @@ export const PoseTimeline: React.FC = () => {
     if (target !== null) {
       e.preventDefault();
       e.stopPropagation();
-      const movedTo = place(keyTime, target, `key:move:kbd:${moveSeqRef.current++}`);
+      if (!e.repeat) moveSeqRef.current++;
+      const movedTo = place(keyTime, target, `key:move:kbd:${moveSeqRef.current}`);
       if (movedTo !== keyTime) pendingFocusIdRef.current = keyId;
       return;
     }
