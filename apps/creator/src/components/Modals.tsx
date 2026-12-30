@@ -86,6 +86,16 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
       setConfirmingId(null);
       setReturnFocusId(id);
     };
+    useEffect(() => {
+  if (!returnFocusId) return;
+
+  const deleteButton = document.querySelector<HTMLButtonElement>(
+    `[data-testid="delete-saved-${returnFocusId}"]`,
+  );
+
+  deleteButton?.focus();
+  setReturnFocusId(null);
+}, [returnFocusId]);
 
   return (
     <ModalWrapper title="Saved Characters (Local Library)" testId="saved-library-modal" onClose={onClose}>
@@ -135,7 +145,9 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
               </div>
                 {
                   confirmingId===rec.id ? (
-                    <div className="flex items-center gap-1.5 shrink-0 text-xs text-[#F5F3FB]"
+                    <div 
+                    key="confirm"
+                    className="flex items-center gap-1.5 shrink-0 text-xs text-[#F5F3FB]"
                     onKeyDown={(e)=>{
                       if(e.key === 'Escape'){
                         e.stopPropagation();
@@ -205,6 +217,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
     {/* 4. Bin: now only asks */}
     <button
       type="button"
+       data-testid={`delete-saved-${rec.id}`}
       title="Delete"
       aria-label={`Delete ${rec.config.name}`}
       onClick={() =>{
