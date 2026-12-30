@@ -28,7 +28,7 @@ afterEach(async () => {
 describe('ErrorBoundary', () => {
   it('shows a way back when the studio page crashes', async () => {
     await act(async () => {
-      root.render(createElement(ErrorBoundary, { variant: 'page' }, createElement(Boom)));
+      root.render(createElement(ErrorBoundary, { variant: 'page', children:  createElement(Boom) }));
     });
     const alert = container.querySelector('[role="alert"]');
     expect(alert?.textContent).toContain('The studio hit a snag');
@@ -51,8 +51,8 @@ describe('ErrorBoundary', () => {
         createElement('p', null, 'Your character'),
         createElement(
           ErrorBoundary,
-          { variant: 'dialog', onClose: () => setOpen(false) },
-          open ? createElement(Boom) : null,
+          { variant: 'dialog', onClose: () => setOpen(false) , children:
+          open ? createElement(Boom) : null },
         ),
       );
     }
