@@ -107,6 +107,33 @@ test('moves and deletes pose timeline keys with the keyboard', async ({ page }) 
   await id('btn-undo').click();
   await expect(secondKey).toHaveAttribute('aria-valuetext', '0.75 seconds');
 
+  // Releasing the other arrow key does not split an active Shift+ArrowRight hold.
+  await secondKey.focus();
+  await secondKey.evaluate((el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, repeat: false, bubbles: true, cancelable: true })));
+  await expect(secondKey).toHaveAttribute('aria-valuetext', '0.77 seconds');
+  await secondKey.evaluate((el) => el.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowLeft', shiftKey: true, bubbles: true })));
+  await secondKey.evaluate((el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, repeat: true, bubbles: true, cancelable: true })));
+  await expect(secondKey).toHaveAttribute('aria-valuetext', '0.78 seconds');
+  await secondKey.evaluate((el) => el.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowRight', shiftKey: true, bubbles: true })));
+  await id('btn-undo').click();
+  await expect(secondKey).toHaveAttribute('aria-valuetext', '0.75 seconds');
+
+  // Remounting PoseTimeline (#/studio -> #/ -> #/studio) keeps keyboard move Undo entries distinct.
+  await secondKey.focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(secondKey).toHaveAttribute('aria-valuetext', '0.77 seconds');
+  await page.goto(STUDIO + '/#/');
+  await expect(id('landing-page')).toBeVisible();
+  await page.goto(STUDIO + '/#/studio');
+  await expect(id('pose-timeline')).toBeVisible();
+  await secondKey.focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(secondKey).toHaveAttribute('aria-valuetext', '0.78 seconds');
+  await id('btn-undo').click();
+  await expect(secondKey).toHaveAttribute('aria-valuetext', '0.77 seconds');
+  await id('btn-undo').click();
+  await expect(secondKey).toHaveAttribute('aria-valuetext', '0.75 seconds');
+
   // Collision at start boundary: key 0 already sits at 0.00 s, so Home must not overlap it.
   await secondKey.focus();
   await page.keyboard.press('Home');
