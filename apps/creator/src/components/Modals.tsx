@@ -230,6 +230,7 @@ useEffect(() => {
                         type="button"
                         onClick={async () => {
                           deletingIds.current.add(rec.id);
+                          setDeletingId(rec.id);
                           try{
                              await deleteSavedCharacter(rec.id);
                              setConfirmingId((current) => (current === rec.id ? null : current));
@@ -245,6 +246,7 @@ useEffect(() => {
                       <button 
                       type="button"
                       autoFocus
+                      disabled={deletingId === rec.id}
                       onClick={() => cancelDelete(rec.id)}
                       className="px-2 py-1 rounded text-[11px] hover:bg-[#2A2638] cursor-pointer disabled:opacity-50 disabled:cursor-default">
                         Cancel
