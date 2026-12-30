@@ -16,7 +16,8 @@ export const PoseTimeline: React.FC = () => {
   const nextKeyIdRef = useRef(1);
   const keyButtonsRef = useRef<Map<number, HTMLDivElement>>(new Map());
   const pendingFocusIdRef = useRef<number | null>(null);
-  const moveSeqRef = useRef(1);
+  const moveSeqRef = useRef(0);
+  const arrowGestureRef = useRef<{ seq: number; shifted: boolean } | null>(null);
   useLayoutEffect(() => {
     const target = pendingFocusIdRef.current;
     if (target === null) return;
@@ -56,7 +57,7 @@ export const PoseTimeline: React.FC = () => {
     const box = track.current!.getBoundingClientRect();
     return Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
   };
-  const place = (from: number, to: number, actionKey = 'key:move') => {
+  const place = (from: number, to: number, actionKey = 'key:move', coalesceMs?: number) => {
     const moved = clip.keys.find((k) => k.time === from);
     if (!moved) return from;
     const at = Math.round(Math.min(1, Math.max(0, to)) * 200) / 200;
@@ -64,7 +65,7 @@ export const PoseTimeline: React.FC = () => {
     if (clip.keys.some((k) => k !== moved && Math.abs(k.time - at) < MIN_GAP)) return from;
     const entry = keyIdsRef.current.find((item) => item.time === from);
     if (entry) entry.time = at;
-    setClip({ ...clip, keys: clip.keys.map((k) => (k === moved ? { ...k, time: at } : k)) }, actionKey);
+    setClip({ ...clip, keys: clip.keys.map((k) => (k === moved ? { ...k, time: at } : k)) }, actionKey, coalesceMs);
     usePosing.setState({ time: at, playing: false });
     return at;
   };
@@ -77,21 +78,37 @@ export const PoseTimeline: React.FC = () => {
       return;
     }
     let target: number | null = null;
-    if (e.shiftKey && e.key === 'ArrowLeft') target = keyTime - STEP;
-    else if (e.shiftKey && e.key === 'ArrowRight') target = keyTime + STEP;
-    else if (!e.shiftKey && e.key === 'Home') target = 0;
-    else if (!e.shiftKey && e.key === 'End') target = 1;
+    let actionKey: string | undefined;
+    let coalesceMs: number | undefined;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      if (!e.shiftKey) {
+        if (!e.repeat || arrowGestureRef.current?.shifted) {
+          arrowGestureRef.current = { seq: ++moveSeqRef.current, shifted: false };
+        }
+        return;
+      }
+      if (!e.repeat || !arrowGestureRef.current?.shifted) {
+        arrowGestureRef.current = { seq: ++moveSeqRef.current, shifted: true };
+      }
+      target = e.key === 'ArrowLeft' ? keyTime - STEP : keyTime + STEP;
+      actionKey = `key:move:kbd:${arrowGestureRef.current.seq}`;
+      coalesceMs = Infinity;
+    } else if (!e.shiftKey && (e.key === 'Home' || e.key === 'End')) {
+      arrowGestureRef.current = null;
+      target = e.key === 'Home' ? 0 : 1;
+      actionKey = `key:move:kbd:${++moveSeqRef.current}`;
+    }
     if (target !== null) {
       e.preventDefault();
       e.stopPropagation();
-      if (!e.repeat) moveSeqRef.current++;
-      const movedTo = place(keyTime, target, `key:move:kbd:${moveSeqRef.current}`);
+      const movedTo = place(keyTime, target, actionKey, coalesceMs);
       if (movedTo !== keyTime) pendingFocusIdRef.current = keyId;
       return;
     }
     if (!e.shiftKey && e.key === 'Delete') {
       e.preventDefault();
       e.stopPropagation();
+      arrowGestureRef.current = null;
       if (clip.keys.length < 2) return;
       const nextKeys = clip.keys.filter((_, i) => i !== idx);
       const neighborIdx = idx < nextKeys.length ? idx : nextKeys.length - 1;
@@ -125,6 +142,8 @@ export const PoseTimeline: React.FC = () => {
               onPointerDown={(e) => { e.stopPropagation(); track.current!.setPointerCapture(e.pointerId); drag.current = { from: key.time, at: key.time }; seekPose(key.time); }}
               onClick={() => seekPose(key.time)}
               onKeyDown={(e) => onKeyKeyDown(e, key.time, keyId, idx)}
+              onKeyUp={(e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') arrowGestureRef.current = null; }}
+              onBlur={() => { arrowGestureRef.current = null; }}
               className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-sm p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b4a2ff]" style={{ left: `${key.time * 100}%` }}>
               <span className={`block size-2.5 rotate-45 rounded-[2px] ${Math.abs(key.time - time) < MIN_GAP ? 'bg-[#ffb638]' : 'bg-[var(--accent)]'}`} />
             </div>

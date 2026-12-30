@@ -83,6 +83,30 @@ test('moves and deletes pose timeline keys with the keyboard', async ({ page }) 
   await id('btn-undo').click();
   await expect(secondKey).toHaveAttribute('aria-valuetext', '0.75 seconds');
 
+  // A held Shift+ArrowRight stays one Undo entry even with a >350 ms initial repeat delay.
+  await secondKey.focus();
+  await secondKey.evaluate((el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, repeat: false, bubbles: true, cancelable: true })));
+  await expect(secondKey).toHaveAttribute('aria-valuetext', '0.77 seconds');
+  await page.waitForTimeout(500);
+  await secondKey.evaluate((el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, repeat: true, bubbles: true, cancelable: true })));
+  await expect(secondKey).toHaveAttribute('aria-valuetext', '0.78 seconds');
+  await secondKey.evaluate((el) => el.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowRight', shiftKey: true, bubbles: true })));
+  await id('btn-undo').click();
+  await expect(secondKey).toHaveAttribute('aria-valuetext', '0.75 seconds');
+
+  // Pressing Shift mid-hold after an unshifted ArrowRight starts a fresh Undo entry.
+  await secondKey.focus();
+  await secondKey.evaluate((el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: false, repeat: false, bubbles: true, cancelable: true })));
+  await secondKey.evaluate((el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, repeat: true, bubbles: true, cancelable: true })));
+  await expect(secondKey).toHaveAttribute('aria-valuetext', '0.77 seconds');
+  await secondKey.evaluate((el) => el.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowRight', shiftKey: true, bubbles: true })));
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(secondKey).toHaveAttribute('aria-valuetext', '0.78 seconds');
+  await id('btn-undo').click();
+  await expect(secondKey).toHaveAttribute('aria-valuetext', '0.77 seconds');
+  await id('btn-undo').click();
+  await expect(secondKey).toHaveAttribute('aria-valuetext', '0.75 seconds');
+
   // Collision at start boundary: key 0 already sits at 0.00 s, so Home must not overlap it.
   await secondKey.focus();
   await page.keyboard.press('Home');
