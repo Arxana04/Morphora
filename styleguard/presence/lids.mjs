@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 const out = process.argv[2] ?? 'docs/eyelids'
 mkdirSync(out, { recursive: true })
-const detail = process.argv.includes('--movie')
+const detail = process.argv.includes('--library') ? 'library' : process.argv.includes('--movie')
   ? 'movie'
   : process.argv.includes('--original')
     ? 'original'
@@ -70,7 +70,7 @@ try {
   await page.addScriptTag({ content: bundle[0].output[0].code })
   for (const gender of process.argv.includes('--anya')
     ? ['female']
-    : detail
+    : detail && detail !== 'library'
       ? ['male']
       : ['male', 'female']) {
     const sheets = await page.evaluate(([g, d, h]) => review.render(g, d, h), [gender, diagnostic, detail])

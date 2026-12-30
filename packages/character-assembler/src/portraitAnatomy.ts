@@ -33,9 +33,10 @@ export function portraitAnatomy(
   const iris = style?.iris ?? (anya ? ([316, 352] as const) : ([316, composed ? 356 : 355] as const));
   const intent = resolveEyelids(face);
   const margins = new Float32Array(anatomy.length * 4);
-  resolveContour(anatomy, intent, margins);
+
   const eyes = [false, true].map((mirror) => {
     const point = (x: number, y: number) => place(plan.eye, x, y, mirror);
+    resolveContour(anatomy, { ...intent, ...(mirror ? intent.Left : intent.Right) }, margins);
     const side = mirror ? 'left' : 'right';
     const closure = design.eyesClosed === 'both' || design.eyesClosed === side ? 1 : intent[side];
     const samples = anatomy.map(({ x }, i) => {

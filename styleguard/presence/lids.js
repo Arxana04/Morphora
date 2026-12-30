@@ -17,7 +17,7 @@ export async function render(gender, diagnostic, detail) {
   const fx = illustrateWithoutBakedInk(instance.object3D, scene)
   scene.background = new T.Color(0x252330)
   const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
-  const size = detail && detail !== 'original' && detail !== 'movie' ? 800 : 400
+  const size = detail === 'library' ? 280 : detail && detail !== 'original' && detail !== 'movie' ? 800 : 400
   renderer.setSize(size, size)
   const sheets = {}
 
@@ -33,6 +33,25 @@ export async function render(gender, diagnostic, detail) {
     scene.updateMatrixWorld(true)
     renderer.render(scene, camera)
     return renderer.domElement
+  }
+  if (detail === 'library') {
+    const canvas = document.createElement('canvas')
+    const entries = Object.values(expressions)
+    canvas.width = 5 * 200
+    canvas.height = Math.ceil(entries.length / 5) * 224
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#191725'
+    ctx.fillRect(0,0,canvas.width,canvas.height)
+    ctx.fillStyle = '#fff'
+    ctx.font = '14px sans-serif'
+    ctx.textAlign = 'center'
+    entries.forEach(({label, face}, i) => {
+      const x = (i%5)*200, y = Math.floor(i/5)*224
+      ctx.drawImage(capture(face,0,.34),x,y,200,200)
+      ctx.fillText(label,x+100,y+217)
+    })
+    sheets[gender+'-library'] = canvas.toDataURL('image/jpeg',.96)
+    return sheets
   }
   const relaxed = expressions.relaxed.face
   const close = (weight) => ({ ...relaxed, eyeCloseLeft: weight, eyeCloseRight: weight })

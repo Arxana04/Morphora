@@ -15,7 +15,7 @@
     "build:packages": "pnpm -r --filter './packages/*' build",
     "build": "pnpm build:packages && pnpm --filter @character-studio/creator build && pnpm --filter @character-studio/playground build",
     "typecheck": "pnpm build:packages && pnpm -r typecheck && tsc -p tsconfig.json",
-    "aniguard": "vitest run --maxWorkers=1 tests/unit/aniguard.test.ts tests/unit/ninja-attack.test.ts tests/unit/neji-fit.test.ts tests/unit/anya-motion.test.ts tests/unit/upper-fit.test.ts",
+    "aniguard": "vitest run --maxWorkers=1 tests/unit/aniguard.test.ts tests/unit/expression-engine.test.ts tests/unit/ninja-attack.test.ts tests/unit/neji-fit.test.ts tests/unit/anya-motion.test.ts tests/unit/upper-fit.test.ts",
     "motion:setup": "node packages/generators/setup-motion.mjs",
     "test": "vitest run",
     "engine:build": "node scripts/engine.mjs build",

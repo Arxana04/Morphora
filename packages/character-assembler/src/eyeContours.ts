@@ -68,6 +68,7 @@ export function resolveContour(
   base: readonly Landmark[],
   intent: ReturnType<typeof resolveEyelids>,
   out: Float32Array,
+  offsetIndex = 0,
 ) {
   for (let i = 0; i < base.length; i++) {
     const { upper, lower } = base[i]!;
@@ -80,9 +81,9 @@ export function resolveContour(
       height * (intent.contact * portraitTravel * 0.17 + intent.cheek * 0.09 - intent.opening * 0.04) +
       offset * 0.35;
     const gap = Math.max(0, bottom - top);
-    out[4 * i] = top;
-    out[4 * i + 1] = top + gap;
-    out[4 * i + 2] = top + gap * (0.8 - 0.58 * intent.cheek);
-    out[4 * i + 3] = upper;
+    out[offsetIndex + 4 * i] = top;
+    out[offsetIndex + 4 * i + 1] = top + gap;
+    out[offsetIndex + 4 * i + 2] = top + gap * (0.8 - 0.58 * intent.cheek);
+    out[offsetIndex + 4 * i + 3] = upper;
   }
 }

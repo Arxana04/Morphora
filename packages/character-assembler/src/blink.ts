@@ -1,7 +1,8 @@
 import { eyeContours, resolveContour } from './eyeContours.js';
 import { resolveEyelids } from './eyelids.js';
 import * as THREE from 'three';
-import type { FaceDesign, FacePose } from '@character-studio/shared-types';
+import type { FaceAnatomy } from './facialBinding.js';
+import { resolveFacialActions,type FaceDesign, type FacePose } from '@character-studio/shared-types';
 import { BROW_ARCH, type FacePlan } from './facePaint.js';
 import { faceRigPaint, faceRigPars, faceShapes, faceUniforms, setFaceUniforms } from './faceRig.js';
 
@@ -58,11 +59,12 @@ function lids(profile: Atlas, composed: boolean) {
     float activity=max(max(lidActivity,closure),abs(eyeLook.x));
     if(activity>0. && x>154. && x<465. && y>238. && y<456.) {
       float u=clamp((x-lidSpan.x)/lidSpan.y,0.,1.);
+      int start=vMapUv.x>.5?0:17;
       int i=min(15,int(u*16.));
-      vec4 margins=mix(lidPoints[i],lidPoints[i+1],u*16.-float(i));
+      vec4 margins=mix(lidPoints[start+i],lidPoints[start+i+1],u*16.-float(i));
       float arch=4.*u*(1.-u);
       float top=margins.x, bottom=margins.y, seam=margins.z;
-      float corner=mix(lidPoints[0].x,lidPoints[16].x,u);
+      float corner=mix(lidPoints[start].x,lidPoints[start+16].x,u);
       // Move the sampled pigment rigidly. The resolved margins mask it afterwards.
       vec3 pigment=diffuseColor.rgb;
       vec2 delta=eyeLook*vec2(.015,.009);
@@ -71,7 +73,7 @@ function lids(profile: Atlas, composed: boolean) {
       ${calm ? `
       float sourceU=clamp(u-(vMapUv.x>.5?-1.:1.)*delta.x*1024./lidSpan.y,0.,1.);
       int j=min(15,int(sourceU*16.));
-      float sourceTop=mix(lidPoints[j].w,lidPoints[j+1].w,sourceU*16.-float(j));
+      float sourceTop=mix(lidPoints[start+j].w,lidPoints[start+j+1].w,sourceU*16.-float(j));
       if(y-delta.y*1024.<sourceTop+1.) pigment=diffuse*vec3(1.,.96,.925);
       ` : ''}
       float upper=mix(top,seam,closure);
@@ -127,6 +129,7 @@ export class FacialAnimation {
     );
   }
 
+  anatomy?: FaceAnatomy;
   automatic = true;
   suppressed = false;
   duration = 0.2;
@@ -170,7 +173,7 @@ export class FacialAnimation {
     const {x, y} = this.uniform.value;
     return { ...this.intent, error: this.lastError, eyeCloseLeft: x, eyeCloseRight: y };
   }
-  private readonly points = { value: new Float32Array(17*4) };
+  private readonly points = { value: new Float32Array(34*4) };
   private readonly span = { value: new THREE.Vector2() };
   private readonly activity = { value: 0 };
   private updateMargins() {
@@ -178,14 +181,20 @@ export class FacialAnimation {
     if (!profile) return;
     const base = eyeContours(profile !== 'alex', this.composed, this.style);
     this.span.value.set(base[0]!.x, base[16]!.x-base[0]!.x);
-    resolveContour(base, this.intent, this.points.value);
-    const {relax, opening, cheek, tilt, gaze} = this.intent;
-    this.activity.value = this.composed ? 1 : Math.max(relax, opening, cheek, Math.abs(tilt), Math.abs(gaze));
+    const {relax, tilt, gaze} = this.intent;
+    let activity = this.composed ? 1 : Math.max(relax, Math.abs(tilt), Math.abs(gaze));
+    for (const side of ['Left','Right'] as const) {
+      const {opening, cheek, tilt: inclination} = this.intent[side];
+      activity = Math.max(activity, opening, cheek, Math.abs(inclination));
+      resolveContour(base, {...this.intent, opening, cheek, tilt: inclination}, this.points.value, side === 'Left' ? 0 : 68);
+    }
+    this.activity.value = activity;
   }
   /** Holds an expression. Blinks still run on top of it. */
-  pose(face: FacePose = {}) {
+  pose(intent: FacePose = {}) {
+    const face = resolveFacialActions(intent);
     try {
-      this.intent = resolveEyelids(face);
+      this.intent = resolveEyelids(intent, face);
       this.lastError = undefined;
     } catch (error) {
       this.lastError = String(error);
@@ -194,20 +203,52 @@ export class FacialAnimation {
     }
     this.updateMargins();
     const lids = this.intent;
-    setFaceUniforms(this.rig, { ...face, eyeWide: lids.opening, eyeRelax: lids.relax });
+    setFaceUniforms(this.rig, { ...face, eyeWideLeft: lids.Left.opening, eyeWideRight: lids.Right.opening, eyeRelax: lids.relax });
     this.gaze.set(lids.look, lids.gaze);
-    this.held.left = lids.left;
-    this.held.right = lids.right;
-    for (const { values, index, name } of this.shapes) values[index] = face[name] ?? 0;
-    if (this.expressionMeshes.length) {
-      const corner = ((face.mouthSmileLeft ?? 0) + (face.mouthSmileRight ?? 0)) / 2, brow = ((face.browRaiseLeft ?? 0) + (face.browRaiseRight ?? 0)) / 2;
-      this.express('smile', Math.max(0, corner));
-      this.express('frown', Math.max(0, -corner));
-      // The jaw bone already drops the chin. This shape only parts the lips.
-      this.express('jawOpen', (face.mouthOpen ?? 0) * 0.6);
-      this.express('visemeO', Math.max(0, -(face.mouthWide ?? 0)));
-      this.express('browUp', Math.max(0, brow, face.browInnerUp ?? 0));
-      this.express('browDown', Math.max(0, -brow, face.browFrown ?? 0));
+    this.held.left = face.eyeCloseLeft ?? 0;
+    this.held.right = face.eyeCloseRight ?? 0;
+    for (const { values, index, name } of this.shapes) {
+      // Bilateral channels already contain the common contribution.
+      if (name === 'cheekLift' || name === 'noseSneer' || name === 'cheekPuff') values[index] = 0;
+      else values[index] = face[name] ?? 0;
+    }
+    for (const mesh of this.expressionMeshes) {
+      const dict = mesh.morphTargetDictionary,
+        weights = mesh.morphTargetInfluences;
+      if (!dict || !weights) continue;
+      const put = (key: string, value: number) => {
+        const i = dict[key];
+        if (i !== undefined) weights[i] = THREE.MathUtils.clamp(value, 0, 1);
+      };
+      // V2 head swaps retain legacy export targets. Their jaw and smile are
+      // already driven by rigFace, so never add the old symmetric movement.
+      if (mesh.userData.head) continue;
+      if (dict.mouthFrownLeft !== undefined) {
+        for (const side of ['Left', 'Right'] as const) {
+          const corner = face[`mouthSmile${side}`] ?? 0;
+          put('mouthSmile' + side, corner);
+          put('mouthFrown' + side, -corner);
+          for (const key of ['browInner', 'browOuter'] as const) {
+            const amount = face[`${key}${side}`] ?? 0;
+            put(key + 'Up' + side, amount);
+            put(key + 'Down' + side, -amount);
+          }
+        }
+      } else {
+        const corner = ((face.mouthSmileLeft ?? 0) + (face.mouthSmileRight ?? 0)) / 2;
+        put('smile', corner);
+        put('frown', -corner);
+        const brow = ((face.browInnerLeft ?? 0) + (face.browInnerRight ?? 0)) / 2;
+        put('browUp', brow);
+        put('browDown', -brow);
+      }
+      // The authored V3 jawOpen stream parts lips only.
+      put('jawOpen', 0.6 * (face.mouthOpen ?? 0));
+      put('visemeO', -(face.mouthWide ?? 0));
+      put('visemeM', face.lipPress ?? 0);
+      put('tongue', face.tongue ?? 0);
+      if (dict.cheekPuffLeft === undefined) put('cheekPuff', face.cheekPuff ?? 0);
+      if (dict.noseSneerLeft === undefined) put('noseSneer', face.noseSneer ?? 0);
     }
     this.apply();
   }
@@ -240,8 +281,11 @@ export class FacialAnimation {
     this.shift.faceShift.value = plan ? 1 : 0;
     if (!plan) {
       this.rig.frPlace.value.set(1, 1, 0, 0);
+      this.rig.frNoseAt.value.set(512, 540, 1, 1);
       return;
     }
+    this.rig.frNoseAt.value.set(...plan.nose.target, plan.nose.inverse[0], plan.nose.inverse[3]);
+    this.rig.frContact.value.fromArray(plan.mouth.target);
     const [wide, , , tall] = plan.mouth.inverse;
     this.rig.frPlace.value.set(wide, tall, 26 * plan.mouthCurve * Math.max(1, 1 / wide), 0);
     this.shift.faceEye.value.fromArray(plan.eye.inverse);
@@ -280,11 +324,15 @@ export class FacialAnimation {
         for (const side of ['Left', 'Right'] as const) {
           const index = dict['blink' + side];
           if (index === undefined) continue;
-          const squint = dict['squint' + side];
+          const squint = dict['squint' + side],
+            wide = dict['eyeWide' + side];
           this.bindings.push((l, r) => {
-            const residual =
-              1 - THREE.MathUtils.clamp(values[squint ?? -1] ?? 0, 0, 1);
-            values[index] = (side === 'Left' ? l : r) * residual;
+            const residual = 1 - THREE.MathUtils.clamp(values[squint ?? -1] ?? 0, 0, 1);
+            const closure = side === 'Left' ? l : r;
+            values[index] = closure * residual;
+            if (wide !== undefined)
+              values[wide] =
+                (1 - closure) * (side === 'Left' ? this.rig.frEye.value.x : this.rig.frEye.value.y);
           });
         }
         return;
@@ -316,11 +364,9 @@ export class FacialAnimation {
       const previous = mat.onBeforeCompile,
         key = mat.customProgramCacheKey;
       const cache = key.call(mat);
-      mat.customProgramCacheKey = () => cache + '-blink-' + profile + (this.composed ? '-composed' : '') + (profile === 'anyaTall' ? '' : '-rig');
-      const compile = (
-        shader: THREE.WebGLProgramParametersWithUniforms,
-        renderer: THREE.WebGLRenderer,
-      ) => {
+      mat.customProgramCacheKey = () =>
+        cache + '-blink-' + profile + (this.composed ? '-composed' : '') + '-rig';
+      const compile = (shader: THREE.WebGLProgramParametersWithUniforms, renderer: THREE.WebGLRenderer) => {
         previous.call(mat, shader, renderer);
         shader.uniforms.lidPoints = this.points;
         shader.uniforms.lidSpan = this.span;
@@ -329,17 +375,19 @@ export class FacialAnimation {
         shader.uniforms.eyeLook = { value: this.gaze };
         Object.assign(shader.uniforms, this.shift);
         shader.fragmentShader =
-          'uniform vec4 lidPoints[17]; uniform vec2 lidSpan; uniform float lidActivity; uniform float frRelax; uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt; uniform vec2 faceBrowReach,faceLash,faceScar; uniform vec3 faceScarColor;\n' +
-          shader.fragmentShader.replace(
-            '#include <map_fragment>',
-            lids(profile, this.composed) + (profile === 'anyaTall' ? '' : faceRigPaint),
-          );
-        shader.uniforms.frRelax = this.rig.frRelax;
-        if (profile === 'anyaTall') return;
+          'uniform vec4 lidPoints[34]; uniform vec2 lidSpan; uniform float lidActivity; uniform float frRelax; uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt; uniform vec2 faceBrowReach,faceLash,faceScar; uniform vec3 faceScarColor;\n' +
+          shader.fragmentShader.replace('#include <map_fragment>', lids(profile, this.composed) + faceRigPaint);
         Object.assign(shader.uniforms, this.rig);
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <uv_pars_fragment>', '#include <uv_pars_fragment>\n' + faceRigPars(profile))
-          .replace(/void main\(\)\s*\{/, (main) => main + '\n#ifdef USE_MAP\n  frUv=frWarp(frSource());\n#endif\n');
+          .replace(
+            '#include <uv_pars_fragment>',
+            '#include <uv_pars_fragment>\n' +
+              faceRigPars(profile === 'alex' ? 'alex' : 'anya', profile === 'anyaTall'),
+          )
+          .replace(
+            /void main\(\)\s*\{/,
+            (main) => main + '\n#ifdef USE_MAP\n  frUv=frWarp(frSource());\n#endif\n',
+          );
       };
       mat.onBeforeCompile = compile;
       mat.needsUpdate = true;
@@ -447,6 +495,7 @@ export class FacialAnimation {
     for (const restore of this.restore) restore();
     this.restore = [];
     this.bindings = [];
+    this.anatomy = undefined;
     this.expressionMeshes = [];
     this.shapes = [];
     this.paints.clear();

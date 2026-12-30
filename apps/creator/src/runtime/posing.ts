@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { CharacterInstance } from '@character-studio/character-assembler';
 import { limbs, poseAnimation, samplePoseClip, type Limb } from '@character-studio/rigging';
 import {
-  anatomyJoints, bodyPose, editPose, faceChannels, handJoints, isRestPose, jointIds, MAX_POSE_KEYS, poseSchema, restPose,
+  anatomyJoints, blendFace, bodyPose, editPose, resolveExpression, type ExpressionId, faceChannels, handJoints, isRestPose, jointIds, MAX_POSE_KEYS, poseSchema, restPose,
   type BodyPoseId, type CharacterPose, type FaceChannel, type Motion, type PoseClip, type PosePatch,
 } from '@character-studio/shared-types';
 import { useCreatorStore } from '../store/useCreatorStore';
@@ -60,7 +60,18 @@ function bothSides(patch: PosePatch): PosePatch {
   return { ...patch, joints, face };
 }
 
+// Commit only the target to history. Preview intermediate frames over the
+// current body pose so a running clip never rewinds during a face transition.
+let transition:{from:CharacterPose['face']; last:CharacterPose['face']; elapsed:number}|undefined;
+export function wearExpression(id:ExpressionId,intensity=1,animate=true){
+  const from=transition?.last??currentPose().face;
+  const clear=Object.fromEntries(Object.keys(faceChannels).map(k=>[k,null]));
+  patchPose({face:{...clear,...resolveExpression(id,intensity)}},'expression:'+id,{symmetry:false});
+  if(animate)transition={from,last:from,elapsed:0};
+}
+
 export function patchPose(patch: PosePatch, key: string, options: { live?: boolean; symmetry?: boolean } = {}): string[] {
+  if(patch.face)transition=undefined;
   // A clip owns the body. Editing the body takes it back.
   if (useMotion.getState().clip && (patch.move || Object.keys(patch.joints ?? {}).some(clipOwns)))
     useMotion.setState({ clip: '', playing: false, taps: 0, seek: 0, fraction: 0 });
@@ -167,20 +178,27 @@ let posed = false, clipped = false, fingers = false;
 
 /** Before the motion mixer runs. A clip must start from the resting skeleton and remembers it. */
 export function beforeMotion(instance: CharacterInstance | null): void {
-  if (instance !== active) { active = instance; posed = clipped = fingers = false; }
+  if (instance !== active) { transition=undefined; active = instance; posed = clipped = fingers = false; }
   const clip = !!useMotion.getState().clip;
   if (instance?.rig && clip && !clipped && posed) instance.pose(undefined);
   clipped = clip;
 }
 
 export function afterMotion(instance: CharacterInstance | null, delta: number, blocked: boolean, presence?: CharacterPose): void {
-  if (!instance?.rig) return;
+  if (!instance?.rig && !instance?.face.anatomy) return;
   const state = usePosing.getState(), { poseClip } = studio().config;
   if (state.playing && poseClip && !blocked && !state.suspended && !sweep) {
     const time = state.time + delta / poseClip.duration;
     usePosing.setState(time < 1 ? { time } : poseClip.loop ? { time: time % 1 } : { time: 1, playing: false });
   }
-  const pose = blocked || state.suspended ? undefined : (sweep ?? presence ?? currentPose());
+  let pose = blocked || state.suspended ? undefined : (sweep ?? presence ?? currentPose());
+  if(transition&&pose&&!sweep&&!presence){
+    transition.elapsed+=delta;
+    const t=Math.min(1,transition.elapsed/.22);
+    transition.last=blendFace(transition.from,pose.face,t*t*(3-2*t));
+    pose={...pose,face:transition.last};
+    if(t===1)transition=undefined;
+  }
   const rest = isRestPose(pose);
   if (rest && !posed) return;
   // A check needs the body even while a clip is selected.

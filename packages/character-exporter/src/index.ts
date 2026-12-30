@@ -1,3 +1,4 @@
+import { compactFaceTargets } from './sparseFace.js';
 import { freezeFit, preparePortrait } from './vrmPortrait.js';
 import { prepareToonColors } from './vrmColors.js';
 import { avatarRestPose, studioVrm } from './vrm.js';
@@ -527,13 +528,14 @@ export async function exportCharacterGlb(
 ): Promise<GlbExportResult> {
   const copy = snapshot(instance, options);
   try {
-    const buffer = await new GLTFExporter().parseAsync(copy.root, {
+    const raw = await new GLTFExporter().parseAsync(copy.root, {
       binary: true,
       onlyVisible: true,
       animations: copy.animations,
       trs: true,
     });
-    if (!(buffer instanceof ArrayBuffer)) throw Error('Expected GLB');
+    if (!(raw instanceof ArrayBuffer)) throw Error('Expected GLB');
+    const buffer = raw.byteLength > SECURITY_LIMITS.maxGlbBytes ? compactFaceTargets(raw) : raw;
     if (new DataView(buffer).getUint32(12, true) > SECURITY_LIMITS.maxJsonBytes)
       throw Error('Snapshot metadata too large. Export evaluated geometry without editable deltas.');
     if (buffer.byteLength > SECURITY_LIMITS.maxGlbBytes) throw Error('Export exceeds GLB limit');
@@ -649,6 +651,7 @@ export async function exportCharacterVrm(instance: CharacterInstance, author: st
     if (toon) release = prepareToonColors(copy.root);
     const glb = await new GLTFExporter().parseAsync(copy.root, { binary: true, onlyVisible: true, trs: true });
     if (!(glb instanceof ArrayBuffer)) throw Error('Expected a binary glTF.');
-    return { ...studioVrm(glb, copy.descriptor.name, author, toon), filename: safeFilename(copy.descriptor.name) + '.vrm' };
+    const buffer = glb.byteLength > SECURITY_LIMITS.maxGlbBytes ? compactFaceTargets(glb) : glb;
+    return { ...studioVrm(buffer, copy.descriptor.name, author, toon), filename: safeFilename(copy.descriptor.name) + '.vrm' };
   } finally { release?.(); portrait?.(); copy.dispose(); }
 }

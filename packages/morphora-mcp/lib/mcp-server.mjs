@@ -73,7 +73,7 @@ const POSE_FIELDS = {
   reset: { type: 'boolean', description: 'Start from the resting stance.' },
   body: { type: 'string', enum: ['tPose', 'aPose', 'standing', 'hero', 'wave', 'guard', 'punch', 'crouch', 'sit'], description: 'Library pose for the whole body.' },
   hands: { type: 'object', additionalProperties: false, properties: Object.fromEntries(['left', 'right', 'both'].map((side) => [side, { type: 'string', enum: ['relaxed', 'open', 'fist', 'point', 'peace', 'thumbsUp', 'grip', 'claw'] }])) },
-  expression: { type: 'string', enum: ['neutral', 'happy', 'angry', 'sad', 'relaxed', 'surprised', 'shout', 'smirk', 'blinkLeft', 'aa', 'ih', 'ou', 'ee', 'oh'] },
+  expression: { type: 'string', enum: ['neutral', 'happy', 'angry', 'sad', 'relaxed', 'surprised', 'shout', 'smirk', 'blinkLeft', 'fearful', 'disgusted', 'gentleSmile', 'confidentSmile', 'mischievous', 'determined', 'annoyed', 'furious', 'embarrassed', 'flustered', 'pouting', 'worried', 'confused', 'shocked', 'terrified', 'crying', 'devastated', 'laughing', 'sleepy', 'exhausted', 'blink', 'blinkRight', 'talking', 'mouthOpening', 'scream', 'yawn', 'aa', 'ih', 'ou', 'ee', 'oh'] },
   joints: {
     type: 'object',
     description: 'Joint → { flex, side, twist } in degrees, or null to rest it. Middle: hips, spine, chest, upperChest, neck, head (flex bends forward, side leans left, twist turns left). With left or right in front: Shoulder, UpperArm (flex forward, side outward), LowerArm (flex bends), Hand, UpperLeg (flex forward), LowerLeg (flex bends), Foot, Toes, and Thumb, Index, Middle, Ring, Little with 0, 1 or 2 from base to tip (flex curls), for example leftIndex0.',
@@ -85,7 +85,9 @@ const POSE_FIELDS = {
     properties: Object.fromEntries(Object.entries({
       browRaiseLeft: '-1 to 1', browRaiseRight: '-1 to 1', browInnerUp: 'worry, 0 to 1', browFrown: '0 to 1', lookX: '-1 to 1, positive is their left', lookY: '-1 to 1, positive is up',
       eyeCloseLeft: '0 to 1', eyeCloseRight: '0 to 1', eyeWide: '0 to 1', eyeRelax: '0 to 1', eyeSquint: '0 to 1', noseSneer: '0 to 1', noseFlare: '0 to 1', cheekLift: '0 to 1', cheekPuff: '0 to 1', jawOpen: '0 to 1', jawSide: '-1 to 1, positive is their left',
-      mouthOpen: '0 to 1', mouthSmileLeft: '-1 frown to 1 smile', mouthSmileRight: '-1 frown to 1 smile', mouthWide: '-1 to 1', tongue: '0 to 1, needs an open mouth',
+      mouthOpen: '0 to 1', mouthSmileLeft: '-1 frown to 1 smile', mouthSmileRight: '-1 frown to 1 smile', mouthWide: '-1 to 1',
+      browInnerLeft: '-1 to 1', browInnerRight: '-1 to 1', browOuterLeft: '-1 to 1', browOuterRight: '-1 to 1', eyeWideLeft: '0 to 1', eyeWideRight: '0 to 1', eyeSquintLeft: '0 to 1', eyeSquintRight: '0 to 1', cheekLiftLeft: '0 to 1', cheekLiftRight: '0 to 1', cheekPuffLeft: '0 to 1', cheekPuffRight: '0 to 1', noseSneerLeft: '0 to 1', noseSneerRight: '0 to 1', noseFlareLeft: '0 to 1', noseFlareRight: '0 to 1', cheekCompressLeft: '0 to 1', cheekCompressRight: '0 to 1', lipPress: '0 to 1', chinRaise: '0 to 1', chinCompress: '0 to 1',
+      tongue: '0 to 1, needs an open mouth',
     }).map(([key, description]) => [key, { type: ['number', 'null'], description }])),
   },
   move: { type: ['array', 'null'], items: { type: 'number' }, minItems: 3, maxItems: 3, description: 'Moves the hips in meters: their left, up, forward.' },

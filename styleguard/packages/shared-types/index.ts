@@ -79,6 +79,12 @@ export const standard = z.strictObject({
   profiles: list,
   allowedSockets: list,
   severity: z.record(text, severity),
+  expressions: z.strictObject({
+    benchmark: text,
+    views: z.array(text).min(6),
+    levels: z.array(z.number().min(0).max(1)).min(5),
+    requires: z.array(text).nonempty(),
+  }).optional(),
 })
 export type Standard = z.infer<typeof standard>
 export type Severity = z.infer<typeof severity>
