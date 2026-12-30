@@ -2,6 +2,7 @@
 // editor access, arbitrary path parameter or ability to start another job.
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
+import { readLiveFile } from './read-live-file.mjs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -34,10 +35,12 @@ export async function readLiveBrief({ job }) {
   if (typeof job !== 'string' || !key.test(job)) throw invalid;
   const dir = path.join(root(), job), file = path.join(dir, 'brief.json');
   try {
-    const folder = fs.lstatSync(dir), info = fs.lstatSync(file);
-    if (!folder.isDirectory() || !info.isFile() || info.size > 36_000 || Date.now() - info.mtimeMs > 300_000 ||
-        (process.getuid && [folder, info].some(s => s.uid !== process.getuid() || (s.mode & 0o077)))) throw invalid;
-    const text = fs.readFileSync(file, 'utf8');
+    const folder = fs.lstatSync(dir);
+    if (!folder.isDirectory()) throw invalid;
+    const text = readLiveFile(file, 36_000, info => {
+      if (Date.now() - info.mtimeMs > 300_000 ||
+          (process.getuid && [folder, info].some(s => s.uid !== process.getuid() || (s.mode & 0o077)))) throw invalid;
+    }).toString('utf8');
     try { fs.writeFileSync(path.join(dir, 'received'), '', { mode: 0o600, flag: 'wx' }); }
     catch (error) { if (error.code !== 'EEXIST') throw error; }
     return [{ type: 'text', text }];
