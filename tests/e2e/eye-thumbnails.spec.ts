@@ -33,6 +33,21 @@ for (const [gender, first, second] of [
       await expect(card).toHaveAttribute('aria-pressed', 'true');
       await expect(id(name === first ? second : first)).toHaveAttribute('aria-pressed', 'false');
       await page.screenshot({ path: info.outputPath(name + '.png') });
+      if (gender === 'male') {
+        await id('category-pose').click();
+        await id('pose-tab-face').click();
+        await id('auto-blink').uncheck();
+        await id('expression-relaxed').click();
+        await expect(id('face-pose-eyeRelax')).toHaveValue('1');
+        await id('expression-neutral').click();
+        await id('face-pose-eyeWideRight').fill('1');
+        await expect(id('face-pose-eyeWideLeft')).toHaveValue('0');
+        await expect(id('face-pose-eyeWideRight')).toHaveValue('1');
+        await page.screenshot({ path: info.outputPath(name + '-right-wide.png') });
+        await id('expression-neutral').click();
+        await id('category-eyes').click();
+        await expect(card).toHaveAttribute('aria-pressed', 'true');
+      }
     }
     expect(thumbnails.size).toBe(2);
     if (gender === 'male') await id('eyes-original').click();

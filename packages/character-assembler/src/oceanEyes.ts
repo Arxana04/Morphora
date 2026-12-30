@@ -25,6 +25,11 @@ export type OceanFrame = {
   gazeX?: number;
   gazeY?: number;
   wide?: number;
+  wideLeft?: number;
+  wideRight?: number;
+  cheekLeft?: number;
+  cheekRight?: number;
+  relax?: number;
   smile?: number;
   isolate?: (typeof oceanMasks)[number] | 'base';
 };
@@ -50,17 +55,21 @@ export function drawOceanEyes(ctx: CanvasRenderingContext2D, d: Design = {}, fra
       ctx.scale(-1, 1);
     }
     const b = (mirror ? frame.left : frame.right) ?? 0;
+    const wide = (mirror ? frame.wideLeft : frame.wideRight) ?? frame.wide ?? 0;
+    const cheek = (mirror ? frame.cheekLeft : frame.cheekRight) ?? frame.smile ?? 0;
+    // Move the eyelids, keeping the iris and its highlight at their authored scale.
+    const travel = 4 * (frame.relax ?? 0) - 9 * wide;
     const open: Curve = (u) =>
       340 +
       4 * u -
-      8 * edge(u) -
+      (8 - travel) * edge(u) -
       48 * u * Math.pow(1 - u, 7) +
       (mirror ? 0 : 3.2 * Math.exp(-(((x(u) - 411) / 11) ** 2)));
     const floor: Curve = (u) =>
       340 + 4 * u + (55 - 6 * u) * (1 - Math.pow(1 - u, 13)) * (1 - Math.pow(u, 5)) + 3 * edge(u);
     // The right cheek seam runs through the lower contour.
     const lift: Curve = (u) =>
-      3 * (frame.smile ?? 0) * edge(u) +
+      3 * cheek * edge(u) +
       (mirror
         ? 0
         : 1.8 * Math.exp(-(((x(u) - 329) / 17) ** 2)) - 3.7 * Math.exp(-(((x(u) - 350) / 16) ** 2)));
@@ -138,12 +147,12 @@ export function drawOceanEyes(ctx: CanvasRenderingContext2D, d: Design = {}, fra
       const side = mirror ? -1 : 1;
       const ix = cx - 5 + side * (shift + 14 * (frame.gazeX ?? 0));
       const iy = cy + 8 * (frame.gazeY ?? 0);
-      const iris = oval(ix, iy, rx * 1.105, (ry * 1.105) / (1 + 0.17 * (frame.wide ?? 0)));
+      const iris = oval(ix, iy, rx * 1.105, ry * 1.105);
       ctx.save();
       ctx.clip(iris);
       ctx.save();
       ctx.translate(ix, iy);
-      ctx.scale(rx / 51, ry / 51 / (1 + 0.17 * (frame.wide ?? 0)));
+      ctx.scale(rx / 51, ry / 51);
       fill(oval(0, 0, 57, 57), '#101d32');
       ctx.save();
       ctx.clip(oval(0, 0, 53, 53));

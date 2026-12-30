@@ -145,7 +145,27 @@ if(ashProfile>0.5) {
       float zone=(1.-smoothstep(1.02,1.09,region))*smoothstep(1.,4.,interior);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*paint,zone);
     }
-    if(closure>0.){
+    vec2 action=vMapUv.x>.5?frEye.xz:frEye.yw;
+    float activity=max(max(closure,frRelax),max(action.x,action.y));
+    if(activity>0.){
+      float height=bottom-top;
+      float neutralTop=top;
+      top+=height*(.06225*frRelax-.13*action.x);
+      bottom-=height*(.01275*frRelax+.09*action.y);
+      // Repaint the part of the iris clipped away by the authored upper lash.
+      if(top<neutralTop && y<neutralTop+aa && y>top-aa){
+        float side=vMapUv.x>.5?-1.:1.;
+        vec2 center=ashPlacement.xy+vec2(side*(ashPlacement.z+14.*eyeLook.x),8.*eyeLook.y);
+        vec2 pos=53.*(vec2(x,y)-center)/ashRadii;
+        float r=length(pos);
+        float blur=aa*53./ashRadii.y;
+        vec3 paint=mix(vec3(.0024,.0027,.0027),ashUpper,smoothstep(15.5-blur,15.5+blur,r));
+        float glint=length((pos-vec2(16.,-3.))/vec2(4.5,2.));
+        paint=mix(vec3(.88),paint,smoothstep(1.-blur*.5,1.+blur*.5,glint));
+        paint=mix(paint,vec3(.009,.010,.010),smoothstep(50.-blur,50.+blur,r));
+        paint=mix(paint,vec3(.558,.521,.539),smoothstep(53.-blur,53.+blur,r));
+        diffuseColor.rgb=mix(diffuse*paint,diffuseColor.rgb,smoothstep(neutralTop,neutralTop+aa,y));
+      }
       float seam=mix(top,bottom,.86);
       float upper=mix(top,seam,closure);
       float lower=mix(bottom,seam,closure);
@@ -164,7 +184,7 @@ if(ashProfile>0.5) {
       lid=mix(lid,diffuse*vec3(.003,.003,.004),max(black,rim)*edge);
       float mask=smoothstep(top-23.,top-17.,y)*(1.-smoothstep(bottom+10.,bottom+16.,y));
       mask*=smoothstep(149.,155.,x)*(1.-smoothstep(459.,464.,x));
-      diffuseColor.rgb=mix(diffuseColor.rgb,lid,mask*browClear*smoothstep(0.,.08,closure));
+      diffuseColor.rgb=mix(diffuseColor.rgb,lid,mask*browClear*smoothstep(0.,.08,activity));
     }
   }
 } else
