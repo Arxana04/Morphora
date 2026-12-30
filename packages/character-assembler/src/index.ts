@@ -740,7 +740,9 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       if (!changesPaint(design)) return;
       this.painter = new FacePainter(body.scene);
     }
-    this.painter.apply(design?.eyeStyle && body.metadata.id !== 'body_female_anya_v2'
+    const maleStyle = design?.eyeStyle === 'male_ash_half_lidded_v1' || design?.eyeStyle === 'male_ocean_blue_half_lidded_v1';
+    const eyeBody = maleStyle ? 'body_male_alex_v2' : 'body_female_anya_v2';
+    this.painter.apply(design?.eyeStyle && body.metadata.id !== eyeBody
       ? { ...design, eyeStyle: undefined } : design);
     this.face?.followFace(design && changesPaint(design) ? planFace(design) : null);
   }
@@ -1611,3 +1613,6 @@ function ownedGeometry(asset: AcquiredAssetInstance) {
 
 export { rubyDoll, drawRubyDoll } from './rubyDoll.js';
 export { pinkDoll, drawPinkDoll } from './pinkDoll.js';
+
+export { ashEyes, drawAshEyes } from './ashEyes.js';
+export { oceanEyes, drawOceanEyes } from './oceanEyes.js';
