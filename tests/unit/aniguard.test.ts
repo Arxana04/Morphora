@@ -646,3 +646,50 @@ it('keeps the relaxed pose and speech independent of eyelid closure', async () =
   expect(resolveEyelids({ eyeCloseRight: 2 }).right).toBe(1);
   expect(() => resolveEyelids({ eyeRelax: NaN })).toThrow(/eyeRelax/);
 });
+
+it('anchors both ends of each authored aperture and keeps the seam inside it', async () => {
+  const { eyeContours, resolveContour } = await import('../../packages/character-assembler/src/eyeContours');
+  const { resolveEyelids } = await import('../../packages/character-assembler/src/eyelids');
+  const { expressions } = await import('@character-studio/shared-types');
+  for (const base of [eyeContours(false,false), eyeContours(false,true), eyeContours(true,false),
+    eyeContours(true,false,'female_ruby_doll_v1'), eyeContours(true,false,'female_pink_doll_v1')]) {
+    const state = new Float32Array(68);
+    for (const { face } of Object.values(expressions)) {
+      resolveContour(base, resolveEyelids(face), state);
+      base.forEach((p,i) => {
+        const top = state[i*4]!, bottom = state[i*4+1]!, seam = state[i*4+2]!;
+        expect(top).toBeLessThanOrEqual(seam);
+        expect(seam).toBeLessThanOrEqual(bottom);
+        if (i === 0 || i === 16) {
+          expect(top).toBeCloseTo(p.upper, 3);
+          expect(bottom).toEqual(top);
+        } else expect(bottom).toBeGreaterThan(top);
+      });
+    }
+  }
+  const alex = eyeContours(false,true);
+  const out = new Float32Array(68);
+  resolveContour(alex,resolveEyelids(expressions.relaxed.face),out);
+  const chord = (out[0]!+out[64]!)/2;
+  expect(chord-out[32]!).toBeGreaterThan(34);
+  expect(out[33]!-chord).toBeLessThan(54);
+  expect((out[33]!-out[32]!)/(alex[8]!.lower-alex[8]!.upper)).toBeCloseTo(.92,2);
+});
+
+it('rebinds edited corners and documents independent wink contact', async () => {
+  const { portraitAnatomy } = await import('@character-studio/character-assembler');
+  const { neutralFace, expressions } = await import('@character-studio/shared-types');
+  const design = {...neutralFace(), eyeTilt: .5, eyeSpacing: -.4, eyeSize: .3};
+  const id = 'body_male_alex_v2';
+  const rest = portraitAnatomy(id,'original',design,true,expressions.relaxed.face);
+  const wink = portraitAnatomy(id,'original',design,true,{...expressions.relaxed.face,eyeCloseLeft:1});
+  if (!rest.supported || !wink.supported) throw Error('Missing Alex calibration');
+  expect(wink.eyes[0]).toEqual(rest.eyes[0]);
+  expect(wink.eyes[1]!.inner).toEqual(rest.eyes[1]!.inner);
+  expect(wink.eyes[1]!.outer).toEqual(rest.eyes[1]!.outer);
+  for (const sample of wink.eyes[1]!.lids) {
+    expect(sample.upper).toEqual(sample.closed);
+    expect(sample.lower).toEqual(sample.closed);
+  }
+  expect(portraitAnatomy(id,'replacement',design,true).supported).toBe(false);
+});

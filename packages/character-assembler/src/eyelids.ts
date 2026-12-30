@@ -17,5 +17,20 @@ export function resolveEyelids(face: FacePose) {
   const wide = unit('eyeWide');
   const opening = wide * (1 - Math.max(relax, squint, Math.min(left, right)));
   if (opening !== wide) corrections.push('eyeWide');
-  return { left, right, relax, opening, corrections };
+  const look = face.lookX ?? 0;
+  if (!Number.isFinite(look)) throw new RangeError('Invalid horizontal gaze');
+  const gaze = -(face.lookY ?? 0);
+  if (!Number.isFinite(gaze)) throw new RangeError('Invalid vertical gaze');
+  return {
+    left,
+    right,
+    relax,
+    opening,
+    corrections,
+    look: Math.max(-1, Math.min(1, look)),
+    contact: 0.15 * relax,
+    gaze: Math.max(-1, Math.min(1, gaze)),
+    cheek: unit('cheekLift'),
+    tilt: unit('browFrown') - unit('browInnerUp'),
+  };
 }

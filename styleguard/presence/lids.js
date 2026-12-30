@@ -1,4 +1,5 @@
-import {illustrateWithoutBakedInk} from "../../packages/material-system/dist/index.js"
+import { illustrateWithoutBakedInk } from '../../packages/material-system/dist/index.js'
+import { blinkWeight, portraitAnatomy } from '../../packages/character-assembler/dist/index.js'
 import * as T from 'three'
 import { getCreatorAssembler } from '../../apps/creator/src/runtime/runtimeBridge'
 import { pickerBodies, selectedStudioConfig } from '../../apps/creator/src/store/newStudioConfig'
@@ -6,6 +7,7 @@ import { pickerBodies, selectedStudioConfig } from '../../apps/creator/src/store
 import { expressions, neutralFace } from '../../packages/shared-types/dist/index.js'
 export async function render(gender, diagnostic, detail) {
   const config = selectedStudioConfig(gender, pickerBodies[gender], '2.0.0')
+  if (detail === 'original') delete config.appearance.alexEyes
   const assembler = await getCreatorAssembler()
   const instance = await assembler.loadCharacter(config)
   const scene = new T.Scene(),
@@ -15,7 +17,7 @@ export async function render(gender, diagnostic, detail) {
   const fx = illustrateWithoutBakedInk(instance.object3D, scene)
   scene.background = new T.Color(0x252330)
   const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
-  const size = detail ? 800 : 400
+  const size = detail && detail !== 'original' && detail !== 'movie' ? 800 : 400
   renderer.setSize(size, size)
   const sheets = {}
 
@@ -38,45 +40,75 @@ export async function render(gender, diagnostic, detail) {
     const canvas = document.createElement('canvas')
     const cell = 240
     canvas.width = cell * columns
-    canvas.height = Math.ceil(rows.length * angles.length / columns) * cell
+    canvas.height = Math.ceil((rows.length * angles.length) / columns) * cell
     const ctx = canvas.getContext('2d')
     let i = 0
-    for (const face of rows) for (const angle of angles) {
-      ctx.drawImage(capture(face, angle, .342), i % columns * cell, Math.floor(i / columns) * cell, cell, cell)
-      i++
-    }
-    sheets[name] = canvas.toDataURL('image/jpeg', .94)
+    for (const face of rows)
+      for (const angle of angles) {
+        ctx.drawImage(
+          capture(face, angle, 0.342),
+          (i % columns) * cell,
+          Math.floor(i / columns) * cell,
+          cell,
+          cell,
+        )
+        i++
+      }
+    sheets[name] = canvas.toDataURL('image/jpeg', 0.94)
   }
-  if (detail) {
+  if (detail === 'original') {
+    sheet('original-views', expressionRows(), [0, -0.78, 1.57])
+    return sheets
+  }
+  if (detail && detail !== 'movie') {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 1440
     const ctx = canvas.getContext('2d')
     if (detail === 'audit') {
       // Alex V2 only. Measure the pupil interior separately from the white sclera.
-      const samples = [relaxed, close(.5), close(1), relaxed].map(face => {
-        ctx.drawImage(capture(face, 0, .355), 0, 0)
-        const eyes = [316, 483].map(x => {
+      const contours = [relaxed, close(0.5), close(1), relaxed].map((face) =>
+        portraitAnatomy(
+          config.body.assetId,
+          'original',
+          config.appearance.faceDesign,
+          config.appearance.alexEyes === 'composed',
+          face,
+        ),
+      )
+      const samples = [relaxed, close(0.5), close(1), relaxed].map((face) => {
+        ctx.drawImage(capture(face, 0, 0.355), 0, 0)
+        const eyes = [316, 483].map((x) => {
           const { data } = ctx.getImageData(x - 17, 483, 34, 20)
-          let light = 0, pupil = 0
+          let light = 0,
+            pupil = 0
           for (let i = 0; i < data.length; i += 4) {
-            if (data[i] > 220 && data[i+1] > 210 && data[i+2] > 200) light++
-            if (data[i] < 90 && data[i+1] < 80) pupil++
+            if (data[i] > 220 && data[i + 1] > 210 && data[i + 2] > 200) light++
+            if (data[i] < 90 && data[i + 1] < 80) pupil++
           }
           return { light, pupil }
         })
         const { calls, triangles } = renderer.info.render
         return { eyes, calls, triangles, textures: renderer.info.memory.textures }
       })
-      return samples
+      return { samples, contours }
     }
-    const shots = [[0], [-.78], [.78], [1.57], [0,.135,.042], [0,.09,.101],
-      [0,.232,.046,close(.5)], [0,.232,.046,close(1)], [0]]
-    shots.forEach(([angle,scale=.355,offset=0,face=relaxed],i) => {
-      const frame = capture(face,angle,scale,offset)
-      if (!i) sheets.front = frame.toDataURL('image/jpeg', .98)
-      ctx.drawImage(frame,i%3*480,Math.floor(i/3)*480,480,480)
+    const shots = [
+      [0],
+      [-0.78],
+      [0.78],
+      [1.57],
+      [0, 0.135, 0.042],
+      [0, 0.09, 0.101],
+      [0, 0.232, 0.046, close(0.5)],
+      [0, 0.232, 0.046, close(1)],
+      [0],
+    ]
+    shots.forEach(([angle, scale = 0.355, offset = 0, face = relaxed], i) => {
+      const frame = capture(face, angle, scale, offset)
+      if (!i) sheets.front = frame.toDataURL('image/jpeg', 0.98)
+      ctx.drawImage(frame, (i % 3) * 480, Math.floor(i / 3) * 480, 480, 480)
     })
-    sheets.views = canvas.toDataURL('image/jpeg', .96)
+    sheets.views = canvas.toDataURL('image/jpeg', 0.96)
     return sheets
   }
   if (diagnostic) {
@@ -85,28 +117,82 @@ export async function render(gender, diagnostic, detail) {
     canvas.height = 5 * 128
     const ctx = canvas.getContext('2d')
     for (let i = 0; i <= 4; i++) {
-      ctx.drawImage(capture(close(i / 4), 0, .19), 0, 136, size, 128, 0, i * 128, size, 128)
+      ctx.drawImage(capture(close(i / 4), 0, 0.19), 0, 136, size, 128, 0, i * 128, size, 128)
     }
-    sheets[gender+'-contours'] = canvas.toDataURL('image/jpeg', .97)
+    sheets[gender + '-contours'] = canvas.toDataURL('image/jpeg', 0.97)
     return sheets
   }
+  function expressionRows() {
+    return [
+      {},
+      relaxed,
+      expressions.happy.face,
+      expressions.angry.face,
+      expressions.sad.face,
+      expressions.surprised.face,
+      close(0.62),
+      expressions.smirk.face,
+      { ...relaxed, ...expressions.aa.face },
+      close(0.5),
+      close(1),
+      { ...relaxed, eyeCloseLeft: 1 },
+      { ...relaxed, eyeCloseRight: 1 },
+    ]
+  }
+  const rows = expressionRows()
+  const survey = (name) => sheet(name + '-views', rows, [0, -0.78, 1.57])
+  if (detail !== 'movie') survey(gender)
+  for (let i = 0; i <= 10; i++) {
+    sheets[gender + '-frame-' + i] = capture(close(blinkWeight(i / 10)), 0, 0.355).toDataURL(
+      'image/webp',
+      0.95,
+    )
+  }
+  if (detail === 'movie') return sheets
   if (gender === 'male') {
-    sheet('blink', [0,.25,.5,.75,1,.75,.5,.25,0].map(close), [0], 3)
-    sheet('transition', [0,.25,.5,.75,1].map(t => Object.fromEntries(
-      Object.entries(relaxed).map(([k,v]) => [k,t*v])
-    )), [0], 5)
-    sheet('expressions', [{}, relaxed, {mouthSmileLeft:.48,mouthSmileRight:.42,cheekLift:.31},
-      expressions.happy.face, {browRaiseRight:.48,browInnerUp:.14,mouthSmileLeft:.21,mouthSmileRight:.33},
-      expressions.angry.face, expressions.sad.face, expressions.surprised.face,
-      {...relaxed,...expressions.aa.face}, close(1), {...relaxed,eyeCloseLeft:1}, {...relaxed,eyeCloseRight:1}], views.slice(0,5))
+    sheet('blink', [0, 0.25, 0.5, 0.75, 1, 0.75, 0.5, 0.25, 0].map(close), [0], 3)
+    sheet(
+      'transition',
+      [0, 0.25, 0.5, 0.75, 1].map((t) =>
+        Object.fromEntries(Object.entries(relaxed).map(([k, v]) => [k, t * v])),
+      ),
+      [0],
+      5,
+    )
+    sheet(
+      'expressions',
+      [
+        {},
+        relaxed,
+        { mouthSmileLeft: 0.48, mouthSmileRight: 0.42, cheekLift: 0.31 },
+        expressions.happy.face,
+        { browRaiseRight: 0.48, browInnerUp: 0.14, mouthSmileLeft: 0.21, mouthSmileRight: 0.33 },
+        expressions.angry.face,
+        expressions.sad.face,
+        expressions.surprised.face,
+        { ...relaxed, ...expressions.aa.face },
+        close(1),
+        { ...relaxed, eyeCloseLeft: 1 },
+        { ...relaxed, eyeCloseRight: 1 },
+      ],
+      views.slice(0, 5),
+    )
   }
-  const sample = [relaxed, {...relaxed,lookX:-.65}, {...relaxed,...expressions.ih.face}, close(.5), close(1)]
+  const sample = [
+    relaxed,
+    { ...relaxed, lookX: -0.65 },
+    { ...relaxed, ...expressions.ih.face },
+    close(0.5),
+    close(1),
+  ]
   sheet(gender, sample, [0], 5)
-  assembler.setFaceDesign({...neutralFace(),eyeSize:.36,eyeSpacing:.16,eyeTilt:-.32})
-  sheet(gender+'-edited', sample, [0], 5)
-  if (gender === 'female') for (const eyeStyle of ['female_ruby_doll_v1','female_pink_doll_v1']) {
-    assembler.setFaceDesign({...neutralFace(),eyeStyle})
-    sheet(eyeStyle,sample,[0],5)
-  }
+  assembler.setFaceDesign({ ...neutralFace(), eyeSize: 0.36, eyeSpacing: 0.16, eyeTilt: -0.32 })
+  sheet(gender + '-edited', sample, [0], 5)
+  if (gender === 'female')
+    for (const eyeStyle of ['female_ruby_doll_v1', 'female_pink_doll_v1']) {
+      assembler.setFaceDesign({ ...neutralFace(), eyeStyle })
+      survey(eyeStyle)
+      sheet(eyeStyle, sample, [0], 5)
+    }
   return sheets
 }

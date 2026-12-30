@@ -96,6 +96,5 @@ export function articulate(face: FacePose, voice: Sound | Articulation, id: stri
   face.jawOpen = value(2) * (profile?.jaw ?? 1) * (1 - seal);
   face.mouthWide = width * (1 - seal);
   face.tongue = value(3) * Math.min(1, open * 6);
-  if (face.eyeWide)
-    face.eyeWide *= 1 - Math.max(face.eyeCloseLeft ?? 0, face.eyeCloseRight ?? 0, face.eyeSquint ?? 0);
+  // Eyelid conflicts are resolved once by FacialAnimation after speech blending.
 }

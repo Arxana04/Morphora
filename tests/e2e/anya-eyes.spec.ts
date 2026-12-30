@@ -25,4 +25,15 @@ test('Anya can switch between wardrobe eye cards and restore her original eyes',
   await page.getByRole('button', { name: 'Restore original eyes' }).click();
   await expect(pink).toHaveAttribute('aria-pressed', 'false');
   expect(errors).toEqual([]);
+  await id('category-pose').click();
+  await id('pose-tab-face').click();
+  await id('auto-blink').uncheck();
+  await id('expression-relaxed').click();
+  await expect(id('face-pose-eyeRelax')).toHaveValue('1');
+  for (const weight of ['0.5', '1', '0']) {
+    await id('face-pose-eyeCloseLeft').fill(weight);
+    await expect(id('face-pose-eyeCloseLeft')).toHaveValue(weight);
+    await expect(id('face-pose-eyeCloseRight')).toHaveValue('0');
+    await expect(id('face-pose-eyeRelax')).toHaveValue('1');
+  }
 });

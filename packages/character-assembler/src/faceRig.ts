@@ -150,19 +150,6 @@ vec2 frWarp(vec2 uv) {
   s.y+=lift>0.?min(lift*brow,max(0.,skin-b.y)):lift*brow;
   s.x-=(side>.5?-1.:1.)*12.*frBrow.w*inner*brow;
 
-  // Release the inward slant in portrait space, before sampling both ink and aperture.
-  vec2 localEye=vec2(x,p.y);
-  if(faceShift>0.) localEye=faceEyeAt.xy+vec2(dot(faceEye.xy,localEye-faceEyeAt.zw),dot(faceEye.zw,localEye-faceEyeAt.zw));
-  float support=smoothstep(130.,219.,localEye.x)*(1.-smoothstep(415.,490.,localEye.x))
-    *smoothstep(230.,310.,localEye.y)*(1.-smoothstep(411.,500.,localEye.y));
-  s.y+=frRelax*support*(localEye.x-312.)*${profile === 'alex' ? '.23' : '.06'};
-
-  // Wide eyes open around their middle.
-  vec2 eye=faceShift>0.?faceEyeAt.zw:vec2(305.,354.);
-  vec2 e=vec2(x,p.y)-eye;
-  float open=frEye.x*(1.-smoothstep(120.,185.,abs(e.x)))*(1.-smoothstep(78.,128.,abs(e.y)))*(1.-brow);
-  s.y-=e.y*(1.-1./(1.+.17*open));
-
   // Nostrils.
   float nose=1.-smoothstep(.55,1.,length((p-vec2(512.,540.))/vec2(105.,98.)));
   s.x-=(p.x-512.)*(1.-1./(1.+.4*frMore.w+.15*frMore.z))*nose;

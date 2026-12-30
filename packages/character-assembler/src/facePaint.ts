@@ -1,3 +1,4 @@
+import { eyeContours } from './eyeContours.js';
 import { drawPinkDoll, pinkDoll } from './pinkDoll.js';
 import { drawRubyDoll } from './rubyDoll.js';
 import * as T from 'three';
@@ -200,8 +201,8 @@ const irisArt = {
   composed: {
     cx: 316, cy: 356, rx: 68, ry: 76, prx: 41, pry: 52, pcy: 349.6, glint: [283, 359, 9],
     shade: curve([175, 348], [303, 330], [460, 388]),
-    lash: curve([211, 324], [345, 321], [450, 376]),
-    lower: curve([194, 313], [222, 452], [411, 448], [450, 376]),
+    lash: eyeContours(false,true).map(p => [p.x,p.upper]),
+    lower: eyeContours(false,true).map(p => [p.x,p.lower]),
   },
 } satisfies Record<string, IrisArt>;
 function portrait(source: Uint8ClampedArray): IrisArt {
