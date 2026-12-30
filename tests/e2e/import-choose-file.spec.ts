@@ -23,7 +23,8 @@ test('Import Choose File is keyboard reachable and the same file can be picked t
   const textarea = dialog.getByTestId('import-json-textarea');
 
   // Tab order reaches the real button, and Enter opens the picker.
-  await chooseFile.focus();
+  await dialog.getByTestId('import-workshop').focus();
+  await page.keyboard.press('Tab');
   await expect(chooseFile).toBeFocused();
 
   const firstChooser = page.waitForEvent('filechooser');
