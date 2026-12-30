@@ -250,6 +250,7 @@ export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void
   const loadNewConfig = useCreatorStore((s) => s.loadNewConfig);
   const [jsonText, setJsonText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleImportText = () => {
     try {
@@ -264,6 +265,8 @@ export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Clear the value so picking the same file again fires a change event.
+    e.target.value = '';
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.json')) {
       setError('Only .json character configuration files are supported for import.');
@@ -284,16 +287,24 @@ export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void
           <label className="text-[11px] text-[#A19CB5]">
             Upload a validated <code className="text-[#B4A2FF]">.json</code> configuration or paste below:
           </label>
-          <label className="px-2.5 py-1 rounded border border-[#2A2638] bg-[#1A1724] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer">
+          <button
+            type="button"
+            data-testid="import-choose-file"
+            onClick={() => fileInputRef.current?.click()}
+            className="px-2.5 py-1 rounded border border-[#2A2638] bg-[#1A1724] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer"
+          >
             <Upload className="w-3.5 h-3.5 text-[#7C5CFF]" /> Choose File
-            <input
-              data-testid="import-file-input"
-              type="file"
-              accept=".json,application/json"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-          </label>
+          </button>
+          <input
+            ref={fileInputRef}
+            data-testid="import-file-input"
+            type="file"
+            accept=".json,application/json"
+            onChange={handleFileChange}
+            className="hidden"
+            tabIndex={-1}
+            aria-hidden="true"
+          />
         </div>
 
         <textarea
@@ -310,6 +321,7 @@ export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void
 
         {error && (
           <div
+            role="alert"
             data-testid="import-error-message"
             className="rounded border border-red-500/40 bg-red-950/30 px-3 py-2 text-xs text-red-200"
           >
