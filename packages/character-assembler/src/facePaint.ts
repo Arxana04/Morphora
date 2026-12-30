@@ -198,7 +198,7 @@ const irisArt = {
   },
   // The curves of composedPortrait() in alexEyes.ts.
   composed: {
-    cx: 316, cy: 356, rx: 68, ry: 76, prx: 41, pry: 52, pcy: 349.6, glint: [346, 334.6, 15.6],
+    cx: 316, cy: 356, rx: 68, ry: 76, prx: 41, pry: 52, pcy: 349.6, glint: [283, 359, 9],
     shade: curve([175, 348], [303, 330], [460, 388]),
     lash: curve([211, 324], [345, 321], [450, 376]),
     lower: curve([194, 313], [222, 452], [411, 448], [450, 376]),
@@ -254,7 +254,8 @@ function resizeIris(source: Uint8ClampedArray, data: Uint8ClampedArray, amount: 
         const hidden = w < lash(u) + 4;
         const pupil = clamp((1 - Math.hypot((u - cx) / prx, (w - pcy) / pry)) * prx + 0.5, 0, 1);
         const rim = Math.max(pupil, 1 - clamp(inset - 5, 0, 1));
-        const glint = clamp(art.glint[2] - Math.hypot(u - art.glint[0], w - art.glint[1]) + 0.5, 0, 1);
+        const glintX = flip && art === irisArt.composed ? 2 * cx - art.glint[0] : art.glint[0];
+        const glint = clamp(art.glint[2] - Math.hypot(u - glintX, w - art.glint[1]) + 0.5, 0, 1);
         // The composed eye crops the iris at the lower lid. Continue its last row downward.
         const last = floor(u) - 3, cropped = art.lower !== undefined && w > last, row = cropped ? last : w;
         const iu = Math.floor(u - 0.5), iw = Math.floor(row - 0.5), fu = u - 0.5 - iu, fw = row - 0.5 - iw;

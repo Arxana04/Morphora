@@ -142,7 +142,7 @@ vec2 frWarp(vec2 uv) {
   float raise=side>.5?frBrow.x:frBrow.y;
   float inner=smoothstep(250.,440.,b.x), outer=1.-smoothstep(190.,330.,b.x);
   float lift=raise*(raise>0.?34.:13.)+frBrow.z*(30.*inner-9.*outer)-frBrow.w*(30.*inner-10.*outer);
-  lift+=frRelax*(20.*inner-2.*outer);
+  lift+=frRelax*(23.*inner-2.*outer+4.*(1.-inner)*(1.-outer));
   float edge=240.+max(0.,b.x-320.)*.375+max(0.,-lift);
   float brow=(1.-smoothstep(edge-3.,edge+18.,b.y))*smoothstep(20.,110.,p.y)*smoothstep(90.,150.,x)*(1.-smoothstep(476.,508.,x));
   // Below the brow lies a strip of plain skin. Reading past it would drag the lashes up.
@@ -187,7 +187,7 @@ vec2 frWarp(vec2 uv) {
   // as the jaw opens, and let lip rounding take precedence over lateral pull.
   float mid=seam-smile*(smile>0.?${profile === 'alex' ? '24.' : '13.'}:${profile === 'alex' ? '22.' : '44.'})*(t2-.18);
   // Compensate the authored downturn without pulling the open speech seam.
-  mid-=frRelax*(1.-frMouth.w)*${profile === 'alex' ? '13.' : '0.'}*(t2-.18);
+  mid-=frRelax*(1.-frMouth.w)*${profile === 'alex' ? '14.' : '0.'}*(t2-.18);
   float part=max(0.,1.-t*t);
   float top=mid-7.*frMouth.w*part, low=mid+frMouth.w*(30.+12.*frMore.x)*pow(part,.82);
   float to=q.y;
@@ -195,6 +195,10 @@ vec2 frWarp(vec2 uv) {
   else if(q.y>low) { float gap=low-seam; to=q.y-gap*(1.-smoothstep(26.,60.+1.8*abs(gap),q.y-low)); }
   else to=seam;
   if(q.y>600.) {
+    // Compress just the painted contact line, fading out before the lower lip.
+    float fromLip=q.y-mid;
+    to+=frRelax*(1.-smoothstep(0.,.2,frMouth.w))*fromLip*.62
+      *(1.-smoothstep(4.,19.,abs(fromLip)))*(1.-smoothstep(.55,1.,abs(t)));
     float my=mix(q.y,to,near);
     s+=vec2(mx-q.x,my-q.y)/frPlace.xy;
     float deep=low-top;

@@ -4,7 +4,7 @@ import { getCreatorAssembler } from '../../apps/creator/src/runtime/runtimeBridg
 import { pickerBodies, selectedStudioConfig } from '../../apps/creator/src/store/newStudioConfig'
 
 import { expressions, neutralFace } from '../../packages/shared-types/dist/index.js'
-export async function render(gender, diagnostic) {
+export async function render(gender, diagnostic, detail) {
   const config = selectedStudioConfig(gender, pickerBodies[gender], '2.0.0')
   const assembler = await getCreatorAssembler()
   const instance = await assembler.loadCharacter(config)
@@ -12,21 +12,23 @@ export async function render(gender, diagnostic) {
     light = new T.DirectionalLight(0xfff4ee, 2)
   light.position.set(-2, 4, 4)
   scene.add(instance.object3D, light, new T.HemisphereLight(0xffffff, 0xdad5ff, 1.7))
- const fx=illustrateWithoutBakedInk(instance.object3D,scene)
+  const fx = illustrateWithoutBakedInk(instance.object3D, scene)
   scene.background = new T.Color(0x252330)
   const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
-  const size = 400
+  const size = detail ? 800 : 400
   renderer.setSize(size, size)
   const sheets = {}
 
   const views = [0, -0.78, 0.78, -1.57, 1.57, 0]
-  const capture = (face, angle, scale) => {
+  const capture = (face, angle, scale, offset) => {
     instance.pose({ version: 1, joints: {}, face })
     const camera = new T.OrthographicCamera(-scale / 2, scale / 2, scale / 2, -scale / 2, 0.01, 10)
-    const y = config.body.height - 0.163 - (scale < 0.3 ? (gender === 'male' ? 0.048 : 0.023) : 0)
+    const y = config.body.height - 0.163 - (offset ?? (scale < 0.3 ? (gender === 'male' ? 0.048 : 0.023) : 0))
     camera.position.set(Math.sin(angle) * 3, y, Math.cos(angle) * 3)
     camera.lookAt(0, y, 0)
- scene.updateMatrixWorld(true);fx.update(size,size,0);scene.updateMatrixWorld(true)
+    scene.updateMatrixWorld(true)
+    fx.update(size, size, 0)
+    scene.updateMatrixWorld(true)
     renderer.render(scene, camera)
     return renderer.domElement
   }
@@ -44,6 +46,38 @@ export async function render(gender, diagnostic) {
       i++
     }
     sheets[name] = canvas.toDataURL('image/jpeg', .94)
+  }
+  if (detail) {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 1440
+    const ctx = canvas.getContext('2d')
+    if (detail === 'audit') {
+      // Alex V2 only. Measure the pupil interior separately from the white sclera.
+      const samples = [relaxed, close(.5), close(1), relaxed].map(face => {
+        ctx.drawImage(capture(face, 0, .355), 0, 0)
+        const eyes = [316, 483].map(x => {
+          const { data } = ctx.getImageData(x - 17, 483, 34, 20)
+          let light = 0, pupil = 0
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i] > 220 && data[i+1] > 210 && data[i+2] > 200) light++
+            if (data[i] < 90 && data[i+1] < 80) pupil++
+          }
+          return { light, pupil }
+        })
+        const { calls, triangles } = renderer.info.render
+        return { eyes, calls, triangles, textures: renderer.info.memory.textures }
+      })
+      return samples
+    }
+    const shots = [[0], [-.78], [.78], [1.57], [0,.135,.042], [0,.09,.101],
+      [0,.232,.046,close(.5)], [0,.232,.046,close(1)], [0]]
+    shots.forEach(([angle,scale=.355,offset=0,face=relaxed],i) => {
+      const frame = capture(face,angle,scale,offset)
+      if (!i) sheets.front = frame.toDataURL('image/jpeg', .98)
+      ctx.drawImage(frame,i%3*480,Math.floor(i/3)*480,480,480)
+    })
+    sheets.views = canvas.toDataURL('image/jpeg', .96)
+    return sheets
   }
   if (diagnostic) {
     const canvas = document.createElement('canvas')

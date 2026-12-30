@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 const out = process.argv[2] ?? 'docs/eyelids'
 mkdirSync(out, { recursive: true })
+const detail = process.argv.includes('--audit') ? 'audit' : process.argv.includes('--detail')
 const diagnostic = process.argv.includes('--contours')
 const bundle = await build({
   configFile: false,
@@ -49,8 +50,19 @@ try {
   })
   await page.goto('http://localhost:4173/presence-review')
   await page.addScriptTag({ content: bundle[0].output[0].code })
-  for (const gender of ['male','female']) {
-    const sheets = await page.evaluate(([g,d]) => review.render(g,d),[gender,diagnostic])
+  for (const gender of detail ? ['male'] : ['male','female']) {
+    const sheets = await page.evaluate(([g,d,h]) => review.render(g,d,h),[gender,diagnostic,detail])
+    if (errors.length) throw new Error(errors.join('\n'))
+    if (detail === 'audit') {
+      console.log(JSON.stringify(sheets))
+      const [open, , closed, restored] = sheets
+      for (const eye of open.eyes) {
+        if (eye.light < 3 || eye.light > 85 || eye.pupil < 80) throw new Error('Check Alex pupil and catchlight')
+      }
+      if (closed.eyes.some(eye => eye.light > 0)) throw new Error('Highlight visible through closed lids')
+      if (JSON.stringify(open) !== JSON.stringify(restored)) throw new Error('Blink changed expression or render resources')
+      continue
+    }
     for (const [name,data] of Object.entries(sheets))
       writeFileSync(resolve(out,name+'.jpg'),Buffer.from(data.split(',')[1],'base64'))
     if (errors.length) throw new Error(errors.join('\n'))

@@ -223,7 +223,7 @@ export const expressions = {
   happy: { label: 'Happy', face: { mouthSmileLeft: 0.8, mouthSmileRight: 0.8, mouthWide: 0.35, mouthOpen: 0.5, jawOpen: 0.15, browRaiseLeft: 0.25, browRaiseRight: 0.25, eyeSquint: 0.3 } },
   angry: { label: 'Angry', face: { browFrown: 1, noseSneer: 0.6, noseFlare: 0.4, eyeSquint: 0.25, mouthSmileLeft: -0.6, mouthSmileRight: -0.6 } },
   sad: { label: 'Sad', face: { browInnerUp: 0.9, eyeSquint: 0.2, lookY: -0.35, mouthSmileLeft: -0.65, mouthSmileRight: -0.65, mouthWide: -0.15 } },
-  relaxed: { label: 'Relaxed', face: { eyeRelax: 1, mouthSmileLeft: 0.10, mouthSmileRight: 0.10, mouthWide: 0.52, lookY: 0.35, browInnerUp: 0.09, cheekLift: 0.06 } },
+  relaxed: { label: 'Relaxed', face: { eyeRelax: 1, mouthSmileLeft: 0.12, mouthSmileRight: 0.12, browInnerUp: 0.05, cheekLift: 0.04 } },
   surprised: { label: 'Surprised', face: { browRaiseLeft: 0.9, browRaiseRight: 0.9, eyeWide: 0.9, jawOpen: 0.5, mouthOpen: 0.65, mouthWide: -0.5 } },
   shout: { label: 'Shout', face: { browFrown: 0.9, noseSneer: 0.7, eyeWide: 0.35, jawOpen: 0.9, mouthOpen: 1, mouthWide: 0.3 } },
   smirk: { label: 'Smirk', face: { mouthSmileLeft: 0.8, mouthSmileRight: -0.05, browRaiseLeft: 0.6, browRaiseRight: -0.2, eyeSquint: 0.2 } },

@@ -132,6 +132,9 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
       - run: pnpm build
+      - name: StyleGuard Alex eye reflections and blink recovery
+        if: matrix.id == 'app-1'
+        run: node styleguard/presence/lids.mjs "$RUNNER_TEMP/eyes" --audit
       # SwiftShader renders on CPU. Concurrent WebGL tabs can stall input on hosted runners.
       - run: pnpm test:e2e --workers=1 ${{ matrix.args }}
         env:

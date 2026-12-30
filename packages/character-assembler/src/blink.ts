@@ -61,7 +61,7 @@ function lids(profile: Atlas, composed: boolean) {
       diffuseColor.rgb=diffuse*texture2D(map,gazeUV).rgb;
     }
     float feather=clamp(.55*fwidth(y),.8,6.);
-    float rest=frRelax*${wide ? '.15' : '.2'};
+    float rest=frRelax*.13;
     float activity=max(rest,closure);
     if(activity>0. && x>154. && x<456. && y>238. && y<456.) {
       float u=clamp(${calm ? '(x-199.)/251.' : '(x-216.)/230.'},0.,1.);
@@ -75,10 +75,10 @@ function lids(profile: Atlas, composed: boolean) {
       // Both margins meet on one curved seam, with zero travel at the canthi.
       float aperture=bottom-top;
       float follow=arch*eyeLook.y*5.*(1.-closure);
-      top+=rest*aperture*.77+follow;
+      top+=rest*aperture*.68+follow;
       bottom-=rest*aperture*.14-follow*.35;
       // Broaden the lower arc without translating either corner.
-      bottom-=frRelax*arch*arch*${wide ? '4.' : '18.'};
+      bottom-=frRelax*arch*arch*${wide ? '4.' : '7.'};
       bottom=max(top,bottom);
       float seam=mix(mix(top,bottom,.80),corner-arch*27.,joy);
       float upper=mix(top,seam,closure);
@@ -384,7 +384,7 @@ export class FacialAnimation {
     const l = Math.max(this.shut.left, mix(Math.max(this.held.left, this.manual.left), 'left')),
       r = Math.max(this.shut.right, mix(Math.max(this.held.right, this.manual.right), 'right'));
     this.uniform.value.set(l, r);
-    const rest = this.rig.frRelax.value * 0.18;
+    const rest = this.rig.frRelax.value * 0.15;
     for (const bind of this.bindings) bind(rest + (1 - rest) * l, rest + (1 - rest) * r);
   }
   update(dt: number) {
