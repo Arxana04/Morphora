@@ -40,4 +40,7 @@ test('deleting a saved character asks first', async ({ page }) => {
   await bin.press('Enter');
   await library.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(library).toContainText('No saved characters yet');
+
+  await page.keyboard.press('Escape');
+  await expect(library).toBeHidden();
 });

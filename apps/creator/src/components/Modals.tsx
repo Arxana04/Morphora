@@ -155,7 +155,10 @@ useEffect(() => {
                       <span>Delete {rec.config.name}?</span>
                       <button
                         type="button"
-                        onClick={()=> void deleteSavedCharacter(rec.id)}
+                        onClick={async () => {
+                        await deleteSavedCharacter(rec.id);
+                        setConfirmingId(null);
+                      }}
                         className="px-2 py-1 rounded text-[11px] text-red-400 hover:bg-[#2A2638] cursor-pointer"
                         >
                           Delete
