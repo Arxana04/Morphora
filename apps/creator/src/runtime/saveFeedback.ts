@@ -2,19 +2,35 @@ export interface SaveFeedbackTargets {
   saveCurrentCharacter: () => Promise<unknown>;
   setSaveFeedback: (msg: string | null) => void;
   setErrorMessage: (msg: string | null) => void;
+  getErrorMessage?: () => string | null;
+  hasUnsavedChanges?: () => boolean;
   timeoutMs?: number;
 }
 
 let clearTimer: ReturnType<typeof setTimeout> | null = null;
+let lastSaveError: string | null = null;
 
 /**
  * Shared save handler used by the Save button, save shortcut, and studio search.
- * Sets transient "Saved" feedback on success and surfaces errors on failure.
+ * Sets transient "Saved" feedback on success (only when no new unsaved edits exist)
+ * and surfaces save errors without clearing unrelated runtime errors.
  */
 export async function saveWithFeedback(targets: SaveFeedbackTargets): Promise<boolean> {
   try {
     await targets.saveCurrentCharacter();
-    targets.setErrorMessage(null);
+    // Clear only a prior error created by this save handler so unrelated errors stay visible.
+    if (lastSaveError !== null && targets.getErrorMessage?.() === lastSaveError) {
+      targets.setErrorMessage(null);
+    }
+    lastSaveError = null;
+    if (targets.hasUnsavedChanges?.()) {
+      if (clearTimer !== null) {
+        clearTimeout(clearTimer);
+        clearTimer = null;
+      }
+      targets.setSaveFeedback(null);
+      return true;
+    }
     targets.setSaveFeedback('Saved');
     if (clearTimer !== null) clearTimeout(clearTimer);
     clearTimer = setTimeout(() => {
@@ -27,8 +43,10 @@ export async function saveWithFeedback(targets: SaveFeedbackTargets): Promise<bo
       clearTimeout(clearTimer);
       clearTimer = null;
     }
+    const message = err instanceof Error ? err.message : 'Failed to save character.';
+    lastSaveError = message;
     targets.setSaveFeedback(null);
-    targets.setErrorMessage(err instanceof Error ? err.message : 'Failed to save character.');
+    targets.setErrorMessage(message);
     return false;
   }
 }

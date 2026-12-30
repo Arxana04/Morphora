@@ -160,11 +160,9 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
               • Unsaved
             </span>
           )}
-          {saveFeedback && (
-            <span role="status" aria-live="polite" data-testid="save-feedback" className="text-[10px] text-emerald-400 shrink-0">
-              {saveFeedback}
-            </span>
-          )}
+          <span role="status" aria-live="polite" data-testid="save-feedback" className="text-[10px] text-emerald-400 shrink-0">
+            {saveFeedback ?? ''}
+          </span>
         </div>
       </div>
 

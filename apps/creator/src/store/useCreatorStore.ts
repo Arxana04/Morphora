@@ -844,6 +844,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         redoStack: [...state.redoStack, structuredClone(state.config)],
         hasUnsavedChanges: true,
         lastActionKey: null,
+        saveFeedback: null,
       };
     }),
 
@@ -857,6 +858,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         redoStack: state.redoStack.slice(0, -1),
         hasUnsavedChanges: true,
         lastActionKey: null,
+        saveFeedback: null,
       };
     }),
 
@@ -912,6 +914,8 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       saveCurrentCharacter: () => get().saveCurrentCharacter(),
       setSaveFeedback: (msg) => set({ saveFeedback: msg }),
       setErrorMessage: (msg) => set({ errorMessage: msg }),
+      getErrorMessage: () => get().errorMessage,
+      hasUnsavedChanges: () => get().hasUnsavedChanges,
     }),
 
   openSavedCharacter: (record) => {
