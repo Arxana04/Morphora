@@ -115,7 +115,7 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
   test('duplicated pages isolate live drafts and skipping recovery keeps the original', async ({page,context}) => {
     test.setTimeout(300_000);
     // Two tabs load a character at once here, and software rendering can keep the second one busy for over 10 s.
-    const patient = expect.configure({ timeout: 45_000 });
+    const slow = { timeout: 45_000 }, patient = expect.configure(slow);
     await context.addInitScript(() => sessionStorage.setItem('morphora.intro.seen','1'));
     const open = async (tab: Page, name: string) => {
       await tab.getByTestId('home-create-character').click();
@@ -123,7 +123,7 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
       const input = tab.getByTestId('character-name-input');
       await input.fill(name);
       await input.press('Enter');
-      await patient.poll(() => storedNames(tab)).toContain(name);
+      await expect.poll(() => storedNames(tab), slow).toContain(name);
     };
     await page.goto(CREATOR_URL + '/#/studio');
     await open(page, 'Original');
@@ -136,14 +136,14 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
     const home = duplicate.getByTestId('home-screen');
     await home.waitFor({ state: 'visible', timeout: 45_000 });
     await patient(home).toHaveAttribute('aria-busy','false');
-    await patient.poll(() => duplicate.evaluate(id)).not.toBe(original);
+    await expect.poll(() => duplicate.evaluate(id), slow).not.toBe(original);
     await patient(duplicate.getByTestId('restore-draft-card')).toHaveCount(0);
     await open(duplicate, 'Second');
-    await patient.poll(() => storedNames(page)).toEqual(['Original','Second']);
+    await expect.poll(() => storedNames(page), slow).toEqual(['Original','Second']);
     await duplicate.reload();
     await patient(duplicate.getByTestId('restore-draft-card')).toContainText('Second');
     await open(duplicate, 'Third');
-    await patient.poll(() => storedNames(page)).toEqual(['Original','Second','Third']);
+    await expect.poll(() => storedNames(page), slow).toEqual(['Original','Second','Third']);
     await page.close();
     await duplicate.reload();
     for (const name of ['Third','Second','Original']) {
@@ -151,6 +151,6 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
       await duplicate.getByTestId('btn-discard-draft').click();
       await patient(duplicate.getByTestId(name === 'Original' ? 'home-create-character' : 'btn-restore-draft')).toBeFocused();
     }
-    await patient.poll(() => storedNames(duplicate)).toEqual([]);
+    await expect.poll(() => storedNames(duplicate), slow).toEqual([]);
   });
 });
