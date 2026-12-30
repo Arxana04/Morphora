@@ -12,7 +12,9 @@ interface Command { group: string; name: string; also?: string; keys?: string; r
 const SHORTCUTS: Array<[string, string]> = [
   ['⌘K / Ctrl K', 'Search every tool and action'], ['⌘Z · ⇧⌘Z', 'Undo · redo'], ['⌘S', 'Save the character'],
   ['1 · 3 · 7', 'Front · side · top view'], ['F', 'Fit the character in view'], ['P', 'Open Pose & rig'],
-  ['R · G', 'Rotate a joint · drag it'], ['K', 'Set an animation key'], ['Space', 'Play or pause'], ['Esc', 'Let go of the joint'], ['?', 'This list'],
+  ['R · G', 'Rotate a joint · drag it'], ['K', 'Set an animation key'], ['Space', 'Play or pause'],
+  ['⇧← · ⇧→', 'Move focused key'], ['Home · End', 'Move key to start · end'], ['Delete', 'Delete focused key'],
+  ['Esc', 'Let go of the joint'], ['?', 'This list'],
 ];
 
 function commands(actions: { save: () => void; openExport: () => void; openLibrary: () => void; openImport: () => void }): Command[] {

@@ -97,11 +97,11 @@ export function commitLive(key: string): void {
   if (live) setPose(live, key);
 }
 
-export function setClip(clip: PoseClip | undefined, key: string): void {
+export function setClip(clip: PoseClip | undefined, key: string, coalesceMs?: number): void {
   if (clip) clip = { ...clip, keys: [...clip.keys].sort((a, b) => a.time - b.time) };
   // The still pose follows the first key, for places that show no motion.
   const first = clip?.keys[0]?.pose;
-  studio().setPosing({ poseClip: clip, ...(clip && { pose: isRestPose(first) ? undefined : first }) }, key);
+  studio().setPosing({ poseClip: clip, ...(clip && { pose: isRestPose(first) ? undefined : first }) }, key, coalesceMs);
 }
 export function startAnimation(): void {
   const pose = savedPose();
