@@ -626,3 +626,23 @@ it('uses a reachable pocket wrist anchor only on equipped lower clothing', async
     hips.remove(garment);
   }
 });
+
+it('keeps the relaxed pose and speech independent of eyelid closure', async () => {
+  const { resolveEyelids } = await import('../../packages/character-assembler/src/eyelids');
+  const { blinkWeight } = await import('../../packages/character-assembler/src/blink');
+  const { expressions } = await import('@character-studio/shared-types');
+  const base = { ...expressions.relaxed.face, ...expressions.aa.face };
+  const original = { ...base };
+  for (const phase of [0, .125, .25, .4, .5, .65, .8, 1]) {
+    const weight = blinkWeight(phase);
+    const lids = resolveEyelids({ ...base, eyeCloseLeft: weight, eyeWide: 1 });
+    expect(lids.left).toBe(weight);
+    expect(lids.right).toBe(0);
+    expect(lids.relax).toBe(1);
+    expect(lids.opening).toBe(0);
+    expect(lids.corrections).toContain('eyeWide');
+  }
+  expect(base).toEqual(original);
+  expect(resolveEyelids({ eyeCloseRight: 2 }).right).toBe(1);
+  expect(() => resolveEyelids({ eyeRelax: NaN })).toThrow(/eyeRelax/);
+});

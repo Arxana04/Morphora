@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Relaxed · Studio review</title>
+<style>
+body{background:#252330;color:white;font:16px system-ui;margin:auto;max-width:920px;padding:24px}
+section{display:flex;gap:12px}figure{margin:0;flex:1}img,canvas{width:100%;min-width:0}label,button{margin-right:16px}input{width:55%;vertical-align:middle}
+</style>
+<h1>Alex · Relaxed</h1>
+<section><figure>Before<img src="before.png" alt="Previous Relaxed"></figure><figure>After<img src="after.png" alt="Updated Relaxed"></figure></section>
+<h2>Expression and blink</h2>
+<section><canvas width="240" height="240"></canvas><canvas width="240" height="240"></canvas></section>
+<label>Neutral to Relaxed <input type="range" max="4" value="4"></label><br>
+<label>Blink <input type="range" max="8" value="0"></label><output></output> <button>Replay</button>
+<p>Cyan marks the lashes, orange the lower lid and green the closure path.</p>
+<section><figure>Alex<img src="male-contours.jpg" alt="Alex closure"></figure><figure>Anya<img src="female-contours.jpg" alt="Anya closure"></figure></section>
+<script>
+const sliders=document.querySelectorAll('input'), canvases=document.querySelectorAll('canvas')
+const frames=['transition','blink'].map((name,i)=>{
+  const img=new Image(), cols=i?3:5
+  img.onload=sliders[i].oninput=()=>{
+    const n=Number(sliders[i].value)
+    canvases[i].getContext('2d').drawImage(img,n%cols*240,Math.floor(n/cols)*240,240,240,0,0,240,240)
+    if(i) document.querySelector('output').value=(4-Math.abs(4-n))*25+'% '+(n>4?'opening':'closing')
+  }
+  img.src=name+'.jpg'
+  return img
+})
+let timers=[]
+document.querySelector('button').onclick=()=>{
+  timers.forEach(clearTimeout)
+  timers=[0,25,40,54,80,122,143,160,200].map((ms,n)=>setTimeout(()=>{
+    sliders[1].value=n
+    sliders[1].oninput()
+  },ms))
+}
+</script>

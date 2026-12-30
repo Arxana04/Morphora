@@ -93,6 +93,7 @@ export function rigFace(root: THREE.Object3D, owned: THREE.BufferGeometry[]): vo
 }
 
 export const faceUniforms = () => ({
+  frRelax: { value: 0 },
   frOn: { value: 0 },
   frBrow: { value: new THREE.Vector4() },
   frMouth: { value: new THREE.Vector4() },
@@ -107,9 +108,10 @@ export function setFaceUniforms(u: ReturnType<typeof faceUniforms>, face: FacePo
   u.frBrow.value.set(at('browRaiseLeft'), at('browRaiseRight'), at('browInnerUp'), at('browFrown'));
   u.frMouth.value.set(at('mouthSmileLeft'), at('mouthSmileRight'), at('mouthWide'), at('mouthOpen'));
   u.frMore.value.set(at('jawOpen'), at('tongue'), at('noseSneer'), at('noseFlare'));
+  u.frRelax.value = at('eyeRelax');
   u.frEye.value.set(at('eyeWide'), at('cheekLift'));
   const { frBrow, frMouth, frMore, frEye } = u;
-  u.frOn.value = Number([frBrow, frMouth, frMore].some(({ value }) => value.lengthSq() > 0) || frEye.value.lengthSq() > 0);
+  u.frOn.value = Number(u.frRelax.value > 0 || [frBrow, frMouth, frMore].some(({ value }) => value.lengthSq() > 0) || frEye.value.lengthSq() > 0);
 }
 
 /**
@@ -140,12 +142,20 @@ vec2 frWarp(vec2 uv) {
   float raise=side>.5?frBrow.x:frBrow.y;
   float inner=smoothstep(250.,440.,b.x), outer=1.-smoothstep(190.,330.,b.x);
   float lift=raise*(raise>0.?34.:13.)+frBrow.z*(30.*inner-9.*outer)-frBrow.w*(30.*inner-10.*outer);
+  lift+=frRelax*(20.*inner-2.*outer);
   float edge=240.+max(0.,b.x-320.)*.375+max(0.,-lift);
   float brow=(1.-smoothstep(edge-3.,edge+18.,b.y))*smoothstep(20.,110.,p.y)*smoothstep(90.,150.,x)*(1.-smoothstep(476.,508.,x));
   // Below the brow lies a strip of plain skin. Reading past it would drag the lashes up.
   float skin=${profile === 'alex' ? '242.+.3' : '238.+.22'}*max(0.,b.x-330.);
   s.y+=lift>0.?min(lift*brow,max(0.,skin-b.y)):lift*brow;
   s.x-=(side>.5?-1.:1.)*12.*frBrow.w*inner*brow;
+
+  // Release the inward slant in portrait space, before sampling both ink and aperture.
+  vec2 localEye=vec2(x,p.y);
+  if(faceShift>0.) localEye=faceEyeAt.xy+vec2(dot(faceEye.xy,localEye-faceEyeAt.zw),dot(faceEye.zw,localEye-faceEyeAt.zw));
+  float support=smoothstep(130.,219.,localEye.x)*(1.-smoothstep(415.,490.,localEye.x))
+    *smoothstep(230.,310.,localEye.y)*(1.-smoothstep(411.,500.,localEye.y));
+  s.y+=frRelax*support*(localEye.x-312.)*${profile === 'alex' ? '.23' : '.06'};
 
   // Wide eyes open around their middle.
   vec2 eye=faceShift>0.?faceEyeAt.zw:vec2(305.,354.);
@@ -176,6 +186,8 @@ vec2 frWarp(vec2 uv) {
   // The neutral Anya seam already turns up. Keep its corners attached
   // as the jaw opens, and let lip rounding take precedence over lateral pull.
   float mid=seam-smile*(smile>0.?${profile === 'alex' ? '24.' : '13.'}:${profile === 'alex' ? '22.' : '44.'})*(t2-.18);
+  // Compensate the authored downturn without pulling the open speech seam.
+  mid-=frRelax*(1.-frMouth.w)*${profile === 'alex' ? '13.' : '0.'}*(t2-.18);
   float part=max(0.,1.-t*t);
   float top=mid-7.*frMouth.w*part, low=mid+frMouth.w*(30.+12.*frMore.x)*pow(part,.82);
   float to=q.y;

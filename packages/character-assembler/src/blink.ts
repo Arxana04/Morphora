@@ -1,3 +1,4 @@
+import { resolveEyelids } from './eyelids.js';
 import * as THREE from 'three';
 import type { FaceDesign, FacePose } from '@character-studio/shared-types';
 import { BROW_ARCH, type FacePlan } from './facePaint.js';
@@ -60,7 +61,9 @@ function lids(profile: Atlas, composed: boolean) {
       diffuseColor.rgb=diffuse*texture2D(map,gazeUV).rgb;
     }
     float feather=clamp(.55*fwidth(y),.8,6.);
-    if(closure>0. && x>154. && x<456. && y>238. && y<456.) {
+    float rest=frRelax*${wide ? '.15' : '.2'};
+    float activity=max(rest,closure);
+    if(activity>0. && x>154. && x<456. && y>238. && y<456.) {
       float u=clamp(${calm ? '(x-199.)/251.' : '(x-216.)/230.'},0.,1.);
       float arch=4.*u*(1.-u);
       float corner=mix(${wide ? '315.' : calm ? '317.' : '327.'},378.,u);
@@ -69,7 +72,15 @@ function lids(profile: Atlas, composed: boolean) {
       // A raised cheek supports the lower lid and curves the closed seam.
       bottom-=arch*${profile === 'anyaTall' ? '0.' : 'frEye.y'}*${wide ? '15.' : '10.'};
       float joy=${profile === 'anyaTall' ? '0.' : 'frEye.y'};
-      float seam=mix(mix(top,bottom,.87),mix(338.,363.,u)-arch*36.,joy);
+      // Both margins meet on one curved seam, with zero travel at the canthi.
+      float aperture=bottom-top;
+      float follow=arch*eyeLook.y*5.*(1.-closure);
+      top+=rest*aperture*.77+follow;
+      bottom-=rest*aperture*.14-follow*.35;
+      // Broaden the lower arc without translating either corner.
+      bottom-=frRelax*arch*arch*${wide ? '4.' : '18.'};
+      bottom=max(top,bottom);
+      float seam=mix(mix(top,bottom,.80),corner-arch*27.,joy);
       float upper=mix(top,seam,closure);
       float lower=mix(bottom,seam,closure);
       float aa=feather;
@@ -107,7 +118,7 @@ function lids(profile: Atlas, composed: boolean) {
       // A scar over the eye crosses the closed lid too.
       float scarred=(vMapUv.x>.5?faceScar.x:faceScar.y)*(1.-smoothstep(5.-aa,5.+aa,abs(x-mix(320.,311.,clamp((y-262.)/200.,0.,1.)))));
       lid=mix(lid,faceScarColor,scarred*(1.-gap)*smoothstep(.6,1.,closure));
-      diffuseColor.rgb=mix(diffuseColor.rgb,lid,region*browClear*smoothstep(0.,.12,closure));
+      diffuseColor.rgb=mix(diffuseColor.rgb,lid,region*browClear*smoothstep(0.,.12,activity));
     }
   #endif`;
 }
@@ -160,11 +171,11 @@ export class FacialAnimation {
   private shapes: { values: number[]; index: number; name: (typeof faceShapes)[number] }[] = [];
   /** Holds an expression. Blinks still run on top of it. */
   pose(face: FacePose = {}) {
-    setFaceUniforms(this.rig, face);
+    const lids = resolveEyelids(face);
+    setFaceUniforms(this.rig, { ...face, eyeWide: lids.opening, eyeRelax: lids.relax });
     this.gaze.set(face.lookX ?? 0, -(face.lookY ?? 0));
-    const squint = 0.36 * (face.eyeSquint ?? 0);
-    this.held.left = Math.max(squint, face.eyeCloseLeft ?? 0);
-    this.held.right = Math.max(squint, face.eyeCloseRight ?? 0);
+    this.held.left = lids.left;
+    this.held.right = lids.right;
     for (const { values, index, name } of this.shapes) values[index] = face[name] ?? 0;
     if (this.expressionMeshes.length) {
       const corner = ((face.mouthSmileLeft ?? 0) + (face.mouthSmileRight ?? 0)) / 2, brow = ((face.browRaiseLeft ?? 0) + (face.browRaiseRight ?? 0)) / 2;
@@ -291,11 +302,12 @@ export class FacialAnimation {
         shader.uniforms.eyeLook = { value: this.gaze };
         Object.assign(shader.uniforms, this.shift);
         shader.fragmentShader =
-          'uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt; uniform vec2 faceBrowReach,faceLash,faceScar; uniform vec3 faceScarColor;\n' +
+          'uniform float frRelax; uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt; uniform vec2 faceBrowReach,faceLash,faceScar; uniform vec3 faceScarColor;\n' +
           shader.fragmentShader.replace(
             '#include <map_fragment>',
             lids(profile, this.composed) + (profile === 'anyaTall' ? '' : faceRigPaint),
           );
+        shader.uniforms.frRelax = this.rig.frRelax;
         if (profile === 'anyaTall') return;
         Object.assign(shader.uniforms, this.rig);
         shader.fragmentShader = shader.fragmentShader
@@ -372,7 +384,8 @@ export class FacialAnimation {
     const l = Math.max(this.shut.left, mix(Math.max(this.held.left, this.manual.left), 'left')),
       r = Math.max(this.shut.right, mix(Math.max(this.held.right, this.manual.right), 'right'));
     this.uniform.value.set(l, r);
-    for (const bind of this.bindings) bind(l, r);
+    const rest = this.rig.frRelax.value * 0.18;
+    for (const bind of this.bindings) bind(rest + (1 - rest) * l, rest + (1 - rest) * r);
   }
   update(dt: number) {
     if (!Number.isFinite(dt) || dt < 0) return;

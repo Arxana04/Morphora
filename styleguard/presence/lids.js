@@ -1,0 +1,78 @@
+import {illustrateWithoutBakedInk} from "../../packages/material-system/dist/index.js"
+import * as T from 'three'
+import { getCreatorAssembler } from '../../apps/creator/src/runtime/runtimeBridge'
+import { pickerBodies, selectedStudioConfig } from '../../apps/creator/src/store/newStudioConfig'
+
+import { expressions, neutralFace } from '../../packages/shared-types/dist/index.js'
+export async function render(gender, diagnostic) {
+  const config = selectedStudioConfig(gender, pickerBodies[gender], '2.0.0')
+  const assembler = await getCreatorAssembler()
+  const instance = await assembler.loadCharacter(config)
+  const scene = new T.Scene(),
+    light = new T.DirectionalLight(0xfff4ee, 2)
+  light.position.set(-2, 4, 4)
+  scene.add(instance.object3D, light, new T.HemisphereLight(0xffffff, 0xdad5ff, 1.7))
+ const fx=illustrateWithoutBakedInk(instance.object3D,scene)
+  scene.background = new T.Color(0x252330)
+  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+  const size = 400
+  renderer.setSize(size, size)
+  const sheets = {}
+
+  const views = [0, -0.78, 0.78, -1.57, 1.57, 0]
+  const capture = (face, angle, scale) => {
+    instance.pose({ version: 1, joints: {}, face })
+    const camera = new T.OrthographicCamera(-scale / 2, scale / 2, scale / 2, -scale / 2, 0.01, 10)
+    const y = config.body.height - 0.163 - (scale < 0.3 ? (gender === 'male' ? 0.048 : 0.023) : 0)
+    camera.position.set(Math.sin(angle) * 3, y, Math.cos(angle) * 3)
+    camera.lookAt(0, y, 0)
+ scene.updateMatrixWorld(true);fx.update(size,size,0);scene.updateMatrixWorld(true)
+    renderer.render(scene, camera)
+    return renderer.domElement
+  }
+  const relaxed = expressions.relaxed.face
+  const close = (weight) => ({ ...relaxed, eyeCloseLeft: weight, eyeCloseRight: weight })
+  function sheet(name, rows, angles = [0], columns = angles.length) {
+    const canvas = document.createElement('canvas')
+    const cell = 240
+    canvas.width = cell * columns
+    canvas.height = Math.ceil(rows.length * angles.length / columns) * cell
+    const ctx = canvas.getContext('2d')
+    let i = 0
+    for (const face of rows) for (const angle of angles) {
+      ctx.drawImage(capture(face, angle, .342), i % columns * cell, Math.floor(i / columns) * cell, cell, cell)
+      i++
+    }
+    sheets[name] = canvas.toDataURL('image/jpeg', .94)
+  }
+  if (diagnostic) {
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = 5 * 128
+    const ctx = canvas.getContext('2d')
+    for (let i = 0; i <= 4; i++) {
+      ctx.drawImage(capture(close(i / 4), 0, .19), 0, 136, size, 128, 0, i * 128, size, 128)
+    }
+    sheets[gender+'-contours'] = canvas.toDataURL('image/jpeg', .97)
+    return sheets
+  }
+  if (gender === 'male') {
+    sheet('blink', [0,.25,.5,.75,1,.75,.5,.25,0].map(close), [0], 3)
+    sheet('transition', [0,.25,.5,.75,1].map(t => Object.fromEntries(
+      Object.entries(relaxed).map(([k,v]) => [k,t*v])
+    )), [0], 5)
+    sheet('expressions', [{}, relaxed, {mouthSmileLeft:.48,mouthSmileRight:.42,cheekLift:.31},
+      expressions.happy.face, {browRaiseRight:.48,browInnerUp:.14,mouthSmileLeft:.21,mouthSmileRight:.33},
+      expressions.angry.face, expressions.sad.face, expressions.surprised.face,
+      {...relaxed,...expressions.aa.face}, close(1), {...relaxed,eyeCloseLeft:1}, {...relaxed,eyeCloseRight:1}], views.slice(0,5))
+  }
+  const sample = [relaxed, {...relaxed,lookX:-.65}, {...relaxed,...expressions.ih.face}, close(.5), close(1)]
+  sheet(gender, sample, [0], 5)
+  assembler.setFaceDesign({...neutralFace(),eyeSize:.36,eyeSpacing:.16,eyeTilt:-.32})
+  sheet(gender+'-edited', sample, [0], 5)
+  if (gender === 'female') for (const eyeStyle of ['female_ruby_doll_v1','female_pink_doll_v1']) {
+    assembler.setFaceDesign({...neutralFace(),eyeStyle})
+    sheet(eyeStyle,sample,[0],5)
+  }
+  return sheets
+}
