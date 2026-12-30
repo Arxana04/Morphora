@@ -1,0 +1,7 @@
+.face-capture { font-size: 11px; line-height: 1.55; color: #bfb5d4; }
+.face-capture [role=status] { color: #8febd5; }
+.face-capture [role=alert] { color: #ffc2b4; overflow-wrap: anywhere; }
+.face-actions { margin: 6px 0; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.face-actions button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #52466b; background: #211935; color: #f6f2ff; border-radius: 6px; padding: 6px 9px; cursor: pointer; }
+.face-actions button:disabled { opacity: .4; cursor: default; }
+.face-actions button[aria-pressed=true] { background: #49377e; }

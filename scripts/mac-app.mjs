@@ -30,7 +30,7 @@ function licences() {
     const texts = readdirSync(folder, { withFileTypes: true }).filter((f) => f.isFile() && /^(licen[cs]e|copying|notice|copyright)/i.test(f.name)).map((f) => readFileSync(path.join(folder, f.name), 'utf8').trim());
     return `${name} ${version}\n${license}\n${repository ?? `https://crates.io/crates/${name}`}\n\n${texts.join('\n\n')}`.trim();
   };
-  const own = ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'apps/creator/THIRD_PARTY_NOTICES.md'].map((f) => readFileSync(path.join(root, f), 'utf8').trim());
+  const own = ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'apps/creator/THIRD_PARTY_NOTICES.md', 'node_modules/pngjs/LICENSE'].map((f) => readFileSync(path.join(root, f), 'utf8').trim());
   return [...own, ...packages.filter((p) => p.source).sort((a, b) => a.name.localeCompare(b.name)).map(of)].join(`\n\n${'='.repeat(80)}\n\n`) + '\n';
 }
 
@@ -58,6 +58,8 @@ const plist = `<?xml version="1.0" encoding="UTF-8"?>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>NSCameraUsageDescription</key><string>Animate your avatar from face movements when you start camera tracking. Processing stays on this Mac.</string>
+<key>NSMicrophoneUsageDescription</key><string>Use microphone volume to move the puppet’s mouth when you turn on voice control.</string>
 <key>CFBundleDocumentTypes</key><array><dict>
 <key>CFBundleTypeName</key><string>Morphora character</string>
 <key>CFBundleTypeRole</key><string>Editor</string>
@@ -73,10 +75,30 @@ mkdirSync(path.join(contents, 'MacOS'), { recursive: true });
 mkdirSync(resources);
 copyFileSync(path.join(target, 'release/morphora'), path.join(contents, 'MacOS/morphora'));
 cpSync(studio, path.join(resources, 'studio'), { recursive: true });
+// Helpers stay outside the directory served over HTTP.
+for (const dir of ['bin','lib']) {
+  const src=path.join(root,'packages/morphora-mcp',dir), dst=path.join(resources,'packages/morphora-mcp',dir);
+  mkdirSync(dst,{recursive:true});
+  for (const file of readdirSync(src)) if (file.endsWith('.mjs')) copyFileSync(path.join(src,file),path.join(dst,file));
+}
+mkdirSync(path.join(resources,'scripts'),{recursive:true});
+mkdirSync(path.join(resources,'packages/puppet/dist'),{recursive:true});
+copyFileSync(path.join(root,'packages/puppet/dist/archive.js'),path.join(resources,'packages/puppet/dist/archive.js'));
+writeFileSync(path.join(resources,'packages/puppet/package.json'),'{"type":"module"}');
+for(const file of ['puppetloom-build.mjs','puppetloom-cubism.mjs']) copyFileSync(path.join(root,'scripts',file),path.join(resources,'scripts',file));
+cpSync(path.join(root,'node_modules/pngjs'),path.join(resources,'node_modules/pngjs'),{recursive:true,dereference:true});
+const examples=path.join(root,'.morphora/live-examples');
+if (process.env.MORPHORA_INCLUDE_LIVE_EXAMPLES==='1' && existsSync(examples)) {
+  const dir=path.join(resources,'studio/live-examples');
+  mkdirSync(dir,{recursive:true});
+  const names=readdirSync(examples,{withFileTypes:true}).filter(f=>f.isFile() && /^[a-zA-Z0-9 _-]{1,32}\.mopuppet$/.test(f.name)).map(f=>f.name.slice(0,-9)).sort().reverse().slice(0,8);
+  for (const name of names) copyFileSync(path.join(examples,name+'.mopuppet'),path.join(dir,name+'.mopuppet'));
+  writeFileSync(path.join(dir,'library.json'),JSON.stringify(names));
+}
 writeFileSync(path.join(contents, 'Info.plist'), plist);
 writeFileSync(path.join(resources, 'LICENCES.txt'), licences());
 icon(path.join(resources, 'icon.icns'));
 const id = process.env.MORPHORA_SIGN_ID;
-run('codesign', ['--force', '--options', 'runtime', ...(id ? ['--timestamp'] : []), '--sign', id ?? '-', app]);
+run('codesign', ['--force', '--options', 'runtime', '--entitlements', path.join(desktop, 'media.entitlements'), ...(id ? ['--timestamp'] : []), '--sign', id ?? '-', app]);
 run('codesign', ['--verify', '--strict', app]);
 console.log(app);

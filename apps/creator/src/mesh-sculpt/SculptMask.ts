@@ -26,6 +26,12 @@ export class SculptMask {
   /**
    * Returns combined mask = max(paintMask, autoProtectionMask) per vertex.
    */
+  restorePaint(values: ArrayLike<number>) {
+    if(values.length!==this.weights.length||Array.from(values).some(x=>!Number.isFinite(x)||x<0||x>1)) throw Error('Invalid mask');
+    this.weights.set(values);
+    this.effectiveDirty=true;
+  }
+
   getEffectiveMask(): Float32Array {
     if (this.effectiveDirty) {
       for (let i = 0; i < this.geometry.vertexCount; i++) {

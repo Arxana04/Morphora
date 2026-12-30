@@ -5,6 +5,7 @@ export type SculptToolId =
   | 'select'
   | 'grab'
   | 'move'
+  | 'clayAdd' | 'clayCut'
   | 'inflate'
   | 'deflate'
   | 'smooth'
@@ -307,6 +308,7 @@ export interface SerializedSculptLayer {
 }
 
 export interface SculptPresetRecord {
+  refinement?: import('./QuadRevision').Revision; mask?: number[];
   schemaVersion: 1;
   presetId: string;
   name: string;

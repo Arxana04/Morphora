@@ -1,3 +1,4 @@
+import {applySculptSnapshotToInstance} from './applyAppliedSculpt';
 import React, { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { OrbitControls } from '@react-three/drei';
@@ -167,6 +168,7 @@ export const SculptController: React.FC<SculptControllerProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const candidate = useSculptStore(s=>s.candidate);
   // Initialize SculptSession & 3D overlays for the active character instance
   useEffect(() => {
     const mount = characterMount.current;
@@ -176,7 +178,7 @@ export const SculptController: React.FC<SculptControllerProps> = ({
     const previousPose = captureBoneSnapshot(instance.allBones);
     let session: SculptSession;
     try {
-      session = new SculptSession(instance, existingApplied);
+      session = new SculptSession(instance, candidate ?? existingApplied);
     } catch (error) {
       useSculptStore.getState().set({ statusBanner: String(error) });
       return;
@@ -310,6 +312,7 @@ export const SculptController: React.FC<SculptControllerProps> = ({
       // Only discard if exiting without applying (applied snapshot is already recorded in appliedByCharacter)
       const appliedSnap = st.appliedByCharacter[instance.config.characterId];
       session.dispose(!appliedSnap);
+      if(candidate)applySculptSnapshotToInstance(instance,appliedSnap??null);
       restoreBoneSnapshot(previousPose);
 
       matMgr.dispose();
@@ -331,7 +334,8 @@ export const SculptController: React.FC<SculptControllerProps> = ({
       skeletonRef.current = null;
       useSculptStore.getState().set({ session: null });
     };
-  }, [instance, characterMount, gl]);
+  }, [instance, characterMount, gl, candidate]);
+  useEffect(()=>()=>useSculptStore.getState().set({candidate:undefined}),[instance]);
 
   // Camera near plane & lock
   const viewportMode = useSculptStore((s) => s.viewportMode);

@@ -58,6 +58,26 @@ describe('MCP protocol', () => {
     expect(STUDIO_COMMANDS).toContain('import_model');
   });
 
+  it('lists every MCP tool and package in the root README', () => {
+    const readme = fs.readFileSync(path.resolve(process.cwd(), 'README.md'), 'utf8');
+    const toolSection = readme.split('| Tool | What it does |')[1]?.split(/\r?\n\r?\n/)[0] ?? '';
+    const documentedTools = toolSection
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith('| `'))
+      .flatMap((line) => [...(line.split('|')[1] ?? '').matchAll(/`(morphora_[a-z_]+)`/g)].map((m) => m[1]))
+      .sort();
+    expect(documentedTools).toEqual(TOOLS.map((tool) => tool.name).sort());
+
+    const packageSection = readme.split('| Package | Responsibility |')[1]?.split(/\r?\n\r?\n/)[0] ?? '';
+    const documentedPackages = [...packageSection.matchAll(/\(packages\/([^)]+)\)/g)].map((m) => m[1]).sort();
+    const actualPackages = fs
+      .readdirSync(path.resolve(process.cwd(), 'packages'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+    expect(documentedPackages).toEqual(actualPackages);
+  });
+
   it('returns JSON-RPC errors for bad requests and tool errors as isError results', async () => {
     const pre = createMcpServer({ handlers: createToolHandlers({ client: fakeClient() }) });
     const early = await pre.handleMessage({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'morphora_status' } });

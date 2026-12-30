@@ -1,3 +1,4 @@
+import { sculptRest } from './adapter.js';
 import type { Mesh } from 'three';
 import { readMorphora, recordBindLayers } from './adapter.js';
 import { revision, type BodyState, type Edit } from './state.js';
@@ -43,7 +44,7 @@ export class SculptBridge {
     const ticket = session.revisionMgr.getRevision();
     const snapshot = session.buildAppliedSnapshot();
     const base = readMorphora(session.instance, 'rest', true);
-    const source = session.instance.bodyReference?.sources.get(session.bodyMesh);
+    const source = sculptRest(session.bodyMesh, session.instance.bodyReference?.sources.get(session.bodyMesh));
     if (
       !source ||
       base.primitives.length !== 1 ||

@@ -51,3 +51,13 @@ export function photoModels(): Promise<PhotoModels> {
   ready.catch(() => (ready = null));
   return ready;
 }
+
+/** A separate VIDEO instance keeps the photo inspector's IMAGE detector and timestamps untouched. */
+export async function performanceFaceModel() {
+  const modelAssetBuffer = await load(PHOTO_MODELS.face);
+  return FaceLandmarker.createFromOptions({ wasmLoaderPath, wasmBinaryPath }, {
+    baseOptions: { modelAssetBuffer }, runningMode: 'VIDEO', numFaces: 1,
+    outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true,
+    minFaceDetectionConfidence: .5, minFacePresenceConfidence: .5, minTrackingConfidence: .5,
+  });
+}

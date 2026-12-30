@@ -1,3 +1,5 @@
+import { AttachmentAdaptation, releaseAttachments } from './AttachmentAdaptation';
+import {refine, fingerprint} from './QuadRevision';
 import { recordBindLayers } from '@character-studio/cloth-engine';
 import { sculptReference } from './SculptPersistence';
 import { GarmentFitBridge } from './GarmentFitBridge';
@@ -23,14 +25,31 @@ export function applySculptSnapshotToInstance(
   const bodyMesh = findPrimaryBodyMesh(instance.object3D);
   if (!bodyMesh) return false;
 
-  RigAdaptation.release(instance);
-  if (
-    !snapshot ||
+  const canonical = instance.bodyReference?.sources.get(bodyMesh);
+  if (!canonical) return false;
+  let source = canonical;
+  // A changed body invalidates a previously applied sculpt. An invalid
+  // replacement for the same body must leave the applied revision intact.
+  if (snapshot && (
     snapshot.sourceAssetId !== instance.config.body.assetId ||
     snapshot.sourceAssetVersion !== instance.config.body.assetVersion ||
     snapshot.reference !== sculptReference(instance) ||
     snapshot.validationStatus === 'red'
-  ) {
+  )) snapshot = null;
+  if (snapshot?.refinement) {
+    try {
+      source = refine(canonical, snapshot.sourceAssetId, snapshot.refinement).g;
+    } catch {
+      return false;
+    }
+    if (fingerprint(source) !== snapshot.topologyFingerprint) {
+      source.dispose();
+      return false;
+    }
+  }
+  RigAdaptation.release(instance);
+  if (!snapshot) {
+    releaseAttachments(instance.object3D);
     // If mesh had isolated geometry from a prior sculpt, restore source template geometry
     const srcGeo = bodyMesh.userData.__sculptSourceGeometry as import('three').BufferGeometry | undefined;
     if (srcGeo && bodyMesh.geometry === bodyMesh.userData.__sculptIsolatedGeometry && bodyMesh.geometry !== srcGeo) {
@@ -54,7 +73,7 @@ export function applySculptSnapshotToInstance(
   const geo = SculptGeometry.isolateFromMesh(
     bodyMesh,
     instance.object3D,
-    instance.bodyReference?.sources.get(bodyMesh),
+    source,
   );
   if (geo.topologyFingerprint !== snapshot.topologyFingerprint) {
     return applySculptSnapshotToInstance(instance, null);
@@ -75,6 +94,7 @@ export function applySculptSnapshotToInstance(
     weights.applySerializedWeights(snapshot.skinWeightCorrections);
   }
 
+  new AttachmentAdaptation(instance, geo).synchronize(snapshot.anatomicalParams);
   recordBindLayers(geo.editableGeometry, snapshot.layers);
   new GarmentFitBridge(instance, geo, new GeometryRevisionManager()).updatePositions();
   return true;

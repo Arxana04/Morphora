@@ -8,6 +8,8 @@ fn main() {
         "keep",
         "ask_unsaved",
         "quit",
+        "live_request",
+        "stop_live",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(commands)).expect("tauri build");
 }

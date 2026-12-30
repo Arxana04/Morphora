@@ -35,6 +35,18 @@ test('Versioned anime collections switch independently', async ({ page }) => {
   await collection.selectOption('one-piece/v2')
   await expect(page.locator('.cast-preview h2')).toHaveText('Luffy')
   await expect(page.getByRole('button', {name: 'Naruto V2'})).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('both V2 rigs play the full motion library across a character switch', async ({page}) => {
+  const errors: string[] = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'))
+  await page.goto('http://localhost:4173/#/studio')
+  await page.getByRole('button', { name: /Anime models/i }).click()
+  await page.getByLabel('Collection', { exact: true }).selectOption('one-piece/v2')
+  await expect(page.locator('.cast-preview h2')).toHaveText('Luffy')
+  const press = (name: string) => page.getByRole('button', { name, exact: true }).click()
   for (const clip of ['Idle','Walk','Run','Sprint','Jump']) {
     await press(clip)
     await press('Pause')

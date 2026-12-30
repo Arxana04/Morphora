@@ -5,6 +5,7 @@ export interface EditorState {
   weights: import('./SkinWeightAdaptation').SkinWeightCorrectionEntry[];
   rig: Record<string, [number, number, number]>;
   anatomyId: string;
+  mask?: Float32Array;
 }
 
 export type HistoryDeltaCommand =

@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morphora · Presence V2 review</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#12111a;color:#f7f6fd}
+body{max-width:940px;margin:auto;padding:4vw}
+h1{font-size:clamp(24px,4vw,38px);letter-spacing:-.04em;margin:.25em 0}
+p,small{color:#bcb7d0;line-height:1.6}
+main{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{margin:0}canvas{display:block;width:100%;border-radius:12px;background:#252330}
+button,select{font:inherit;background:#292635;border:1px solid #534968;border-radius:8px;padding:.5em .85em}
+nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:20px 0}input{flex:1;accent-color:#b79aff}
+a{color:#ccbaff}figcaption{padding:.65em 0;font-weight:550}
+</style>
+<small>MORPHORA &nbsp; / &nbsp; LOCAL REVIEW</small>
+<h1>Character presence</h1>
+<p>Review the original and corrected wave, then inspect the four revised gestures or step through the expression sheets. Independent visual approval is pending.</p>
+<nav><select id="mode" aria-label="Review mode"><option>Wave comparison</option><option>Greeting</option><option>Nod</option><option>Curious tilt</option><option>Hand to chest</option><option>Facial poses</option></select>
+<button id="play">Pause</button><input id="scrub" aria-label="Frame" type="range" min="0" max="15" value="0"><output id="frame"></output></nav>
+<main></main>
+<p id="legend"></p>
+<section></section>
+<script>
+const $=id=>document.getElementById(id),mode=$('mode'),scrub=$('scrub'),buttons=$('play');
+let views=[],running=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function draw(){
+  const i=+scrub.value;
+  $('frame').value=(i+1)+' / '+(+scrub.max+1);
+  buttons.textContent=running?'Pause':'Play';
+  for(const [ctx,img] of views){
+    if(!img.naturalWidth)continue;
+    const k=i+(mode.selectedIndex>=1&&mode.selectedIndex<=4?(mode.selectedIndex-1)*16:0);
+    ctx.drawImage(img,k%4*256,Math.floor(k/4)*256,256,256,0,0,256,256);
+  }
+}
+function load(){
+  const m=mode.selectedIndex,main=document.querySelector('main');
+  main.replaceChildren();views=[];scrub.max=m===5?7:15;scrub.value=0;
+  for(const [id,label] of [['male','Alex'],['female','Anya']]){
+    for(const v of m===0||m===5?['before','after']:['after']){
+      const fig=document.createElement('figure'),img=new Image();
+      fig.innerHTML='<canvas width="256" height="256"></canvas><figcaption>'+label+' · '+(v==='before'?'Original':'V2')+'</figcaption>';
+      main.append(fig);views.push([fig.firstChild.getContext('2d'),img]);img.onload=draw;
+      img.src=v+'/'+id+'-'+(m===0?'wave':m===5?'face':'gestures')+'.png';
+    }
+  }
+  $('legend').textContent=m===5?'Rest, soft smile, cheerful, closed-eye smile, lip seal, A, O and curious.':m===0?'Identical sample times from 0 to 2.1 seconds, every 140 ms.':'Gesture samples every 180 ms with neutral reference frames at each end.';
+  draw();
+}
+for(const [id,name] of [['male','Alex'],['female','Anya']]){
+ document.querySelector('section').innerHTML+='<p>'+name+' &nbsp; '+['before/body','after/body','before/face','after/face','after/expressions','after/gestures'].map(s=>{
+ const [v,file]=s.split('/');return '<a href="'+v+'/'+id+'-'+file+'.png">'+v+' '+file+'</a>'}).join(' · ')+'</p>';
+}
+mode.onchange=load;buttons.onclick=()=>{running=!running;draw()};scrub.oninput=()=>{running=false;draw()};
+let last=0;
+function loop(now){if(running&&now-last>(mode.selectedIndex===5?1000:mode.selectedIndex===0?140:180)){last=now;scrub.value=(+scrub.value+1)%(+scrub.max+1);draw()}requestAnimationFrame(loop)}
+load();requestAnimationFrame(loop)
+</script>
