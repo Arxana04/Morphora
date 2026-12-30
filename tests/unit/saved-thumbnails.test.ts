@@ -14,7 +14,7 @@ describe('saved character thumbnails', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('keeps valid thumbnails, drops invalid ones, and loads old saves without a picture', () => {
-    const config = createDefaultCharacterConfig('male', 'male_average');
+    const config = createDefaultCharacterConfig('male', 'male_lean');
     const validThumb = 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
     const oversizedThumb = `data:image/webp;base64,${'A'.repeat(70_000)}`;
     const rows = [
