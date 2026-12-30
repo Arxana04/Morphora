@@ -258,7 +258,9 @@ useEffect(() => {
     </button>
 
     {/* 2. Rename */}
-    <button
+    <button ref={(el) => {
+    renameButtonsRef.current[rec.id] = el;
+      }}
       type="button"
       title="Rename"
       aria-label={`Rename ${rec.config.name}`}
