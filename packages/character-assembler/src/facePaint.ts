@@ -1,4 +1,6 @@
 import { eyeContours } from './eyeContours.js';
+import { oceanEyes, drawOceanEyes } from './oceanEyes.js';
+import { alignAshLowerLid, ashEyes, drawAshEyes } from './ashEyes.js';
 import { drawPinkDoll, pinkDoll } from './pinkDoll.js';
 import { drawRubyDoll } from './rubyDoll.js';
 import * as T from 'three';
@@ -9,6 +11,7 @@ import type { FaceDesign, FaceMark } from '@character-studio/shared-types';
 // resize, so each feature is lifted off the skin, moved as a whole and laid back.
 const SIZE = 1024;
 const SKIN = [255, 209, 182] as const;
+export const portraitSkin = 'rgb(' + SKIN.join(',') + ')';
 const { smoothstep, clamp, lerp } = T.MathUtils;
 
 /** Maps an atlas point to the point it was drawn at: source + inverse * (point - target). */
@@ -71,8 +74,11 @@ export function planFace(d: FaceDesign): FacePlan {
     + 10 * Math.max(0, angle) + 8 * Math.max(0, d.browThickness ?? 0) + 14 * Math.max(0, d.eyeOpen ?? 0) * tall;
   const amount = d.eyeOpen ?? 0, stretch = 1 + signed(amount, 0.5, 0.36);
   const open = { tall: stretch, wide: 1 - signed(amount, 0.12, 0.05), slant: (1 - stretch) * CORNER_SLOPE };
-  const eye = place([305, 354], [-23 * d.eyeSpacing, -rise], 1 + signed(d.eyeSize, 0.13, 0.16), tall, tilt);
-  if (amount) openEye(eye, open, tall);
+  // Scale the whole Ash portrait eye uniformly, including its animated aperture.
+  const scale = d.eyeStyle === ashEyes.id || d.eyeStyle === oceanEyes.id ? 1.05 : 1;
+  const eye = place([305, 354], [-23 * d.eyeSpacing, -rise],
+    scale * (1 + signed(d.eyeSize, 0.13, 0.16)), scale * tall, tilt);
+  if (amount) openEye(eye, open, scale * tall);
   return {
     eye,
     brow: place([310, 232], [-17 * d.eyeSpacing, -lift - rise], 1 + 0.06 * d.eyeSize, 1, tilt * 0.55 + signed(angle, 0.27, 0.3)),
@@ -392,21 +398,35 @@ export function paintFace(source: Uint8ClampedArray, design: FaceDesign | undefi
   if (!design || !changesPaint(design)) return null;
   if (source.length !== SIZE * SIZE * 4) throw new Error('Face designs need the 1024px portrait atlas.');
   const out = source.slice();
-  const customEyes = design.eyeStyle && portrait(source) === irisArt.anya;
+  const ocean = design.eyeStyle === oceanEyes.id;
+  const male = ocean || design.eyeStyle === ashEyes.id;
+  const customEyes = male || (design.eyeStyle && portrait(source) === irisArt.anya);
   if (customEyes) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = SIZE;
     const ctx = canvas.getContext('2d')!;
     ctx.putImageData(new ImageData(out, SIZE, SIZE), 0, 0);
-    const draw = design.eyeStyle === pinkDoll.id ? drawPinkDoll : drawRubyDoll;
-    draw(ctx, design, 'rgb(' + SKIN.join(',') + ')');
+    const skin = portraitSkin;
+    if (male) {
+      ctx.fillStyle = skin;
+      for (let x = 150; x < 480; x++) {
+        const split = Math.ceil(browLine(x + 0.5) - 0.5);
+        for (const u of [x, 1023 - x]) ctx.fillRect(u, split, 1, 470 - split);
+      }
+      if (ocean) drawOceanEyes(ctx, design);
+      else drawAshEyes(ctx, design);
+    } else {
+      const draw = design.eyeStyle === pinkDoll.id ? drawPinkDoll : drawRubyDoll;
+      draw(ctx, design, skin);
+    }
     out.set(ctx.getImageData(0, 0, SIZE, SIZE).data);
+    if (male && !ocean) alignAshLowerLid(out);
   } else if (design.irisColor) tintIris(out, design.irisColor, tone);
   for (const { kind, side } of design.marks ?? []) if (kind === 'underEye') clearDashes(out, side, portrait(source) === irisArt.anya ? 458 : 420);
   const plan = planFace(design);
   if (!customEyes && (design.irisSize || design.eyeOpen)) resizeIris(source, out, design.irisSize ?? 0, plan.open);
   if (!customEyes && (design.lashWeight || design.eyeOpen)) weighLash(source, out, plan);
-  if (movesInk(design)) moveInk(out, source, design, plan, tone);
+  if (male || movesInk(design)) moveInk(out, source, design, plan, tone);
   if (design.marks) drawMarks(out, design.marks, plan.eye, tone);
   return out;
 }

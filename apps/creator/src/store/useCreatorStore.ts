@@ -753,7 +753,12 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     ),
 
   setAlexEyes: alexEyes => set(state => applyWithHistory(state, 'eyes:' + (alexEyes ?? 'original'), prev => ({
-    ...prev, appearance: { ...prev.appearance, alexEyes },
+    ...prev, appearance: {
+      ...prev.appearance, alexEyes,
+      ...(prev.appearance.faceDesign?.eyeStyle && {
+        faceDesign: { ...prev.appearance.faceDesign, eyeStyle: undefined },
+      }),
+    },
   }))),
   setLook: (look) =>
     set((state) => {

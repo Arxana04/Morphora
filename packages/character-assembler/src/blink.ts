@@ -2,8 +2,10 @@ import { eyeContours, resolveContour } from './eyeContours.js';
 import { resolveEyelids } from './eyelids.js';
 import * as THREE from 'three';
 import type { FaceAnatomy } from './facialBinding.js';
-import { resolveFacialActions,type FaceDesign, type FacePose } from '@character-studio/shared-types';
-import { BROW_ARCH, type FacePlan } from './facePaint.js';
+import { drawOceanEyes, oceanEyes } from './oceanEyes.js';
+import { faceDesignSchema, resolveFacialActions, type FaceDesign, type FacePose } from '@character-studio/shared-types';
+import { ashEyes, ashIrisPlacement, ashIrisRadii, ashLids } from './ashEyes.js';
+import { BROW_ARCH, planFace, portraitSkin, type FacePlan } from './facePaint.js';
 import { faceRigPaint, faceRigPars, faceShapes, faceUniforms, setFaceUniforms } from './faceRig.js';
 
 type Side = 'left' | 'right' | 'both';
@@ -55,6 +57,18 @@ function lids(profile: Atlas, composed: boolean) {
       p=faceEyeAt.xy+vec2(dot(faceEye.xy,p-faceEyeAt.zw),dot(faceEye.zw,p-faceEyeAt.zw));
       x=p.x; y=p.y;
     }
+    ${profile==='alex'?`
+    if(oceanProfile>0.5){
+      // Neutral ink is already in the exported portrait. During movement,
+      // sample the same artwork in local eye space after the rig warp.
+      if(oceanMoving>0.5 && x>150. && x<476. && y>272. && y<462.){
+        vec2 uv=vec2((vMapUv.x>.5?1024.-x:x)-128.,y-272.)/vec2(768.,192.);
+        // Keep the painted cheek and scar ends outside the animated aperture.
+        float bottom=mix(400.,440.,smoothstep(220.,320.,x));
+        float coverage=smoothstep(302.,310.,y)*(1.-smoothstep(bottom-6.,bottom,y));
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*texture2D(oceanInk,uv).rgb,coverage*browClear);
+      }
+    } else ${ashLids}`:''} {
     float feather=clamp(.55*fwidth(y),.8,6.);
     float activity=max(max(lidActivity,closure),abs(eyeLook.x));
     if(activity>0. && x>154. && x<465. && y>238. && y<456.) {
@@ -115,6 +129,13 @@ function lids(profile: Atlas, composed: boolean) {
       lid=mix(lid,faceScarColor,scarred*(1.-gap)*smoothstep(.6,1.,closure));
       diffuseColor.rgb=mix(diffuseColor.rgb,lid,region*browClear*smoothstep(0.,.12,activity));
     }
+    }
+    ${profile === 'alex' ? `
+    if ((ashProfile>.5 || oceanProfile>.5) && y>291. && y<450.) {
+      float distanceToScar=abs(x-mix(320.,311.,clamp((y-262.)/200.,0.,1.)));
+      float scarWeight=(vMapUv.x>.5?faceScar.x:faceScar.y)*(1.-smoothstep(4.,6.,distanceToScar));
+      diffuseColor.rgb=mix(diffuseColor.rgb,faceScarColor,scarWeight*smoothstep(.6,1.,closure));
+    }` : ''}
   #endif`;
 }
 
@@ -161,6 +182,7 @@ export class FacialAnimation {
         mesh.morphTargetInfluences[index] = THREE.MathUtils.clamp(value, 0, 1);
     }
   }
+  private readonly alexMeshes: THREE.Mesh[] = [];
   private uniform = { value: new THREE.Vector2() };
   private readonly rig = faceUniforms();
   private readonly held = { left: 0, right: 0 };
@@ -252,7 +274,15 @@ export class FacialAnimation {
     }
     this.apply();
   }
+  private oceanDesign?: FaceDesign;
+  private oceanKey = '';
   private shift = {
+    oceanProfile: { value: 0 },
+    oceanMoving: { value: 0 },
+    oceanInk: { value: null as THREE.CanvasTexture | null },
+    ashProfile: { value: 0 },
+    ashPlacement: { value: new THREE.Vector3(...ashIrisPlacement({})) },
+    ashRadii: { value: new THREE.Vector2(...ashIrisRadii({})) },
     faceShift: { value: 0 },
     faceEye: { value: new THREE.Vector4() },
     faceEyeAt: { value: new THREE.Vector4() },
@@ -268,6 +298,33 @@ export class FacialAnimation {
   wear(design: FaceDesign | undefined) {
     this.style = design?.eyeStyle;
     this.updateMargins();
+    this.oceanDesign = this.alexMeshes.length && design?.eyeStyle === oceanEyes.id ? design : undefined;
+    this.shift.oceanProfile.value = Number(!!this.oceanDesign);
+    this.oceanKey = '';
+    const ash=this.alexMeshes.length>0 && design?.eyeStyle===ashEyes.id;
+    this.shift.ashProfile.value = Number(ash);
+    if (ash) {
+      this.shift.ashRadii.value.set(...ashIrisRadii(design ?? {}));
+      this.shift.ashPlacement.value.set(...ashIrisPlacement(design ?? {}));
+    }
+    for (const mesh of this.alexMeshes) {
+      delete mesh.userData.oceanDesign;
+      delete mesh.userData.ashDesign;
+      if (ash) {
+        mesh.userData.eyeStyle = ashEyes.id;
+        mesh.userData.ashDesign = { ...design };
+        mesh.userData.ashPlacement = this.shift.ashPlacement.value.toArray();
+        mesh.userData.ashRadii = this.shift.ashRadii.value.toArray();
+      } else {
+        delete mesh.userData.eyeStyle;
+        delete mesh.userData.ashPlacement;
+        delete mesh.userData.ashRadii;
+        if (this.oceanDesign) {
+          mesh.userData.eyeStyle = oceanEyes.id;
+          mesh.userData.oceanDesign = { ...this.oceanDesign };
+        }
+      }
+    }
     const on = (side: string | undefined, own: 'left' | 'right') => Number(side === 'both' || side === own);
     this.shut.left = on(design?.eyesClosed, 'left');
     this.shut.right = on(design?.eyesClosed, 'right');
@@ -349,6 +406,27 @@ export class FacialAnimation {
         )
           continue;
         mesh.userData.blinkAtlas = profile;
+        if(profile==='alex'){
+          this.alexMeshes.push(mesh);
+          if (mesh.userData.eyeStyle === oceanEyes.id) {
+            const saved = faceDesignSchema.safeParse(mesh.userData.oceanDesign);
+            if (saved.success && saved.data.eyeStyle === oceanEyes.id) {
+              this.oceanDesign = saved.data;
+              this.shift.oceanProfile.value = 1;
+              this.followFace(planFace(saved.data));
+            }
+          }
+          if (mesh.userData.eyeStyle === ashEyes.id) {
+            const saved = faceDesignSchema.safeParse(mesh.userData.ashDesign);
+            if (saved.success && saved.data.eyeStyle === ashEyes.id) this.followFace(planFace(saved.data));
+            this.shift.ashProfile.value = 1;
+            const {ashPlacement, ashRadii} = mesh.userData;
+            if (Array.isArray(ashPlacement) && ashPlacement.length === 3 && ashPlacement.every(Number.isFinite))
+              this.shift.ashPlacement.value.fromArray(ashPlacement);
+            if (Array.isArray(ashRadii) && ashRadii.length === 2 && ashRadii.every(n => Number.isFinite(n) && n > 0))
+              this.shift.ashRadii.value.fromArray(ashRadii);
+          }
+        }
         if (this.composed) mesh.userData.blinkComposed = true;
         this.paints.set(mat, profile);
       }
@@ -375,8 +453,13 @@ export class FacialAnimation {
         shader.uniforms.eyeLook = { value: this.gaze };
         Object.assign(shader.uniforms, this.shift);
         shader.fragmentShader =
-          'uniform vec4 lidPoints[34]; uniform vec2 lidSpan; uniform float lidActivity; uniform float frRelax; uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt; uniform vec2 faceBrowReach,faceLash,faceScar; uniform vec3 faceScarColor;\n' +
-          shader.fragmentShader.replace('#include <map_fragment>', lids(profile, this.composed) + faceRigPaint);
+          'uniform float ashProfile; uniform vec2 ashRadii; uniform vec3 ashPlacement; uniform vec4 lidPoints[34]; uniform vec2 lidSpan; uniform float lidActivity; uniform float frRelax; uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt; uniform vec2 faceBrowReach,faceLash,faceScar; uniform vec3 faceScarColor;\n' +
+          (profile === 'alex' ? 'uniform sampler2D oceanInk; uniform float oceanProfile, oceanMoving;\n' : '') +
+          shader.fragmentShader.replace(
+            '#include <map_fragment>',
+            lids(profile, this.composed) + faceRigPaint,
+          );
+
         Object.assign(shader.uniforms, this.rig);
         shader.fragmentShader = shader.fragmentShader
           .replace(
@@ -398,13 +481,6 @@ export class FacialAnimation {
         mat.needsUpdate = true;
       });
     }
-  }
-  get performanceSupport() {
-    return {
-      blink: this.bindings.length >= 2 || this.paints.size > 0,
-      smile: this.paints.size > 0 || this.shapes.some(s => s.name === 'mouthSmileLeft') ||
-        this.expressionMeshes.some(m => m.morphTargetDictionary?.smile !== undefined),
-    };
   }
   get state() {
     return !this.active
@@ -448,6 +524,39 @@ export class FacialAnimation {
     this.phase = 0;
     this.repeat = false;
   }
+  // A small, lazily allocated portrait strip uses the existing blink weights.
+  // No per-frame painting or texture uploads while the expression is held.
+  private paintOcean(left: number, right: number) {
+    const design = this.oceanDesign;
+    const { x: gazeX, y: gazeY } = this.gaze;
+    const wide = this.rig.frEye.value.x;
+    const smile = Math.max(0, (this.rig.frMouth.value.x + this.rig.frMouth.value.y) / 2);
+    const moving = !!(left || right || gazeX || gazeY || wide || smile);
+    this.shift.oceanMoving.value = 0;
+    if (!design || !moving || typeof document === 'undefined') return;
+    let map = this.shift.oceanInk.value;
+    if (!map) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 768;
+      canvas.height = 192;
+      map = new THREE.CanvasTexture(canvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.flipY = false;
+      map.generateMipmaps = false;
+      map.minFilter = THREE.LinearFilter;
+      this.shift.oceanInk.value = map;
+    }
+    this.shift.oceanMoving.value = 1;
+    const key = [left,right,gazeX,gazeY,wide,smile].join(',');
+    if (key === this.oceanKey) return;
+    const ctx = (map.image as HTMLCanvasElement).getContext('2d')!;
+    ctx.setTransform(1,0,0,1,-128,-272);
+    ctx.fillStyle = portraitSkin;
+    ctx.fillRect(128,272,768,192);
+    drawOceanEyes(ctx,design,{left,right,gazeX,gazeY,wide,smile});
+    map.needsUpdate = true;
+    this.oceanKey = key;
+  }
   private apply() {
     const weight = blinkWeight(this.phase);
     const mix = (v: number, side: Side) =>
@@ -462,6 +571,7 @@ export class FacialAnimation {
     // Native blink targets have their own calibrated travel and skinning.
     const rest = this.intent.contact;
     for (const bind of this.bindings) bind(rest + (1 - rest) * l, rest + (1 - rest) * r);
+    this.paintOcean(l, r);
   }
   update(dt: number) {
     if (!Number.isFinite(dt) || dt < 0) return;
@@ -498,6 +608,17 @@ export class FacialAnimation {
     this.anatomy = undefined;
     this.expressionMeshes = [];
     this.shapes = [];
+    this.shift.oceanInk.value?.dispose();
+    this.shift.oceanInk.value = null;
+    this.oceanDesign = undefined;
+    this.alexMeshes.length=0;
     this.paints.clear();
+  }
+  get performanceSupport() {
+    return {
+      blink: this.bindings.length >= 2 || this.paints.size > 0,
+      smile: this.paints.size > 0 || this.shapes.some(s => s.name === 'mouthSmileLeft') ||
+        this.expressionMeshes.some(m => m.morphTargetDictionary?.smile !== undefined),
+    };
   }
 }

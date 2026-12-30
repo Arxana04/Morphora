@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 
 test('Alex can switch eye portraits and export either look', async ({page}) => {
   await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen','1'));
-  await page.goto((process.env.STUDIO_URL ?? 'http://localhost:4173') + '/#/studio');
+  await page.goto((process.env.STUDIO_URL ?? `http://localhost:${process.env.CREATOR_TEST_PORT ?? 4173}`) + '/#/studio');
   const id = (key: string) => page.getByTestId(key);
   await id('home-create-character').click();
   await id('choose-archetype-male').click();

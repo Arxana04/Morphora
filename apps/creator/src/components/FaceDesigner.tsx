@@ -1,5 +1,5 @@
 import React from 'react';
-import { drawRubyDoll, rubyDoll, drawPinkDoll, pinkDoll } from '@character-studio/character-assembler';
+import { ashEyes, oceanEyes, drawAshEyes, drawOceanEyes, drawRubyDoll, rubyDoll, drawPinkDoll, pinkDoll } from '@character-studio/character-assembler';
 import { CheckCircle2, Plus, X } from 'lucide-react';
 import {
   editFaceDesign,
@@ -16,7 +16,12 @@ import {
 } from '@character-studio/shared-types';
 import { useCreatorStore } from '../store/useCreatorStore';
 
-const eyeStyles = [
+const maleStyles = [
+  [ashEyes, drawAshEyes, ashEyes.id],
+  [oceanEyes, (ctx: CanvasRenderingContext2D) => drawOceanEyes(ctx), oceanEyes.id],
+] as const;
+
+const femaleStyles = [
   [rubyDoll, drawRubyDoll, 'ruby-doll'],
   [pinkDoll, drawPinkDoll, 'pink-doll'],
 ] as const;
@@ -40,31 +45,7 @@ export const FaceDesigner: React.FC<{ section: 'eyes' | 'details' }> = ({section
 
   return (
     <section aria-label={section} className="space-y-3 border-y border-white/10 py-3">
-      {section === 'eyes' && bodyId === rubyDoll.body && (
-        <div className="grid grid-cols-2 gap-2" aria-label="Eye styles" role="group">
-          {eyeStyles.map(([profile, draw, testId]) => {
-            const active = design?.eyeStyle === profile.id;
-            return (
-              <button type="button" key={profile.id} data-testid={testId} aria-pressed={active}
-                onClick={() => edit({ eyeStyle: active ? null : profile.id }, 'eyeStyle')}
-                className="relative flex min-w-0 flex-col gap-2 items-center p-2 rounded-xl border border-[#2A2638] bg-[#1A1724] text-xs text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer">
-                <canvas aria-hidden="true" width={384} height={384} className="w-full aspect-square rounded-lg bg-gradient-to-b from-[#b8b4c9] to-[#77738b]"
-                  ref={(canvas) => {
-                    if (!canvas) return;
-                    const ctx = canvas.getContext('2d')!;
-                    ctx.setTransform(1, 0, 0, 1, -109, -156);
-                    ctx.clearRect(109, 156, 384, 384);
-                    draw(ctx, {}, 'transparent');
-                  }} />
-                {profile.name}
-                {active && <CheckCircle2 className="absolute top-1 right-1 size-4 rounded-full bg-[#302A48] text-[#C5B5FF]" />}
-              </button>
-            );
-          })}
-          {design?.eyeStyle && <button type="button" className={button + ' col-span-2'}
-            onClick={() => edit({ eyeStyle: null }, 'eyeStyle')}>Restore original eyes</button>}
-        </div>
-      )}
+      {section === 'eyes' && <EyeStyleCards />}
       {groups.filter(group => section !== 'details' && (group === 'Eyes & brows') === (section === 'eyes')).map((group) => (
         <details key={group} open className="border-t border-white/10 pt-2 first-of-type:border-t-0">
           <summary className="cursor-pointer font-medium">{group}</summary>
@@ -168,3 +149,43 @@ export const FaceDesigner: React.FC<{ section: 'eyes' | 'details' }> = ({section
     </section>
   );
 };
+
+export function EyeStyleCards() {
+  const bodyId = useCreatorStore(s => s.config.body.assetId);
+  const design = useCreatorStore(s => s.config.appearance.faceDesign);
+  const setDesign = useCreatorStore(s => s.setFaceDesign);
+  const styles = bodyId === ashEyes.body ? maleStyles : bodyId === rubyDoll.body ? femaleStyles : null;
+  if (!styles) return null;
+  const edit = (patch: Record<string, unknown>, key: string) =>
+    setDesign(editFaceDesign(design, patch).design, key);
+  return (
+    <div className="grid grid-cols-2 gap-2" aria-label="Eye styles" role="group">
+      {styles.map(([profile, draw, testId]) => {
+        const active = design?.eyeStyle === profile.id;
+        return (
+          <button type="button" key={profile.id} data-testid={testId} aria-pressed={active}
+            onClick={() => edit({ eyeStyle: active ? null : profile.id }, 'eyeStyle')}
+            className="relative flex min-w-0 flex-col gap-2 items-center p-2 rounded-xl border border-[#2A2638] bg-[#1A1724] text-xs text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer">
+            <canvas aria-hidden="true" width={800} height={288} className="w-full rounded-lg"
+              ref={(canvas) => {
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const skin = bodyId === ashEyes.body ? '#ffcfb2' : '#ffd1b6';
+                ctx.fillStyle = skin;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.save();
+                ctx.translate(-112, -212);
+                draw(ctx, {}, skin);
+                ctx.restore();
+              }} />
+            {profile.name}
+            {active && <CheckCircle2 className="absolute top-1 right-1 size-4 rounded-full bg-[#302A48] text-[#C5B5FF]" />}
+          </button>
+        );
+      })}
+      {design?.eyeStyle && <button type="button" className={button + ' col-span-2'}
+        onClick={() => edit({ eyeStyle: null }, 'eyeStyle')}>Restore original eyes</button>}
+    </div>
+  );
+}
