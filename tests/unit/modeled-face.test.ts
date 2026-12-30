@@ -3,7 +3,9 @@ import path from 'node:path';
 import * as T from 'three';
 import { describe, expect, it } from 'vitest';
 import { irisPixels, ModeledFace, modeledShapeKeys, tintBrow } from '../../packages/character-assembler/src/modeledFace';
-import { adultBodies, faceControlsOf, neutralFace, supportsFaceDesign, supportsFaceMarks, type FaceDesign } from '@character-studio/shared-types';
+import cases from '../../styleguard/presence/face-cases.json';
+import { FacialAnimation } from '../../packages/character-assembler/src/blink';
+import { adultBodies, expressionIds, resolveExpression, faceControlsOf, neutralFace, supportsFaceDesign, supportsFaceMarks, type FaceDesign } from '@character-studio/shared-types';
 import { hasAdultBodies } from '../fixtures/adult-bodies';
 
 /** The head meshes of a body file as three.js meshes, without its textures. */
@@ -25,9 +27,11 @@ function body(sex: 'female' | 'male') {
   for (const node of json.nodes) if (node.mesh !== undefined && !/Base/.test(node.name)) {
     const mesh = json.meshes[node.mesh], p = mesh.primitives[0], g = new T.BufferGeometry();
     g.setAttribute('position', read(p.attributes.POSITION)).setAttribute('normal', read(p.attributes.NORMAL)).setAttribute('uv', read(p.attributes.TEXCOORD_0)).setIndex(read(p.indices));
+    g.morphTargetsRelative=true;
     if (p.targets) g.morphAttributes.position = p.targets.map((t: { POSITION: number }) => read(t.POSITION));
     const out = new T.Mesh(g, new T.MeshStandardMaterial({ name: json.materials[p.material].name }));
     out.name = node.name;
+    out.userData.expressions=!!p.targets;
     out.morphTargetDictionary = Object.fromEntries((mesh.extras?.targetNames ?? []).map((n: string, i: number) => [n, i]));
     root.add(out);
   }
@@ -70,6 +74,26 @@ describe.skipIf(!hasAdultBodies).each(['female', 'male'] as const)('the modeled 
     face.express();
     root.children.forEach((m, k) => expect(points(m as T.Mesh)).toEqual(before[k]));
   });
+
+  it('retargets all configured emotions and restores the private neutral',()=>{
+    const {face,root,skin}=body(sex);
+    const animation=new FacialAnimation(root,adultBodies[sex]);
+    for(const patch of Object.values(cases)){
+      face.shape(design(patch));
+      face.express();
+      expect(face.anatomy?.oral.kind).toBe('modeled');
+      const before=points(skin);
+      for(const id of expressionIds)for(const n of [0,.25,.5,.75,1]){
+        animation.pose(resolveExpression(id,n));
+        expect(skin.morphTargetInfluences!.every(w=>Number.isFinite(w)&&Math.abs(w)<=1)).toBe(true);
+      }
+      animation.pose({});
+      expect(skin.morphTargetInfluences!.every(w=>w===0)).toBe(true);
+      expect(points(skin).every((v,i)=>v===before[i])).toBe(true);
+    }
+    animation.dispose();
+    face.dispose();
+  },120000);
 
   it('still closes an eye that was made larger', () => {
     const { face, skin } = body(sex), shape = skin.morphTargetDictionary!.blinkLeft!, delta = () => skin.geometry.morphAttributes.position![shape]!;

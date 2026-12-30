@@ -1,7 +1,9 @@
 // Shapes the modeled faces of the V3 adult bodies. One smooth movement of space carries skin, lashes, eyeballs and
 // every expression, so lids still meet after an eye was reshaped. Brows and lips are painted on the skin and follow it.
 import * as T from 'three';
-import { adultBodies, type FaceControl, type FaceDesign } from '@character-studio/shared-types';
+import { addTarget, modeledAnatomy, morphNormals, type FaceAnatomy } from './facialBinding.js';
+import { bindActions } from './faceRig.js';
+import { adultBodies, isFacialMorph, type FaceControl, type FaceDesign } from '@character-studio/shared-types';
 
 const { clamp, smoothstep } = T.MathUtils;
 const bell = (d: number) => Math.exp(-d * d);
@@ -82,11 +84,12 @@ export function modeledOffset(x: number, y: number, z: number, d: Partial<FaceDe
 interface Part { mesh: T.Mesh; geometry: T.BufferGeometry; base: Float32Array; normal: Float32Array; near: number[]; root?: Float32Array; morphs: { target: T.BufferAttribute | T.InterleavedBufferAttribute; base: Float32Array; used: number[] }[] }
 interface Ball { geometry: T.BufferGeometry; base: Float32Array; uv: Float32Array; side: number }
 
-const EXPRESSIONS = /^(blink|smile|frown|jawOpen|mouthClose|brow|viseme|noseSneer|cheekPuff)/;
+
 const flat = (a: T.BufferAttribute | T.InterleavedBufferAttribute, size: number) => Float32Array.from({ length: a.count * size }, (_, i) => a.getComponent((i / size) | 0, i % size));
 
 /** Edits the head of one V3 character in place. Neutral settings write the authored numbers back. */
 export class ModeledFace {
+  anatomy?: FaceAnatomy;
   private readonly face: Face;
   private readonly parts: Part[] = [];
   private readonly balls: Ball[] = [];
@@ -103,8 +106,9 @@ export class ModeledFace {
       const mesh = node as T.Mesh, side = /_(Left|Right)Eye$/.exec(node.name)?.[1];
       if (!mesh.isMesh || Array.isArray(mesh.material)) return;
       const skin = mesh.material.name === 'mat_body_skin';
-      if (!skin && !side && !/_Lashes$/.test(node.name)) return;
-      const geometry = own(mesh), base = flat(geometry.getAttribute('position'), 3);
+      if (!skin && mesh.material.name !== 'mat_mouth' && !side && !/_Lashes$/.test(node.name)) return;
+      const geometry = own(mesh),
+        base = flat(geometry.getAttribute('position'), 3);
       if (side) {
         this.balls.push({ geometry, base, uv: flat(geometry.getAttribute('uv'), 2), side: side === 'Left' ? 1 : -1 });
         return;
@@ -114,16 +118,28 @@ export class ModeledFace {
         this.local(base, i, p);
         if (p.y > -150 && p.y < 90) near.push(i);
       }
-      const names = Object.entries(mesh.morphTargetDictionary ?? {}), targets = geometry.morphAttributes.position ?? [];
-      const morphs = names.filter(([name]) => EXPRESSIONS.test(name)).flatMap(([, k]) => {
-        const target = targets[k];
-        if (!target) return [];
-        const delta = flat(target, 3);
-        return [{ target, base: delta, used: near.filter((i) => delta[i * 3] || delta[i * 3 + 1] || delta[i * 3 + 2]) }];
-      });
+      mesh.morphTargetDictionary = { ...mesh.morphTargetDictionary };
+      mesh.morphTargetInfluences = mesh.morphTargetInfluences?.slice() ?? [];
+      const names = Object.entries(mesh.morphTargetDictionary ?? {}),
+        targets = geometry.morphAttributes.position ?? [];
+      const morphs = names
+        .filter(([name]) => isFacialMorph(name))
+        .flatMap(([, k]) => {
+          const target = targets[k];
+          if (!target) return [];
+          const delta = flat(target, 3);
+          return [
+            {
+              target,
+              base: delta,
+              used: near.filter((i) => delta[i * 3] || delta[i * 3 + 1] || delta[i * 3 + 2]),
+            },
+          ];
+        });
       this.parts.push({ mesh, geometry, base, normal: flat(geometry.getAttribute('normal'), 3), near, morphs });
     });
     this.rootLashes();
+    this.rebind();
     this.paint = new Paint(root, this.face);
   }
 
@@ -133,7 +149,8 @@ export class ModeledFace {
 
   /** Where each lash grows from: the closest point of the skin. */
   private rootLashes() {
-    const skin = this.parts.find((p) => !/_Lashes$/.test(p.mesh.name)), lashes = this.parts.find((p) => /_Lashes$/.test(p.mesh.name));
+    const skin = this.parts.find((p) => (p.mesh.material as T.Material).name === 'mat_body_skin'),
+      lashes = this.parts.find((p) => /_Lashes$/.test(p.mesh.name));
     if (!skin || !lashes) return;
     const lids = skin.near.filter((i) => { const p = this.local(skin.base, i, new T.Vector3()); return Math.abs(p.y - this.face.lids) < 22 && p.z > -25; });
     lashes.root = lashes.base.slice();
@@ -175,10 +192,68 @@ export class ModeledFace {
           for (let k = 0; k < 3; k++) target.setComponent(i, k, delta[i * 3 + k]! + b.getComponent(k) / 1000);
         }
       }
-      // The renderer packs shapes into a texture once. Letting it go makes the next frame pack the new ones.
-      if (morphs.length) geometry.dispose();
+      if (morphs.length)
+        morphNormals(
+          geometry,
+          morphs.map(({ target }) => geometry.morphAttributes.position!.indexOf(target)),
+        );
     }
+    this.rebind();
     return true;
+  }
+
+  private rebind() {
+    const skin = this.parts.find((p) => (p.mesh.material as T.Material).name === 'mat_body_skin');
+    if (!skin) return;
+    const lashes = this.parts.find((p) => /_Lashes$/.test(p.mesh.name));
+    const mouth = this.parts.find((p) => (p.mesh.material as T.Material).name === 'mat_mouth');
+    const anatomy = (this.anatomy = modeledAnatomy(
+      skin.mesh,
+      skin.geometry,
+      skin.near,
+      this.balls,
+      lashes?.geometry,
+      mouth?.mesh as T.SkinnedMesh,
+    ));
+    if (!anatomy) return;
+    bindActions(skin.mesh, anatomy, skin.near);
+    for (const { mesh, geometry: g, near } of this.parts) {
+      const dict = mesh.morphTargetDictionary!,
+        p = g.getAttribute('position'),
+        changed = new Set<number>();
+      const split = (name: string, source: string, weight: (i: number) => number) => {
+        const delta = g.morphAttributes.position?.[dict[source] ?? -1];
+        if (!delta || !g.morphTargetsRelative) return;
+        const stream = addTarget(mesh, g, name);
+        changed.add(dict[name]!);
+        for (const i of near) {
+          const w = weight(i);
+          stream.setXYZ(i, delta.getX(i) * w, delta.getY(i) * w, delta.getZ(i) * w);
+        }
+      };
+      // Split a symmetric authored action into a partition of unity. Equal
+      // weights recover the artist's shape, including on the lashes.
+      for (const side of ['Left', 'Right'] as const) {
+        const eye = anatomy.eyes[side],
+          sign = side === 'Left' ? 1 : -1;
+        const w = (i: number) => smoothstep((sign * p.getX(i)) / eye.radii.x, -0.55, 0.55);
+        split(`mouthSmile${side}`, 'smile', w);
+        split(`mouthFrown${side}`, 'frown', w);
+        for (const direction of ['Up', 'Down'] as const) {
+          const outer = (i: number) =>
+            smoothstep((sign * (p.getX(i) - eye.center.x)) / eye.radii.x, -0.65, 0.65);
+          split(`browOuter${direction}${side}`, 'brow' + direction, (i) => w(i) * outer(i));
+          split(`browInner${direction}${side}`, 'brow' + direction, (i) => w(i) * (1 - outer(i)));
+        }
+        split(`eyeWide${side}`, 'blink' + side, (i) => -0.12 * w(i));
+      }
+      if (mesh === mouth?.mesh)
+        split('tongue', 'jawOpen', (i) => {
+          const opening = g.morphAttributes.position![dict.jawOpen!]!;
+          return opening.getZ(i) < -0.00001 ? -0.22 : 0;
+        });
+      if (changed.size) morphNormals(g, changed);
+    }
   }
 
   private movePart({ geometry, base, normal, near, root }: Part) {

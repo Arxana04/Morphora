@@ -22,4 +22,15 @@ test('Alex can switch eye portraits and export either look', async ({page}) => {
     const json = glb.toString('utf8',20,20+glb.readUInt32LE(12));
     expect(json.includes('AlexComposedEyes')).toBe(style === 'composed');
   }
+  await id('category-pose').click();
+  await id('pose-tab-face').click();
+  await id('auto-blink').uncheck();
+  await id('expression-relaxed').click();
+  await expect(id('face-pose-eyeRelax')).toHaveValue('1');
+  for (const weight of ['0.5', '1', '0']) {
+    await id('face-pose-eyeCloseLeft').fill(weight);
+    await expect(id('face-pose-eyeCloseLeft')).toHaveValue(weight);
+    await expect(id('face-pose-eyeCloseRight')).toHaveValue('0');
+    await expect(id('face-pose-eyeRelax')).toHaveValue('1');
+  }
 });

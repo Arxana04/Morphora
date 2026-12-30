@@ -150,6 +150,15 @@ test('shows expressions, keeps own poses, searches and saves pictures', async ({
   await page.waitForTimeout(300);
   expect((await page.locator('canvas').first().screenshot()).equals(calm)).toBe(false);
   expect(await value(page, 'face-pose-jawOpen')).toBeGreaterThan(0.5);
+  await id('expression-intensity').press('Home');
+  await expect.poll(()=>value(page,'face-pose-jawOpen')).toBe(0);
+  await id('expression-intensity').press('End');
+  await expect.poll(()=>value(page,'face-pose-jawOpen')).toBeCloseTo(.9);
+  await id('expression-blinkRight').click();
+  expect(await value(page,'face-pose-eyeCloseRight')).toBe(1);
+  expect(await value(page,'face-pose-eyeCloseLeft')).toBe(0);
+  await id('expression-neutral').click();
+  await expect(id('expression-neutral')).toHaveAttribute('aria-pressed','true');
 
   await page.keyboard.press('ControlOrMeta+k');
   await id('studio-search-input').fill('hair');

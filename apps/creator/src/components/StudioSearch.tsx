@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
-import { bodyPoseIds, bodyPoses, expressionIds, expressions, faceChannels, restPose, isRiggedBody } from '@character-studio/shared-types';
+import { bodyPoseIds, bodyPoses, expressionIds, expressions, restPose, isRiggedBody } from '@character-studio/shared-types';
 import { copyGameCode, copyRuntimeCode, downloadGlb, downloadJson } from '../runtime/exporting';
 import { savePicture, saveTurntable } from '../runtime/capture';
-import { libraryPose, patchPose, playPoses, setPose } from '../runtime/posing';
+import { libraryPose, wearExpression, playPoses, setPose } from '../runtime/posing';
 import { useCreatorStore, type CameraViewPreset } from '../store/useCreatorStore';
 import { CUSTOMIZATION_CATEGORIES, TOOLS } from './CategorySidebar';
 
@@ -44,9 +44,9 @@ function commands(actions: { save: () => void; openExport: () => void; openLibra
     { group: 'View', name: 'Wireframe', run: () => studio.setWireframe(!studio.wireframe) },
     { group: 'View', name: 'Skeleton', also: 'rig bones', run: () => studio.setShowSkeleton(!studio.showSkeleton) },
     { group: 'View', name: 'Ground grid', run: () => studio.setShowGrid(!studio.showGrid) },
+    ...(v2||['body_male_alex','body_female_anya'].includes(studio.config.body.assetId)?expressionIds.map((id):Command=>({group:'Expression',name:expressions[id].label,run:()=>wearExpression(id)})):[]),
     ...(v2 ? [
       ...bodyPoseIds.map((id): Command => ({ group: 'Pose', name: bodyPoses[id].label, run: () => setPose(libraryPose(id), 'body:' + id) })),
-      ...expressionIds.map((id): Command => ({ group: 'Expression', name: expressions[id].label, run: () => patchPose({ face: { ...Object.fromEntries(Object.keys(faceChannels).map((k) => [k, null])), ...expressions[id].face } }, 'expression:' + id) })),
       { group: 'Pose', name: 'Reset pose', run: () => setPose(restPose(), 'reset') },
       { group: 'Pose', name: 'Play or pause the animation', keys: 'Space', run: () => playPoses() },
     ] : []),
