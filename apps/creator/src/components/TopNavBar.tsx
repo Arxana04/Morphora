@@ -19,6 +19,7 @@ import { inMacApp, leaving } from '../desktop/app';
 import { MorphoraWordmark } from '../brand/MorphoraLogo';
 import { copyGameCode, downloadGlb } from '../runtime/exporting';
 import { useCreatorStore } from '../store/useCreatorStore';
+import { formatShortcut } from '../runtime/shortcuts';
 
 interface TopNavBarProps {
   onOpenLibrary: () => void;
@@ -307,7 +308,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
           type="button"
           data-testid="btn-search"
           onClick={onSearch}
-          title="Search tools and actions (⌘K)"
+          title={`Search tools and actions (${formatShortcut('K')})`}
           aria-label="Search tools and actions"
           className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#1A1724] cursor-pointer"
         >

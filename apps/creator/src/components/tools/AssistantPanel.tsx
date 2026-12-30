@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { useCreatorStore } from '../../store/useCreatorStore';
+import { formatShortcut } from '../../runtime/shortcuts';
 import { Card, CopyBlock, StatusDot, useCopy } from './ui';
 
 type ClientId = 'claude' | 'antigravity' | 'opencode' | 'codex' | 'other';
@@ -166,7 +167,7 @@ export const AssistantPanel: React.FC = () => {
         <Card title="Activity" aside={<span className="text-[10px] text-[#7E7994]">{agentLog.length ? `${agentLog.length} recent` : ''}</span>}>
           {agentLog.length === 0 ? (
             <p className="text-[11px] text-[#7E7994]" data-testid="assistant-activity-empty">
-              No assistant activity yet. Edits your assistant makes show up here and can be undone with ⌘Z.
+              No assistant activity yet. Edits your assistant makes show up here and can be undone with {formatShortcut('Z')}.
             </p>
           ) : (
             <ul className="space-y-1" data-testid="assistant-activity">
