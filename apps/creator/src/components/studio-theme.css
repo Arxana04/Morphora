@@ -35,7 +35,7 @@
 .studio-import + .studio-import { margin-left: 0; }
 @media (max-width: 560px) { .studio-import + .studio-import span { display: none; } }
 .theme-toggle:hover, .studio-import:hover { background: var(--panel); border-color: var(--accent); }
-.studio-shell :is(button,a):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.studio-shell :is(button,a,summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .studio-feature { position: relative; isolation: isolate; overflow: hidden; border-radius: 22px; color: white; }
 .studio-cover {
   position: absolute; inset: 0 0 0 38%;

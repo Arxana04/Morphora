@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 
 test('Alex can switch eye portraits and export either look', async ({page}) => {
   await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen','1'));
-  await page.goto((process.env.STUDIO_URL ?? 'http://localhost:4173') + '/#/studio');
+  await page.goto((process.env.STUDIO_URL ?? `http://localhost:${process.env.CREATOR_TEST_PORT ?? 4173}`) + '/#/studio');
   const id = (key: string) => page.getByTestId(key);
   await id('home-create-character').click();
   await id('choose-archetype-male').click();
@@ -21,5 +21,16 @@ test('Alex can switch eye portraits and export either look', async ({page}) => {
     const glb = await readFile(await (await download).path());
     const json = glb.toString('utf8',20,20+glb.readUInt32LE(12));
     expect(json.includes('AlexComposedEyes')).toBe(style === 'composed');
+  }
+  await id('category-pose').click();
+  await id('pose-tab-face').click();
+  await id('auto-blink').uncheck();
+  await id('expression-relaxed').click();
+  await expect(id('face-pose-eyeRelax')).toHaveValue('1');
+  for (const weight of ['0.5', '1', '0']) {
+    await id('face-pose-eyeCloseLeft').fill(weight);
+    await expect(id('face-pose-eyeCloseLeft')).toHaveValue(weight);
+    await expect(id('face-pose-eyeCloseRight')).toHaveValue('0');
+    await expect(id('face-pose-eyeRelax')).toHaveValue('1');
   }
 });

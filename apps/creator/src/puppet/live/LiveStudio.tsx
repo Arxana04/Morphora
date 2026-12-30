@@ -16,7 +16,7 @@ interface Props {
 
 export function LiveStudio({open,guard,onBusy}:Props) {
   const [connection,connect]=useState<Connection>({state:'checking',message:'Checking Antigravity'});
-  const [reference,select]=useState<File>(), [preview,show]=useState('');
+  const [reference,select]=useState<File>(), preview=useRef<HTMLCanvasElement>(null);
   const [prompt,describe]=useState(''),[name,setName]=useState('');
   const [step,report]=useState(''), [seconds,elapsed]=useState(0), [error,warn]=useState('');
   const [art,keep]=useState<Blob>(), [drag,over]=useState(false), [reading,load]=useState(false);
@@ -25,9 +25,20 @@ export function LiveStudio({open,guard,onBusy}:Props) {
   const refresh=()=>void status().then(connect);
   useEffect(()=>{ refresh();return ()=>{revision.current++;active.current?.abort();}; },[]);
   useEffect(()=>{
-    if (!reference) {show('');return;}
-    const url=URL.createObjectURL(reference);show(url);
-    return ()=>URL.revokeObjectURL(url);
+    const canvas = preview.current;
+    if (!reference || !canvas) return;
+    canvas.getContext('2d')?.clearRect(0, 0, 108, 108);
+    let active = true;
+    void createImageBitmap(reference).then(bitmap => {
+      try {
+        if (!active) return;
+        const scale = 108 / Math.max(bitmap.width, bitmap.height);
+        const w = bitmap.width * scale, h = bitmap.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(bitmap, (108 - w) / 2, (108 - h) / 2, w, h);
+      } finally { bitmap.close(); }
+    }).catch(() => { if (active) warn('Could not preview the selected image.'); });
+    return () => { active = false; };
   },[reference]);
   useEffect(()=>{
     if (!step) return;
@@ -55,8 +66,17 @@ export function LiveStudio({open,guard,onBusy}:Props) {
     active.current=abort;onBusy(true);warn('');
     try {
       report(local?'Opening drawing':'Drawing with Antigravity');
-      const image=local || await draw(prompt.trim(),reference,signal);
-      signal.throwIfAborted();keep(image);
+      // Only provider output needs a recovery download. Local files already
+      // belong to the user and must never enter the generated-art download.
+      keep(undefined);
+      let image = local;
+      if (!image) {
+        const generated = await draw(prompt.trim(), reference, signal);
+        signal.throwIfAborted();
+        keep(generated);
+        image = generated;
+      }
+      signal.throwIfAborted();
       const title=name.trim() || reference?.name.replace(/\.[^.]*$/,'').slice(0,48) || 'Live character';
       const result=await liveRig(image,title,signal,report);
       signal.throwIfAborted();
@@ -94,7 +114,7 @@ export function LiveStudio({open,guard,onBusy}:Props) {
         }}/>
         <div className="live-drop" data-drag={drag}>
           <button type="button" onClick={()=>input.current?.click()}>
-            {preview?<img src={preview} alt="Selected reference"/>:<FileImage size={23} strokeWidth={1.5}/>}
+            {reference?<canvas ref={preview} width={108} height={108} role="img" aria-label="Selected reference"/>:<FileImage size={23} strokeWidth={1.5}/>}
             <span><strong>{reading?'Opening drawing…':reference?.name||'Drop, paste or choose a reference'}</strong>
               <small>{reference?'Choose another drawing':'PNG, JPEG, WebP or Charakuru .charakit'}</small></span>
           </button>

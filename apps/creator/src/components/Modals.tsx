@@ -372,7 +372,7 @@ useEffect(() => {
         </div>
       )}
     </ModalWrapper>
-  )
+  );
 }
 
 export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void }> = ({ onClose, onWorkshop }) => {

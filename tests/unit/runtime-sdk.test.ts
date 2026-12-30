@@ -6,7 +6,7 @@ import { Morphora, validateClips } from '@character-studio/character-runtime';
 import { parseManifest, sculptSchema, sha256, animeRamps } from '@character-studio/shared-types';
 import { ramps } from '../../apps/creator/src/runtime/anime';
 
-async function fixture() {
+async function fixture(facial = false) {
   const scene = new T.Scene();
   const bones = ['Base', 'Pivot', 'Charm'].map((name) => {
     const b = new T.Bone();
@@ -26,6 +26,15 @@ async function fixture() {
     ),
   );
   const part = new T.SkinnedMesh(geom, new T.MeshStandardMaterial());
+  if (facial) {
+    geom.morphTargetsRelative = true;
+    geom.morphAttributes.position = ['blinkLeft','blinkRight','mouthSmileLeft','mouthSmileRight'].map(name => {
+      const attr = new T.Float32BufferAttribute(new Float32Array(n*3),3);
+      attr.name = name;
+      return attr;
+    });
+    part.updateMorphTargets();
+  }
   part.name = 'Column';
   part.bind(new T.Skeleton(bones));
   const hair = new T.Mesh(new T.ConeGeometry(0.04, 0.15), new T.MeshStandardMaterial());
@@ -135,6 +144,8 @@ it('keeps loads explicit, retries after failure and releases late results', asyn
     expect(outline.skeleton).toBe(mesh.skeleton);
     const releaseInk = vi.fn();
     (outline.material as T.Material).addEventListener('dispose', releaseInk);
+    expect(a.expressions).toEqual([]);
+    expect(() => a.setExpression('happy')).toThrow(/facial/);
     expect(() => a.blink()).toThrow(/eyelid/);
     expect(() => a.playAnimation('Unknown')).toThrow(/Unknown/);
     a.playAnimation('Nod');
@@ -167,4 +178,24 @@ it('rejects invalid morph widths and duplicate tracks', () => {
   expect(() => validateClips(mesh, [new T.AnimationClip('bad', 1, [track])])).toThrow(/target/);
   const valid = new T.NumberKeyframeTrack('Face.morphTargetInfluences', [0, 1], [0, 1, 1, 0]);
   expect(() => validateClips(mesh, [new T.AnimationClip('bad', 1, [valid, valid])])).toThrow(/binding/);
+});
+
+it('plays facial presets per actor and interrupts a fade without resetting the other eye', async () => {
+  const engine = new MorphoraEngine({scene: new T.Scene()});
+  try {
+    const source = await fixture(true);
+    const actor = await engine.loadCharacter({id:'face',version:'1.0.0',source});
+    expect(actor.expressions).toContain('relaxed');
+    expect(() => actor.setExpression('unknown')).toThrow(/expression/);
+    actor.setExpression('relaxed');
+    expect(actor.getMorph('mouthSmileLeft')).toBeCloseTo(.12);
+    actor.setExpression('happy', 1, .4);
+    engine.update(.2);
+    expect(actor.getMorph('mouthSmileLeft')).toBeCloseTo(.46);
+    actor.setExpression('blinkLeft');
+    expect(actor.getMorph('blinkLeft')).toBe(1);
+    expect(actor.getMorph('blinkRight')).toBe(0);
+    actor.setExpression('neutral');
+    expect(actor.getMorph('blinkLeft')).toBe(0);
+  } finally { engine.dispose(); }
 });

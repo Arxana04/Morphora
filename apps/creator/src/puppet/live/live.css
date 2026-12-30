@@ -38,7 +38,7 @@
 .live-drop:hover,.live-drop[data-drag=true] { background: #39294d; border-color: #cdbbff; }
 .live-drop button { padding: 14px; }
 .live-drop button:first-child { min-width: 0; flex: 1; text-align: left; justify-content: start; gap: 14px; }
-.live-drop img { flex-shrink: 0; border-radius: 6px; width: 54px; height: 54px; object-fit: contain; background: #100c1c; }
+.live-drop canvas { flex-shrink: 0; border-radius: 6px; width: 54px; height: 54px; object-fit: contain; background: #100c1c; }
 .live-drop span { min-width: 0; }
 .live-drop strong { display: block; font-size: 13px; font-weight: 540; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 .live-drop small,.live-note { display: block; color: #afa5c3; font-size: 11.5px; }

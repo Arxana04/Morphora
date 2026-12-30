@@ -55,7 +55,7 @@ export function FaceCapture({ active, live, start, take }: Props) {
     session.current = { stop, reset: () => mapper.reset() };
     try {
       const { performanceFaceModel } = await import('../photo/models');
-      if (cancelled) return;
+      if (session.current?.stop !== stop) return;
       tracker = await performanceFaceModel();
       if (cancelled) { tracker.close(); return; }
       setStatus('Waiting for camera access…');

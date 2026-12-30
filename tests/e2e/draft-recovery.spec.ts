@@ -121,7 +121,8 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
       const input = tab.getByTestId('character-name-input');
       await input.fill(name);
       await input.press('Enter');
-      await expect.poll(() => storedNames(tab)).toContain(name);
+      // Two tabs load a character at once here, and software rendering can keep the second one busy for over 10 s.
+      await expect.poll(() => storedNames(tab), { timeout: 45_000 }).toContain(name);
     };
     await page.goto(CREATOR_URL + '/#/studio');
     await open(page, 'Original');
@@ -130,7 +131,10 @@ test.describe('Studio browser draft recovery & unsaved changes', () => {
     const duplicate = await context.newPage();
     await duplicate.addInitScript(key => sessionStorage.setItem('morphora.draft.tabId', key!), original);
     await duplicate.goto(CREATOR_URL + '/#/studio');
-    await expect(duplicate.getByTestId('home-screen')).toHaveAttribute('aria-busy','false');
+    // The second tab can still be loading Studio while the first renders the character.
+    const home = duplicate.getByTestId('home-screen');
+    await home.waitFor({ state: 'visible', timeout: 30_000 });
+    await expect(home).toHaveAttribute('aria-busy','false');
     await expect.poll(() => duplicate.evaluate(id)).not.toBe(original);
     await expect(duplicate.getByTestId('restore-draft-card')).toHaveCount(0);
     await open(duplicate, 'Second');

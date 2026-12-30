@@ -70,6 +70,11 @@ input[type="range"].studio-slider:focus-visible::-webkit-slider-thumb {
   box-shadow: 0 0 0 6px rgba(124, 92, 255, 0.25), 0 2px 14px rgba(224, 64, 251, 0.6);
 }
 
+input[type="range"].studio-slider:focus-visible {
+  outline: 2px solid var(--accent, #7C5CFF);
+  outline-offset: 6px;
+}
+
 input[type="range"].studio-slider:disabled::-webkit-slider-thumb {
   background: #3F3A52;
   border-color: #4E4864;

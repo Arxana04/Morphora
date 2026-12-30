@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const STUDIO = process.env.STUDIO_URL ?? 'http://localhost:4173';
 type Gltf = { animations: { name: string; channels: { target: { node: number; path: string } }[] }[]; nodes: { name: string }[] };
@@ -150,6 +150,15 @@ test('shows expressions, keeps own poses, searches and saves pictures', async ({
   await page.waitForTimeout(300);
   expect((await page.locator('canvas').first().screenshot()).equals(calm)).toBe(false);
   expect(await value(page, 'face-pose-jawOpen')).toBeGreaterThan(0.5);
+  await id('expression-intensity').press('Home');
+  await expect.poll(()=>value(page,'face-pose-jawOpen')).toBe(0);
+  await id('expression-intensity').press('End');
+  await expect.poll(()=>value(page,'face-pose-jawOpen')).toBeCloseTo(.9);
+  await id('expression-blinkRight').click();
+  expect(await value(page,'face-pose-eyeCloseRight')).toBe(1);
+  expect(await value(page,'face-pose-eyeCloseLeft')).toBe(0);
+  await id('expression-neutral').click();
+  await expect(id('expression-neutral')).toHaveAttribute('aria-pressed','true');
 
   await page.keyboard.press('ControlOrMeta+k');
   await id('studio-search-input').fill('hair');
@@ -166,5 +175,78 @@ test('shows expressions, keeps own poses, searches and saves pictures', async ({
   // Anya's file carries the clip library too.
   const { animations } = await exported(page);
   expect(animations.map((a) => a.name)).toEqual(expect.arrayContaining(['Held_Pose', 'Idle', 'Run_Forward', 'Jump']));
+  expect(errors).toEqual([]);
+});
+
+async function expectVisibleFocus(locator: Locator) {
+  await expect(locator).toBeFocused();
+  const focus = await locator.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      focusVisible: el.matches(':focus-visible'),
+      outlineStyle: style.outlineStyle,
+      outlineWidth: parseFloat(style.outlineWidth),
+    };
+  });
+  expect(focus.focusVisible).toBe(true);
+  expect(focus.outlineStyle).not.toBe('none');
+  expect(focus.outlineWidth).toBeGreaterThanOrEqual(2);
+}
+
+async function moveFocusUntil(page: Page, key: 'Tab' | 'Shift+Tab', locator: Locator, maxSteps: number) {
+  for (let i = 0; i < maxSteps; i++) {
+    await page.keyboard.press(key);
+    if (await locator.evaluate((el) => el === document.activeElement)) return;
+  }
+  throw new Error(`Did not reach target element within ${maxSteps} ${key} presses`);
+}
+
+test('poses and undoes a joint with keyboard navigation and visible focus', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+  await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
+  await page.goto(STUDIO + '/#/studio');
+  await page.getByTestId('home-create-character').click();
+  await page.getByTestId('choose-archetype-male').click();
+  await expect(page.getByTestId('export-glb-btn')).toBeEnabled({ timeout: 30_000 });
+
+  // Open Pose & rig using the documented keyboard shortcut (`P`).
+  await page.keyboard.press('p');
+  await expect(page.getByTestId('pose-panel')).toBeVisible();
+
+  // Reach the Left arm joint group via Tab, verify visible focus, and expand it with Enter.
+  const leftArmSummary = page.getByTestId('pose-panel').locator('summary', { hasText: 'Left arm' });
+  await moveFocusUntil(page, 'Tab', leftArmSummary, 140);
+  await expectVisibleFocus(leftArmSummary);
+  await page.keyboard.press('Enter');
+
+  // Reach Elbow (leftLowerArm) via Tab, verify visible focus, and select it with Enter.
+  const elbowButton = page.getByTestId('joint-leftLowerArm');
+  await moveFocusUntil(page, 'Tab', elbowButton, 15);
+  await expectVisibleFocus(elbowButton);
+  await page.keyboard.press('Enter');
+  await expect(elbowButton).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('pose-joint')).toContainText('Left · Elbow');
+  await expect(page.getByTestId('pose-joint')).toContainText('0°');
+
+  // Navigate back to the flex slider via Shift+Tab and verify visible focus.
+  const flexSlider = page.getByTestId('pose-leftLowerArm-flex');
+  await moveFocusUntil(page, 'Shift+Tab', flexSlider, 40);
+  await expectVisibleFocus(flexSlider);
+
+  // Adjust the flex slider with the keyboard and verify the selected joint readout updates.
+  await page.keyboard.press('ArrowRight');
+  await expect(flexSlider).toHaveValue('1');
+  await expect(page.getByTestId('pose-joint')).toContainText('1°');
+
+  // Undo directly from the slider with the keyboard shortcut and verify reset.
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(flexSlider).toHaveValue('0');
+  await expect(page.getByTestId('pose-joint')).not.toContainText('1°');
+  await expectVisibleFocus(flexSlider);
   expect(errors).toEqual([]);
 });
