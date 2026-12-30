@@ -34,6 +34,7 @@ import { playPoses, savedPose, setPose, usePosing } from './runtime/posing';
 import { TopNavBar } from './components/TopNavBar';
 import { Viewport3D } from './components/Viewport3D';
 import { useCreatorStore } from './store/useCreatorStore';
+import { isRedoShortcut } from './runtime/shortcuts';
 import { useMotion } from './runtime/alexMotion';
 
 const LEFT_MIN = 170;
@@ -262,13 +263,26 @@ const Studio: React.FC = () => {
         return;
       }
       if (useUnsavedPromptStore.getState().pending || document.querySelector('dialog[open]')) return;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      const isTextInput =
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLInputElement &&
+          !['range', 'checkbox', 'radio', 'color', 'button', 'submit', 'reset'].includes(target.type)) ||
+        Boolean(target?.isContentEditable);
+      if (isTextInput) return;
+      // Mesh Sculpt keeps its own undo history, so its sliders must not undo a character edit.
+      if (devSculptOpen && target instanceof HTMLInputElement) return;
+      if (isRedoShortcut(e)) {
         e.preventDefault();
-        if (e.shiftKey) redo();
-        else undo();
+        redo();
         return;
       }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undo();
+        return;
+      }
+      if (target instanceof HTMLInputElement) return;
       // Developer shortcuts: Shift+A Anatomy View, Shift+S Mesh Sculpt.
       const plainShift = e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey;
       if (import.meta.env.DEV && plainShift && e.key.toLowerCase() === 'a') {
