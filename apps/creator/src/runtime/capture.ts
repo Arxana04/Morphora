@@ -6,7 +6,11 @@ import { useCreatorStore } from '../store/useCreatorStore';
 import { pauseBlinking, usePosing } from './posing';
 
 export function download(blob: Blob, name: string): void {
-  const url = URL.createObjectURL(blob), link = document.createElement('a');
+  // Downloads may contain user-authored HTML. Never expose it as a document
+  // with studio origin, even if the browser ignores the download attribute.
+  const url = URL.createObjectURL(blob.slice(0, blob.size, 'application/octet-stream'));
+  if (!url.startsWith('blob:')) throw Error('Invalid download URL.');
+  const link = document.createElement('a');
   link.href = url;
   link.download = name;
   link.click();

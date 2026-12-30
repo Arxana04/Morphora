@@ -66,7 +66,7 @@ async function mount(entry: CastMember) {
           height: framing ? Math.max(framing.size, framing.size/aspect) : Math.max(top-bottom, (right-left)/aspect) * 1.04 }
       : view === 'face'
         ? { x:hx, y:cy, height:.46 * unit * Math.max(1,.84/aspect) }
-        : { x:hx, y:cy-.134 * unit, height:.76 * unit * Math.max(1,.78/aspect) };
+        : { x:hx, y:cy - (.134 * unit), height:.76 * unit * Math.max(1,.78/aspect) };
     return true;
   }
   return { before: {} as Values, panel, label, entry, player, follow, idle, resize, takeLength, hasArms: header.arms?.some(Boolean) };

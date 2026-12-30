@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
+import { readLiveFile } from './read-live-file.mjs';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { findAgy, drawWithAntigravity, isPicture } from './antigravity.mjs';
+import { findAgy, drawWithAntigravity } from './antigravity.mjs';
 import { createLiveJob } from './live-brief.mjs';
 
 const run = promisify(execFile);
@@ -12,7 +13,7 @@ function issue(message, status = 422) { return Object.assign(new Error(message),
 export function pictureType(bytes) {
   if (bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return 'image/png';
   if (bytes.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex'))) return 'image/jpeg';
-  if (bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  if (bytes.toString('latin1', 0, 4) === 'RIFF' && bytes.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
   throw issue('Choose a PNG, JPEG or WebP image.', 400);
 }
 
@@ -67,9 +68,9 @@ export async function livePicture(body, { signal, entry, command = findAgy(), dr
     const { file, seconds } = await draw({ command, folder: request.folder, liveJob: request.job, signal });
     signal?.throwIfAborted();
     if (!request.read()) throw issue('Antigravity did not read the 2D Live brief. Check its MCP connection and retry.');
-    const stat = fs.lstatSync(file);
-    if (!stat.isFile() || stat.size > 24 * 1024 * 1024 || !isPicture(file)) throw issue('The generated image could not be opened.');
-    const bytes = fs.readFileSync(file);
-    return { bytes, type: pictureType(bytes), seconds };
+    try {
+      const bytes = readLiveFile(file, 24 * 1024 * 1024);
+      return { bytes, type: pictureType(bytes), seconds };
+    } catch { throw issue('The generated image could not be opened.'); }
   } finally { request.dispose(); }
 }

@@ -22,7 +22,6 @@ import {
   getPresetById,
   FaceDesign,
   faceDesignSchema,
-  isAdultTemplate,
   HairDesign,
   hairDesignSchema,
   AuthoredHairEdit,
