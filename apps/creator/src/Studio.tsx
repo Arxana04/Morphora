@@ -262,13 +262,19 @@ const Studio: React.FC = () => {
         return;
       }
       if (useUnsavedPromptStore.getState().pending || document.querySelector('dialog[open]')) return;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
+      const isTextInput =
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLInputElement &&
+          !['range', 'checkbox', 'radio', 'color', 'button', 'submit', 'reset'].includes(target.type));
+      if (isTextInput) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) redo();
         else undo();
         return;
       }
+      if (target instanceof HTMLInputElement) return;
       // Developer shortcuts: Shift+A Anatomy View, Shift+S Mesh Sculpt.
       const plainShift = e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey;
       if (import.meta.env.DEV && plainShift && e.key.toLowerCase() === 'a') {
