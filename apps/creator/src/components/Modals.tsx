@@ -150,6 +150,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
                     className="flex items-center gap-1.5 shrink-0 text-xs text-[#F5F3FB]"
                     onKeyDown={(e)=>{
                       if(e.key === 'Escape'){
+                        e.preventDefault();
                         e.stopPropagation();
                         cancelDelete(rec.id);
                       }
