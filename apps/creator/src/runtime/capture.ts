@@ -45,6 +45,43 @@ export const savePicture = (options: { transparent?: boolean } = {}): Promise<vo
 /** Films one turn around the character. */
 export const saveTurntable = (seconds?: number, progress?: (share: number) => void): Promise<void> => oneAtATime('Filming…', () => filmTurntable(seconds, progress));
 
+const MAX_THUMBNAIL_BYTES = 65_536;
+
+/**
+ * Captures a small (~160px wide) preview data URL of the current viewport.
+ * Returns `undefined` if the viewport is unavailable, busy, or capture fails.
+ */
+export async function captureThumbnail(maxWidth = 160): Promise<string | undefined> {
+  try {
+    if (useCapture.getState().busy) return undefined;
+    const view = getViewport();
+    if (!view) return undefined;
+    const { gl, scene, camera } = view;
+    const show = hideTools(scene);
+    try {
+      gl.render(scene, camera());
+      const src = gl.domElement;
+      if (!src || src.width === 0 || src.height === 0) return undefined;
+      const width = Math.min(maxWidth, src.width);
+      const height = Math.max(1, Math.round(src.height * (width / src.width)));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return undefined;
+      ctx.drawImage(src, 0, 0, width, height);
+      const webp = canvas.toDataURL('image/webp', 0.8);
+      const dataUrl = webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.8);
+      if (!dataUrl.startsWith('data:image/') || dataUrl.length > MAX_THUMBNAIL_BYTES) return undefined;
+      return dataUrl;
+    } finally {
+      show();
+    }
+  } catch {
+    return undefined;
+  }
+}
+
 async function takePicture({ transparent = false }: { transparent?: boolean }): Promise<void> {
   const { gl, scene, camera } = viewport(), ratio = gl.getPixelRatio(), background = scene.background, alpha = gl.getClearAlpha();
   const studio = useCreatorStore.getState(), grid = studio.showGrid, { open } = usePosing.getState();

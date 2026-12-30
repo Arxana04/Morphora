@@ -887,7 +887,14 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     const sculpt = import.meta.env.DEV
       ? (await import('../mesh-sculpt/useSculptStore')).useSculptStore.getState().appliedByCharacter[savedConfig.characterId]
       : undefined;
-    const record = await saveCharacterRecord(savedConfig, sculpt);
+    let thumbnail: string | undefined;
+    try {
+      const { captureThumbnail } = await import('../runtime/capture');
+      thumbnail = await captureThumbnail();
+    } catch {
+      thumbnail = undefined;
+    }
+    const record = await saveCharacterRecord(savedConfig, sculpt, undefined, thumbnail);
     // Edits made while the save was in flight are still unsaved.
     if (get().config === savedConfig && useDocument.getState().byCharacter[savedConfig.characterId] === sections) {
       set({ hasUnsavedChanges: false });
