@@ -1,5 +1,5 @@
 import { Appearance, ThemeToggle } from './StudioTheme';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
@@ -88,6 +88,37 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
   const [showSettings, setShowSettings] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
+  const settingsBtnRef = useRef<HTMLButtonElement>(null);
+  const settingsMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showSettings) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setShowSettings(false);
+        settingsBtnRef.current?.focus();
+      }
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (
+        target &&
+        !settingsMenuRef.current?.contains(target) &&
+        !settingsBtnRef.current?.contains(target)
+      ) {
+        setShowSettings(false);
+        settingsBtnRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [showSettings]);
 
   const ready = useCreatorStore((s) => Boolean(s.capabilities) && !s.isLoadingCharacter);
   const [busy, setBusy] = useState<'copy' | 'export' | null>(null);
@@ -287,8 +318,11 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
         </button>
         <ThemeToggle />
         <button
+          ref={settingsBtnRef}
           type="button"
           data-testid="btn-settings"
+          aria-expanded={showSettings}
+          aria-controls="viewport-settings-menu"
           onClick={() => setShowSettings((v) => !v)}
           className={`grid h-8 w-8 place-items-center rounded-lg border cursor-pointer transition-colors ${
             showSettings
@@ -302,6 +336,10 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
         {showSettings && (
           <div
+            ref={settingsMenuRef}
+            id="viewport-settings-menu"
+            role="dialog"
+            aria-label="Viewport settings"
             data-testid="settings-popover"
             className="absolute right-0 top-11 z-40 w-64 rounded-xl border border-white/[0.08] bg-[#110F18]/95 backdrop-blur-xl p-3.5 shadow-2xl shadow-black/50 space-y-3"
           >
@@ -309,7 +347,10 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
               <span className="text-xs font-medium text-[#F5F3FB]">Viewport Settings</span>
               <button
                 type="button"
-                onClick={() => setShowSettings(false)}
+                onClick={() => {
+                  setShowSettings(false);
+                  settingsBtnRef.current?.focus();
+                }}
                 className="text-[11px] text-[#A19CB5] hover:text-[#F5F3FB] cursor-pointer"
               >
                 Close
@@ -318,10 +359,13 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px]">
-                <span className="text-[#A19CB5]">Device Pixel Ratio</span>
+                <label htmlFor="settings-dpr-slider" className="text-[#A19CB5]">
+                  Device Pixel Ratio
+                </label>
                 <span className="font-mono text-[#F5F3FB]">{dpr.toFixed(2)}x</span>
               </div>
               <input
+                id="settings-dpr-slider"
                 type="range"
                 min={0.75}
                 max={2}
@@ -335,16 +379,26 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             <div className="space-y-1.5">
               <span className="text-[11px] text-[#A19CB5] block">Background Color</span>
               <div className="flex items-center gap-1.5">
-                {['#0A0910', '#232733', '#746e89', '#eeebf7', '#ffffff'].map((hex) => (
+                {(
+                  [
+                    ['#0A0910', 'Dark obsidian'],
+                    ['#232733', 'Dark slate'],
+                    ['#746e89', 'Muted violet'],
+                    ['#eeebf7', 'Soft lavender'],
+                    ['#ffffff', 'White'],
+                  ] as const
+                ).map(([hex, label]) => (
                   <button
                     key={hex}
                     type="button"
+                    aria-label={`Background color: ${label}`}
+                    aria-pressed={viewportBackground === hex}
                     onClick={() => setViewportBackground(hex)}
                     className={`w-5 h-5 rounded border cursor-pointer ${
                       viewportBackground === hex ? 'border-[#7C5CFF]' : 'border-[#2A2638]'
                     }`}
                     style={{ backgroundColor: hex }}
-                    title={hex}
+                    title={label}
                   />
                 ))}
                 <input
@@ -381,6 +435,8 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                     key={val}
                     type="button"
                     data-testid={`settings-grid-color-${val}`}
+                    aria-label={`Grid color: ${lbl}`}
+                    aria-pressed={gridColor === val}
                     onClick={() => {
                       setShowGrid(true);
                       setGridColor(val);
