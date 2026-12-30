@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { type Route, useRoute } from './site/router';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 // Each route is its own chunk, so visitors to the landing page don't download
 // the studio UI and vice versa.
@@ -42,5 +43,15 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (route === 'studio') document.title = 'Morphora Studio';
   }, [route]);
-  return <Suspense fallback={<RouteFallback />}>{route === 'studio' ? <Studio /> : <Landing />}</Suspense>;
+  return (
+    <Suspense fallback={<RouteFallback />}>
+      {route === 'studio' ? (
+        <ErrorBoundary variant="page">
+          <Studio />
+        </ErrorBoundary>
+      ) : (
+        <Landing />
+      )}
+    </Suspense>
+  );
 };

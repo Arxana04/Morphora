@@ -7,6 +7,7 @@ import { ATTACK } from './aniguard/attack';
 import { NINJA_SPRINT, NINJA_JUMP, NINJA_IDLE } from './aniguard/ninja';
 import { getCreatorRuntime } from './runtime/runtimeBridge';
 import { StudioTheme } from './components/StudioTheme';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { CharacterInstance } from '@character-studio/character-assembler';
 import { BottomToolbar } from './components/BottomToolbar';
@@ -500,6 +501,14 @@ const Studio: React.FC = () => {
                 onDevInstanceChange={import.meta.env.DEV ? setDevInstance : undefined}
               />, card.host, gender);
       })}
+      <ErrorBoundary
+        variant="dialog"
+        onClose={() => {
+          setModal(null);
+          if (location.hash === '#/studio/live') history.replaceState(null, '', '#/studio');
+          pendingLeave?.onCancel();
+        }}
+      >
       {modal === 'library'  && <SavedLibraryModal onClose={() => setModal(null)} />}
       {(modal === 'workshop' || modal === 'live') && <React.Suspense fallback={<div role="status" className="fixed inset-0 z-50 grid place-items-center bg-black/70 text-white">Opening avatar workshop…</div>}>
         <Workshop startLive={modal === 'live'} close={() => {
@@ -555,6 +564,8 @@ const Studio: React.FC = () => {
             </div>
         </dialog>
       )}
+      </ErrorBoundary>
+      <ErrorBoundary variant="dialog" onClose={() => setSearch(null)}>
       {search && hasEnteredStudio && (
         <StudioSearch
           key={search}
@@ -566,6 +577,7 @@ const Studio: React.FC = () => {
           openImport={() => replaceFrom('import')}
         />
       )}
+      </ErrorBoundary>
       {showIntro && (
         <MorphoraIntroSplash
           onComplete={() => {
