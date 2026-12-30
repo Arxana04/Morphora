@@ -119,6 +119,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
   const restoreFocusId = useRef<string | null>(null);
 
   const deletingIds = useRef(new Set<string>());
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     void refreshSavedCharacters();
@@ -234,6 +235,7 @@ useEffect(() => {
                              setConfirmingId((current) => (current === rec.id ? null : current));
                           } finally{
                             deletingIds.current.delete(rec.id);
+                            setDeletingId((current) => (current === rec.id ? null : current));
                           }
                       }}
                         className="px-2 py-1 rounded text-[11px] text-red-400 hover:bg-[#2A2638] cursor-pointer"
@@ -244,7 +246,7 @@ useEffect(() => {
                       type="button"
                       autoFocus
                       onClick={() => cancelDelete(rec.id)}
-                      className="px-2 py-1 rounded text-[11px] hover:bg-[#2A2638] cursor-pointer">
+                      className="px-2 py-1 rounded text-[11px] hover:bg-[#2A2638] cursor-pointer disabled:opacity-50 disabled:cursor-default">
                         Cancel
                       </button>
                       </div>
