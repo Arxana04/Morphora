@@ -34,6 +34,7 @@ import { playPoses, savedPose, setPose, usePosing } from './runtime/posing';
 import { TopNavBar } from './components/TopNavBar';
 import { Viewport3D } from './components/Viewport3D';
 import { useCreatorStore } from './store/useCreatorStore';
+import { isRedoShortcut } from './runtime/shortcuts';
 import { useMotion } from './runtime/alexMotion';
 
 const LEFT_MIN = 170;
@@ -262,11 +263,21 @@ const Studio: React.FC = () => {
         return;
       }
       if (useUnsavedPromptStore.getState().pending || document.querySelector('dialog[open]')) return;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) return;
+      if (isRedoShortcut(e)) {
         e.preventDefault();
-        if (e.shiftKey) redo();
-        else undo();
+        redo();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undo();
         return;
       }
       // Developer shortcuts: Shift+A Anatomy View, Shift+S Mesh Sculpt.
