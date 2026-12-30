@@ -164,7 +164,10 @@ export class PoseRig {
     const hips = byName.get('Hips');
     if (hips) this.hips = { bone: hips, rest: () => new V().setFromMatrixPosition(rest(hips)) };
     const jaw = byName.get('Jaw'), head = byName.get('Head');
-    if (jaw && head) this.jaw = { bone: jaw, rest: turn(rest(jaw)), place: new V().setFromMatrixPosition(rest(jaw)), drop: 0.006 };
+    if (jaw && head) {
+      const place=new V().setFromMatrixPosition(rest(jaw));
+      this.jaw={bone:jaw,rest:turn(rest(jaw)),place,drop:place.length()*.085};
+    }
     for (const name of ['LeftEye', 'RightEye']) {
       const eye = byName.get(name);
       if (eye) this.eyes.push({ bone: eye, rest: turn(rest(eye)) });
@@ -292,9 +295,9 @@ export class PoseRig {
   /** Jaw and eye bones follow the face controls, so exported skeletons carry them too. */
   face(face: FacePose = {}): void {
     if (this.jaw) {
-      const open = face.jawOpen ?? 0, across = face.jawSide ?? 0;
+      const open = clamp(face.jawOpen ?? 0,0,1)*(1-clamp(face.lipPress??0,0,1)), across = clamp(face.jawSide ?? 0,-1,1);
       this.jaw.bone.quaternion.copy(this.jaw.rest).multiply(new Q().setFromEuler(new THREE.Euler(degToRad(11 * open), degToRad(7 * across), 0)));
-      this.jaw.bone.position.copy(this.jaw.place).add(new V(0.0015 * across, -this.jaw.drop * open, 0));
+      this.jaw.bone.position.copy(this.jaw.place).add(new V(this.jaw.drop * .25 * across, -this.jaw.drop * open, 0));
     }
     for (const { bone, rest } of this.eyes)
       bone.quaternion.copy(rest).multiply(new Q().setFromEuler(new THREE.Euler(degToRad(-18 * (face.lookY ?? 0)), degToRad(28 * (face.lookX ?? 0)), 0)));

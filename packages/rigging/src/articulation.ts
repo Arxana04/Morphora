@@ -81,6 +81,9 @@ export function articulate(face: FacePose, voice: Sound | Articulation, id: stri
   const a = sample(sound),
     b = sample(next);
   const value = (i: number) => a[i]! + (b[i]! - a[i]!) * mix;
+  // A spoken vowel releases an emotional lip press without losing the brows or smile.
+  const restWeight=(sound==='rest'?1-mix:0)+(next==='rest'?mix:0);
+  if(face.lipPress)face.lipPress*=restWeight;
   const seal = value(4),
     open = value(0) * (1 - seal),
     width = value(1);

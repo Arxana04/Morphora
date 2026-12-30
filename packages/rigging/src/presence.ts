@@ -3,7 +3,7 @@ import { articulate, profileFor, type Articulation, type Sound } from './articul
 import { blendPoses, type PoseRig } from './anatomyGuard.js';
 export * from './articulation.js';
 import {
-  bodyPose,
+  bodyPose, expressions, blendFace, type ExpressionId,
   mirrorPose,
   handJoints,
   type CharacterPose,
@@ -131,7 +131,7 @@ export const gestures = {
 
 export type PerformanceCue = {
   gesture: keyof typeof gestures;
-  expression: keyof typeof moods;
+  expression: keyof typeof moods | ExpressionId;
   intensity: number;
 };
 const performances = new WeakSet<CharacterPose>();
@@ -147,13 +147,13 @@ export function perform(
   rig?: PoseRig | null,
 ): CharacterPose {
   energy = Math.max(0, Math.min(1, energy));
-  const face: FacePose = { ...moods[cue.expression] };
-  for (const key of Object.keys(face) as FaceChannel[])
-    face[key] = face[key]! * Math.max(0, Math.min(1, cue.intensity));
+  const intent=Object.hasOwn(moods,cue.expression)?moods[cue.expression as keyof typeof moods]:expressions[cue.expression as ExpressionId].face;
+  const face=blendFace({},intent,cue.intensity);
   const g = cue.gesture;
   if (g === 'tilt' || cue.expression === 'excited' || g === 'nod') {
     const blink = pulse(t, g === 'tilt' ? 0.9 : 0.26, 0.34);
-    face.eyeCloseLeft = face.eyeCloseRight = blink;
+    face.eyeCloseLeft=Math.max(face.eyeCloseLeft??0,blink);
+    face.eyeCloseRight=Math.max(face.eyeCloseRight??0,blink);
   }
   if (g === 'awakening') face.eyeCloseLeft = face.eyeCloseRight = 0.65 * Math.max(0, 1 - t / 0.6);
   face.lookX ??= (0.05 + 0.25 * (1 - contact)) * Math.sin(clock * 1.7);

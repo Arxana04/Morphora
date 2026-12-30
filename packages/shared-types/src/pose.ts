@@ -77,6 +77,27 @@ export const faceChannels = {
   mouthSmileLeft: { label: 'Left corner', group: 'Mouth & jaw', range: [-1, 1] },
   mouthSmileRight: { label: 'Right corner', group: 'Mouth & jaw', range: [-1, 1] },
   mouthWide: { label: 'Width', group: 'Mouth & jaw', range: [-1, 1] },
+  browInnerLeft: { label: 'Left inner brow', group: 'Brows', range: [-1, 1] },
+  browInnerRight: { label: 'Right inner brow', group: 'Brows', range: [-1, 1] },
+  browOuterLeft: { label: 'Left outer brow', group: 'Brows', range: [-1, 1] },
+  browOuterRight: { label: 'Right outer brow', group: 'Brows', range: [-1, 1] },
+  eyeWideLeft: { label: 'Left widen', group: 'Eyes', range: [0, 1] },
+  eyeWideRight: { label: 'Right widen', group: 'Eyes', range: [0, 1] },
+  eyeSquintLeft: { label: 'Left squint', group: 'Eyes', range: [0, 1] },
+  eyeSquintRight: { label: 'Right squint', group: 'Eyes', range: [0, 1] },
+  cheekLiftLeft: { label: 'Left lift', group: 'Nose & cheeks', range: [0, 1] },
+  cheekLiftRight: { label: 'Right lift', group: 'Nose & cheeks', range: [0, 1] },
+  cheekPuffLeft: { label: 'Left puff', group: 'Nose & cheeks', range: [0, 1] },
+  cheekPuffRight: { label: 'Right puff', group: 'Nose & cheeks', range: [0, 1] },
+  noseSneerLeft: { label: 'Left sneer', group: 'Nose & cheeks', range: [0, 1] },
+  noseSneerRight: { label: 'Right sneer', group: 'Nose & cheeks', range: [0, 1] },
+  noseFlareLeft: { label: 'Left flare', group: 'Nose & cheeks', range: [0, 1] },
+  noseFlareRight: { label: 'Right flare', group: 'Nose & cheeks', range: [0, 1] },
+  cheekCompressLeft: { label: 'Left compress', group: 'Nose & cheeks', range: [0, 1] },
+  cheekCompressRight: { label: 'Right compress', group: 'Nose & cheeks', range: [0, 1] },
+  lipPress: { label: 'Press lips', group: 'Mouth & jaw', range: [0, 1] },
+  chinRaise: { label: 'Raise chin', group: 'Mouth & jaw', range: [0, 1] },
+  chinCompress: { label: 'Compress chin', group: 'Mouth & jaw', range: [0, 1] },
   tongue: { label: 'Tongue', group: 'Mouth & jaw', range: [0, 1] },
 } as const satisfies Record<string, { label: string; group: string; range: Range }>;
 export type FaceChannel = keyof typeof faceChannels;
@@ -219,14 +240,40 @@ export function handJoints(side: 'left' | 'right', id: HandPoseId): Record<strin
 /** Expressions carry the names of the VRM 1.0 presets where one exists, so other tools recognise them. */
 export const expressions = {
   neutral: { label: 'Neutral', face: {} },
-  happy: { label: 'Happy', face: { mouthSmileLeft: 0.8, mouthSmileRight: 0.8, mouthWide: 0.35, mouthOpen: 0.5, jawOpen: 0.15, browRaiseLeft: 0.25, browRaiseRight: 0.25, eyeSquint: 0.3 } },
+  happy: { label: 'Happy', face: { cheekLift: 0.64, mouthSmileLeft: 0.8, mouthSmileRight: 0.8, mouthWide: 0.35, mouthOpen: 0.5, jawOpen: 0.15, browRaiseLeft: 0.25, browRaiseRight: 0.25, eyeSquint: 0.3 } },
   angry: { label: 'Angry', face: { browFrown: 1, noseSneer: 0.6, noseFlare: 0.4, eyeSquint: 0.25, mouthSmileLeft: -0.6, mouthSmileRight: -0.6 } },
   sad: { label: 'Sad', face: { browInnerUp: 0.9, eyeSquint: 0.2, lookY: -0.35, mouthSmileLeft: -0.65, mouthSmileRight: -0.65, mouthWide: -0.15 } },
   relaxed: { label: 'Relaxed', face: { eyeCloseLeft: 0.35, eyeCloseRight: 0.35, mouthSmileLeft: 0.35, mouthSmileRight: 0.35, browRaiseLeft: 0.1, browRaiseRight: 0.1 } },
   surprised: { label: 'Surprised', face: { browRaiseLeft: 0.9, browRaiseRight: 0.9, eyeWide: 0.9, jawOpen: 0.5, mouthOpen: 0.65, mouthWide: -0.5 } },
   shout: { label: 'Shout', face: { browFrown: 0.9, noseSneer: 0.7, eyeWide: 0.35, jawOpen: 0.9, mouthOpen: 1, mouthWide: 0.3 } },
   smirk: { label: 'Smirk', face: { mouthSmileLeft: 0.8, mouthSmileRight: -0.05, browRaiseLeft: 0.6, browRaiseRight: -0.2, eyeSquint: 0.2 } },
-  blinkLeft: { label: 'Wink', face: { eyeCloseLeft: 1, mouthSmileLeft: 0.7, mouthSmileRight: 0.4, browRaiseLeft: -0.3 } },
+  blinkLeft: { label: 'Left wink', face: { eyeCloseLeft: 1, mouthSmileLeft: 0.7, mouthSmileRight: 0.4, browRaiseLeft: -0.3 } },
+  fearful: { label: 'Fearful', face: { browInnerUp: 0.85, eyeWide: 0.85, mouthWide: 0.37, mouthOpen: 0.36, jawOpen: 0.18, mouthSmileLeft: -0.35, mouthSmileRight: -0.35 } },
+  disgusted: { label: 'Disgusted', face: { noseSneer: 0.95, noseFlare: 0.5, eyeSquint: 0.52, browFrown: 0.56, mouthSmileRight: -0.58, mouthSmileLeft: -0.24, chinRaise: 0.48 } },
+  gentleSmile: { label: 'Gentle smile', face: { mouthSmileLeft: 0.44, mouthSmileRight: 0.44, cheekLift: 0.31, eyeSquint: 0.12 } },
+  confidentSmile: { label: 'Confident smile', face: { mouthSmileLeft: 0.73, mouthSmileRight: 0.73, browOuterLeft: 0.39, browFrown: 0.23, cheekLift: 0.48, eyeSquint: 0.21 } },
+  mischievous: { label: 'Mischievous', face: { mouthSmileLeft: 0.95, mouthSmileRight: 0.43, browOuterLeft: 0.78, browInnerRight: -0.47, eyeSquintRight: 0.72, cheekLiftLeft: 0.55 } },
+  determined: { label: 'Determined', face: { browFrown: 0.78, lipPress: 0.7, eyeSquint: 0.38, chinRaise: 0.22 } },
+  annoyed: { label: 'Annoyed', face: { browFrown: 0.55, browOuterRight: 0.52, eyeSquint: 0.63, mouthSmileLeft: -0.38, mouthSmileRight: -0.38, lookX: 0.4 } },
+  furious: { label: 'Furious', face: { browFrown: 1, browRaiseLeft: -0.28, browRaiseRight: -0.28, noseSneer: 0.92, noseFlare: 0.84, mouthSmileLeft: -0.7, mouthSmileRight: -0.7, mouthWide: 0.54, mouthOpen: 0.49, jawOpen: 0.26 } },
+  embarrassed: { label: 'Embarrassed', face: { lookY: -0.57, lookX: -0.23, browInnerUp: 0.48, mouthSmileLeft: 0.37, mouthSmileRight: 0.37, cheekLift: 0.56 } },
+  flustered: { label: 'Flustered', face: { eyeWide: 0.62, browInnerUp: 0.64, browOuterLeft: 0.42, lookX: 0.38, mouthOpen: 0.45, mouthWide: -0.33, jawOpen: 0.14 } },
+  pouting: { label: 'Pouting', face: { cheekPuff: 0.92, chinRaise: 0.78, lipPress: 0.74, mouthSmileLeft: -0.42, mouthSmileRight: -0.42, mouthWide: -0.65 } },
+  worried: { label: 'Worried', face: { browInnerUp: 0.72, mouthSmileLeft: -0.42, mouthSmileRight: -0.42, chinCompress: 0.4, eyeSquint: 0.16 } },
+  confused: { label: 'Confused', face: { browRaiseLeft: 0.74, browInnerRight: -0.52, eyeSquintRight: 0.68, mouthSmileRight: -0.5, mouthWide: -0.28 } },
+  shocked: { label: 'Shocked', face: { eyeWide: 1, browRaiseLeft: 1, browRaiseRight: 1, mouthOpen: 0.84, mouthWide: -0.34, jawOpen: 0.76 } },
+  terrified: { label: 'Terrified', face: { eyeWide: 1, browInnerUp: 1, browRaiseLeft: 0.33, browRaiseRight: 0.33, mouthSmileLeft: -0.8, mouthSmileRight: -0.8, mouthOpen: 0.93, jawOpen: 0.8, mouthWide: 0.41 } },
+  crying: { label: 'Crying', face: { browInnerUp: 0.96, eyeCloseLeft: 0.86, eyeCloseRight: 0.9, cheekLift: 0.65, chinRaise: 0.62, mouthSmileLeft: -0.96, mouthSmileRight: -0.96, mouthOpen: 0.46, jawOpen: 0.25 } },
+  devastated: { label: 'Devastated', face: { browInnerUp: 1, lookY: -0.72, eyeSquint: 0.74, mouthSmileLeft: -0.95, mouthSmileRight: -0.95, mouthOpen: 0.27, chinCompress: 0.8 } },
+  laughing: { label: 'Laughing', face: { mouthSmileLeft: 1, mouthSmileRight: 1, cheekLift: 1, eyeCloseLeft: 0.92, eyeCloseRight: 0.92, mouthOpen: 0.83, jawOpen: 0.49, mouthWide: 0.35 } },
+  sleepy: { label: 'Sleepy', face: { eyeCloseLeft: 0.73, eyeCloseRight: 0.73, browRaiseLeft: -0.26, browRaiseRight: -0.26, mouthOpen: 0.12 } },
+  exhausted: { label: 'Exhausted', face: { eyeCloseLeft: 0.52, eyeCloseRight: 0.58, browInnerUp: 0.49, lookY: -0.53, mouthSmileLeft: -0.32, mouthSmileRight: -0.32, mouthOpen: 0.24, jawOpen: 0.17 } },
+  blink: { label: 'Blink', face: { eyeCloseLeft: 1, eyeCloseRight: 1 } },
+  blinkRight: { label: 'Right wink', face: { eyeCloseRight: 1, mouthSmileRight: 0.7, mouthSmileLeft: 0.4, browRaiseRight: -0.3 } },
+  talking: { label: 'Talking', face: { mouthOpen: 0.42, jawOpen: 0.22, mouthWide: 0.12, tongue: 0.28 } },
+  mouthOpening: { label: 'Mouth opening', face: { jawOpen: 0.66, mouthOpen: 0.85 } },
+  scream: { label: 'Scream', face: { browInnerUp: 0.67, eyeWide: 0.85, jawOpen: 1, mouthOpen: 1, mouthWide: 0.48, mouthSmileLeft: -0.4, mouthSmileRight: -0.4 } },
+  yawn: { label: 'Yawn', face: { eyeCloseLeft: 0.94, eyeCloseRight: 0.94, browInnerUp: 0.48, mouthWide: -0.6, mouthOpen: 1, jawOpen: 0.94, cheekLift: 0.4 } },
   aa: { label: 'A', face: { jawOpen: 0.6, mouthOpen: 0.75, mouthWide: 0.1 } },
   ih: { label: 'I', face: { jawOpen: 0.1, mouthOpen: 0.28, mouthWide: 0.55 } },
   ou: { label: 'U', face: { jawOpen: 0.12, mouthOpen: 0.3, mouthWide: -0.85 } },
@@ -294,4 +341,58 @@ export function bodyPose(id: BodyPoseId, current?: CharacterPose): CharacterPose
   const joints = structuredClone(source.joints) as CharacterPose['joints'];
   for (const [side, hand] of Object.entries(source.hands ?? {})) Object.assign(joints, handJoints(side as 'left' | 'right', hand));
   return { version: 1, joints, face: { ...current?.face }, ...(source.move && { move: [...source.move] as [number, number, number] }) };
+}
+
+/** Authored morphs that don't share a canonical pose channel name. */
+export const facialAliases = {
+  blinkLeft:'eyeCloseLeft', blinkRight:'eyeCloseRight', eyeBlinkLeft:'eyeCloseLeft', eyeBlinkRight:'eyeCloseRight',
+  squintLeft:'eyeSquintLeft', squintRight:'eyeSquintRight', eyeSquint_L:'eyeSquintLeft', eyeSquint_R:'eyeSquintRight',
+  smile:'mouthSmileLeft', frown:'mouthSmileLeft', mouthFrownLeft:'mouthSmileLeft', mouthFrownRight:'mouthSmileRight',
+  mouthClose:'lipPress', visemeO:'mouthWide', visemeM:'lipPress', mouthPucker:'mouthWide', mouthFunnel:'mouthWide',
+  browInnerUpLeft:'browInnerLeft',browInnerUpRight:'browInnerRight',browInnerDownLeft:'browInnerLeft',browInnerDownRight:'browInnerRight',
+  browOuterDownLeft:'browOuterLeft',browOuterDownRight:'browOuterRight',
+  browUp:'browInnerUp', browDown:'browFrown', browDownLeft:'browInnerLeft', browDownRight:'browInnerRight',
+  browOuterUpLeft:'browOuterLeft', browOuterUpRight:'browOuterRight', tongueOut:'tongue',
+} as const satisfies Record<string,FaceChannel>;
+export const isFacialMorph=(key:string)=>Object.hasOwn(faceChannels,key)||Object.hasOwn(facialAliases,key);
+
+const unit=(x:number)=>Number.isFinite(x)?Math.min(1,Math.max(0,x)):0;
+export function blendFace(from:FacePose,to:FacePose,amount:number):FacePose {
+  const t=unit(amount),out:FacePose={};
+  for(const k of Object.keys({...from,...to}) as FaceChannel[]){
+    const value=(1-t)*(from[k]??0)+t*(to[k]??0);
+    if(value)out[k]=value;
+  }
+  return out;
+}
+export function resolveExpression(id:ExpressionId,intensity=1):FacePose{
+  return blendFace({},expressions[id].face,intensity);
+}
+
+/** Evaluate once from intent each frame. Never feed the output back as identity. */
+export function resolveFacialActions(intent:FacePose):FacePose{
+  const a:FacePose={};
+  for(const k of Object.keys(intent) as FaceChannel[]){
+    const v=intent[k];
+    if(v&&Number.isFinite(v)&&Object.hasOwn(faceChannels,k))a[k]=clamp(v,faceChannels[k].range);
+  }
+  const seal=a.lipPress??0;
+  a.jawOpen=(a.jawOpen??0)*(1-seal);
+  a.mouthOpen=Math.max((a.mouthOpen??0)*(1-seal),.52*a.jawOpen);
+  a.tongue=Math.min(a.tongue??0,2*a.mouthOpen);
+  a.chinRaise=(a.chinRaise??0)*(1-a.jawOpen);
+  for(const side of ['Left','Right'] as const){
+    const smile=a[`mouthSmile${side}`]??0;
+    const squint=unit((a.eyeSquint??0)+(a[`eyeSquint${side}`]??0));
+    a[`eyeClose${side}`]=Math.max(a[`eyeClose${side}`]??0,.36*squint);
+    a[`eyeWide${side}`]=unit((a.eyeWide??0)+(a[`eyeWide${side}`]??0))*(1-squint);
+    a[`cheekLift${side}`]=unit(Math.max((a.cheekLift??0)+(a[`cheekLift${side}`]??0),.43*smile,.28*squint));
+    a[`cheekPuff${side}`]=unit((a.cheekPuff??0)+(a[`cheekPuff${side}`]??0))*(1-a.mouthOpen);
+    for(const region of ['noseSneer','noseFlare'] as const)a[`${region}${side}`]=unit((a[region]??0)+(a[`${region}${side}`]??0));
+    const lift=a[`browRaise${side}`]??0;
+    const inner=(a.browInnerUp??0)-(a.browFrown??0);
+    a[`browInner${side}`]=clamp(lift+inner+(a[`browInner${side}`]??0),[-1,1]);
+    a[`browOuter${side}`]=clamp(lift-.31*inner+(a[`browOuter${side}`]??0),[-1,1]);
+  }
+  return a;
 }

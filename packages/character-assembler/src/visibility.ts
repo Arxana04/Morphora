@@ -74,7 +74,11 @@ export class BodyVisibility {
       mesh.geometry.computeBoundingBox();
       mesh.geometry.computeBoundingSphere();
       if (!shapes) continue;
-      original.morphAttributes.position?.forEach((shape, k) => mesh.geometry.morphAttributes.position![k]!.array.set(shape.array));
+      original.morphAttributes[name]?.forEach((shape,k)=>{
+        const list=mesh.geometry.morphAttributes[name]??=[];
+        if(list[k])list[k]!.array.set(shape.array);
+        else list[k]=shape.clone();
+      });
       // The renderer packs shapes only once per geometry.
       mesh.geometry.dispose();
     }
