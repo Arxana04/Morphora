@@ -109,6 +109,24 @@ export async function render(gender, diagnostic, detail) {
         const { calls, triangles } = renderer.info.render
         return { eyes, calls, triangles, textures: renderer.info.memory.textures }
       })
+      if (gender === 'male') {
+        const eyes = (eyeWideRight) => {
+          ctx.drawImage(capture({ eyeRelax: 0.08, eyeWideRight }, 0, 0.355), 0, 0)
+          return [316, 483].map(x => ctx.getImageData(x - 50, 445, 100, 84).data)
+        }
+        for (const eyeStyle of ['male_ash_half_lidded_v1', 'male_ocean_blue_half_lidded_v1']) {
+          assembler.setFaceDesign({ ...neutralFace(), eyeStyle })
+          const before = eyes(0)
+          const [right, left] = eyes(1).map((pixels, side) => {
+            let changed = 0
+            for (let i = 0; i < pixels.length; i += 4)
+              if (Math.abs(pixels[i] - before[side][i]) > 20) changed++
+            return changed
+          })
+          if (right < 12 || left >= right / 2)
+            throw new Error(eyeStyle + ' eyeWideRight changed pixels: right=' + right + ', left=' + left)
+        }
+      }
       return { samples, contours }
     }
     const shots = [

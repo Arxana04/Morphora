@@ -281,6 +281,7 @@ export class FacialAnimation {
     oceanMoving: { value: 0 },
     oceanInk: { value: null as THREE.CanvasTexture | null },
     ashProfile: { value: 0 },
+    ashUpper: { value: new THREE.Color(0x343535) },
     ashPlacement: { value: new THREE.Vector3(...ashIrisPlacement({})) },
     ashRadii: { value: new THREE.Vector2(...ashIrisRadii({})) },
     faceShift: { value: 0 },
@@ -295,6 +296,22 @@ export class FacialAnimation {
   };
   /** Eyes a design keeps shut. Blinks and manual lids act on top. */
   private readonly shut = { left: 0, right: 0 };
+  private tintAsh(color?: string) {
+    const upper = this.shift.ashUpper.value.setHex(0x343535);
+    if (!color || typeof document === 'undefined') return;
+    // Match the canvas color blend used by drawAshEyes.
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.fillStyle = '#343535';
+    ctx.fillRect(0, 0, 1, 1);
+    ctx.globalCompositeOperation = 'color';
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const rgb = ctx.getImageData(0, 0, 1, 1).data;
+    upper.setRGB(rgb[0]! / 255, rgb[1]! / 255, rgb[2]! / 255, THREE.SRGBColorSpace);
+  }
   wear(design: FaceDesign | undefined) {
     this.style = design?.eyeStyle;
     this.updateMargins();
@@ -304,6 +321,7 @@ export class FacialAnimation {
     const ash=this.alexMeshes.length>0 && design?.eyeStyle===ashEyes.id;
     this.shift.ashProfile.value = Number(ash);
     if (ash) {
+      this.tintAsh(design?.irisColor);
       this.shift.ashRadii.value.set(...ashIrisRadii(design ?? {}));
       this.shift.ashPlacement.value.set(...ashIrisPlacement(design ?? {}));
     }
@@ -419,6 +437,7 @@ export class FacialAnimation {
           if (mesh.userData.eyeStyle === ashEyes.id) {
             const saved = faceDesignSchema.safeParse(mesh.userData.ashDesign);
             if (saved.success && saved.data.eyeStyle === ashEyes.id) this.followFace(planFace(saved.data));
+            this.tintAsh(saved.success ? saved.data.irisColor : undefined);
             this.shift.ashProfile.value = 1;
             const {ashPlacement, ashRadii} = mesh.userData;
             if (Array.isArray(ashPlacement) && ashPlacement.length === 3 && ashPlacement.every(Number.isFinite))
@@ -453,7 +472,7 @@ export class FacialAnimation {
         shader.uniforms.eyeLook = { value: this.gaze };
         Object.assign(shader.uniforms, this.shift);
         shader.fragmentShader =
-          'uniform float ashProfile; uniform vec2 ashRadii; uniform vec3 ashPlacement; uniform vec4 lidPoints[34]; uniform vec2 lidSpan; uniform float lidActivity; uniform float frRelax; uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt; uniform vec2 faceBrowReach,faceLash,faceScar; uniform vec3 faceScarColor;\n' +
+          'uniform float ashProfile; uniform vec2 ashRadii; uniform vec3 ashPlacement,ashUpper; uniform vec4 lidPoints[34]; uniform vec2 lidSpan; uniform float lidActivity; uniform float frRelax; uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt; uniform vec2 faceBrowReach,faceLash,faceScar; uniform vec3 faceScarColor;\n' +
           (profile === 'alex' ? 'uniform sampler2D oceanInk; uniform float oceanProfile, oceanMoving;\n' : '') +
           shader.fragmentShader.replace(
             '#include <map_fragment>',
