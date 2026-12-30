@@ -7,7 +7,8 @@ export function readLiveFile(file, limit, validate) {
   const fd = fs.openSync(file, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
   try {
     const info = fs.fstatSync(fd);
-    if (!info.isFile() || info.size > limit) throw Error('Invalid or oversized 2D Live file.');
+    if (!info.isFile()) throw Error('Invalid 2D Live file.');
+    if (info.size > limit) throw Object.assign(Error('Invalid or oversized 2D Live file.'), { code: 'EFBIG' });
     validate?.(info);
     const bytes = Buffer.alloc(info.size);
     for (let offset = 0; offset < bytes.length;) {

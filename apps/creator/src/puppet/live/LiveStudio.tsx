@@ -27,6 +27,7 @@ export function LiveStudio({open,guard,onBusy}:Props) {
   useEffect(()=>{
     const canvas = preview.current;
     if (!reference || !canvas) return;
+    canvas.getContext('2d')?.clearRect(0, 0, 108, 108);
     let active = true;
     void createImageBitmap(reference).then(bitmap => {
       try {
@@ -34,7 +35,6 @@ export function LiveStudio({open,guard,onBusy}:Props) {
         const scale = 108 / Math.max(bitmap.width, bitmap.height);
         const w = bitmap.width * scale, h = bitmap.height * scale;
         const ctx = canvas.getContext('2d');
-        ctx?.clearRect(0, 0, 108, 108);
         ctx?.drawImage(bitmap, (108 - w) / 2, (108 - h) / 2, w, h);
       } finally { bitmap.close(); }
     }).catch(() => { if (active) warn('Could not preview the selected image.'); });
@@ -66,8 +66,17 @@ export function LiveStudio({open,guard,onBusy}:Props) {
     active.current=abort;onBusy(true);warn('');
     try {
       report(local?'Opening drawing':'Drawing with Antigravity');
-      const image=local || await draw(prompt.trim(),reference,signal);
-      signal.throwIfAborted();keep(image);
+      // Only provider output needs a recovery download. Local files already
+      // belong to the user and must never enter the generated-art download.
+      keep(undefined);
+      let image = local;
+      if (!image) {
+        const generated = await draw(prompt.trim(), reference, signal);
+        signal.throwIfAborted();
+        keep(generated);
+        image = generated;
+      }
+      signal.throwIfAborted();
       const title=name.trim() || reference?.name.replace(/\.[^.]*$/,'').slice(0,48) || 'Live character';
       const result=await liveRig(image,title,signal,report);
       signal.throwIfAborted();

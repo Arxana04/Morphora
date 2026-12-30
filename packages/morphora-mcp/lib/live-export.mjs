@@ -80,7 +80,12 @@ export async function exportKit(bytes,{root,signal,cli=installed()}) {
         if (entry.isDirectory()) {collect(name);continue;}
         if(!entry.isFile() || files.length>4096 || entry.name.includes('\\'))throw Error('Unexpected PuppetLoom output.');
         const src=path.join(output,name);
-        const data = readLiveFile(src, 256 * 1024 * 1024 - total);
+        let data;
+        try { data = readLiveFile(src, 256 * 1024 * 1024 - total); }
+        catch (error) {
+          if (error.code === 'EFBIG') throw Error('The export exceeds 256 MB. Use the downloadable kit instead.');
+          throw error;
+        }
         total += data.length;
         files.push({name, data});
       }
