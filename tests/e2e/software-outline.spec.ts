@@ -23,17 +23,8 @@ for (const gender of ['male', 'female'] as const) test(`software outline scores 
     // correcting the viewport from the canvas height at each size until it lands
     // exactly on the picture size instead of trusting that first measurement.
     let viewportHeight = size + chrome;
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      await page.setViewportSize({ width: 1600, height: viewportHeight });
-      await page.evaluate(async () => {
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-      });
-      const actual = await canvasHeight();
-      if (actual === size) break;
-      viewportHeight += size - actual;
-    }
-    await expect.poll(canvasHeight).toBe(size);
+    await page.setViewportSize({ width: 1600, height: viewportHeight });
+    await expect.poll(async () => { const actual = await canvasHeight(); if (actual !== size) await page.setViewportSize({ width: 1600, height: viewportHeight += size - actual }); return actual; }).toBe(size);
     const { rows, timing, coarse } = await page.evaluate(async ({ size, timed }) => {
       const load = (file: string) => import(/* @vite-ignore */ file);
       const [{ CharacterStage }, { SoftwareStage }, { getActiveCharacterInstance, getCreatorAssembler }, { holdMotion }, { board, boardOverlap, scoreView }, { hairGrid, overlap }, { useCreatorStore }, { getEngine }] = await Promise.all(
@@ -116,3 +107,4 @@ for (const gender of ['male', 'female'] as const) test(`software outline scores 
   }
 });
   
+await expect.poll(async () => { const actual = await canvasHeight(); if (actual !== size) await page.setViewportSize({ width: 1600, height: viewportHeight += size - actual }); return actual; 
