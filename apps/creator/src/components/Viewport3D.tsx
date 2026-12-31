@@ -1,4 +1,5 @@
 import { selectedStudioConfig, pickerBodies } from '../store/newStudioConfig';
+import { BEAST_BODY, beastZoom } from '../nonHuman/beastView';
 import { ninjaCardPose } from '../aniguard/idle';
 import {CharacterDialogue} from '../presence/CharacterDialogue';
 import {director,useDialogue} from '../presence/director';
@@ -341,9 +342,9 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
 
         loadedBodyKeyRef.current = bodyKey;
         instanceRef.current = inst;
-        if (config.body.assetId === 'beast_hybrid_v1') {
+        if (config.body.assetId === BEAST_BODY) {
           const { position, target } = computeCameraTargetAndPosition('fit', inst);
-          transitionRef.current = { active: true, desiredPos: position, desiredTarget: target, desiredZoom: getThree().size.height / (config.body.height * 1.23) };
+          transitionRef.current = { active: true, desiredPos: position, desiredTarget: target, desiredZoom: beastZoom(getThree().size, config.body.height) };
         }
         if (director.phase !== 'SELECTION_IDLE') {
           const missing = ['head','rightUpperArm','rightLowerArm','rightHand'].filter(id=>!inst.rig?.joints.has(id));
@@ -439,16 +440,22 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     const faceSpan = castHeight ? height * 0.28 : 0.39;
     const spans: Partial<Record<CameraViewPreset, number>> = {
       face: faceSpan, hair: faceSpan * 1.42, upperBody: height * 0.74, fullBody: height * 1.23,
-      // Cast members and the Beast can be taller than the fixed zoom shows.
+      // Cast members and tall characters can be taller than the fixed zoom shows.
       ...(castHeight || height > 2 ? { fit: height * 1.23, reset: height * 1.23 } : {}),
     };
     const span = spans[cameraRequest.preset];
+    const wholeBeast =
+      !castHeight &&
+      instanceRef.current?.config.body.assetId === BEAST_BODY &&
+      ['fit', 'reset', 'fullBody'].includes(cameraRequest.preset);
     transitionRef.current = {
       active: true,
       desiredPos: position,
       desiredTarget: target,
       // Orthographic framing depends on zoom, independent of camera distance.
-      desiredZoom: span ? Math.min(2000, getThree().size.height / span) : 240,
+      desiredZoom: wholeBeast
+        ? beastZoom(getThree().size, height)
+        : span ? Math.min(2000, getThree().size.height / span) : 240,
     };
   }, [cameraRequest, instanceRef, castHeight, getThree, props.cardPreview]);
 

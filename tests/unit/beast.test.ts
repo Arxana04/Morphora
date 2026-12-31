@@ -6,6 +6,7 @@ import { AssetLoader } from '@character-studio/asset-loader';
 import { validateHumanoidRig } from '@character-studio/rigging';
 import { beastBinding, revision } from '../../packages/cloth-engine/src/index';
 import { SkinnedMesh } from 'three';
+import { beastZoom } from '../../apps/creator/src/nonHuman/beastView';
 it('loads the independent hybrid rig and refits a chest clearance probe', async () => {
   const registry = new AssetRegistry(
     JSON.parse(fs.readFileSync('assets/registry.json', 'utf8')),
@@ -52,3 +53,15 @@ it('loads the independent hybrid rig and refits a chest clearance probe', async 
     instance.release();
   }
 }, 30000);
+
+it.each([
+  ['wide', { width: 1280, height: 800 }, 2.2],
+  ['narrow', { width: 350, height: 900 }, 2.2],
+  ['low, at exactly 2 m', { width: 900, height: 400 }, 2],
+  ['low, at the smallest height', { width: 900, height: 400 }, 1.3],
+])('shows the whole Beast in a %s viewport', (_case, viewport, height) => {
+  const zoom = beastZoom(viewport, height);
+  // The mesh is 0.65 times as wide as it is tall.
+  expect(viewport.height / zoom).toBeGreaterThan(height);
+  expect(viewport.width / zoom).toBeGreaterThan(height * 0.65);
+});
