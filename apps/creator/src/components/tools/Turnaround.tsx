@@ -32,22 +32,24 @@ export function Turnaround({ source }: { source: Picture & { id: string; url: st
       const { width: w, height: h } = image;
       const invalid = sizeProblem(w, h);
       if (invalid) throw new Error(invalid);
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Cannot open the image editor.');
-      const pictures: Picture[] = [];
-      for (const { angle, left, top, width, height } of boxes) {
+      // Encode the six pictures side by side: browsers save a canvas when the page is idle, and the
+      // live 3D view leaves little of that, so one after another could take many seconds.
+      const sheet = image;
+      const pictures = await Promise.all(boxes.map(async ({ angle, left, top, width, height }): Promise<Picture> => {
         const sw = w * width / 100, sh = h * height / 100;
         const scale = Math.min(1, 1600 / Math.max(sw, sh));
+        const canvas = document.createElement('canvas');
         canvas.width = Math.round(sw * scale);
         canvas.height = Math.round(sh * scale);
         const issue = sizeProblem(canvas.width, canvas.height);
         if (issue) throw new Error(angle + ' — ' + issue);
-        ctx.drawImage(image, w * left / 100, h * top / 100, sw, sh, 0, 0, canvas.width, canvas.height);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Cannot open the image editor.');
+        ctx.drawImage(sheet, w * left / 100, h * top / 100, sw, sh, 0, 0, canvas.width, canvas.height);
         const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
         if (!blob) throw new Error('Could not extract ' + angle);
-        pictures.push({ name: angle + '.png', blob, view: hints[angle] });
-      }
+        return { name: angle + '.png', blob, view: hints[angle] };
+      }));
       const store = useCreatorStore.getState();
       if (store.pictures.length !== 1 || store.pictures[0]?.id !== source.id) return;
       store.addPictures(pictures);

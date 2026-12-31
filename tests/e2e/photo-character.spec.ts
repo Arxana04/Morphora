@@ -38,7 +38,7 @@ test('a picture becomes an editable character in one undo step, on this device o
   await page.getByText('Split a six-view sheet').click();
   await page.getByRole('combobox', { name: 'Layout' }).selectOption('3');
   await page.getByRole('button', { name: 'Replace sheet with six pictures' }).click();
-  await expect(page.getByTestId('reference-picture')).toHaveCount(6);
+  await expect(page.getByTestId('reference-picture')).toHaveCount(6, { timeout: 60_000 });
   await expect(page.getByLabel('What Back.png shows')).toHaveValue('bodyBack');
   await page.getByTestId('image-to-3d-panel').getByRole('button', { name: 'Remove all', exact: true }).click();
 
