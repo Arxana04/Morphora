@@ -1,13 +1,47 @@
 import type { UniversalHairDesign } from '@character-studio/shared-types';
 import type { HairField } from './field.js';
 import type { ReferenceHairObservation } from './reconstruct.js';
-import { headDepth,rasterize } from './hairProjection.js';
+import { headDepth,rasterize,hairlineDistances,projectHair } from './hairProjection.js';
 import { renderFitPart } from './universal.js';
 
 /** With a fixed head the exposed silhouette is the union of all visible lock
  * projections. Count contributors so a trial only has to rasterize one lock. */
 export function searchLocks(design:UniversalHairDesign,field:HairField,views:Pick<ReferenceHairObservation,"view"|"mask96"|"confidence"|"onHead">[]) {
   const crop=!!design.cropFit;
+  // The photo is projected onto a proxy head. Recheck temple azimuth
+  // against the mounted skull before fitting any individual tips.
+  const trace=design.construction?.observations.find(o=>o.view==='front')?.shape?.skinBoundary;
+  const stops=design.hairline.stops;
+  if(crop && trace && stops?.length===9 && design.referenceLine && design.hairline.kind===design.referenceLine.kind){
+    let best=Infinity, selected=design.hairline;
+    function consider(line:UniversalHairDesign['hairline']){
+      const g=renderFitPart({...design,hairline:line},field);
+      const distances=hairlineDistances(projectHair(g,'front',96,true).mask,trace!);
+      g.dispose();
+      const left=distances.leftTemple??0,right=distances.rightTemple??0;
+      const cost=(distances.forehead??0)*3+left+right+Math.max(left,right);
+      if(cost<best){best=cost;selected=line;}
+    }
+    for(const shift of [0,3,-3,6,-6,9,-9]){
+      const line=structuredClone(design.hairline);
+      const edges=line.stops!;
+      for(const i of [2,3,4])edges[i]![0]+=shift;
+      if(edges[2]![0]<=edges[1]![0] || edges[4]![0]>=edges[5]![0])continue;
+      consider(line);
+    }
+    // Each visible temple can turn independently. Keep the original
+    // attachment line so rebinding uses the same shift as the trial.
+    for(const sign of [-1,1]){
+      const base=selected;
+      if((base.asymmetry?.length??0)>=16)break;
+      for(const delta of [-12,-6,6,12,18]){
+        const line=structuredClone(base);
+        (line.asymmetry??=[]).push([sign*58,delta]);
+        consider(line);
+      }
+    }
+    design.hairline=selected;
+  }
   const head=headDepth(96), depth=new Float32Array(9216).fill(-Infinity);
   const scratch=new Float64Array(4096);
   const cameras=views.map(v=>({
@@ -47,6 +81,7 @@ export function searchLocks(design:UniversalHairDesign,field:HairField,views:Pic
   // Lock edits must keep the fitted lower edge in columns where skin
   // was actually observed. The outer silhouette remains free to change.
   const protectedEdge=new Map<number,boolean>();
+  const temples:{x:number;height:number}[]=[];
   function loss(maps:number[][]){
     let total=0;
     cameras.forEach((m,i)=>{
@@ -56,6 +91,17 @@ export function searchLocks(design:UniversalHairDesign,field:HairField,views:Pic
             total=Infinity;
             return;
           }
+        }
+      }
+      if(m.v.view==='front' && temples.length){
+        // Let short side locks improve contact in either direction, without
+        // trading the measured skin edge for a larger outer silhouette.
+        const trial=new Set(maps[i]);
+        const covered=(k:number)=>m.counts[k] || trial.has(k);
+        for(const {x,height} of temples){
+          let y=41;
+          while(y>=10 && !(covered(y*96+x)&&covered((y-1)*96+x)))y--;
+          total+=m.v.confidence*Math.abs(height-(40.32-y)/19.2)/temples.length;
         }
       }
       let {common,union}=m;
@@ -79,8 +125,12 @@ export function searchLocks(design:UniversalHairDesign,field:HairField,views:Pic
     const front=cameras.find(m=>m.v.view==='front');
     const trace=design.construction?.observations.find(o=>o.view==='front')?.shape?.skinBoundary;
     if(front)trace?.forEach((height,i)=>{
-      if(height==null||i<7||i>=26)return;
+      if(height==null)return;
       const x=Math.round(48+(i-16)*.96);
+      if(i<7||i>=26){
+        temples.push({x,height});
+        return;
+      }
       for(let y=41;y>=10;y--){
         const k=y*96+x;
         protectedEdge.set(k,!!front.counts[k]);

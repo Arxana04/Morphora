@@ -125,15 +125,17 @@ export const PhotoToCharacter: React.FC = () => {
     if (review) void run('reading', () => show(review, next));
   };
   const reconstruction = review?.reconstruction ?? null;
-  const clothing: ClothingChoice = Object.fromEntries(Object.entries(review?.clothing ?? {}).filter(([part]) =>
+  const clothing = React.useMemo<ClothingChoice>(() => Object.fromEntries(Object.entries(review?.clothing ?? {}).filter(([part]) =>
     !skip.has(part) && !removed.has(part) &&
     !(part === 'top' && ['inner','sash','armband'].some(id => removed.has(id))) &&
-    !(part === 'bottom' && removed.has('socks'))));
+    !(part === 'bottom' && removed.has('socks')))), [review, skip, removed]);
+  const referenceHair = React.useMemo(() => !review || review.preset ? undefined :
+    tintPhotoHair(reconstruction, review.analysis), [review, reconstruction]);
   const apply = () => run('applying', async () => {
     const goal = !removed.size && !locked.size && refine && review!.goal ? { ...review!.goal } : null;
     // Corrected colors are the new target. A chosen haircut keeps its own shape.
     if (goal) Object.assign(goal, { hair: hexToLab(review!.analysis.hair.base.value), skin: hexToLab(review!.analysis.skin.value) });
-    const result = await applyCharacter({ body, patch: selectOutfit(patchOf(review!, body), removed), clothing }, { goal, locked, removed, referenceHair: review!.preset ? undefined : tintPhotoHair(reconstruction,review!.analysis), progress: setStage, analysis: review!.analysis, rounds: repeat ? MAX_ROUNDS : 1 });
+    const result = await applyCharacter({ body, patch: selectOutfit(patchOf(review!, body), removed), clothing }, { goal, locked, removed, referenceHair, progress: setStage, analysis: review!.analysis, rounds: repeat ? MAX_ROUNDS : 1 });
     if (latest.current !== set) return;
     const fittedFace=useCreatorStore.getState().config.appearance.faceDesign;
     const jawApplied=!locked.has('faceDesign') && review!.analysis.sheetEyes?.lowerFace &&
@@ -172,7 +174,7 @@ export const PhotoToCharacter: React.FC = () => {
     setReview({ ...review, analysis });
   };
 
-  const patch = review && patchOf(review, body);
+  const patch = React.useMemo(() => review && patchOf(review, body), [review, body]);
   const missing = patch ? connectAppearance(appearance, patch).unavailable : [];
   const a = review?.analysis;
 
@@ -223,8 +225,7 @@ export const PhotoToCharacter: React.FC = () => {
       {review && a && patch && (
         <div data-testid="photo-character-review" className="space-y-2 rounded-md border border-[#2A2638] bg-[var(--paper)] p-2.5">
           <DetectedOutfit patch={patch} clothing={clothing} removed={removed} locked={locked}
-            hair={!!review.preset || !!reconstruction}
-            goggles={body === 'female' && !review.preset && !!reconstruction?.blueprint.construction?.observations.some(o => o.goggles)}
+            body={body} referenceHair={referenceHair} applied={!!done}
             busy={!!busy} change={next => { setRemoved(next); setDone(null); }} />
           <details className="space-y-2">
             <summary className="cursor-pointer py-1 text-[11px] text-[#bcaaff]">Adjust colors and fit</summary>

@@ -99,6 +99,15 @@ test('editable outfit thumbnails can be removed and restored before applying', a
   await expect(id('photo-character-review')).toBeVisible({timeout:60_000});
   await expect(id('photo-skin')).toBeHidden();
   const outfit = page.getByRole('region', { name: 'Outfit detected' });
+  for (const item of ['hair','top']) {
+    const image = id('outfit-render-' + item);
+    await expect(image).toBeVisible({timeout:60_000});
+    expect(await image.evaluate((img: HTMLImageElement) => {
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      ctx.drawImage(img,0,0,64,64);
+      return ctx.getImageData(0,0,64,64).data.filter((a,i) => i%4===3 && a>100).length;
+    })).toBeGreaterThan(60);
+  }
   const hair = outfit.getByRole('button', { name: 'Unequip Hair' });
   await hair.click();
   await expect(hair).toHaveCount(0);

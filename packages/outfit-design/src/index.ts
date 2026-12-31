@@ -88,11 +88,15 @@ export function buildOutfit(design: OutfitDesign, body: BodyForm, worn: OutfitLa
         finish: cut.free ? undefined : (i, row, bone) => splitLegs(cut.sheet, i, row, bone, cut.crotch),
       });
       const covers = new Set(cover(body, cut.sheet, 0.016, cut.free ? cut.crotch + 0.02 : -1));
+      const socksStart = out.triangles * 3;
       if (design.bottom.sockColor) {
         const top = addSocks(design.bottom.sockColor, body, out, footwear ? design.shoes?.kind ?? 'dress' : null, design.bottom.sockHeight);
         for (const f of below(body, top)) covers.add(f);
       }
       const cloth = out.build();
+      if (out.triangles * 3 > socksStart) {
+        cloth.userData.itemRanges = { bottom: [0, socksStart], socks: [socksStart, out.triangles * 3 - socksStart] };
+      }
       pieces.bottom = { cloth, hardware: null, triangles: out.triangles, covers: [...covers] };
       legs = surface(cloth);
     }
@@ -126,6 +130,7 @@ export function buildOutfit(design: OutfitDesign, body: BodyForm, worn: OutfitLa
         }
         sheets.push(inside.sheet);
       }
+      const sashStart = out.triangles * 3;
       let sash:T.BufferGeometry|undefined;
       if (design.top.sashColor && !(inner && design.top.outerOff)) {
         const { band, tails } = cutSash(cut, body, design.top.sashTail, design.top.bandHeight), dyes = [dye(new T.Color(design.top.sashColor))];
@@ -136,12 +141,21 @@ export function buildOutfit(design: OutfitDesign, body: BodyForm, worn: OutfitLa
         // Tails follow the hips as one piece instead of splitting between the legs.
         if(design.top.bandHeight===undefined)out.shell(tails, { dyes, folds: [], thickness: 0.0024, soften: 6, weigh: (_i, row, bone) => { const hips = bone('Hips'); for (let b = 0; b < row.length; b++) if (b !== hips) move(row, b, hips); } });
       }
+      const bandStart = out.triangles * 3;
       if (design.top.armband) {
         const { side, color } = design.top.armband;
         out.shell(cutArmband(cut, body, side), { dyes: [dye(new T.Color(color))], folds: [], thickness: 0.002, soften: 4, weigh: calm() });
       }
       const hardware = closure(design.top, body, cut, skins);
       const cloth = out.build();
+      // These components share one draw call. Retain their index ranges for isolated previews.
+      if (out.triangles * 3 > sashStart) {
+        cloth.userData.itemRanges = {
+          top: [0, sashStart],
+          sash: [sashStart, bandStart - sashStart],
+          armband: [bandStart, out.triangles * 3 - bandStart],
+        };
+      }
       const covers = new Set<number>();
       const floor = design.top.kind === 'coat' && cut.hem < cut.crotch ? cut.crotch + 0.03 : -1;
       for (const sheet of sheets) for (const f of cover(body, sheet, 0.02, floor)) covers.add(f);

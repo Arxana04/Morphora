@@ -82,6 +82,13 @@ function courses(base:UniversalHairDesign,field:HairField,line:HairlineDefinitio
         if(exposed)point.x+=.002*Math.tanh(az/15)*Math.max(0,1-side/100)*t*t;
         return point.toArray();
       });
+      // On a steep temple a short angular step can span a long surface
+      // distance. Bound the actual arc in head space before fitting.
+      if(temple){
+        const start=new Vector3().fromArray(points[0]!);
+        const arc=points.slice(1).reduce((s,p,i)=>s+new Vector3().fromArray(p).distanceTo(new Vector3().fromArray(points[i]!)),0);
+        if(arc>.035)for(const p of points.slice(1))new Vector3().fromArray(p).lerp(start,1-.035/arc).toArray(p);
+      }
       locks.push({id:'crop_'+row+'_'+i,regionId:elevations[row]!>=.68?'crown':side<50?'frontFringe':side<115?(az>0?'leftSide':'rightSide'):'upperRear',
         tier:row===0||infill?'secondary':'primary',root:{azDeg:az< -180?az+360:az,elDeg:el,clearance:.001},
         controlPoints:points,segments:6,anchor:.82,shadeWeight:.32,

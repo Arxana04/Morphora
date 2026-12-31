@@ -412,18 +412,13 @@ const PATIENCE = 4;
 /** More pictures take longer to compare, and reshaping a face is slow. */
 export const fitSeconds = (goal: FitGoal) => 20 + (goal.back ? 10 : 0) + (fitsFace(goal, useCreatorStore.getState().config.body.assetId) ? 30 : 0);
 
-/** Applies everything, refines it against the picture, and leaves one undo step. */
-export async function applyCharacter({ body, patch, clothing }: PhotoCharacter, { goal, locked, removed, referenceHair, seconds, progress, analysis, rounds = 1, within = Infinity }: ApplyOptions = {}): Promise<ApplyResult> {
-  const store = useCreatorStore.getState;
-  const { config: before, undoStack } = store();
-  const previous = structuredClone(before);
-  const oneStep = () => useCreatorStore.setState({ undoStack: [...undoStack.slice(-49), previous], redoStack: [], lastActionKey: null });
-  if (locked?.size && body !== before.gender) throw new Error('Keep the current body type when updating individual parts.');
-  if (body !== before.gender) await changeGender(body);
+// Resolve wardrobe substitutions, reconstructed hair and accessories in exactly one place.
+async function preparePhoto(current: CharacterConfig, patch: PhotoPatch, clothing: ClothingChoice,
+  { locked, removed, referenceHair }: ApplyOptions) {
   const useReference = referenceHair !== undefined && !locked?.has('hairDesign');
   const fields = new Set(locked);
   if (useReference) fields.add('hairDesign');
-  const { appearance, applied, unavailable } = connectAppearance(store().config.appearance, patch, fields);
+  const { appearance, applied, unavailable } = connectAppearance(current.appearance, patch, fields);
   const slots: Partial<CharacterConfig['slots']> = {};
   if (useReference && referenceHair && !removed?.has('hair')) {
     delete appearance.hairDesign;
@@ -438,12 +433,12 @@ export async function applyCharacter({ body, patch, clothing }: PhotoCharacter, 
   } else if (useReference) unavailable.push('Hair (unchanged)');
   else if (!fields.has('hairDesign')) delete appearance.universalHairDesign;
   if (useReference && referenceHair && !removed?.has('goggles')) {
-    const current=store().config;
+
     const contact=referenceHair.construction?.observations.find(o=>o.goggles)?.goggles;
     if(contact && !locked?.has('outfitDesign')){
       const goggles=current.body.assetId==='body_female_anya_v2' &&
         (await listClothing('accessories',current)).find(a=>a.id==='accessory_gaby_goggles_v1');
-      if(store().config!==current) throw new Error('Character changed during accessory matching.');
+
       if(goggles && current.slots.accessories.length<16 && !current.slots.accessories.some(a=>a.assetId===goggles.id)){
         slots.accessories=[...current.slots.accessories,{assetId:goggles.id,assetVersion:goggles.version,hairContact:contact}];
         applied.push(goggles.name);
@@ -453,7 +448,7 @@ export async function applyCharacter({ body, patch, clothing }: PhotoCharacter, 
 
   }
   if (!locked?.has('outfitDesign')) {
-    if (removed?.has('goggles')) slots.accessories = store().config.slots.accessories.filter(a => a.assetId !== 'accessory_gaby_goggles_v1');
+    if (removed?.has('goggles')) slots.accessories = current.slots.accessories.filter(a => a.assetId !== 'accessory_gaby_goggles_v1');
     for (const part of Object.keys(SLOTS) as Part[]) {
       if (removed?.has(part) && !patch.outfitDesign[part]) slots[SLOTS[part]] = null;
     }
@@ -473,8 +468,33 @@ export async function applyCharacter({ body, patch, clothing }: PhotoCharacter, 
       if (item) applied.push(`${{ top: 'Top', bottom: 'Bottoms', shoes: 'Footwear' }[part]}: ${describeMatch(item)}`);
     }
   }
-  const build = !locked?.has('build') && patch.build && Object.fromEntries(Object.entries(patch.build).filter(([key]) => key in store().config.body.morphs));
+  const build = !locked?.has('build') && patch.build && Object.fromEntries(Object.entries(patch.build).filter(([key]) => key in current.body.morphs));
   if (build && Object.keys(build).length) applied.push('Body');
+  return { appearance, slots, build, patch, applied, unavailable, fields, useReference };
+}
+
+export async function previewPhotoConfig(body: Gender, patch: PhotoPatch, clothing: ClothingChoice, options: ApplyOptions) {
+  const current = await wardrobeConfig(body);
+  const { appearance, slots, build } = await preparePhoto(current, patch, clothing, options);
+  return {
+    ...current, appearance, slots: { ...current.slots, ...slots },
+    body: { ...current.body, morphs: { ...current.body.morphs, ...build } },
+  };
+}
+
+/** Applies everything, refines it against the picture, and leaves one undo step. */
+export async function applyCharacter({ body, patch, clothing }: PhotoCharacter, { goal, locked, removed, referenceHair, seconds, progress, analysis, rounds = 1, within = Infinity }: ApplyOptions = {}): Promise<ApplyResult> {
+  const store = useCreatorStore.getState;
+  const { config: before, undoStack } = store();
+  const previous = structuredClone(before);
+  const oneStep = () => useCreatorStore.setState({ undoStack: [...undoStack.slice(-49), previous], redoStack: [], lastActionKey: null });
+  if (locked?.size && body !== before.gender) throw new Error('Keep the current body type when updating individual parts.');
+  if (body !== before.gender) await changeGender(body);
+  const current = store().config;
+  const prepared = await preparePhoto(current, patch, clothing, { locked, removed, referenceHair });
+  if (store().config !== current) throw new Error('Character changed during accessory matching.');
+  const { appearance, applied, unavailable, slots, build, fields, useReference } = prepared;
+  patch = prepared.patch;
   if (locked?.size && !applied.length && !Object.keys(slots).length) throw new Error('No selected parts could be matched from these pictures.');
   store().patchCharacter('photo:' + Date.now(), { appearance, slots, ...(build ? { body: { ...store().config.body, morphs: { ...store().config.body.morphs, ...build } } } : {}) });
   oneStep();
