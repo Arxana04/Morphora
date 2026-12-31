@@ -184,7 +184,7 @@ function sweep(out: Mesher, lock: GrownLock, field: HairField, palette: Palette,
     const taper = taperPref !== undefined ? lerp(bluntTaper, sharpTaper, taperPref) : defaultTaper;
     const { mass } = lock;
     const ribbon = mass === undefined || lock.blunt;
-    const half = Math.max(0.0002, lock.width * (ribbon ? swell * taper : claw(t))+(lock.tip??0)*t**6);
+    const half = Math.max(0.0002, lock.width * (ribbon ? swell * taper : claw(t)) + (lock.tip ?? 0) * t ** 6);
     // Tufts are full in depth too, or the silhouette would show ribbons edge on.
     // Calibrated against approved authored hair assets (W/D 1.27..1.64) when painted shading / thickness is active.
     const thickScale = (thickness ?? 1)*(lock.depthScale??1);

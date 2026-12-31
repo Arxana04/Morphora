@@ -8,7 +8,7 @@ const layerSchema=topDesignSchema.pick({sashColor:true,bandHeight:true,sashTail:
 type Layer={layer:'sash'|'lining';values:ReturnType<typeof layerSchema.parse>};
 type Item=OutfitDesign|Layer;
 function decode(raw:unknown):Item{
-  if(raw&&typeof raw==='object'&&'layer' in raw&&'values' in raw){
+  if(raw && typeof raw==='object' && 'layer' in raw && 'values' in raw){
     const values=layerSchema.parse(raw.values);
     if(raw.layer==='sash'&&values.sashColor&&!values.innerColor)return {layer:'sash',values};
     if(raw.layer==='lining'&&values.innerColor&&!values.sashColor)return {layer:'lining',values:{innerColor:values.innerColor,innerCrop:values.innerCrop}};
