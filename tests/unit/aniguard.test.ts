@@ -671,7 +671,9 @@ it('anchors both ends of each authored aperture and keeps the seam inside it', a
   const out = new Float32Array(68);
   resolveContour(alex,resolveEyelids(expressions.relaxed.face),out);
   // Reference values from the authored portrait aperture: corners first, then the middle of each lid.
-  expect([alex[0]!.x, alex[0]!.upper, alex[16]!.x, alex[16]!.upper]).toEqual([194, 313, 450, 376]);
+  expect([alex[0]!.x, alex[16]!.x]).toEqual([194, 450]);
+  expect(alex[0]!.upper).toBeCloseTo(313, 3);
+  expect(alex[16]!.upper).toBeCloseTo(376, 3);
   expect(alex[8]!.upper).toBeCloseTo(330.73, 1);
   expect(alex[8]!.lower).toBeCloseTo(424.12, 1);
   // Relaxed lowers the upper lid by about 6px and lifts the lower one by about 1.5px.
