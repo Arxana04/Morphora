@@ -48,6 +48,7 @@ import type {
 } from './types';
 import { useAnatomyStore } from './useAnatomyStore';
 import { useMotion } from '../runtime/alexMotion';
+import { useCreatorStore } from '../store/useCreatorStore';
 
 export interface AnatomyControllerProps {
   instance: CharacterInstance | null;
@@ -273,7 +274,7 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
       suppressAnimeOutline(false);
       if (origCameraRef.current) {
         const orig = origCameraRef.current;
-        setCameraProjection(orig.projection);
+        useCreatorStore.getState().restoreCameraProjectionPreference();
         camera.position.copy(orig.pos);
         if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
           (camera as THREE.PerspectiveCamera).fov = orig.fov;

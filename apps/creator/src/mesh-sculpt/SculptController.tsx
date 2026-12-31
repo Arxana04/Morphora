@@ -16,6 +16,7 @@ import {
 import { SkeletonOverlay } from '../anatomy/SkeletonOverlay';
 import type { MeshCategory } from '../anatomy/types';
 import { useMotion } from '../runtime/alexMotion';
+import { useCreatorStore } from '../store/useCreatorStore';
 import { SculptSession } from './SculptSession';
 import { useSculptStore } from './useSculptStore';
 import type { SculptCameraAngle } from './types';
@@ -128,7 +129,7 @@ export const SculptController: React.FC<SculptControllerProps> = ({
       suppressAnimeOutline(false);
       if (origCameraRef.current) {
         const o = origCameraRef.current;
-        setCameraProjection(o.projection);
+        useCreatorStore.getState().restoreCameraProjectionPreference();
         camera.position.copy(o.pos);
         if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
           (camera as THREE.PerspectiveCamera).fov = o.fov;
@@ -881,7 +882,7 @@ export const SculptController: React.FC<SculptControllerProps> = ({
       } else if (cmd.kind === 'frameCharacter' || cmd.kind === 'reset') {
         moveCam(new THREE.Vector3(0, center.y + 0.06, dist), center.clone());
       } else if (cmd.kind === 'bookmark' && cmd.bookmark) {
-        setCameraProjection(cmd.bookmark.projection);
+        useCreatorStore.getState().setCameraProjection(cmd.bookmark.projection, { persist: false });
         moveCam(new THREE.Vector3(...cmd.bookmark.position), new THREE.Vector3(...cmd.bookmark.target), cmd.bookmark.zoom);
       }
     }

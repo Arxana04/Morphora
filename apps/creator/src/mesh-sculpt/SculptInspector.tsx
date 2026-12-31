@@ -450,7 +450,7 @@ export const SculptInspector: React.FC = () => {
                 ))}
               </div>
               <div className="grid grid-cols-3 gap-1 text-[10px]">
-                <button type="button" onClick={() => setCameraProjection(cameraProjection === 'perspective' ? 'orthographic' : 'perspective')} className="py-1 rounded border border-[#2A2638] bg-[#07060b] cursor-pointer">
+                <button type="button" onClick={() => setCameraProjection(cameraProjection === 'perspective' ? 'orthographic' : 'perspective', { persist: false })} className="py-1 rounded border border-[#2A2638] bg-[#07060b] cursor-pointer">
                   {cameraProjection === 'perspective' ? 'Persp' : 'Ortho'}
                 </button>
                 <button type="button" onClick={() => s.triggerCamera({ kind: 'focusSelected' })} disabled={s.selectedVertexCount === 0} className="py-1 rounded border border-[#2A2638] bg-[#07060b] disabled:opacity-40 cursor-pointer">
