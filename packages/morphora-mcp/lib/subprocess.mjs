@@ -42,11 +42,20 @@ export function runCli(command, args, { cwd, timeout, signal, maxOutput = 4 * 10
       if (failure) return;
       failure = Error(reason);
       kill('SIGTERM');
-      escalation = setTimeout(() => kill('SIGKILL'), 1500);
+      escalation = setTimeout(() => {
+        kill('SIGKILL');
+        // An escaped descendant can keep inherited pipe descriptors open.
+        child.stdout.destroy();
+        child.stderr.destroy();
+        child.unref();
+        finish(null);
+      }, 1500);
     }
     const cancel = () => stop('Local command cancelled.');
     signal?.addEventListener('abort', cancel, { once: true });
     const timer = setTimeout(() => stop('Local command timed out.'), timeout);
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
     child.stdout.on('data', data => {
       if (failure) return;
       stdout += data;
@@ -54,7 +63,9 @@ export function runCli(command, args, { cwd, timeout, signal, maxOutput = 4 * 10
     });
     child.stderr.on('data', data => { stderr = (stderr + data).slice(-8000); });
     child.on('error', () => stop('Local command could not start.'));
-    child.once('close', code => {
+    child.once('close', finish);
+    function finish(code) {
+      child.removeListener('close', finish);
       clearTimeout(timer);
       clearTimeout(escalation);
       signal?.removeEventListener('abort', cancel);
@@ -62,6 +73,6 @@ export function runCli(command, args, { cwd, timeout, signal, maxOutput = 4 * 10
         if (group) kill('SIGKILL');
         reject(failure);
       } else resolve({ code, stdout, stderr });
-    });
+    }
   });
 }

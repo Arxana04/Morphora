@@ -7,5 +7,6 @@ export function discoverBridges(env?: Record<string, string | undefined>): Array
 export function discoverBridge(env?: Record<string, string | undefined>): { url: string; token: string };
 export function createBridgeClient(options?: {
   env?: Record<string, string | undefined>;
+  signal?: AbortSignal;
   fetchImpl?: typeof fetch;
 }): BridgeClient & { maintainSession(signal: AbortSignal): Promise<void> };

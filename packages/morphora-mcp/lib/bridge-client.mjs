@@ -85,7 +85,21 @@ export function discoverBridge(env = process.env) {
   return discoverBridges(env)[0];
 }
 
-export function createBridgeClient({ env = process.env, fetchImpl = globalThis.fetch } = {}) {
+export function createBridgeClient({ env = process.env, fetchImpl = globalThis.fetch, signal } = {}) {
+  // Bound both connection and body consumption, including on Node 18 without AbortSignal.any.
+  async function bounded(ms, operation) {
+    signal?.throwIfAborted();
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    const timer = setTimeout(cancel, ms);
+    signal?.addEventListener('abort', cancel, { once: true });
+    try { return await operation(controller.signal); }
+    finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
+    }
+  }
+
   /** @type {{ url: string; token: string } | null} */
   let preferred = null;
 
@@ -102,9 +116,16 @@ export function createBridgeClient({ env = process.env, fetchImpl = globalThis.f
     }
     for (const server of servers) {
       try {
-        const res = await fetchImpl(bridgeEndpoint(server.url, '/health'), { signal: AbortSignal.timeout(3000), redirect: 'error', headers: { [TOKEN_HEADER]: server.token } });
-        if (res.ok && (await res.json())?.browserConnected) return server;
+        const connected = await bounded(3000, async requestSignal => {
+          const res = await fetchImpl(bridgeEndpoint(server.url, '/health'), {
+            signal: requestSignal, redirect: 'error', headers: { [TOKEN_HEADER]: server.token },
+          });
+          if (!res.ok) { await res.body?.cancel(); return false; }
+          return (await res.json())?.browserConnected;
+        });
+        if (connected) return server;
       } catch {
+        signal?.throwIfAborted();
         // Not reachable: try the next one.
       }
     }
@@ -113,26 +134,22 @@ export function createBridgeClient({ env = process.env, fetchImpl = globalThis.f
 
   async function request(route, init = {}) {
     const { url, token } = await pickServer();
-    let response;
+    let response, body;
     try {
-      response = await fetchImpl(bridgeEndpoint(url, route), {
-        ...init,
-        signal: AbortSignal.timeout(route === '/command' ? 295000 : 30000),
-        redirect: 'error',
-        headers: { ...(init.headers ?? {}), [TOKEN_HEADER]: token },
+      body = await bounded(route === '/command' ? 295000 : 30000, async requestSignal => {
+        response = await fetchImpl(bridgeEndpoint(url, route), {
+          ...init,
+          signal: requestSignal,
+          redirect: 'error',
+          headers: { ...(init.headers ?? {}), [TOKEN_HEADER]: token },
+        });
+        return response.json();
       });
     } catch {
       preferred = null;
-      throw new BridgeUnavailableError(
-        'Cannot reach the local Morphora studio. Is pnpm dev:creator still running?',
-      );
-    }
-    const text = await response.text();
-    let body;
-    try {
-      body = text ? JSON.parse(text) : {};
-    } catch {
-      throw Error('Invalid studio response.');
+      signal?.throwIfAborted();
+      if (response) throw Error('Invalid studio response.');
+      throw new BridgeUnavailableError('Cannot reach the local Morphora studio. Is pnpm dev:creator still running?');
     }
     if (!response.ok) {
       preferred = null;

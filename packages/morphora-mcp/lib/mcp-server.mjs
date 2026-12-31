@@ -730,8 +730,8 @@ export function createMcpServer({ handlers = createToolHandlers(), onConnected, 
 /** Runs the server over stdio. Logs go to stderr; stdout carries only protocol messages. */
 export function runStdioServer({ input = process.stdin, output = process.stdout, server } = {}) {
   if (!server) {
-    const client = createBridgeClient();
     const session = new AbortController();
+    const client = createBridgeClient({ signal: session.signal });
     const stop = () => session.abort();
     if (input === process.stdin) {
       const shutdown = () => { stop(); input.destroy(); };

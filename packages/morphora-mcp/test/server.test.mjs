@@ -210,3 +210,52 @@ test('a failed write is not replayed and the bridge token is redacted', async ()
   await assert.rejects(client.command('save'), /redacted/);
   assert.equal(attempts, 1);
 });
+
+test('shutdown aborts pending bridge commands', async () => {
+  const session = new AbortController();
+  const client = createBridgeClient({
+    env: { MORPHORA_URL: 'http://localhost:5173', MORPHORA_TOKEN: 'test' },
+    signal: session.signal,
+    fetchImpl: async (_, { signal }) => {
+      session.abort();
+      signal.throwIfAborted();
+      throw Error('Request did not stop');
+    },
+  });
+  await assert.rejects(client.command('get_state'), { name: 'AbortError' });
+});
+
+test('invalid JSON clears the preferred studio without replaying the command', async t => {
+  const file = path.join(temp(t), 'agent.json');
+  fs.writeFileSync(file, JSON.stringify({ servers: [5173, 5174].map(port => ({ url: 'http://localhost:' + port, token: 'test' })) }));
+  let failed = false;
+  const client = createBridgeClient({
+    env: { MORPHORA_BRIDGE_FILE: file },
+    fetchImpl: async url => failed && url.port === '5173' ? new Response('bad gateway', { status: 502 })
+      : Response.json({ browserConnected: true, result: url.port }),
+  });
+  assert.equal(await client.command('get_state'), '5173');
+  failed = true;
+  await assert.rejects(client.command('save'), /Invalid studio/);
+  assert.equal(await client.command('get_state'), '5174');
+});
+
+test('split UTF-8 output survives subprocess streaming', async () => {
+  const code = 'process.stdout.write(Buffer.from([195])); setTimeout(()=>process.stdout.write(Buffer.from([169])), 50)';
+  const result = await runCli(process.execPath, ['-e', code], { timeout: 3000 });
+  assert.equal(result.stdout, 'é');
+});
+
+test('session cancellation during sheet upload prevents submission', async t => {
+  const { sheetHandlers } = await import('../lib/sheet-tools.mjs');
+  const session = new AbortController(), calls = [];
+  const tools = sheetHandlers({
+    signal: session.signal, tmpDir: temp(t), text: String,
+    client: { async command(name, args) { calls.push([name, args]); return { references: [] }; } },
+    draw: async () => ({ file: 'test.png' }),
+    uploadImage: async () => { session.abort(); return { blobId: 'unused' }; },
+  });
+  await assert.rejects(tools.morphora_generate_sheet({ sheet: 'master' }), { name: 'AbortError' });
+  assert.equal(calls.some(([name]) => name === 'sheet_submit'), false);
+  assert.deepEqual(calls.at(-1), ['sheet_job', { sheet: 'master', done: true }]);
+});

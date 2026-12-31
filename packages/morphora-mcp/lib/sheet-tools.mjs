@@ -68,14 +68,16 @@ export function sheetHandlers({ client, uploadImage, text, tmpDir, signal, draw 
         const { file, seconds } = await draw({ prompt: task.prompt, references, folder, signal: halt.signal });
         await report(false);
         if (halt.signal.aborted) throw new Error('The user stopped this picture in the studio. Do not start it again unless they ask.');
-        const result = await submit({ sheet: id, ...(await uploadImage(file, true)), source: 'Drawn with Antigravity' });
+        const uploaded = await uploadImage(file, true);
+        halt.signal.throwIfAborted();
+        const result = await submit({ sheet: id, ...uploaded, source: 'Drawn with Antigravity' });
         const picture = readLiveFile(file, 15 * 1024 * 1024), type = /png$/i.test(file) ? 'image/png' : /webp$/i.test(file) ? 'image/webp' : 'image/jpeg';
         return [{ type: 'image', data: picture.toString('base64'), mimeType: type }, text({ ...result, seconds })];
       } finally {
         signal?.removeEventListener('abort', stop);
         clearInterval(watch);
-        if (folder) fs.rmSync(folder, { recursive: true, force: true });
-        await report(true);
+        try { if (folder) fs.rmSync(folder, { recursive: true, force: true }); }
+        finally { await report(true); }
       }
     },
   };
