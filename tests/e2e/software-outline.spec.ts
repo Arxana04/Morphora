@@ -107,4 +107,3 @@ for (const gender of ['male', 'female'] as const) test(`software outline scores 
   }
 });
   
-await expect.poll(async () => { const actual = await canvasHeight(); if (actual !== size) await page.setViewportSize({ width: 1600, height: viewportHeight += size - actual }); return actual;
