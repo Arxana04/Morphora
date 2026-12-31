@@ -37,6 +37,19 @@ describe('creator character storage (localStorage fallback)', () => {
     expect(await listSavedCharacters()).toHaveLength(2);
   });
 
+  it.each([
+    ['64 letters', 'A'.repeat(64), `${'A'.repeat(57)} (Copy)`],
+    ['58 letters', 'A'.repeat(58), `${'A'.repeat(57)} (Copy)`],
+    ['57 letters, which still fits', 'A'.repeat(57), `${'A'.repeat(57)} (Copy)`],
+    ['an emoji on the cut', `${'A'.repeat(56)}😀${'B'.repeat(6)}`, `${'A'.repeat(56)} (Copy)`],
+    ['a space on the cut', `${'A'.repeat(56)} ${'B'.repeat(7)}`, `${'A'.repeat(56)} (Copy)`],
+  ])('duplicates a character with a long name: %s', async (_case, name, expected) => {
+    const saved = await saveCharacterRecord({ ...createDefaultCharacterConfig('male', 'male_lean'), name });
+    const copy = await duplicateCharacterRecord(saved.id);
+    expect(copy?.config.name).toBe(expected);
+    expect(await listSavedCharacters()).toHaveLength(2);
+  });
+
   it('skips corrupt rows instead of crashing the library view', async () => {
     const good = await saveCharacterRecord(createDefaultCharacterConfig('male', 'male_lean'));
     const stored = JSON.parse(localStorage.getItem(FALLBACK_KEY)!);
@@ -152,6 +165,23 @@ describe('creator character storage (IndexedDB quota & recovery)', () => {
     expect(idb.size).toBe(0);
     expect(localStorage.getItem(FALLBACK_KEY)).toBeNull();
     expect(await listSavedCharacters()).toEqual([]);
+  });
+
+  it('reports a database that will not open instead of an empty library', async () => {
+    vi.stubGlobal('indexedDB', {
+      open: () => {
+        const req: { error: Error; onerror: (() => void) | null } = { error: new Error('Database is damaged'), onerror: null };
+        queueMicrotask(() => req.onerror?.());
+        return req;
+      },
+    });
+    await expect(listSavedCharacters()).rejects.toThrow('Database is damaged');
+    await expect(deleteCharacterRecord('mira')).rejects.toThrow('Database is damaged');
+
+    // Characters saved to the fallback stay available.
+    const saved = await saveCharacterRecord(createDefaultCharacterConfig('female', 'female_slim'));
+    expect((await listSavedCharacters()).map((r) => r.id)).toEqual([saved.id]);
+    await expect(deleteCharacterRecord(saved.id)).resolves.toBeUndefined();
   });
 
   it('recovers stranded localStorage records, keeps the newer copy, and deletes from both stores', async () => {
