@@ -73,7 +73,7 @@ export function fitSheetClothes(assembler:CharacterAssembler,design:OutfitDesign
   const mounted:Shapes={};
   for(const [i,name] of names.entries()){
     const mesh=root.getObjectByName(name);
-    if(mesh&&'geometry' in mesh&&mesh.visible)mounted[parts[i]!]=mesh.geometry as BufferGeometry;
+    if(mesh && 'geometry' in mesh && mesh.visible)mounted[parts[i]!]=mesh.geometry as BufferGeometry;
   }
   if(!mounted.top||!mounted.bottom||!mounted.shoes||!!mounted.inner!==!!design.top.innerColor||
       !!mounted.sash!==!!design.top.sashColor)return;

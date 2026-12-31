@@ -323,7 +323,7 @@ it('mounts independent goggles against the evaluated hair and persists their con
     expect(mount.getObjectsByProperty('isMesh',true).length).toBeGreaterThan(0);
     expect(mount.visible).toBe(true);
     root.updateMatrixWorld(true);
-    const frame=mount.getObjectsByProperty('isMesh',true).find(o=>o instanceof T.Mesh&&/frame/i.test(o.material.name));
+    const frame=mount.getObjectsByProperty('isMesh',true).find(o=>o instanceof T.Mesh && /frame/i.test(o.material.name));
     expect(frame).toBeDefined();
     const center=new T.Box3().setFromObject(frame!,true).getCenter(new T.Vector3());
     const contact=new T.Vector3().fromArray(mount.userData.hairContact.point);

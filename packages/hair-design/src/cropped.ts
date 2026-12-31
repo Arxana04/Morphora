@@ -57,7 +57,6 @@ function courses(base:UniversalHairDesign,field:HairField,line:HairlineDefinitio
       const tangent=up.multiplyScalar(1-down*(boundary?1.65:1.45))
         .addScaledVector(rear,side<50?.42:1.15)
         .addScaledVector(lateral,fan*1.62+.14*noise).normalize();
-      const root=field.scalp(n,.001);
       const tip=row===0?tips.get(i):undefined;
       if(tip)tangent.set(0,-1,0).addScaledVector(n,n.y).addScaledVector(lateral,.28*Math.sign(a)).normalize();
       const sideburn=boundary&&side>57&&side<73;

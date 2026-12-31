@@ -1787,7 +1787,7 @@ function freezeCrownSkin(asset:AcquiredAssetInstance){
   scene.updateMatrixWorld(true);
   scene.traverse(node=>{
     if(node instanceof THREE.SkinnedMesh)skins.push(node);
-    if(node instanceof THREE.Bone&&!(node.parent instanceof THREE.Bone))roots.push(node);
+    if(node instanceof THREE.Bone && !(node.parent instanceof THREE.Bone))roots.push(node);
   });
   if(!skins.length)return;
   const owned=ownedGeometry(asset);
