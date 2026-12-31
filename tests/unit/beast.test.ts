@@ -61,6 +61,7 @@ it.each([
   ['low, at the smallest height', { width: 900, height: 400 }, 1.3],
 ])('shows the whole Beast in a %s viewport', (_case, viewport, height) => {
   const zoom = beastZoom(viewport, height);
+  expect(zoom).toBeGreaterThan(0);
   // The mesh is 0.65 times as wide as it is tall.
   expect(viewport.height / zoom).toBeGreaterThan(height);
   expect(viewport.width / zoom).toBeGreaterThan(height * 0.65);
