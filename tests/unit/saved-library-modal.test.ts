@@ -142,6 +142,26 @@ describe('Saved Characters: failed actions', () => {
     expect(container.textContent).toContain(EMPTY);
   });
 
+  it('leaves Escape to the dialog as soon as the deleted character is gone', async () => {
+    const pressEscape = async () => {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      await act(async () => { document.body.dispatchEvent(event); });
+      return event;
+    };
+    await click('Delete Mira');
+    expect((await pressEscape()).defaultPrevented).toBe(true);
+
+    // The list is still being read again after the delete.
+    let finish!: (records: []) => void;
+    vi.mocked(db.listSavedCharacters).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    await click('Delete Mira');
+    await click('Delete');
+    expect(container.textContent).toContain(EMPTY);
+    expect((await pressEscape()).defaultPrevented).toBe(false);
+    await act(async () => finish([]));
+    expect(alertText()).toBeNull();
+  });
+
   it('removes a deleted character even when the list cannot be read again', async () => {
     vi.stubGlobal('indexedDB', {
       open: () => {

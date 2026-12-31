@@ -178,8 +178,10 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
       setReturnFocusId(id);
       setActionError(null);
     };
+// A deleted character leaves the list before the delete has finished. Escape then belongs to the dialog again.
+const questionShown = savedCharacters.some((rec) => rec.id === confirmingId);
 useEffect(() => {
-  if (!confirmingId) return;
+  if (!confirmingId || !questionShown) return;
   const onEscape = (e: KeyboardEvent) => {
     if (e.key !== 'Escape') return;
     e.preventDefault();
@@ -188,7 +190,7 @@ useEffect(() => {
   };
   window.addEventListener('keydown', onEscape, true);
   return () => window.removeEventListener('keydown', onEscape, true);
-}, [confirmingId]);
+}, [confirmingId, questionShown]);
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredCharacters = normalizedQuery
     ? savedCharacters.filter((rec) => rec.config.name.toLowerCase().includes(normalizedQuery))
