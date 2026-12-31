@@ -127,7 +127,7 @@ export function sweepUniversalLock(
       controlPts[0]!.copy(att.point);
       for (let i = 1; i < controlPts.length; i++) {
         const f = i / Math.max(1, controlPts.length - 1);
-        controlPts[i]!.addScaledVector(shift, lerp(0.85, 0.25, f));
+        controlPts[i]!.addScaledVector(shift, lock.id.startsWith('crop_') ? 1 : lerp(0.85, 0.25, f));
       }
     }
   }
@@ -257,7 +257,7 @@ export function sweepUniversalLock(
 
       // Break up continuous forehead highlight band using per-lock normal micro-tilt and UV offset
       stylizedMassNormal(field, p, massN);
-      const blendAmt = lerp(0.58, 0.28, smoothstep(f.t, 0.2, 0.92));
+      const blendAmt = lock.id.startsWith("crop_") ? .74 : lerp(0.58, 0.28, smoothstep(f.t, 0.2, 0.92));
       const finalN = geoN.clone().lerp(massN, blendAmt).normalize();
       if (finalN.dot(geoN) < 0.38) {
         finalN.addScaledVector(geoN, 0.38 - finalN.dot(geoN)).normalize();
@@ -271,7 +271,7 @@ export function sweepUniversalLock(
       );
 
       // Consistent outward winding matching V1 hairInk/cel shader expectations
-      out.vertex(p, finalN, ink, ((seed * 3.17) % 1) + rx * 0.09, f.t, flex, lock.layerDepth, regionIdNum, glint);
+      out.vertex(p, finalN, ink, ((seed * 3.17) % 1) + rx * 0.09, f.t, flex, lock.layerDepth, regionIdNum, glint*Math.min(1,mat.highlightIntensity/.35));
     }
   }
 

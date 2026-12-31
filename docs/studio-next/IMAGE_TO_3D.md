@@ -228,3 +228,80 @@ without knowing which version made them.
 | Preference, benchmark B | Chosen over the current version in at least 80% of pairs |
 
 Results are published for all characters, including failures.
+
+## Editable photo hair
+
+Read My Image in the editable workspace runs the photo reader in
+`photo/photoCharacter.ts`. The legacy `patchFrom` path reduces hair to the
+nearest cut and its controls. The earlier reference path kept explicit locks
+but bypassed the construction planner and skipped rendered hair fitting.
+
+The reader now keeps view-aligned silhouettes and flow measurements.
+`reconstructPhotoHair` passes these to `reconstructHairFromViews`, which
+supplies measured locks and bundles to `planHairConstruction` before proxy
+refinement. The planner records regional sources, revisions and digests.
+Only the normalized mask and observations are stored in the design. The
+original photo is unnecessary for reload. Unseen roots and rear layers in
+a single portrait are estimates. A front view cannot establish a hidden tie.
+Choosing a preset explicitly still invokes the fast path.
+
+Apply to My Character suppresses the legacy cut, clears the competing hair
+slot and mounts the generated design through the existing assembler. It checks
+the active mesh identifier. With refinement enabled, the camera compares
+the rendered silhouette and visible ends, retaining edits only when the
+overall hair error improves without losing front or available rear overlap.
+The existing photo rules remain the acceptance test. Structural confidence
+and proxy overlap are estimates, never approval.
+
+The Hair panel can save, reopen, edit or remove the design. Regenerate from
+reference is an explicit new solve from stored measurements with a new seed
+and identity. A calibrated hull still requires the sheet workflow. The
+character document is the editable source. Standard GLB carries the fitted
+mesh and skeleton. Runtime hair response requires Morphora's hair driver,
+bind data and collision updates in the host application.
+
+Where an open jacket exposes a distinct inner colour, Outfit Design emits
+separate skinned L1 and L2 garments. Hiding L2 recomputes skin coverage.
+Footwear and bottoms have separate removal controls. The crown detector
+currently supports paired amber lenses on Anya V2. It equips the compatible
+registry accessory and records the hair dependency. The assembler recomputes
+its resting contact on each hair rebuild and the head bone drives it in
+motion. It does not simulate individual strands against the strap. General
+hair ornaments and additional arbitrary clothing layers remain unverified.
+
+### Reproducing the review
+
+Run `pnpm build:packages` and `node scripts/hair-catalog.mjs` to regenerate
+the measured profiles. Source assets are read only. Profile extraction checks
+neutral template transfer and index counts. This does not certify asset fit.
+
+After building the apps, set `HAIR_PROOF` to an existing empty directory and run
+`pnpm test:e2e tests/e2e/photo-plan.spec.ts --project=app --workers=1`.
+The test overlays each authored hair projection on a drawn portrait, uploads
+only the front image under the same filename, applies it and downloads the
+construction document and GLB. It compares head-local depth projections
+of exported UniversalHair and original geometry using a shared spherical
+occluder. Each comparison shows the original above the reconstruction in
+front, right and rear order. The JSON scores measure intersection over union
+of visible pixels. The novel drawing has no ground-truth mesh. A successful
+interaction test does not establish a visual match.
+
+### Single-portrait benchmark
+
+These are offline pixel-reader measurements on the exported mesh. The
+three columns report visible silhouette IoU as a percentage.
+
+| Reference | Selected family | Front | Right | Rear |
+|---|---|---:|---:|---:|
+| Alex V2 | windswept | 58.6 | 76.0 | 74.9 |
+| Iris | wolfcut | 66.5 | 58.2 | 73.9 |
+| Gaby | custom | 66.3 | 54.2 | 75.4 |
+| Luffy | shortSpiky | 62.4 | 70.3 | 76.9 |
+
+These are draft reconstructions. The front view alone did not recover
+Gaby's hidden tie. The fringe on Alex V2 differs from the authored sweep,
+and Iris loses the separation of her long layers in profile. Multi-view
+sheet fitting is a separate test. The six-view Gaby proxy measured
+83.2%, 83.4%, 80.3%, 82.0%, 83.1% and 83.3% in sheet order.
+The opposed front and rear masks disagree on 218 pixels under the fixed
+calibration. Their weaker IoU is bounded above by 87.77% in that model.

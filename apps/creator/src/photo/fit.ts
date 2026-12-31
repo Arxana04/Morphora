@@ -1,5 +1,7 @@
 // Refines the first guess by looking: render the character, measure it like the
 // picture, change a setting and keep it only if the difference got smaller.
+import {hairlineDistances,projectHair,silhouetteOverlap,improvesHair} from '@character-studio/character-assembler';
+import type { UniversalHairDesign } from '@character-studio/shared-types';
 import * as THREE from 'three';
 import { hairControls, hairPreset, isAdultTemplate, type CharacterConfig, type HairControl, type HairDesign } from '@character-studio/shared-types';
 import type { CharacterAssembler, CharacterInstance } from '@character-studio/character-assembler';
@@ -429,7 +431,7 @@ export async function scoreCharacter(goal: FitGoal, models: PhotoModels): Promis
   });
 }
 
-export async function fitCharacter(goal: FitGoal, first: PhotoPatch, models: PhotoModels, { seconds = 20, progress }: { seconds?: number; progress?: (text: string) => void } = {}): Promise<{ patch: PhotoPatch; shape: BodyShape | null; report: FitReport }> {
+export async function fitCharacter(goal: FitGoal, first: PhotoPatch, models: PhotoModels, { seconds = 20, progress, preserveHair = false }: { seconds?: number; preserveHair?: boolean; progress?: (text: string) => void } = {}): Promise<{ patch: PhotoPatch; shape: BodyShape | null; report: FitReport; fittedHair?: UniversalHairDesign }> {
   const assembler = await getCreatorAssembler() as Tailor;
   const instance = assembler.getInstance();
   if (!instance) throw new Error('Load a character first.');
@@ -449,7 +451,7 @@ export async function fitCharacter(goal: FitGoal, first: PhotoPatch, models: Pho
   try {
     return await still(instance, async () => {
       // A long fringe would hide the very face that places everything else.
-      showFace(session, true);
+      if (!preserveHair) showFace(session, true);
       let seen = mirror.start();
       if (!seen && goal.measured && canApply('faceDesign') && assembler.setFaceDesign) {
         // After a round of fitting the face can look like nothing the readers know. The one first read did not.
@@ -458,33 +460,44 @@ export async function fitCharacter(goal: FitGoal, first: PhotoPatch, models: Pho
       }
       if (!seen) {
         assembler.setFaceDesign?.(session.patch.faceDesign as FaceDesign);
-        showFace(session, false);
+        if (!preserveHair) showFace(session, false);
         report.notes.push('The face of the character could not be measured, so the first guess was kept.');
         return { patch: first, shape: null, report };
       }
       report.view = await findTurn(mirror, goal);
       if (canApply('faceDesign')) assembler.setFaceDesign?.(session.patch.faceDesign as FaceDesign);
-      showFace(session, false);
+      if (!preserveHair) showFace(session, false);
       await cutClothes(session);
       const { before, after, side } = await shapeBody(session);
       mirror.renew();
       mirror.stage.turn = report.view;
-      showFace(session, true);
+      if (!preserveHair) showFace(session, true);
       await shapeFace(session);
       mirror.findFace();
-      showFace(session, false);
-      await shapeHair(session);
-      await matchColors(session);
+      if (!preserveHair) showFace(session, false);
+      if (!preserveHair) await shapeHair(session);
+      const original=config.appearance.universalHairDesign;
+      let fittedHair:UniversalHairDesign|undefined;
+      if(preserveHair && original?.construction){
+        if(!original.cropFit && !original.reconstruction && !original.bundles.length && goal.hasHair){
+          await shapeHair(session,true);
+          const converted=assembler.transferPhotoCut(session.patch.hairDesign,original);
+          assembler.setUniversalHairDesign(converted);
+          fittedHair=await fitPlannedHair(session,converted,original);
+        }else fittedHair=original;
+      }
+      await matchColors(preserveHair ? {...session, goal:{...goal, hasHair:false}} : session);
       await matchClothes(session, after);
       mirror.renew();
       await pause();
       report.scores = { before, after: mirror.score(report.view, after, side) };
-      return { patch: session.patch, shape: session.shape, report };
+      return { patch: session.patch, shape: session.shape, report, fittedHair };
     });
   } catch (error) {
     // Trials live only in the viewport. Put back what the character really is.
     const now = useCreatorStore.getState().config;
     if (assembler.getInstance() === instance) {
+      if (now.appearance.universalHairDesign && !changed()) assembler.setUniversalHairDesign(now.appearance.universalHairDesign);
       if (now.appearance.hairDesign) assembler.setHairDesign(now.appearance.hairDesign);
       if (canApply('faceDesign')) assembler.setFaceDesign?.((now.appearance as { faceDesign?: FaceDesign }).faceDesign);
       assembler.setSkinTone(now.appearance.skinTone);
@@ -652,7 +665,95 @@ function likeStyles({ style, sideLength, backLength }: HairDesign): HairDesign['
   const long = Math.max(sideLength, backLength) > 24;
   return ((long ? ['long', 'hime', 'wolf'] : ['layered', 'tousled', 'wolf', 'bob']) as HairDesign['style'][]).filter((s) => s !== style);
 }
-async function shapeHair({ goal, assembler, mirror, patch, report, until, check, progress }: Session): Promise<void> {
+/** Score the mounted hair on the same fixed head frame for every trial.
+ * Change one region at a time and keep the original if either view regresses. */
+async function fitPlannedHair({goal,assembler,mirror,report,until,check,progress}:Session,original:UniversalHairDesign,alternative?:UniversalHairDesign){
+  const start=goal.hasHair?mirror.look():null;
+  if(!start) return original;
+  progress?.('Comparing reconstructed locks on your character');
+  const stop=until(0.35),turn=mirror.stage.turn;
+  let rear:FaceFrame|null=null;
+  if(goal.back){
+    mirror.stage.turn={yaw:0,pitch:0};
+    rear=mirror.look()?.frame??null;
+    mirror.stage.turn=turn;
+  }
+  const evaluate=()=>{
+    const mask=mirror.hairMask();
+    const grid=hairGrid(mask,SIZE,SIZE,start.frame);
+    const shape=measureHair(mask,SIZE,SIZE,start.frame,start.lab);
+    let back=1;
+    if(rear&&goal.back){
+      mirror.stage.turn={yaw:0,pitch:0};
+      try {back=overlap(goal.back.grid,hairGrid(mirror.hairMask(true),SIZE,SIZE,rear));}
+      finally {mirror.stage.turn=turn;}
+    }
+    return {front:overlap(goal.grid,grid),back,shape,error:hairError(goal,{grid,shape})+0.7*(1-back)};
+  };
+  const first=evaluate();
+  const row=(name:string,s:typeof first)=>({name,error:s.error,views:rear?{front:s.front,back:s.back}:{front:s.front} as Record<string,number>});
+  const candidates=[row('Fitted original transfer',first)];
+  if(original.transfer){
+    assembler.previewPhotoCut(original.transfer.source);
+    const baseline=evaluate();
+    assembler.setUniversalHairDesign(original);
+    candidates.push(row('Fitted original',baseline));
+    if(first.front+0.005<baseline.front || first.back+0.005<baseline.back || first.error>baseline.error+0.005)
+      throw new Error('Geometry transfer failed the rendered comparison');
+  }
+  let best=first,design=original,selected=candidates[0]!.name;
+  const trial=(candidate:UniversalHairDesign,name='Refinement '+candidates.length)=>{
+    check();
+    assembler.setUniversalHairDesign(candidate);
+    const score=evaluate();
+    const measured=row(name,score);
+    candidates.push(measured);
+    if(improvesHair(measured,row(selected,best))){
+      selected=name;
+      best=score;
+      design=candidate;
+    } else assembler.setUniversalHairDesign(design);
+  };
+  if(alternative)trial(alternative,'Reference draft');
+  const proposal=assembler.refinePlannedHair(design);
+  if(proposal!==design) trial(proposal);
+  for(let pass=0;pass<2;pass++){
+    const previous=best;
+    const fringe=goal.shape.fringe.flatMap((v,i)=>{
+      const seen=best.shape.fringe[i];
+      return v!=null&&seen!=null?[seen-v]:[];
+    });
+    const regions:[string,number][]=[
+      ['frontFringe',goal.frontal&&fringe.length?fringe.reduce((s,v)=>s+v,0)/fringe.length:0],
+      ['rightSide',goal.shape.drop[0]-best.shape.drop[0]],
+      ['leftSide',goal.shape.drop[1]-best.shape.drop[1]],
+      ['upperRear',rear?1-best.back:0],
+    ];
+    for(const [region,error] of regions.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))){
+      if(stop()||Math.abs(error)<0.025) break;
+      if(!design.locks.some(l=>l.regionId===region)) continue;
+      for(const direction of [1,-1]){
+        const candidate=structuredClone(design);
+        const delta=Math.sign(error)*direction*Math.min(0.014,Math.abs(error)*0.055)/(pass+1);
+        for(const l of candidate.locks) if(l.regionId===region) l.controlPoints.forEach((p,i,path)=>{
+          p[1]-=delta*(i/(path.length-1))**2;
+        });
+        trial(candidate);
+        if(design===candidate||stop()) break;
+      }
+      await pause();
+      check();
+    }
+    if(previous===best) break;
+  }
+  report.hairOverlap=[two(first.front),two(best.front)];
+  if(rear) report.backHair=[two(first.back),two(best.back)];
+  report.notes.push('Compared editable hair on the mounted head. Hidden layers and attachment still need review.');
+  return {...design,comparison:{space:'studio' as const,selected,candidates}};
+}
+
+async function shapeHair({ goal, assembler, mirror, patch, report, until, check, progress }: Session,preview=false): Promise<void> {
+  const put=(d:HairDesign)=>preview?assembler.previewPhotoCut(d):assembler.setHairDesign(d);
   const start = goal.hasHair ? mirror.look() : null;
   if (!start) return;
   progress?.('Fitting the hair');
@@ -722,7 +823,7 @@ async function shapeHair({ goal, assembler, mirror, patch, report, until, check,
   const overlapBefore = laid(see().grid).overlap, backBefore = rear && laidBehind!(seeBack()).overlap;
   const less = ({ overlap, price }: { overlap: number; price: number }) => 1 - overlap + price;
   const error = ({ shaped, initial, keys }: Cut) => async (v: Record<string, number>) => {
-    assembler.setHairDesign(shaped(v));
+    put(shaped(v));
     if (++count % 3 === 0) await pause();
     // Far from the first guess needs a clear gain.
     const drift = keys.reduce((s, k) => s + Math.abs(v[k]! - initial[k]!) / (hairControls[k].max - hairControls[k].min), 0);
@@ -786,7 +887,7 @@ async function shapeHair({ goal, assembler, mirror, patch, report, until, check,
   const result = await descend(winner.values, winner.cut.knobs, error(winner.cut), { stop }, 0.001);
   check();
   patch.hairDesign = { ...winner.cut.shaped(result.values), ...(goal.frontal && !cropped && looseTop(goal.grid) ? { ahoge: 1 } : {}) };
-  assembler.setHairDesign(patch.hairDesign);
+  put(patch.hairDesign);
   report.hairOverlap = [two(overlapBefore), two(laid(see().grid).overlap)];
   if (rear) report.backHair = [two(backBefore!), two(laidBehind!(seeBack()).overlap)];
 }
@@ -822,7 +923,11 @@ async function shapeFace({ goal, assembler, mirror, patch, config, report, until
   };
   const wait = breathe(), put = (values: Record<string, number>) => assembler.setFaceDesign!({ ...design, ...values }, { refit: false });
   // Both faces are read by the same detector, so a modeled face can follow every point it finds.
-  const knobs = (goal.photo ? [...SURFACE, ...FEATURES] : SURFACE).flatMap((key) => (typeof design[key] === 'number' ? [{ key, start: design[key] }] : []));
+  const traced=design.chinFlatness!=null || design.chinTaper!=null;
+  const contourKeys=['jawWidth','chinWidth','chinLength','cheekWidth','mouthWidth','mouthCurve','lipFullness'];
+  // Preserve paired portrait measurements through both numerical passes.
+  const angular=design.eyeStyle==='angular_portrait';
+  const knobs = (goal.photo ? [...SURFACE, ...FEATURES] : SURFACE).filter(key=>(!angular||!/^eye|^brow/.test(key))&&(!traced||!contourKeys.includes(key))).flatMap((key) => (typeof design[key] === 'number' ? [{ key, start: design[key] }] : []));
   const fit = await fitFace(goal.portrait, knobs, async (values) => {
     put(values);
     await wait();
@@ -832,7 +937,7 @@ async function shapeFace({ goal, assembler, mirror, patch, config, report, until
   check();
   if (fit) design = { ...design, ...fit.values };
   const { jaw } = goal, now = jaw && mirror.findFace();
-  if (jaw && now) {
+  if (jaw && now && !traced) {
     const keys = ['chinLength', 'jawWidth', 'chinWidth'].filter((k) => typeof design[k] === 'number');
     const error = async (values: Record<string, number>) => {
       put(values);
@@ -851,7 +956,7 @@ async function shapeFace({ goal, assembler, mirror, patch, config, report, until
   }
   put({});
   const seen = goal.drawn && mirror.look();
-  if (goal.drawn && seen) {
+  if (goal.drawn && seen && !angular) {
     // The head stays where it is, so its frame is found once and no trial depends on the detector.
     const frame = drawnFrame(seen.points, goal.jaw && mirror.jaw(seen.points)), colors = { skin: seen.skin, iris: goal.iris };
     const start = Object.fromEntries(Object.keys(PAINT).map((key) => [key, (design[key] as number | undefined) ?? 0]));
@@ -1030,4 +1135,68 @@ async function matchClothes({ goal, assembler, mirror, patch, config, report, ch
   }
   check();
   patch.outfitDesign = dressed(colors);
+}
+
+/** Compare the mounted buffers even when offline landmark models cannot start
+ * Mirror. Projection uses the same fixed occluder for all candidates. */
+export function compareMountedHair(assembler:CharacterAssembler,design:UniversalHairDesign){
+  const instance=assembler.getInstance();
+  const mesh=instance?.object3D.getObjectByName('UniversalHair');
+  const evidence=design.construction?.observations.filter(o=>o.mask);
+  if(!instance||!(mesh instanceof THREE.Mesh)||!evidence?.length)return design;
+  const frame:FaceFrame={x:48,y:40.32,unit:19.2,roll:0,turn:0,method:'skin area',eyes:[],width:34,confidence:1};
+  const lab=new Float32Array(96*96*3);
+  const measure=(mask:Uint8Array)=>({shape:measureHair(mask,96,96,frame,lab),grid:hairGrid(mask,96,96,frame)});
+  const references=evidence.map(o=>{
+    const mask=Uint8Array.from({length:9216},(_,k)=>(parseInt(o.mask![k>>2]!,16)>>(3-k%4))&1);
+    return {view:o.view,mask,target:o.view==='front'?measure(mask):null};
+  });
+  const candidates:NonNullable<UniversalHairDesign['comparison']>['candidates']=[];
+  const score=(name:string)=>{
+    instance.hair.reset();
+    const views:Record<string,number>={};
+    let cost=0;
+    for(const {view,mask,target} of references){
+      const actual=projectHair(mesh.geometry,view,96,true).mask;
+      const value=silhouetteOverlap(mask,actual);
+      views[view]=value;
+      cost+=target?hairError({...target,frontal:true},measure(actual)):1-value;
+    }
+    const trace=evidence.find(o=>o.view==='front')?.shape?.skinBoundary;
+    const boundary=trace?hairlineDistances(projectHair(mesh.geometry,'front',96,true).mask,trace):undefined;
+    const row: (typeof candidates)[number] = {name,views,error:cost/references.length,boundary};
+    candidates.push(row);
+    return row;
+  };
+  const source=evidence.find(o=>o.view==='front')?.recognized;
+  const initial=score(design.comparison?.selected??'Spatial reconstruction');
+  let selected=initial, winner=design;
+  // A growth preset cannot preserve measured attachment paths.
+  if(source && !design.bundles.length && !evidence.some(o=>o.ambiguousTie)){
+    try{
+      assembler.previewPhotoCut(source);
+      const original=score('Original growth');
+      const native=assembler.transferPhotoCut(source,design);
+      assembler.setUniversalHairDesign(native);
+      const converted=score('Exact transfer');
+      if(Math.abs(original.error-converted.error)>1e-6)throw new Error('Transfer changed the fitted hairstyle');
+      if(design.cropFit && initial.boundary){
+        converted.reason='Growth transfer lacks measured crop roots';
+        const refined=assembler.refineCrop?.(design);
+        if(refined && refined!==design){
+          assembler.setUniversalHairDesign(refined);
+          const trial=score('Fitted crop');
+          if(improvesHair(trial,initial) && (trial.boundary?.forehead??1)<=(initial.boundary.forehead??0)+.005){
+            winner=refined;
+            selected=trial;
+          }
+        }
+      }else if(design.bundles.length&&source.style!=='ponytail'&&source.style!=='twinTails'){
+        for(const row of candidates.slice(1))row.reason='Missing observed tie';
+      }else if(!improvesHair(initial,converted)){
+        winner=native;selected=converted;
+      }
+    }finally{assembler.setUniversalHairDesign(winner);}
+  }
+  return {...winner,comparison:{space:'mounted projection' as const,selected:selected.name,candidates}};
 }

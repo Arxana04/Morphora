@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {cropFill} from './cropped.js';
 import type { HairLockDefinition, HairMaterialDefinition, UniversalHairDesign } from '@character-studio/shared-types';
 import { buildBundleLocks, type BundleTieBand } from './bundle.js';
 import { direction, type HairField } from './field.js';
@@ -14,6 +15,8 @@ import {
   type UniversalMesher,
 } from './universalLock.js';
 
+import {editedGrowth} from './transfer.js';
+import {buildHair} from './index.js';
 const V = T.Vector3;
 const { clamp, lerp, smoothstep } = T.MathUtils;
 const RAD = Math.PI / 180;
@@ -90,7 +93,7 @@ function buildCrownMass(
   field: HairField,
   design: UniversalHairDesign,
 ): void {
-  const cols = 64;
+  const cols = design.cropFit?96:64;
   const rows = 18;
   const base = out.count;
   const p = new V();
@@ -108,9 +111,13 @@ function buildCrownMass(
       // Keep the continuous mass strictly underneath sculpted locks as a subtle anti-gap backing
       // (previously 0.014m, which swallowed crown & temple locks and looked like a smooth bald cap).
       const lift = r === rows
-        ? -0.0015
-        : 0.0015 + design.crownMassThickness * 0.32 * Math.sqrt(smoothstep(el - lineEl, -0.04, 0.58));
-      field.scalp(direction(az, el, n), lift, p);
+        ? (design.cropFit?.lift ? .0006 : -.0015)
+        : 0.0015 + design.crownMassThickness * (design.cropFit?.lift ? .53 : .32) * Math.sqrt(smoothstep(el - lineEl, -0.04, 0.58));
+      const compact=design.cropFit;
+      const side=Math.abs(Math.sin(az));
+      const contour=(.0065+.001*side**2+.0015*Math.max(0,-Math.cos(az)))*(1-.32*Math.sin(Math.max(0,el))**4);
+      const backing=compact?.lift ? .0006+contour*smoothstep(el-lineEl,0,.32) : lift;
+      field.scalp(direction(az, el, n), backing, p);
       const shade = Math.min(1, design.material.shade) * smoothstep(v, 0.65, 0.96);
       ink.copy(baseCol).lerp(darkCol, shade);
       out.vertex(p, stylizedMassNormal(field, p, n), ink, (a / cols) * 6, 0.25 * v, 0);
@@ -418,6 +425,7 @@ function generateBundleCrownSweeps(
     }
   });
 
+  if (design.renderCrownTufts === false) return generated;
   // Two subtle compact upward-curved crown tufts break up the flat apex silhouette
   for (let k = 0; k < 2; k++) {
     const sign = k === 0 ? 1 : -1;
@@ -447,11 +455,11 @@ function generateBundleCrownSweeps(
  * Main Universal Hair Construction Engine V2 builder.
  * Derives native editable, animatable, exportable Three.js BufferGeometry from a UniversalHairDesign blueprint.
  */
-export function buildUniversalHair(
+function emitHair(
   design: UniversalHairDesign,
   field: HairField,
   options: { includeDecorative?: boolean } = {},
-): UniversalHairBuild {
+) {
   const includeDecorative = options.includeDecorative ?? true;
   const out = createUniversalMesher();
   const masses = evaluateMasses(design.masses);
@@ -466,7 +474,10 @@ export function buildUniversalHair(
   const tieBands: BundleTieBand[] = [];
 
   // 1. Expand regional fill locks (explicit locks remain primary constraints, never disabling fill)
-  resolvedLocks.push(...generateRegionLocks(design, field));
+  if (!design.reconstruction) {
+    const measured=design.locks.some(l=>l.id.startsWith('observed_frontFringe'));
+    resolvedLocks.push(...generateRegionLocks(design,field).filter(l=>!measured||l.regionId!=='frontFringe'));
+  }
 
   // 1b. For gathered/tied region-driven hairstyles, generate combed sculpted locks sweeping
   //     across the crown, temples, sides and occipital scalp into the bundle tie attachment
@@ -485,8 +496,21 @@ export function buildUniversalHair(
   // 3. Add explicit authored locks
   for (const lock of design.locks) {
     if (!includeDecorative && lock.tier === 'decorative') continue;
+    if(design.referenceLine&&lock.root){
+      const a=lock.root.azDeg*Math.PI/180;
+      const before=evaluateHairline(design.referenceLine,a);
+      const shift=evaluateHairline(design.hairline,a)-before;
+      const weight=1-smoothstep(lock.root.elDeg*Math.PI/180-before,0,.65);
+      if(weight>0&&Math.abs(shift)>1e-7){
+        const root={...lock.root,elDeg:clamp(lock.root.elDeg+weight*shift*180/Math.PI,-89,89)};
+        resolvedLocks.push({...lock,root});
+        continue;
+      }
+    }
     resolvedLocks.push(lock);
   }
+
+  if(design.cropFit) resolvedLocks.push(...cropFill(design,field));
 
   let primaryLocks = 0;
   let secondaryLocks = 0;
@@ -564,11 +588,38 @@ export function buildUniversalHair(
     buildTieBand(out, band, design.material);
   }
 
+  return {out,primaryLocks,secondaryLocks,decorativeLocks,fittedPoints,resolvedLocks,tieBands,lockStartVertex};
+}
+
+/** Partial render for the solver. Reconstructed designs do not use coverage fill. */
+export function renderFitPart(design: UniversalHairDesign,field: HairField) {
+  if(!design.reconstruction && !design.cropFit) throw new Error('Partial rendering requires explicit reconstruction locks');
+  return finalizeGeometry(emitHair(design,field).out);
+}
+
+export function buildUniversalHair(
+  design: UniversalHairDesign,
+  field: HairField,
+  options: { includeDecorative?: boolean } = {},
+): UniversalHairBuild {
+  if(design.transfer){
+    const growth=editedGrowth(design,field);
+    const m=design.material;
+    const built=buildHair({...design.transfer.source,baseColor:m.baseColor,tipColor:m.tipColor,accentColor:m.accentColor,
+      shade:m.shade,tipBlend:m.tipBlend},field,growth);
+    const count=(tier:string)=>design.locks.filter(l=>l.tier===tier).length;
+    return {...built,profile:built.profile,primaryLocks:count('primary'),secondaryLocks:count('secondary'),
+      decorativeLocks:count('decorative'),totalLocks:growth.locks.length,quads:0,tieBands:growth.ties.length,fittedPoints:0,
+      coverageRatio:evaluateScalpCoverage(built.geometry,field,design.hairline).coverageRatio,resolvedLocks:design.locks};
+  }
+  const emitted=emitHair(design,field,options);
+  const {out,primaryLocks,decorativeLocks,fittedPoints,resolvedLocks,tieBands,lockStartVertex}=emitted;
+  let {secondaryLocks}=emitted;
   // BUG 5 FIX: Evaluate sculpted-lock coverage (excluding smooth under-cap/mass backing)
   // and run a bounded single corrective secondary fill pass for genuinely uncovered spots.
   let geometry = finalizeGeometry(out);
   let coverage = evaluateScalpCoverage(geometry, field, design.hairline, lockStartVertex);
-  if (design.regions.length > 0 && coverage.uncoveredSamples.length > 0 && coverage.coverageRatio < 0.92) {
+  if (!design.reconstruction && design.regions.length > 0 && coverage.uncoveredSamples.length > 0 && coverage.coverageRatio < 0.92) {
     const patchCap = Math.min(18, coverage.uncoveredSamples.length);
     const step = Math.max(1, Math.floor(coverage.uncoveredSamples.length / patchCap));
     for (let i = 0; i < coverage.uncoveredSamples.length; i += step) {

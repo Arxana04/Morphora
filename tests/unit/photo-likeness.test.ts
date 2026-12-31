@@ -118,10 +118,10 @@ describe('the size of the head', () => {
 });
 
 describe('a tail seen from the side', () => {
-  it('settles the cut, unless two tails were seen from the front', () => {
+  it('takes precedence over two projected side masses', () => {
     const tail = { tie: 0.6, length: 2 };
     expect(hairStyleFrom(shape(() => 0.3, { tail }), 'spikes')).toBe('ponytail');
-    expect(hairStyleFrom(shape(() => 0.3, { tail, lowTails: true }), 'spikes')).toBe('twinTails');
+    expect(hairStyleFrom(shape(() => 0.3, { tail, lowTails: true }), 'spikes')).toBe('ponytail');
     expect(hairStyleFrom(shape(() => 0.3), 'spikes')).not.toBe('ponytail');
   });
 });

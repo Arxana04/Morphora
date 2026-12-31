@@ -1,3 +1,6 @@
+import { CANONICAL_HAIR_RECIPE_V1 as canonical } from './canonicalRecipe.js';
+import { hairCatalog } from './hairCatalog.js';
+import { constructionSchema } from '@character-studio/shared-types';
 import {
   universalHairDesignSchema,
   type UniversalHairDesign,
@@ -7,14 +10,8 @@ import type { ReferenceHairObservation } from './reconstruct.js';
 import { buildUniversalHair, type UniversalHairBuild } from './universal.js';
 import { universalHairPresets } from './universalPresets.js';
 
-export type HairstyleFamily =
-  | 'windswept'
-  | 'wolfcut'
-  | 'halfTied'
-  | 'fullPonytail'
-  | 'shortSpiky'
-  | 'longStraight'
-  | 'wavyCurly';
+type Construction = NonNullable<UniversalHairDesign['construction']>;
+export type HairstyleFamily = Construction['family'];
 
 export interface HairConstructionOp {
   op:
@@ -38,6 +35,8 @@ export interface HairConstructionEvidence {
 
 export interface HairConstructionPlan {
   schemaVersion: 1;
+  recipes?: Construction['recipes'];
+  observations?: Construction['observations'];
   id: string;
   label: string;
   family: HairstyleFamily;
@@ -97,6 +96,11 @@ const VALID_OPS = new Set<HairConstructionOp['op']>([
 /** Validates a declarative HairConstructionPlan before execution (rejects Alex V1 & invalid ops). */
 export function validateHairConstructionPlan(plan: HairConstructionPlan): PlanValidationResult {
   const errors: string[] = [];
+  if(!plan || typeof plan!=='object') return {valid:false,errors:['Invalid plan']};
+  const metadata=constructionSchema.safeParse({recipes:[],observations:[],...plan});
+  if(!metadata.success) errors.push('Invalid plan metadata: '+metadata.error.issues[0]?.message);
+  else if(metadata.data.recipes.some(r=>/alex[_\-\s]?v1|male_base_v1|alex_swept/i.test(r.source))) errors.push('Unsupported legacy recipe source.');
+  if(!plan.canonicalSources || !plan.identity?.crownOrigin || !Array.isArray(plan.operations)) return {valid:false,errors:[...errors,'Incomplete plan']};
   if (plan.schemaVersion !== 1) errors.push(`Unsupported schemaVersion: ${plan.schemaVersion}`);
   if (/alex[_\-\s]?v1|male_base_v1/i.test(plan.canonicalSources.structure + ' ' + plan.canonicalSources.artistic)) {
     errors.push('Alex V1 is forbidden as a canonical source.');
@@ -109,7 +113,7 @@ export function validateHairConstructionPlan(plan: HairConstructionPlan): PlanVa
     errors.push('Plan must include at least one declarative construction operation.');
   }
   for (const op of plan.operations) {
-    if (!VALID_OPS.has(op.op)) errors.push(`Unknown construction operation: ${String(op.op)}`);
+    if (!VALID_OPS.has(op?.op)) errors.push(`Unknown construction operation: ${String(op?.op)}`);
   }
   if (plan.identity.crownOrigin.elDeg < 20 || plan.identity.crownOrigin.elDeg > 90) {
     errors.push(`Invalid crown elevation: ${plan.identity.crownOrigin.elDeg}°`);
@@ -117,30 +121,177 @@ export function validateHairConstructionPlan(plan: HairConstructionPlan): PlanVa
   return { valid: errors.length === 0, errors };
 }
 
+/** A lateral attachment is not evidence of a second attachment. */
+export function resolveTie(views:readonly ReferenceHairObservation[]){
+  const rank=(o:ReferenceHairObservation)=>o.tieLocation?.count?3:o.view==='back'?2:1;
+  return views.filter(o=>o.tieLocation&&(o.tieLocation.count||['back','left','right'].includes(o.view)))
+    .sort((a,b)=>rank(b)-rank(a)||b.confidence-a.confidence)[0];
+}
+
 function classifyFamily(obs: readonly ReferenceHairObservation[]): HairstyleFamily {
-  const tie = obs.find((o) => o.tieLocation);
+  const tie = resolveTie(obs);
   const avgLen = obs.reduce((s, o) => s + (o.relativeLength ?? 1.2), 0) / Math.max(1, obs.length);
   const avgWidth = obs.reduce((s, o) => s + (o.widthRatio ?? 1.25), 0) / Math.max(1, obs.length);
 
-  if (tie?.tieLocation?.compact) return 'halfTied';
-  if (tie) return 'fullPonytail';
-  if (avgLen >= 2.0) return 'wolfcut';
-  if (avgLen >= 1.55) return 'longStraight';
-  if (avgWidth >= 1.5 && avgLen <= 1.25) return 'shortSpiky';
-  return 'windswept';
+  const front=obs.find(o=>o.view==='front');
+  if(front?.cropped && !tie) return front.recognized?.style==='tousled'||(front.jagged??0)>0.015?'shortSpiky':'shortLayered';
+  if(tie?.tieLocation?.count===2) return 'twinTails';
+  if(tie?.tieLocation?.compact) return 'halfTied';
+  if(tie) return 'fullPonytail';
+  if(!front) return 'custom';
+  if(Math.abs(front.dropDifference??0)>0.55) return 'asymmetric';
+  const tips=Math.max(...obs.map(o=>o.napeTipCount??0));
+  const jagged=front.jagged??0;
+  if(avgLen>=1.55){
+    if(tips>=4 && ((front.sideSweepRatio??1)>1.13 || (tips>=6 && avgWidth>1.45 && (front.waveCount??0)<4))) return 'wolfcut';
+    if((front.waveCount??0)>=3) return 'wavyCurly';
+    return tips>=3||jagged>0.045?'layeredLong':'longStraight';
+  }
+  if(jagged>0.075 || (avgWidth>=1.5 && avgLen<=1.25)) return 'shortSpiky';
+  if(Math.abs(front.partingOffset??0)>0.32 && (front.sideSweepRatio??1)>1.06) return 'windswept';
+  return avgLen<1.35?'shortLayered':'custom';
 }
 
 function presetForFamily(family: HairstyleFamily): () => UniversalHairDesign {
-  const fallback = universalHairPresets.gaby!;
-  switch (family) {
-    case 'halfTied': return universalHairPresets.gaby ?? fallback;
-    case 'fullPonytail': return universalHairPresets.highPonytail ?? fallback;
-    case 'wolfcut': return universalHairPresets.longStraight ?? fallback;
-    case 'longStraight': return universalHairPresets.longStraight ?? fallback;
-    case 'wavyCurly': return universalHairPresets.wavy ?? fallback;
-    case 'shortSpiky': return universalHairPresets.shortSpiky ?? fallback;
-    default: return universalHairPresets.mediumLayered ?? fallback;
+  const presets:Partial<Record<HairstyleFamily,string>>={
+    halfTied:'gaby',fullPonytail:'highPonytail',twinTails:'twinTails',braid:'classicBraid',bun:'compactBun',
+    longStraight:'longStraight',wavyCurly:'longWavy',shortSpiky:'shortSpiky',
+  };
+  return universalHairPresets[presets[family]??'mediumLayered']!;
+}
+
+function encodeMask(mask?:Uint8Array){
+  if(mask?.length!==9216) return;
+  let encoded='';
+  for(let k=0;k<mask.length;k+=4){
+    let nibble=0;
+    for(let j=0;j<4;j++) nibble=(nibble<<1)|Number(!!mask[k+j]);
+    encoded+=nibble.toString(16);
   }
+  return encoded;
+}
+
+/** Fill occluded quadrants with editable guides. Only the exposed edges
+ * constrain the height and the spread. A rear measurement always takes priority. */
+function inferLayers(design:UniversalHairDesign,front:ReferenceHairObservation,family:HairstyleFamily){
+  if(front.cropped || !front.mask96 || design.reconstruction || design.bundles.length) return;
+  const base=design.locks[0];
+  if(!base) return;
+  const add=(regionId:string,azDeg:number,elDeg:number,width:number,points:typeof base.controlPoints)=>{
+    const lock=structuredClone(base);
+    lock.id=regionId+'_'+design.locks.length;
+    lock.regionId=regionId;
+    lock.tier='secondary';
+    lock.root={azDeg,elDeg,clearance:0.003};
+    lock.controlPoints=points;
+    const scale=width/Math.max(...lock.crossSection.knots.map(k=>k.w));
+    for(const k of lock.crossSection.knots){k.w*=scale;k.d*=scale;}
+    design.locks.push(lock);
+  };
+  const long=(front.relativeLength??1)>1.6;
+  const spike=family==='shortSpiky';
+  const height=Math.min(0.017,(front.crownLiftRatio??0.1)*0.026);
+  // Long ends which continue past the jaw belong underneath the temple.
+  // Avoid projecting a whole shoulder-length curtain over the face.
+  for(const lock of design.locks){
+    if(!lock.regionId?.endsWith('Side') || lock.controlPoints.at(-1)![1]>-0.04) continue;
+    const tip=lock.controlPoints.at(-1)!;
+    const lateral=Math.min(1,Math.max(0,(Math.abs(tip[0])-0.065)/0.055));
+    lock.controlPoints.forEach((p,i,points)=>{
+      if(!i) return;
+      const t=i/(points.length-1);
+      p[0]*=1-0.18*lateral;
+      p[2]-=lateral*(0.095*t+0.03);
+    });
+  }
+  const rear=design.regions.find(r=>r.id==='upperRear')?.length??0.17;
+  for(const sign of [-1,1]){
+    const extent=Math.min(long?0.118:0.132,Math.max(0.102,...(front.silhouettePoints??[]).map(([x])=>sign*x*0.096)));
+    for(let j=0;j<5;j++){
+      const u=j/4, z=(0.5-u)*0.097;
+      const y=0.178+height*(1-Math.abs(z)*8);
+      const tip=extent*(0.94+0.06*(j%2));
+      add(j===0?(sign>0?'leftTemple':'rightTemple'):'crown',sign*(42+u*96),88,0.019,[
+        [-sign*0.003,0.182,0],[sign*0.033,y,z*0.5],[sign*0.073,y-0.019,z*0.86],
+        [sign*0.097,y-0.05,z],
+        [sign*tip,0.066+u*0.039+(spike?0.046:0)+(j%2)*0.014,z],
+      ]);
+    }
+    for(let j=0;j<5;j++){
+      const u=(j+0.5)/5;
+      const x=sign*u*0.09,z=-Math.sqrt(0.104**2-x*x);
+      const end=0.147-rear+(long?0.014:0.035)*u+0.009*(j%2);
+      // Bridge crown to occiput with staggered layers scaled to the head.
+      add('upperRear',sign*(170-u*66),78,0.022,[
+        [x*0.22,0.181,-0.016],[x*0.56,0.182,z*0.54],
+        [x*0.93,0.151,z*0.92],[x*1.08,0.1,z*1.04],
+        [x*1.11,0.043-0.023*(j%2),z],
+      ]);
+      add(j<2?'nape':'lowerRear',sign*(178-u*62),32,0.019,[
+        [x*0.74,0.14,z*0.75],[x,0.09,z],[x*1.06,0.045+end*0.5,z-0.007],
+        [x*(long?1.17:0.85),end,z*0.9],
+      ]);
+    }
+  }
+}
+
+function applyProfiles(design:UniversalHairDesign,family:HairstyleFamily,measured:boolean,crop=false){
+  const recipes:Construction['recipes']=[];
+  const long=['wolfcut','layeredLong','longStraight','wavyCurly'].includes(family);
+  const select=(region:string,id:string)=>{
+    const row=hairCatalog.find(r=>r.id===id)!;
+    recipes.push({region,source:row.id,revision:row.revision,sha256:row.sha256});
+    return row;
+  };
+  select('scalp','layerReference');
+  select('crown','structure');
+  for(const id of ['leftTemple','rightTemple','lowerRear','nape']){
+    if(design.locks.some(l=>l.regionId===id)) select(id,long?'artistic':'layerReference');
+  }
+  for(const r of design.regions){
+    const rear=/rear|nape/i.test(r.id),side=/side/i.test(r.id);
+    const source=select(r.id, crop?'layerReference':family==='shortSpiky'?'luffy_template_v1':
+      rear&&long?'artistic':rear&&family==='halfTied'?'hair_gaby_half_tied_v1':
+      family==='windswept'?'hair_windswept_layered_v1':side?'hair_short_layered_v2':'structure');
+    if(long && family!=='longStraight' && family!=='wavyCurly'){
+      const wolf=family==='wolfcut';
+      if(!measured) r.length=rear?(wolf?0.35:0.30):side?(wolf?0.14:0.22):r.length;
+      if(rear) r.layerDepth=canonical.distributions.irisV1.layerShares[1];
+      if(side&&wolf) r.lift=Math.min(1,r.lift+0.13);
+      design.animation.profile='long';
+    }
+    if(!measured && family==='shortLayered') r.length*=0.72;
+    if(!measured && family==='asymmetric' && r.id==='leftSide') r.length*=1.35;
+    const locks=design.locks.filter(l=>l.regionId===r.id);
+    const secondaryShare=(long?canonical.distributions.irisV1:canonical.distributions.eclipseV2).layerShares[2];
+    // Preserve the reference endpoints, lock count and peak width. Blend only
+    // the internal profile with the measured source taper.
+    locks.forEach((lock,index)=>{
+      const peak=Math.max(...lock.crossSection.knots.map(k=>k.w));
+      for(const k of lock.crossSection.knots){
+        if(k.t===1 || k.w===peak) continue;
+        const u=k.t*4,j=Math.floor(u);
+        const taper=source.taper[j]!*(1-u+j)+source.taper[j+1]!*(u-j);
+        const factor=0.75+0.25*peak*taper/k.w;
+        k.w=Math.min(0.09,k.w*factor);
+        k.d=Math.min(0.06,k.d*Math.sqrt(factor));
+      }
+      if(Math.floor((index+1)*secondaryShare)>Math.floor(index*secondaryShare)){
+        lock.tier='secondary';
+        lock.layerDepth=Math.max(0.1,lock.layerDepth*0.72);
+      }
+    });
+  }
+  for(const b of design.bundles){
+    const source=select(b.id,b.mirror?'anya_low_twins':'hair_gaby_half_tied_v1');
+    if(measured && b.kind!=='braid' && b.kind!=='bun'){
+      for(const ring of b.envelope.slice(1,-1)){
+        const taper=source.taper[Math.round(ring[0]*4)]!;
+        ring[1]=Math.max(0.001,ring[1]*(0.85+0.15*taper));
+      }
+    }
+  }
+  return recipes;
 }
 
 /**
@@ -154,12 +305,13 @@ export function planHairConstruction(
     id?: string;
     label?: string;
     forceFamily?: HairstyleFamily;
+    measured?: UniversalHairDesign;
     colors?: { root?: string; base?: string; tip?: string };
     seed?: number;
   } = {},
 ): HairConstructionPlan {
   const family = options.forceFamily ?? classifyFamily(observations);
-  const design = structuredClone(presetForFamily(family)());
+  const design = structuredClone(options.measured??presetForFamily(family)());
   const firstColor = observations.find((o) => o.colors)?.colors;
 
   const baseColor = options.colors?.base ?? firstColor?.base ?? (family === 'windswept' ? '#2B2B2F' : design.material.baseColor);
@@ -216,6 +368,8 @@ export function planHairConstruction(
     }
   }
 
+  if(options.measured && observations.length===1 && frontObs?.view==='front') inferLayers(design,frontObs,family);
+  const recipes=applyProfiles(design,family,!!options.measured,!!frontObs?.cropped);
   const ops: HairConstructionOp[] = [
     { op: 'defineHairline', params: { kind: design.hairline.kind, elevationOffsetDeg: design.hairline.elevationOffsetDeg } },
     { op: 'establishScalpCoverage', params: { offsetM: design.scalpCapOffset } },
@@ -224,7 +378,7 @@ export function planHairConstruction(
     ops.push({
       op: 'placeRegion',
       regionId: r.id,
-      params: { length: r.length, width: r.width, density: r.density, gravity: r.gravity, lift: r.lift },
+      params: { locks:design.locks.filter(l=>l.regionId===r.id).length, layerDepth:r.layerDepth, thickness:r.thickness, length: r.length, width: r.width, density: r.density, gravity: r.gravity, lift: r.lift },
     });
   }
   for (const b of design.bundles) {
@@ -247,8 +401,8 @@ export function planHairConstruction(
     label: design.label ?? family,
     family,
     canonicalSources: {
-      structure: 'review/alex-v2/creator-dev/male_base_v2.glb#AlexBody_Hair',
-      artistic: 'submissions/anya-v2/hair_iris_v1.glb#IrisHair',
+      structure: canonical.sources.structure,
+      artistic: frontObs?.cropped ? canonical.sources.layerReference : canonical.sources.artistic,
     },
     identity: {
       crownOrigin,
@@ -267,6 +421,11 @@ export function planHairConstruction(
       metallic: 0.0,
     },
     animationProfile: design.animation.profile,
+    recipes,
+    observations:observations.map(o=>({
+      view:o.view,panel:o.panel,shape:o.shape,cropped:o.cropped,recognized:o.recognized,goggles:o.goggles,ambiguousTie:o.ambiguousTie,tieLocation:o.tieLocation,crownOrigin:o.crownOrigin,onHead:o.onHead,source:o.source,confidence:o.confidence,outline:o.silhouettePoints??[],mask:encodeMask(o.mask96),
+      measurements:Object.fromEntries(Object.entries(o).filter(([,v])=>typeof v==='number'&&Number.isFinite(v))) as Record<string,number>,
+    })),
     operations: ops,
     blueprint: design,
     evidence: {
@@ -276,8 +435,8 @@ export function planHairConstruction(
         `Palette: ${rootColor} -> ${baseColor} -> ${tipColor}`,
         `Reference views: ${views.length}`,
       ],
-      inferredFeatures: hasBack ? [] : ['Rear nape layering inferred conservatively from visible views'],
-      confidence: Math.min(0.92, 0.35 + views.length * 0.09),
+      inferredFeatures: ['Hidden roots and internal layers',...(!hasBack?['Rear nape layering']:[])],
+      confidence: Math.min(0.92, 0.35 + views.length * 0.09, observations.reduce((s,v)=>s+v.confidence,0)/Math.max(1,views.length)),
       ambiguities: hasBack ? [] : ['Missing rear reference view'],
     },
   };
@@ -307,6 +466,8 @@ export function importHairBlueprint(json: string): HairConstructionPlan {
   if (!check.valid) {
     throw new Error(`Invalid imported HairConstructionPlan: ${check.errors.join('; ')}`);
   }
+  parsed.blueprint=universalHairDesignSchema.parse(parsed.blueprint);
+  if(parsed.observations?.length) parsed.blueprint.construction=constructionSchema.parse(parsed);
   return parsed;
 }
 
@@ -504,4 +665,18 @@ export function refineHairConstructionPlan(
     improved: bestScore.totalError < initialError - 1e-4,
     iterations: history.length - 1,
   };
+}
+
+/** Restore a plan from a saved or edited blueprint without regenerating locks. */
+export function planForDesign(blueprint:UniversalHairDesign):HairConstructionPlan {
+  const meta=blueprint.construction;
+  if(!meta) throw new Error('Missing hair construction metadata');
+  const m=blueprint.material;
+  return {...meta,id:blueprint.id,label:blueprint.label??meta.family,blueprint,animationProfile:blueprint.animation.profile,
+    material:{baseColor:m.baseColor,rootColor:m.rootColor??m.baseColor,tipColor:m.tipColor,shade:m.shade,
+      glintIntensity:meta.family==='wolfcut'?0.65:0.35,roughness:0.76,metallic:0}};
+}
+
+export function executeDesign(design:UniversalHairDesign,field:HairField){
+  return design.construction?executeHairConstructionPlan(planForDesign(design),field):buildUniversalHair(design,field);
 }

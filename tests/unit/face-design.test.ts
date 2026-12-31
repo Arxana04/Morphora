@@ -49,12 +49,13 @@ async function load(c: CharacterConfig) {
 const copy = (mesh: T.Mesh, key = 'position') => (mesh.geometry.getAttribute(key).array as Float32Array).slice();
 const extremes: [string, FaceDesign][] = faceControlKeys.flatMap((key) =>
   [-1, 1].map((v): [string, FaceDesign] => [`${key} ${v}`, face({ [key]: v })]));
-const shaping = ['jawWidth', 'chinLength', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness', 'earSize', 'neckWidth', 'chinWidth'] as const;
+const shaping = ['jawWidth', 'chinLength', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness', 'earSize', 'neckWidth', 'chinWidth', 'chinFlatness', 'chinTaper'] as const;
 const every = (keys: readonly (typeof shaping)[number][]) => Array.from({ length: 2 ** keys.length }, (_, n) =>
   Object.fromEntries(keys.map((key, k) => [key, (n >> k) & 1 ? 1 : -1])) as Partial<FaceDesign>);
 /** Every combination of sliders that move the same part of the head. */
 const combinations = [
   ...every(['jawWidth', 'chinLength', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness']),
+  ...every(['jawWidth', 'chinLength', 'chinWidth', 'chinFlatness', 'chinTaper']),
   ...every(['jawWidth', 'chinLength', 'cheekWidth', 'earSize', 'neckWidth', 'chinWidth']),
 ].map((patch) => face(patch));
 
@@ -403,6 +404,9 @@ describe.each([
     }
   });
   it('resizes the mouth and never lets the eyes meet or reach the ears', () => {
+    const extended=face({mouthWidth:1,mouthWidthGain:1.25});
+    expect(planFace(extended).mouth.inverse[0]).toBeCloseTo(1/2.25);
+    expect(planFace({...extended,mouthWidth:0}).mouth).toEqual(planFace(face()).mouth);
     const wide = box(paintFace(source, face({ mouthWidth: 1 }))!, MOUTH), small = box(paintFace(source, face({ mouthWidth: -1 }))!, MOUTH);
     const authored = box(source, MOUTH);
     expect(wide.right - wide.left).toBeGreaterThan((authored.right - authored.left) * 1.3);

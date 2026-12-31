@@ -10,6 +10,7 @@ interface PictureModelState {
   bytes: ArrayBuffer | null;
   name: string;
   notes: string[];
+  mode: 'model' | 'editable';
   open: boolean;
   busy: string; error: string;
   motions: string[]; motion: string;
@@ -17,7 +18,7 @@ interface PictureModelState {
   /** Turn of the camera in degrees: 0 is the front. It counts up so the same side can be chosen again. */
   view: { turn: number; count: number };
 }
-export const usePictureModel = create<PictureModelState>(() => ({ bytes: null, name: '', notes: [], open: false, busy: '', error: '', motions: [], motion: '', face: {}, view: { turn: 0, count: 0 } }));
+export const usePictureModel = create<PictureModelState>(() => ({ mode: 'model', bytes: null, name: '', notes: [], open: false, busy: '', error: '', motions: [], motion: '', face: {}, view: { turn: 0, count: 0 } }));
 
 interface Kept { bytes: ArrayBuffer; name: string; notes: string[] }
 const DB = 'morphora_picture_models', STORE = 'models', LATEST = 'latest';

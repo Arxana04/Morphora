@@ -1,4 +1,4 @@
-import type { HairDesign } from '@character-studio/shared-types';
+import type { HairDesign, UniversalHairDesign } from '@character-studio/shared-types';
 import * as T from 'three';
 
 /** Artists line pale hair in a deep tone of its shadow color. Near-black lines stay for dark hair. */
@@ -126,4 +126,21 @@ export function applyCanonicalHairShaderToTree(
     }
   });
   return attached;
+}
+
+
+/** Keep short overlapping locks legible without a black rim around every tip. */
+export function tintCropInk(parent:T.Object3D, design:UniversalHairDesign) {
+  parent.traverse(node=>{
+    if(!(node instanceof T.Mesh) || node.name!=='UniversalHair' || !(node.material instanceof T.ShaderMaterial))return;
+    const {ink,widthPx}=node.material.uniforms;
+    if(!ink || !widthPx)return;
+    const original=node.material.userData.cropInk??={color:ink.value.clone(),width:widthPx.value};
+    ink.value.copy(original.color);
+    widthPx.value=original.width;
+    if(design.cropFit){
+      ink.value.set(design.material.baseColor).multiplyScalar(.48);
+      widthPx.value*=.33*design.material.outlineThickness;
+    }
+  });
 }

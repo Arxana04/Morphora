@@ -15,10 +15,16 @@ for (const gender of ['male', 'female'] as const) test(`software outline scores 
   await page.getByTestId(`choose-archetype-${gender}`).click();
   await expect(page.getByTestId('render-stats-bar')).toContainText('Bones 62', { timeout: 90_000 });
   const canvasHeight = () => page.evaluate(async (file) => (await import(/* @vite-ignore */ file)).getViewport().gl.domElement.height as number, '/src/agent/viewportHandle.ts');
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expect.poll(canvasHeight).toBeGreaterThan(0);
   const chrome = 900 - (await canvasHeight());
   for (const size of [768, 384]) {
-    await page.setViewportSize({ width: 1600, height: size + chrome });
-    await expect.poll(canvasHeight).toBe(size);
+    // The bars can settle taller than they were when chrome was measured, so keep
+    // correcting the viewport from the canvas height at each size until it lands
+    // exactly on the picture size. Wait for each resize to land in the canvas before correcting again, or a poll that samples the old height would apply the same correction repeatedly.
+    let viewportHeight = size + chrome;
+    await page.setViewportSize({ width: 1600, height: viewportHeight });
+    await expect.poll(async () => { const actual = await canvasHeight(); if (actual !== size) { await page.setViewportSize({ width: 1600, height: viewportHeight += size - actual }); await expect.poll(canvasHeight, { timeout: 2_000 }).not.toBe(actual).catch(() => undefined); } return actual; }).toBe(size);
     const { rows, timing, coarse } = await page.evaluate(async ({ size, timed }) => {
       const load = (file: string) => import(/* @vite-ignore */ file);
       const [{ CharacterStage }, { SoftwareStage }, { getActiveCharacterInstance, getCreatorAssembler }, { holdMotion }, { board, boardOverlap, scoreView }, { hairGrid, overlap }, { useCreatorStore }, { getEngine }] = await Promise.all(
@@ -100,3 +106,4 @@ for (const gender of ['male', 'female'] as const) test(`software outline scores 
     }
   }
 });
+  

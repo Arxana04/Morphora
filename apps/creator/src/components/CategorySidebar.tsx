@@ -167,7 +167,7 @@ export const CUSTOMIZATION_CATEGORIES: CategoryMeta[] = [
 
 /** Studio tools that are not asset categories. */
 export const TOOLS: Array<{ id: StudioTool; label: string; icon: CategoryMeta['icon']; summary: string }> = [
-  { id: 'imageTo3d', label: 'From pictures', icon: ScanLine, summary: 'Build a character or prop from pictures, here or with an AI assistant.' },
+  { id: 'imageTo3d', label: 'Image to 3D', icon: ScanLine, summary: 'Build a character or prop from pictures, here or with an AI assistant.' },
   { id: 'pose', label: 'Pose & rig', icon: PersonStanding, summary: 'Move every joint, finger and part of the face, and animate with keys.' },
   { id: 'puppet', label: '2D puppet', icon: Layers2, summary: 'Turn the character into layered 2D art that turns, blinks and talks.' },
 ];

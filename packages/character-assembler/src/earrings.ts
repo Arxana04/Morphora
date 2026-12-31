@@ -37,10 +37,19 @@ export class Earrings {
       if (!at) continue;
       const count = design.count ?? 1;
       for (let k = 0; k < count; k++) {
+        if (design.hidden?.includes(k)) continue;
         const drop = new T.Mesh(design.style === 'stud' ? this.ball : this.geometry, this.material);
         drop.name = `DesignedEarring_${side > 0 ? 'L' : 'R'}${k}`;
         drop.castShadow = true;
         drop.position.set(at.x + side * 0.0015, at.y + (design.style === 'stud' ? 0.005 : 0.003), at.z + (k - (count - 1) / 2) * 0.0075);
+        if (count > 1 && design.style !== 'stud') {
+          // Fan the row along the rising outer edge of the lobe.
+          const offset = k - (count - 1) / 2;
+          drop.position.x += side * (offset * .0045 + .0015);
+          drop.position.y += offset * .002;
+          drop.position.z = at.z + .004 - offset * .006;
+          drop.scale.set(.52, 1.18, .52);
+        }
         this.object.add(drop);
       }
     }

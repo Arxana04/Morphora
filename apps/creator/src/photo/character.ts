@@ -31,12 +31,16 @@ export interface FaceDesign {
   noseLength: number;
   noseWidth: number;
   mouthWidth: number;
+  mouthWidthGain?: number;
   lipFullness: number;
   browHeight: number;
+  eyeStyle?: 'angular_portrait';
   irisSize?: number;
   /** 1: tall and round. */
   eyeOpen?: number;
   chinWidth?: number;
+  chinFlatness?: number;
+  chinTaper?: number;
   neckWidth?: number;
   /** 1: outer ends high. */
   browAngle: number;
@@ -93,6 +97,12 @@ export function faceDesignFrom(analysis: PhotoAnalysis, body: Gender): FaceDesig
     const clear = Math.sign(raw) * Math.max(0, Math.abs(raw) - 0.2);
     return [key, Math.round(clamp(clear, -1, 1) * trust * 100) / 100 || 0];
   })) as Record<(typeof faceMeasureNames)[number], number>;
+  const {lowerFace,...eyes}=analysis.sheetEyes??{};
+  const mouth=lowerFace?.mouth;
+  // The atlas stroke is shorter than the anatomical lip span. Use its
+  // painted length for sizing, and preserve overflow at the positive end.
+  const mouthScale=mouth ? mouth.width/(rest.mouthWidth*.88) : 1;
+  const slider=(v:number)=>Math.round(100*clamp(v,-1,1))/100;
   const seen = analysis.marks;
   // A brow drawn as one slanted line says more about the slope than its average direction.
   values.browAngle = Math.max(values.browAngle, Math.round(sternness(seen?.frown) * 100) / 100);
@@ -112,6 +122,21 @@ export function faceDesignFrom(analysis: PhotoAnalysis, body: Gender): FaceDesig
     ...(marks.length ? { marks } : {}),
     ...(strength(analysis) >= 0.2 ? { neckWidth: Math.round(strength(analysis) * 100) / 100 } : {}),
     ...(seen?.closed ? { eyesClosed: seen.closed } : {}),
+    ...eyes,
+    ...(lowerFace?{
+      jawWidth:slider((lowerFace.jaw-rest.jawWidth)/.11),
+      cheekWidth:slider((lowerFace.cheek-rest.cheekWidth)/.15),
+      chinWidth:slider((lowerFace.chin-.28)/.12),
+      ...(lowerFace.taper!=null?{chinTaper:slider((lowerFace.taper-.72)/.48)}:{}),
+      ...(lowerFace.flatness!=null?{chinFlatness:slider(lowerFace.flatness)}:{}),
+    }:{}),
+    ...(mouth?{
+      mouthWidth:slider((mouthScale-1)/(mouthScale>1?.8:.38)),
+      ...(mouthScale>1.8?{mouthWidthGain:Math.min(1.4,mouthScale-1)}:{}),
+      mouthCurve:slider((mouth.curve-AUTHORED_STROKES.mouthCurve)/.12),
+      lipFullness:slider((mouth.thickness-.028)/.034),
+      chinLength:slider((mouth.height-rest.chinLength)/.1),
+    }:{}),
     ...(seen?.earrings ? { earrings: seen.earrings } : {}),
   };
 }
@@ -189,12 +214,12 @@ export function fringeFrom(shape: HairShape): { fringe: HairFringeId; part: numb
 }
 
 /** Cropped all around: the forehead is free and nothing hangs beside the face. */
-const isCropped = (shape: HairShape) => Math.max(...shape.drop) < 0.3 && shape.fringe.filter((v) => v === null || v > 0.66).length > shape.fringe.length * 0.8;
+export const isCropped = (shape: HairShape) => Math.max(...shape.drop) < 0.3 && shape.fringe.filter((v) => v === null || v > 0.66).length > shape.fringe.length * 0.8;
 export function hairStyleFrom(shape: HairShape, fringe: HairFringeId): HairStyleId {
   const drop = Math.max(...shape.drop);
   // Short strands stand up on their own. Any longer cut would lie flat like a cap.
   if (hasTousled && isCropped(shape) && shape.jagged > 0.015) return 'tousled' as HairStyleId;
-  if ((shape.tails[0] && shape.tails[1] && drop > 1.4 && shape.jagged < 0.045 && shape.reach > 1.5) || (shape.lowTails && drop > 1.7)) return 'twinTails';
+  // Bilateral ends can belong to one rear bundle or loose hair.
   if (shape.tail) return 'ponytail';
   if (drop > 1.9) return fringe === 'blunt' ? 'hime' : 'long';
   if (shape.jagged > 0.045) return drop > 1.5 ? 'wolf' : hasTousled ? ('tousled' as HairStyleId) : 'spiky';
@@ -269,7 +294,7 @@ export function patchFrom(analysis: PhotoAnalysis, body: Gender): PhotoPatch {
   return {
     skinTone: analysis.skin.value,
     hairDesign: { ...hairDesignFrom(analysis), ...(analysis.hair.undercut.value ? { undercutColor: hairPigment(analysis.hair.undercut.value) } : {}) },
-    faceDesign: faceDesignFrom(analysis, body),
+    faceDesign: {...faceDesignFrom(analysis, body),...(analysis.outfit.sheet?.earrings?{earrings:analysis.outfit.sheet.earrings}:{})},
     look: analysis.look.value,
     outfitDesign: analysis.outfit.design,
     build: buildFrom(analysis),
@@ -326,11 +351,12 @@ function accept(schema: Schema, value: object): { data: unknown; dropped: string
  * Fits the patch to the appearance fields this build has. Fields the schema does
  * not know yet are reported instead of being stored where they would do nothing.
  */
-export function connectAppearance(current: Appearance, patch: PhotoPatch): { appearance: Appearance; applied: string[]; unavailable: string[] } {
+export function connectAppearance(current: Appearance, patch: PhotoPatch, locked?: ReadonlySet<keyof PhotoPatch>): { appearance: Appearance; applied: string[]; unavailable: string[] } {
   const fields = appearanceFields();
   const next: Record<string, unknown> = { ...current };
   const applied: string[] = [], unavailable: string[] = [];
   for (const key of Object.keys(LABELS) as (keyof typeof LABELS)[]) {
+    if (locked?.has(key)) continue;
     const schema = fields[key], value = patch[key];
     if (!schema) {
       unavailable.push(LABELS[key]);

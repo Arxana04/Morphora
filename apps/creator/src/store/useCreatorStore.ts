@@ -53,6 +53,25 @@ import {
   savedSections,
 } from '../storage/characterDb';
 import { adoptSections, sectionsFor, useDocument } from '../document/documentStore';
+import {
+  LEFT_PANEL_DEFAULT,
+  LEFT_PANEL_MAX,
+  LEFT_PANEL_MIN,
+  RIGHT_PANEL_DEFAULT,
+  RIGHT_PANEL_MAX,
+  RIGHT_PANEL_MIN,
+  clampDpr,
+  clampPanelWidth,
+  clearStudioPreferences,
+  defaultStudioPreferences,
+  isHexColor,
+  loadStudioPreferences,
+  saveStudioPreferences,
+  type CameraProjection,
+  type GridColor,
+  type LightingPreset,
+  type StudioPreferences,
+} from '../storage/studioPreferences';
 import { characterFileJson } from '@character-studio/character-document';
 
 /** The character as a saved file holds it, sections included. Null when it cannot be written. */
@@ -98,13 +117,7 @@ export type CameraViewPreset =
   | 'fit'
   | 'reset';
 
-export type LightingPreset =
-  | 'neutralStudio'
-  | 'outdoorDaylight'
-  | 'warmIndoor'
-  | 'nighttime';
-
-export type CameraProjection = 'perspective' | 'orthographic';
+export type { CameraProjection, GridColor, LightingPreset };
 
 /** Sidebar sections: asset categories plus studio tools that are not assets. */
 export type StudioTool = 'imageTo3d' | 'assistant' | 'pose' | 'puppet';
@@ -188,13 +201,15 @@ interface CreatorState {
   setAccessoryGroup: (group: AccessoryGroup) => void;
   topLayer: 1 | 2 | 3;
   setTopLayer: (layer: 1 | 2 | 3) => void;
+  leftWidth: number;
+  rightWidth: number;
   cameraProjection: CameraProjection;
   cameraRequest: CameraRequest;
   lightingPreset: LightingPreset;
   wireframe: boolean;
   showSkeleton: boolean;
   showGrid: boolean;
-  gridColor: 'default' | 'white' | 'black';
+  gridColor: GridColor;
   showShadows: boolean;
   viewportBackground: string;
   dpr: number;
@@ -284,17 +299,22 @@ interface CreatorState {
   redo: () => void;
 
   // Viewport & settings
-  setCameraProjection: (projection: CameraProjection) => void;
+  setLeftWidth: (width: number) => void;
+  setRightWidth: (width: number) => void;
+  setCameraProjection: (projection: CameraProjection, options?: { persist?: boolean }) => void;
+  restoreCameraProjectionPreference: () => void;
   triggerCameraPreset: (preset: CameraViewPreset) => void;
   setLightingPreset: (preset: LightingPreset) => void;
   setWireframe: (enabled: boolean) => void;
   setShowSkeleton: (enabled: boolean) => void;
-  setShowGrid: (enabled: boolean) => void;
-  setGridColor: (color: 'default' | 'white' | 'black') => void;
+  setShowGrid: (enabled: boolean, options?: { persist?: boolean }) => void;
+  restoreGridPreference: () => void;
+  setGridColor: (color: GridColor) => void;
   setShowShadows: (enabled: boolean) => void;
   setViewportBackground: (hex: string) => void;
   setDpr: (dpr: number) => void;
   setShowStats: (show: boolean) => void;
+  resetStudioPreferences: () => void;
 
   // Runtime telemetry callbacks
   setLoadingState: (isLoading: boolean, progress?: number) => void;
@@ -344,6 +364,9 @@ function applyWithHistory(
     state.undoStack.length > 0;
 
   const nextConfig = updater(structuredClone(state.config));
+  if(!nextConfig.appearance.universalHairDesign){
+    nextConfig.slots.accessories=nextConfig.slots.accessories.filter(a=>!a.hairContact);
+  }
   const nextUndo = shouldCoalesce
     ? state.undoStack
     : [...state.undoStack.slice(-(MAX_UNDO_HISTORY - 1)), structuredClone(state.config)];
@@ -364,6 +387,25 @@ const onShow = ({ blob, url, name }: ReferencePicture, last?: ReferenceImage | n
   blob, url, name, opacity: last?.opacity ?? 0.5, mode: last?.mode ?? 'card', visible: true,
 });
 
+const initialPrefs = loadStudioPreferences();
+let persistedShowGrid = initialPrefs.showGrid;
+let persistedCameraProjection = initialPrefs.cameraProjection;
+
+function extractPreferences(state: CreatorState): StudioPreferences {
+  return {
+    leftWidth: state.leftWidth,
+    rightWidth: state.rightWidth,
+    viewportBackground: state.viewportBackground,
+    showGrid: persistedShowGrid,
+    gridColor: state.gridColor,
+    lightingPreset: state.lightingPreset,
+    showShadows: state.showShadows,
+    showStats: state.showStats,
+    cameraProjection: persistedCameraProjection,
+    dpr: state.dpr,
+  };
+}
+
 export const useCreatorStore = create<CreatorState>((set, get) => ({
   hasEnteredStudio: false,
   config: newStudioConfig('male'),
@@ -375,17 +417,19 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   lastActionTime: 0,
 
   selectedCategory: 'body',
-  cameraProjection: 'perspective',
+  leftWidth: initialPrefs.leftWidth,
+  rightWidth: initialPrefs.rightWidth,
+  cameraProjection: initialPrefs.cameraProjection,
   cameraRequest: { preset: 'front', nonce: 1 },
-  lightingPreset: 'neutralStudio',
+  lightingPreset: initialPrefs.lightingPreset,
   wireframe: false,
   showSkeleton: false,
-  showGrid: true,
-  gridColor: 'default',
-  showShadows: true,
-  viewportBackground: '#0A0910',
-  dpr: typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1,
-  showStats: true,
+  showGrid: initialPrefs.showGrid,
+  gridColor: initialPrefs.gridColor,
+  showShadows: initialPrefs.showShadows,
+  viewportBackground: initialPrefs.viewportBackground,
+  dpr: initialPrefs.dpr,
+  showStats: initialPrefs.showStats,
 
   isLoadingCharacter: false,
   loadingProgress: 0,
@@ -888,20 +932,76 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       };
     }),
 
-  setCameraProjection: (projection) => set({ cameraProjection: projection }),
+  setLeftWidth: (width) => {
+    const next = clampPanelWidth(width, LEFT_PANEL_MIN, LEFT_PANEL_MAX, LEFT_PANEL_DEFAULT);
+    if (get().leftWidth === next) return;
+    set({ leftWidth: next });
+    saveStudioPreferences(extractPreferences(get()));
+  },
+  setRightWidth: (width) => {
+    const next = clampPanelWidth(width, RIGHT_PANEL_MIN, RIGHT_PANEL_MAX, RIGHT_PANEL_DEFAULT);
+    if (get().rightWidth === next) return;
+    set({ rightWidth: next });
+    saveStudioPreferences(extractPreferences(get()));
+  },
+  setCameraProjection: (projection, options) => {
+    if (options?.persist === false) {
+      set({ cameraProjection: projection });
+      return;
+    }
+    persistedCameraProjection = projection;
+    set({ cameraProjection: projection });
+    saveStudioPreferences(extractPreferences(get()));
+  },
+  restoreCameraProjectionPreference: () => set({ cameraProjection: persistedCameraProjection }),
   triggerCameraPreset: (preset) =>
     set((state) => ({
       cameraRequest: { preset, nonce: state.cameraRequest.nonce + 1 },
     })),
-  setLightingPreset: (preset) => set({ lightingPreset: preset }),
+  setLightingPreset: (preset) => {
+    set({ lightingPreset: preset });
+    saveStudioPreferences(extractPreferences(get()));
+  },
   setWireframe: (enabled) => set({ wireframe: enabled }),
   setShowSkeleton: (enabled) => set({ showSkeleton: enabled }),
-  setShowGrid: (enabled) => set({ showGrid: enabled }),
-  setGridColor: (color) => set({ gridColor: color }),
-  setShowShadows: (enabled) => set({ showShadows: enabled }),
-  setViewportBackground: (hex) => set({ viewportBackground: hex }),
-  setDpr: (dpr) => set({ dpr: Math.min(2, Math.max(0.75, dpr)) }),
-  setShowStats: (show) => set({ showStats: show }),
+  setShowGrid: (enabled, options) => {
+    if (options?.persist === false) {
+      set({ showGrid: enabled });
+      return;
+    }
+    persistedShowGrid = enabled;
+    set({ showGrid: enabled });
+    saveStudioPreferences(extractPreferences(get()));
+  },
+  restoreGridPreference: () => set({ showGrid: persistedShowGrid }),
+  setGridColor: (color) => {
+    set({ gridColor: color });
+    saveStudioPreferences(extractPreferences(get()));
+  },
+  setShowShadows: (enabled) => {
+    set({ showShadows: enabled });
+    saveStudioPreferences(extractPreferences(get()));
+  },
+  setViewportBackground: (hex) => {
+    if (!isHexColor(hex)) return;
+    set({ viewportBackground: hex.trim() });
+    saveStudioPreferences(extractPreferences(get()));
+  },
+  setDpr: (dpr) => {
+    set({ dpr: clampDpr(dpr, get().dpr) });
+    saveStudioPreferences(extractPreferences(get()));
+  },
+  setShowStats: (show) => {
+    set({ showStats: show });
+    saveStudioPreferences(extractPreferences(get()));
+  },
+  resetStudioPreferences: () => {
+    const defaults = defaultStudioPreferences();
+    persistedShowGrid = defaults.showGrid;
+    persistedCameraProjection = defaults.cameraProjection;
+    clearStudioPreferences();
+    set(defaults);
+  },
 
   setLoadingState: (isLoading, progress = 0) =>
     set({ isLoadingCharacter: isLoading, loadingProgress: progress }),

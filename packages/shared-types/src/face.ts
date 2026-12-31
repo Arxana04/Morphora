@@ -5,6 +5,8 @@ import { adultBodies, isAdultTemplate } from './bodies.ts';
 export const faceControls = {
   jawWidth: { label: 'Jaw width', group: 'Face shape', low: 'Narrow', high: 'Wide' },
   chinLength: { label: 'Chin length', group: 'Face shape', low: 'Short', high: 'Long' },
+  chinTaper: { label: 'Chin sides', group: 'Face shape', low: 'Narrow', high: 'Wide' },
+  chinFlatness: { label: 'Chin base', group: 'Face shape', low: 'Pointed', high: 'Flat' },
   chinWidth: { label: 'Chin width', group: 'Face shape', low: 'Narrow, flat', high: 'Broad' },
   cheekWidth: { label: 'Cheek width', group: 'Face shape', low: 'Slim', high: 'Full' },
   earSize: { label: 'Ears', group: 'Face shape', low: 'Small, flat', high: 'Large, standing out' },
@@ -34,7 +36,7 @@ export const supportsFaceDesign = (bodyAssetId: string) =>
   faceDesignBodies.some((id) => id === bodyAssetId);
 
 /** Modeled faces have no portrait to draw marks on, and their neck has its own body slider. */
-export const faceControlsOf = (bodyAssetId: string) => faceControlKeys.filter((key) => !isAdultTemplate(bodyAssetId) || key !== 'neckWidth');
+export const faceControlsOf = (bodyAssetId: string) => faceControlKeys.filter((key) => !isAdultTemplate(bodyAssetId) || (key !== 'neckWidth' && key !== 'chinFlatness' && key !== 'chinTaper'));
 export const supportsFaceMarks = (bodyAssetId: string) => supportsFaceDesign(bodyAssetId) && !isAdultTemplate(bodyAssetId);
 
 export const faceMarkKinds = { underEye: 'Under-eye line', scar: 'Cheek scar', eyeScar: 'Scar over the eye', mole: 'Mole', nostrils: 'Nostrils' } as const;
@@ -51,7 +53,7 @@ export const faceMarkSchema = z.object({
 }).strict();
 export type FaceMark = z.infer<typeof faceMarkSchema>;
 /** Hanging drops, or round studs that sit on the lobe. */
-export const earringSchema = z.object({ side: z.enum(faceMarkSides), color, count: z.number().int().min(1).max(3).optional(), style: z.enum(['drop', 'stud']).optional() }).strict();
+export const earringSchema = z.object({ hidden: z.array(z.number().int().min(0).max(2)).max(3).optional(), side: z.enum(faceMarkSides), color, count: z.number().int().min(1).max(3).optional(), style: z.enum(['drop', 'stud']).optional() }).strict();
 
 const amount = z.number().finite().min(-1).max(1);
 export const faceDesignSchema = z.object({
@@ -65,12 +67,17 @@ export const faceDesignSchema = z.object({
   noseLength: amount,
   noseWidth: amount,
   mouthWidth: amount,
+  /** Positive width response for unusually wide measured portrait strokes.
+   * Neutral and negative slider positions retain the original face. */
+  mouthWidthGain: z.number().finite().min(.8).max(1.4).optional(),
   lipFullness: amount,
   browHeight: amount,
   irisSize: amount.optional(),
   earSize: amount.optional(),
   eyeOpen: amount.optional(),
   chinWidth: amount.optional(),
+  chinFlatness: amount.optional(),
+  chinTaper: amount.optional(),
   neckWidth: amount.optional(),
   eyeHeight: amount.optional(),
   lashWeight: amount.optional(),
@@ -84,7 +91,7 @@ export const faceDesignSchema = z.object({
   lidShadow: amount.optional(),
   underEyeShadow: amount.optional(),
   cornerAccent: amount.optional(),
-  eyeStyle: z.enum(['female_ruby_doll_v1', 'female_pink_doll_v1', 'male_ash_half_lidded_v1', 'male_ocean_blue_half_lidded_v1']).optional(),
+  eyeStyle: z.enum(['female_ruby_doll_v1', 'female_pink_doll_v1', 'male_ash_half_lidded_v1', 'male_ocean_blue_half_lidded_v1', 'angular_portrait']).optional(),
   irisColor: color.optional(),
   browColor: color.optional(),
   marks: z.array(faceMarkSchema).max(MAX_FACE_MARKS).optional(),

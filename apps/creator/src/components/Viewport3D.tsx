@@ -13,7 +13,7 @@ import { isIllustratedBody, ViewportBar } from './ViewportBar';
 import { sprintSpeed, previewMotion, useMotion, tapAttack } from '../runtime/alexMotion';
 import { illustrateWithoutBakedInk } from '@character-studio/material-system';
 import { type FaceMode } from '../runtime/anime';
-import { tintHairInk } from '../runtime/hairInk';
+import { tintHairInk, tintCropInk } from '../runtime/hairInk';
 import { realize } from '../runtime/realistic';
 import React, { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -219,6 +219,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
     anime.current = look === 'realistic' ? realize(instance.object3D) : illustrateWithoutBakedInk(instance.object3D, mount);
     mountedLook.current = look;
     tintHairInk(mount, instance.config.appearance.hairDesign);
+    if(instance.config.appearance.universalHairDesign)tintCropInk(mount,instance.config.appearance.universalHairDesign);
   }, []);
   const realistic = config.appearance.look === 'realistic';
   const suppressOutlineRef = useRef(false);
@@ -287,6 +288,7 @@ const CharacterScene: React.FC<CharacterSceneProps> = (props) => {
             setTimeout(() => { if (!cancelled) assembler.refitHair(); }, 150);
           } else if (config.appearance.universalHairDesign) {
             assembler.setUniversalHairDesign(config.appearance.universalHairDesign);
+            if(characterMountRef.current)tintCropInk(characterMountRef.current,config.appearance.universalHairDesign);
             setTimeout(() => { if (!cancelled) assembler.refitHair(); }, 150);
           } else {
             assembler.setAuthoredHairEdit(config.appearance.authoredHairEdit ?? null);
@@ -714,7 +716,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const [assembled, setAssembled] = useState(false);
   const puppetOpen = useCreatorStore((s) => s.selectedCategory === 'puppet');
-  const pictureModelOpen = usePictureModel((s) => s.open), creating = useCreatorStore((s) => s.selectedCategory === 'imageTo3d');
+  const pictureModelOpen = usePictureModel((s) => s.open && s.mode === 'model'), creating = useCreatorStore((s) => s.selectedCategory === 'imageTo3d');
   const instanceRef = useRef<CharacterInstance | null>(null);
   const [devActiveInst, setDevActiveInst] = useState<CharacterInstance | null>(null);
   const [devViewportMods, setDevViewportMods] = useState<null | {

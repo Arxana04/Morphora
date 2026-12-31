@@ -15,8 +15,8 @@ const landmarks: Record<string, Landmarks> = {
   body_female_anya_v2: { chin: -86, jaw: -57, cheek: -26, mouth: -59, nose: -37.5, bridge: -8, ear: 66 },
 };
 
-type Shape = Pick<FaceDesign, 'jawWidth' | 'chinLength' | 'cheekWidth' | 'noseLength' | 'noseWidth' | 'lipFullness' | 'earSize' | 'chinWidth'>;
-export const shapeKeys = ['jawWidth', 'chinLength', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness', 'earSize', 'neckWidth', 'chinWidth'] as const;
+type Shape = Pick<FaceDesign, 'jawWidth' | 'chinLength' | 'cheekWidth' | 'noseLength' | 'noseWidth' | 'lipFullness' | 'earSize' | 'chinWidth' | 'chinFlatness' | 'chinTaper'>;
+export const shapeKeys = ['jawWidth', 'chinLength', 'cheekWidth', 'noseLength', 'noseWidth', 'lipFullness', 'earSize', 'neckWidth', 'chinWidth', 'chinFlatness', 'chinTaper'] as const;
 export const changesShape = (d: FaceDesign | undefined) => !!d && shapeKeys.some((k) => d[k]);
 
 /**
@@ -57,6 +57,24 @@ export function faceOffset(x: number, y: number, z: number, d: Shape, l: Landmar
     const ramp = clamp((l.jaw + 12 - y) / (l.jaw + 12 - l.chin), 0, 1) * smoothstep(z, 26, 62);
     dx += x * (end > 0 ? 0.22 : 0.28) * end * ramp;
     dy += 2.4 * Math.min(0, end) * bell((a - 15) / 9) * smoothstep(-y, -l.chin - 24, -l.chin - 5) * smoothstep(z, 30, 65);
+  }
+
+  // Adjust the shoulders of the chin, leaving the central tip, lips and
+  // neck fixed. Scale the transition by the head's eye-to-chin length.
+  if (d.chinFlatness) {
+    const unit = -l.chin;
+    const u = a / unit;
+    const shoulders = smoothstep(u, .018, .132) * (1 - smoothstep(u, .16, .43));
+    const lower = smoothstep(-y / unit, .76, .965) * smoothstep(z / unit, .34, .64);
+    dy -= unit * .026 * d.chinFlatness * shoulders * lower;
+  }
+
+  // Bend the sides between the jaw and the tip without widening the base.
+  if (d.chinTaper) {
+    const unit = -l.chin;
+    const flank = smoothstep(a/unit, .17, .32) * (1-smoothstep(a/unit, .34, .52));
+    const lower = smoothstep(-y/unit, .59, .785) * smoothstep(z/unit, .24, .53);
+    dx += side * unit * .043 * d.chinTaper * flank * lower;
   }
 
   const tipRow = y > l.nose

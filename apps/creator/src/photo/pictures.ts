@@ -95,7 +95,23 @@ export function mergeReadings(main: PhotoAnalysis, others: { name: string; analy
     Object.assign(out.hair, { base, tip, accent, accentShare, shade, found });
   }
   for (const part of PARTS) {
-    if (out.outfit.design[part] || (part === 'shoes' && out.outfit.barefoot)) continue;
+    if (part === 'shoes' && out.outfit.barefoot) continue;
+    const current=out.outfit.design[part];
+    if(current){
+      const evidence=all.map(a=>a.outfit).filter(o=>o.design[part]);
+      const support=(kind:string)=>evidence.reduce((n,o)=>n+(o.design[part]!.kind===kind?o.confidence[part]:0),0);
+      const best=evidence.slice().sort((a,b)=>support(b.design[part]!.kind)-support(a.design[part]!.kind)||
+        b.confidence[part]-a.confidence[part])[0]!;
+      const proposed=best.design[part]!;
+      if(proposed.kind!==current.kind && support(proposed.kind)>support(current.kind)+.2 &&
+          best.confidence[part]>=.6 && (evidence.filter(o=>o.design[part]!.kind===proposed.kind).length>=2||main.outfit.confidence[part]<.3)){
+        Object.assign(out.outfit.design,{[part]:structuredClone(proposed)});
+        out.outfit.confidence[part]=best.confidence[part];
+        out.outfit[PART_COLORS[part]]=structuredClone(best[PART_COLORS[part]]);
+        out.outfit.measured=out.outfit.measured.filter(k=>!k.startsWith(part+'.')).concat(best.measured.filter(k=>k.startsWith(part+'.')));
+      }
+      continue;
+    }
     const from = others.map((o) => o.analysis.outfit).filter((o) => o.design[part]).sort((a, b) => (b.confidence[part] ?? 0) - (a.confidence[part] ?? 0))[0];
     if (!from) continue;
     Object.assign(out.outfit.design, { [part]: structuredClone(from.design[part]) });
