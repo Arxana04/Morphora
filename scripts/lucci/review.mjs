@@ -1,5 +1,5 @@
 import { chromium } from '@playwright/test'
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 const dir = 'review/lucci-hybrid/'

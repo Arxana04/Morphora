@@ -8,6 +8,7 @@ test('Non-human opens Beast in Studio with editable anatomy and undo',async({pag
   const control=page.getByTestId('beast-chestDepth-slider');
   await expect(control).toBeVisible({timeout:30000});
   await expect(page.getByTestId('beast-inspector').locator('input[type=range]')).toHaveCount(27);
+  await expect(page.getByTestId('beast-notice')).toContainText('Experimental');
   await control.press('End');
   await expect(control).toHaveValue('1');
   await page.getByTestId('btn-undo').click();

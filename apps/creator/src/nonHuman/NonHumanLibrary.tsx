@@ -167,7 +167,7 @@ export default function NonHumanLibrary({ close }: { close: () => void }) {
               <div className="rounded-2xl border border-white/[0.06] bg-[#0F0D16] p-4 text-[13px]">
                 <p className="font-semibold">{selected.name}</p>
                 {selected.id === 'orbit' && (
-                  <button type="button" className="mt-3 rounded-xl border px-3 py-2" onClick={() => setEditing(true)}>
+                  <button type="button" disabled={opening} className="mt-3 rounded-xl border px-3 py-2 disabled:opacity-60" onClick={() => setEditing(true)}>
                     Edit Orbit
                   </button>
                 )}

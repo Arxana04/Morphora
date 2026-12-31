@@ -62,6 +62,8 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
   const [npc, setNpc] = useState(false)
   const [motionName, play] = useState(motion ? 'Walk_Forward' : '')
   function choose(value: string) {
+    // Lucci's Hybrid V2 has clips that no other actor knows.
+    if (sea && forms(name)[form]?.[1] === lucciId) play('')
     select(value)
     setForm(0)
     if (!residents[value] && ['Talk', 'Work'].includes(motionName)) play('')
