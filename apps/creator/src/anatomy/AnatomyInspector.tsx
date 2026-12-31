@@ -30,6 +30,7 @@ import { DEBUG_POSES } from './DeformationInspector';
 import { buildDiagnosticJsonReport, triggerDownloadBlob } from './DiagnosticReportExporter';
 import { categorizeMesh, collectCharacterMeshes } from './deformedMesh';
 import { auditSkinWeights, inspectVertexWeights } from './SkinWeightVisualizer';
+import { useCreatorStore } from '../store/useCreatorStore';
 import type {
   AnatomyCameraAngle,
   AnatomyFocusPreset,
@@ -436,7 +437,11 @@ export const AnatomyInspector: React.FC<AnatomyInspectorProps> = ({
               <div className="flex gap-1">
                 <button
                   type="button"
-                  onClick={() => setCameraProjection(cameraProjection === 'perspective' ? 'orthographic' : 'perspective')}
+                  onClick={() =>
+                    useCreatorStore
+                      .getState()
+                      .setCameraProjection(cameraProjection === 'perspective' ? 'orthographic' : 'perspective', { persist: false })
+                  }
                   className="flex-1 py-1 rounded border border-[#2A2638] bg-[#07060b] text-[10px] hover:border-[#7C5CFF] cursor-pointer"
                 >
                   Proj: {cameraProjection === 'perspective' ? 'Perspective' : 'Orthographic'}

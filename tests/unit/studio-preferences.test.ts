@@ -173,7 +173,7 @@ describe('studio preferences persistence', () => {
     expect(useCreatorStore.getState().showGrid).toBe(true);
   });
 
-  it('preserves Reset done while capture is running and supports non-persisting projection restore', async () => {
+  it('preserves Reset during capture and keeps camera projection isolated from dev-tool overrides', async () => {
     vi.resetModules();
     const { useCreatorStore } = await import('../../apps/creator/src/store/useCreatorStore');
     const store = useCreatorStore.getState();
@@ -189,15 +189,22 @@ describe('studio preferences persistence', () => {
     expect(useCreatorStore.getState().showGrid).toBe(true);
     expect(localStorage.getItem(STUDIO_PREFERENCES_KEY)).toBeNull();
 
-    // Non-persisting projection change updates live state without writing localStorage.
-    const beforeResetCount = useCreatorStore.getState().preferencesResetCount;
+    // Temporary dev-tool projection change does not leak into localStorage when another preference saves.
+    store.setCameraProjection('perspective');
     store.setCameraProjection('orthographic', { persist: false });
     expect(useCreatorStore.getState().cameraProjection).toBe('orthographic');
-    expect(localStorage.getItem(STUDIO_PREFERENCES_KEY)).toBeNull();
-
-    store.resetStudioPreferences();
+    store.setLeftWidth(280);
+    expect(JSON.parse(localStorage.getItem(STUDIO_PREFERENCES_KEY)!).cameraProjection).toBe('perspective');
+    store.restoreCameraProjectionPreference();
     expect(useCreatorStore.getState().cameraProjection).toBe('perspective');
-    expect(useCreatorStore.getState().preferencesResetCount).toBe(beforeResetCount + 1);
+
+    // Opening dev tool in orthographic, resetting, toggling with persist: false, then restoring keeps reset default.
+    store.setCameraProjection('orthographic');
+    store.resetStudioPreferences();
+    expect(localStorage.getItem(STUDIO_PREFERENCES_KEY)).toBeNull();
+    store.setCameraProjection('orthographic', { persist: false });
+    store.restoreCameraProjectionPreference();
+    expect(useCreatorStore.getState().cameraProjection).toBe('perspective');
     expect(localStorage.getItem(STUDIO_PREFERENCES_KEY)).toBeNull();
   });
 

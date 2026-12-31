@@ -77,7 +77,6 @@ export const SculptController: React.FC<SculptControllerProps> = ({
     fov: number;
     zoom: number;
     projection: 'perspective' | 'orthographic';
-    resetCount: number;
   } | null>(null);
   const origMotionRef = useRef<{ clip: string; playing: boolean; fraction: number } | null>(null);
 
@@ -121,7 +120,6 @@ export const SculptController: React.FC<SculptControllerProps> = ({
         ? (camera as THREE.OrthographicCamera).zoom
         : 240,
       projection: cameraProjection,
-      resetCount: useCreatorStore.getState().preferencesResetCount,
     };
     const m = useMotion.getState();
     origMotionRef.current = { clip: m.clip, playing: m.playing, fraction: m.fraction };
@@ -131,9 +129,7 @@ export const SculptController: React.FC<SculptControllerProps> = ({
       suppressAnimeOutline(false);
       if (origCameraRef.current) {
         const o = origCameraRef.current;
-        if (useCreatorStore.getState().preferencesResetCount === o.resetCount) {
-          useCreatorStore.getState().setCameraProjection(o.projection, { persist: false });
-        }
+        useCreatorStore.getState().restoreCameraProjectionPreference();
         camera.position.copy(o.pos);
         if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
           (camera as THREE.PerspectiveCamera).fov = o.fov;
@@ -886,7 +882,7 @@ export const SculptController: React.FC<SculptControllerProps> = ({
       } else if (cmd.kind === 'frameCharacter' || cmd.kind === 'reset') {
         moveCam(new THREE.Vector3(0, center.y + 0.06, dist), center.clone());
       } else if (cmd.kind === 'bookmark' && cmd.bookmark) {
-        setCameraProjection(cmd.bookmark.projection);
+        useCreatorStore.getState().setCameraProjection(cmd.bookmark.projection, { persist: false });
         moveCam(new THREE.Vector3(...cmd.bookmark.position), new THREE.Vector3(...cmd.bookmark.target), cmd.bookmark.zoom);
       }
     }

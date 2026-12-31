@@ -217,7 +217,6 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
     fov: number;
     zoom: number;
     projection: 'perspective' | 'orthographic';
-    resetCount: number;
   } | null>(null);
 
   const refMeshCacheRef = useRef<Map<THREE.Mesh, DeformedMeshData>>(new Map());
@@ -267,7 +266,6 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
         ? (camera as THREE.OrthographicCamera).zoom
         : 240,
       projection: cameraProjection,
-      resetCount: useCreatorStore.getState().preferencesResetCount,
     };
     const mState = useMotion.getState();
     origMotionRef.current = { clip: mState.clip, playing: mState.playing, fraction: mState.fraction, speed: mState.speed };
@@ -276,9 +274,7 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
       suppressAnimeOutline(false);
       if (origCameraRef.current) {
         const orig = origCameraRef.current;
-        if (useCreatorStore.getState().preferencesResetCount === orig.resetCount) {
-          useCreatorStore.getState().setCameraProjection(orig.projection, { persist: false });
-        }
+        useCreatorStore.getState().restoreCameraProjectionPreference();
         camera.position.copy(orig.pos);
         if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
           (camera as THREE.PerspectiveCamera).fov = orig.fov;

@@ -204,7 +204,6 @@ interface CreatorState {
   leftWidth: number;
   rightWidth: number;
   cameraProjection: CameraProjection;
-  preferencesResetCount: number;
   cameraRequest: CameraRequest;
   lightingPreset: LightingPreset;
   wireframe: boolean;
@@ -303,6 +302,7 @@ interface CreatorState {
   setLeftWidth: (width: number) => void;
   setRightWidth: (width: number) => void;
   setCameraProjection: (projection: CameraProjection, options?: { persist?: boolean }) => void;
+  restoreCameraProjectionPreference: () => void;
   triggerCameraPreset: (preset: CameraViewPreset) => void;
   setLightingPreset: (preset: LightingPreset) => void;
   setWireframe: (enabled: boolean) => void;
@@ -386,6 +386,7 @@ const onShow = ({ blob, url, name }: ReferencePicture, last?: ReferenceImage | n
 
 const initialPrefs = loadStudioPreferences();
 let persistedShowGrid = initialPrefs.showGrid;
+let persistedCameraProjection = initialPrefs.cameraProjection;
 
 function extractPreferences(state: CreatorState): StudioPreferences {
   return {
@@ -397,7 +398,7 @@ function extractPreferences(state: CreatorState): StudioPreferences {
     lightingPreset: state.lightingPreset,
     showShadows: state.showShadows,
     showStats: state.showStats,
-    cameraProjection: state.cameraProjection,
+    cameraProjection: persistedCameraProjection,
     dpr: state.dpr,
   };
 }
@@ -416,7 +417,6 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   leftWidth: initialPrefs.leftWidth,
   rightWidth: initialPrefs.rightWidth,
   cameraProjection: initialPrefs.cameraProjection,
-  preferencesResetCount: 0,
   cameraRequest: { preset: 'front', nonce: 1 },
   lightingPreset: initialPrefs.lightingPreset,
   wireframe: false,
@@ -942,10 +942,15 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     saveStudioPreferences(extractPreferences(get()));
   },
   setCameraProjection: (projection, options) => {
+    if (options?.persist === false) {
+      set({ cameraProjection: projection });
+      return;
+    }
+    persistedCameraProjection = projection;
     set({ cameraProjection: projection });
-    if (options?.persist === false) return;
     saveStudioPreferences(extractPreferences(get()));
   },
+  restoreCameraProjectionPreference: () => set({ cameraProjection: persistedCameraProjection }),
   triggerCameraPreset: (preset) =>
     set((state) => ({
       cameraRequest: { preset, nonce: state.cameraRequest.nonce + 1 },
@@ -990,8 +995,9 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   resetStudioPreferences: () => {
     const defaults = defaultStudioPreferences();
     persistedShowGrid = defaults.showGrid;
+    persistedCameraProjection = defaults.cameraProjection;
     clearStudioPreferences();
-    set({ ...defaults, preferencesResetCount: get().preferencesResetCount + 1 });
+    set(defaults);
   },
 
   setLoadingState: (isLoading, progress = 0) =>
