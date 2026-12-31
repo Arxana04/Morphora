@@ -1,12 +1,12 @@
 import { EyeStyleCards } from './FaceDesigner';
 import React from 'react';
 import { Check, ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react';
-import { editFaceDesign, faceControls, type FaceControl, type HeadSelection } from '@character-studio/shared-types';
+import { editFaceDesign, faceControls, faceControlsOf, type FaceControl, type HeadSelection } from '@character-studio/shared-types';
 import { useCreatorStore } from '../store/useCreatorStore';
 import './face-editor.css';
 
 const tabs = {
-  Shape: ['jawWidth', 'chinLength', 'chinWidth', 'cheekWidth'],
+  Shape: ['jawWidth', 'chinLength', 'chinWidth', 'chinFlatness', 'chinTaper', 'cheekWidth'],
   Eyes: ['eyeSize', 'eyeOpen', 'eyeSpacing', 'eyeTilt', 'eyeHeight', 'irisSize', 'lashWeight'],
   Eyebrows: ['browHeight', 'browAngle', 'browThickness'],
   Nose: ['noseLength', 'noseWidth'],
@@ -49,6 +49,15 @@ export function FaceEditor({head, children}: {head: HeadSelection; children: Rea
       <button title="Reset head, eyes and facial details" aria-label="Reset face" disabled={!changed}
         data-testid={changed ? 'face-reset' : undefined} onClick={reset}><RotateCcw size={13}/>Reset</button>
     </header>
+    {design?.earrings && <section><h3>Earrings</h3>
+      {Array.from({length:design.earrings.count ?? 1}, (_,i) => {
+        const earrings = design.earrings!;
+        const hidden = earrings.hidden ?? [];
+        return <label key={i}><input type="checkbox" checked={!hidden.includes(i)}
+          onChange={()=>setFaceDesign({...design,earrings:{...earrings,hidden:hidden.includes(i)
+            ? hidden.filter(k=>k!==i) : [...hidden,i]}},'earring-'+i)}/> Drop {i+1} </label>;
+      })}
+    </section>}
     <div className="fe-tabs" role="group" aria-label="Face features">
       {(Object.keys(tabs) as Tab[]).map(t => <button key={t} aria-pressed={t===tab} onClick={() => select(t)}>
         {t}
@@ -72,7 +81,7 @@ export function FaceEditor({head, children}: {head: HeadSelection; children: Rea
     <section>
       <h3><SlidersHorizontal size={15}/>{tab==='Shape' ? 'Adjustments' : tab}</h3>
       {tab === 'Eyes' && <EyeStyleCards />}
-      {tabs[tab].map(slider)}
+      {tabs[tab].filter(key=>faceControlsOf(config.body.assetId).includes(key)).map(slider)}
       <details className="fe-more">
         <summary><SlidersHorizontal size={15}/>Advanced<ChevronDown size={16}/></summary>
         {slider('earSize')}

@@ -7,9 +7,9 @@ const V = T.Vector3;
 const { lerp, smoothstep } = T.MathUtils;
 
 /** A wrapped cloth band around the waist, tied beside the center front, with two hanging tails. */
-export function cutSash(cut: TopCut, body: BodyForm, tail?: number): { band: Sheet; tails: Sheet } {
+export function cutSash(cut: TopCut, body: BodyForm, tail?: number, bandHeight?:number): { band: Sheet; tails: Sheet } {
   const { trunk } = body, spine = body.joint('Spine'), size = body.joint('LeftUpperArm').y / 1.253;
-  const middle = lerp(spine.y, body.joint('Chest').y, 0.05), half = 0.036 * size;
+  const middle = lerp(spine.y, body.joint('Chest').y, 0.05), half = (bandHeight===undefined?.036:.015+bandHeight*.075) * size;
   // Only the torso panels: a sleeve hangs at the same height.
   const all = cut.sheet.triangles(), torso: number[] = [];
   for (let i = 0; i < all.length; i += 3) if ([0, 1, 2].every((k) => cut.sheet.chart[all[i + k]!]!.part === 'torso')) torso.push(all[i]!, all[i + 1]!, all[i + 2]!);

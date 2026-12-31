@@ -38,10 +38,16 @@ export const topDesignSchema = z.strictObject({
   opening: unit.optional(),
   /** Open and wrap closures only: what shows in the gap. Absent: a plain layer in `accentColor`. */
   underlayer: z.enum(topUnderlayers).optional(),
+  /** Independent L1 shirt. Legacy open designs without this field keep their original construction. */
+  innerColor: hex.optional(),
+  innerCrop: unit.optional(),
+  sleeveVolume: unit.optional(),
+  outerOff: z.boolean().optional(),
   /** Coats only: how far the hem swings out. Absent: a straight fall. */
   flare: unit.optional(),
   /** Adds a cloth sash around the waist with a hanging tail. */
   sashColor: hex.optional(),
+  bandHeight: unit.optional(),
   /** Sash only: one broad tail, from hip length to below the knee. Absent: two narrow tails. */
   sashTail: unit.optional(),
   /** Ties a cloth band around an upper arm. */
@@ -71,11 +77,20 @@ export const shoeDesignSchema = z.strictObject({
   /** Boots only: false for a plain shaft. Absent: laced. */
   laces: z.boolean().optional(),
 });
+export const equipmentSchema = z.strictObject({
+  kind:z.enum(['sheathedSword','belt','pouch','choker','wristband']),
+  side:z.enum(['left','right']), color:hex, trim:hex, grip:hex,
+  size:z.number().min(.35).max(1.6), angle:z.number().min(-1.5).max(1.5),
+  offset:z.number().min(-.2).max(.2),
+});
+export type EquipmentDesign=z.infer<typeof equipmentSchema>;
+
 export const outfitDesignSchema = z.strictObject({
   version: z.literal(1),
   top: topDesignSchema.optional(),
   bottom: bottomDesignSchema.optional(),
   shoes: shoeDesignSchema.optional(),
+  equipment:z.array(equipmentSchema).max(16).optional(),
 });
 export type TopDesign = z.infer<typeof topDesignSchema>;
 export type BottomDesign = z.infer<typeof bottomDesignSchema>;
@@ -148,5 +163,5 @@ export function editOutfitDesign(current: OutfitDesign | undefined, patch: Recor
     throw new Error(`Invalid outfit setting ${issue.path.join('.') || 'design'}: ${issue.message}`);
   }
   const { top, bottom, shoes: worn } = parsed.data;
-  return top || bottom || worn ? parsed.data : null;
+  return top || bottom || worn || parsed.data.equipment?.length ? parsed.data : null;
 }

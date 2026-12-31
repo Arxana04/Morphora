@@ -92,7 +92,7 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
   const crotch = skin.exit(o.set(0, hips.y, 0), new V(0, -1, 0))?.point.y ?? hips.y - 0.07;
   const waist = lerp(spine.y, body.joint('Chest').y, 0.12);
   const thigh = lerp(hips.y, body.joint('LeftLowerLeg').y, 0.5), ankle = body.joint('LeftFoot').y;
-  const hem = inner ? waist - 0.05
+  const hem = inner ? waist - 0.05 + (design.innerCrop??0)*Math.max(0,Math.min(.125*size,pit-waist-.005))
     : design.kind === 'coat' ? lerp(thigh, ankle + 0.05, design.length) : lerp(waist + 0.01, thigh + 0.02, design.length);
 
   // Column angles, dense at the center front for a crisp placket.
@@ -403,7 +403,8 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
         // The inner side stays slim so a hanging arm does not cut into the body panel.
         const inside = smoothstep(-dir.x * side, 0.2, 0.95);
         const cuff = smoothstep(reach, 0.72, 1) * (1 - fit) * (jacket ? 0.12 : 0.35);
-        const give = ease * lerp(0.82, 0.5, inside) * (1 - cuff) + pad * (1 - turn) * Math.max(0, dir.y);
+        const fullness=(design.sleeveVolume??0)*size*.034*(1-inside*.7)*smoothstep(reach,.12,.48)*(1-smoothstep(reach,.73,.92));
+        const give = fullness + ease * lerp(0.82, 0.5, inside) * (1 - cuff) + pad * (1 - turn) * Math.max(0, dir.y);
         const p = center.clone().addScaledVector(dir, r[m]! + give);
         const index = sheet.add(p, held[m] ?? skin.nearest(p).anchor, dir,
           { part: name, s: signedTurn(m / M) * 0.05 * size, t: reach * whole - 0.03 * (1 - turn) }, [m / M, reach]);
@@ -529,6 +530,21 @@ export function cutTop(design: TopDesign, body: BodyForm, under: Surface | null,
         collar.set(index, t);
         return index;
       }));
+    }
+    // Smooth the entire closed rib band in 3D, retaining the sewn base.
+    // Recheck clearance after averaging so curves cannot cut through skin.
+    if (kind === 'crew' && !open && !placket) {
+      for (const row of collarRows.slice(1)) for (let pass = 0; pass < 3; pass++) {
+        const ring = row.map(i => sheet.position[i]!.clone());
+        row.forEach((i,m) => {
+          const p = sheet.position[i]!;
+          p.lerp(ring[(m+1)%row.length]!.clone().lerp(ring[(m+row.length-1)%row.length]!, .5), .4);
+          d.set(p.x,0,p.z-zNeck);
+          const radius = d.length();
+          const wall = skin.exit(o.set(0,p.y,zNeck),d.normalize(),.14);
+          if (wall && radius < wall.distance+.004) p.addScaledVector(d,wall.distance+.004-radius);
+        });
+      }
     }
     sheet.weave(collarRows, !open, (r, c) => {
       const next = (c + 1) % base.length;

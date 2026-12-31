@@ -59,7 +59,7 @@ describe('Image → Hair multi-view reconstruction pipeline', () => {
       name: 'twin tails',
       obs: [
         { view: 'front', confidence: 0.88, relativeLength: 2.2, widthRatio: 1.45, colors: { base: '#3B2846', tip: '#7C4B94' } },
-        { view: 'back', confidence: 0.87, relativeLength: 2.3, tieLocation: { azDeg: 128, elDeg: 22, compact: false } },
+        { view: 'back', confidence: 0.87, relativeLength: 2.3, tieLocation: { count: 2, azDeg: 128, elDeg: 22, compact: false } },
         { view: 'left', confidence: 0.84, relativeLength: 2.2 },
         { view: 'right', confidence: 0.84, relativeLength: 2.2 },
       ],
@@ -90,4 +90,29 @@ describe('Image → Hair multi-view reconstruction pipeline', () => {
     expect(res.draft).toBe(true);
     expect(res.warnings.length).toBeGreaterThan(0);
   });
+});
+
+it('keeps bilateral projections unresolved until a side or rear attachment is available',()=>{
+  const front:ReferenceHairObservation={view:'front',confidence:.98,ambiguousTie:true};
+  const unresolved=reconstructHairFromViews([front]);
+  expect(unresolved.draft).toBe(true);
+  expect(unresolved.warnings.join(' ')).toContain('Tie count unresolved');
+  expect(unresolved.blueprint.bundles).toHaveLength(0);
+  const single=reconstructHairFromViews([front,{view:'right',confidence:.7,
+    tieLocation:{azDeg:128,elDeg:35,compact:false}}]);
+  expect(single.blueprint.bundles).toHaveLength(1);
+  expect(single.blueprint.bundles[0]!.mirror).toBe(false);
+  expect(single.blueprint.animation.profile).toBe('ponytail');
+});
+
+it('uses irregular portrait valleys for a novel fringe instead of evenly spaced hull sectors',()=>{
+  const shape={crown:1.4,reach:1.2,area:2,jagged:.06,overSkin:.9,drop:[1,1] as [number,number],
+    tails:[false,false] as [boolean,boolean],lowTails:false,
+    fringe:[.4,.31,.18,.22,.62,.5,.42,.33,.17,.13,.21,.42,.54,.45,.36,.19,.11,.2,.25,.28,.34]};
+  const result=reconstructHairFromViews([{view:'front',confidence:.92,shape,
+    silhouettePoints:Array.from({length:21},(_,i)=>[(i-10)*.06,-.3])}]);
+  const fringe=result.blueprint.locks.filter(l=>l.id.startsWith('observed_frontFringe'));
+  expect(fringe).toHaveLength(3);
+  expect(new Set(fringe.map(l=>Math.max(...l.crossSection.knots.map(k=>k.w)))).size).toBeGreaterThan(1);
+  fringe.forEach((l,i)=>expect(l.controlPoints.at(-1)![0]).toBeCloseTo([-.048,-.006,.036][i]!));
 });

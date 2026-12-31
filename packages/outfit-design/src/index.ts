@@ -14,6 +14,8 @@ const V = T.Vector3;
 const { smoothstep } = T.MathUtils;
 
 export interface BuiltPiece {
+  inner?: T.BufferGeometry;
+  sash?: T.BufferGeometry;
   cloth: T.BufferGeometry;
   /** Buttons or a zip. Null when the closure has none. */
   hardware: T.BufferGeometry | null;
@@ -109,19 +111,30 @@ export function buildOutfit(design: OutfitDesign, body: BodyForm, worn: OutfitLa
         out.shell(cut.cuffs, { dyes: [dye(new T.Color(design.top.cuffColor))], folds: [], thickness: 0.0018, soften: 3, weigh: calm() });
         sheets.push(cut.cuffs);
       }
+      let inner:T.BufferGeometry|undefined;
+      let innerTriangles=0;
       if ((design.top.closure === 'open' || design.top.closure === 'wrap') && design.top.underlayer !== 'none') {
         // An open front shows a plain layer underneath instead of bare skin.
         const inside = cutTop({ ...design.top, kind: 'shirt', sleeve: 0, fit: 0, collar: 'crew', collarHeight: 0.2, closure: 'hidden', cuffColor: undefined }, body, null, true);
-        const plain = dye(new T.Color(design.top.accentColor));
-        out.shell(inside.sheet, { dyes: [plain, plain, plain], folds: [], thickness: 0.0014, soften, weigh: calm(), finish: (i, row, bone) => standCollar(inside, i, row, bone) });
+        const plain = dye(new T.Color(design.top.innerColor??design.top.accentColor));
+        const shirt=design.top.innerColor?new Garment(body):out;
+        shirt.shell(inside.sheet, { dyes: [plain, plain, plain], folds: [], thickness: 0.0014, soften, weigh: calm(), finish: (i, row, bone) => standCollar(inside, i, row, bone) });
+        if(shirt!==out){
+          inner=shirt.build();
+          innerTriangles=shirt.triangles;
+          if(design.top.outerOff) sheets.length=0;
+        }
         sheets.push(inside.sheet);
       }
-      if (design.top.sashColor) {
-        const { band, tails } = cutSash(cut, body, design.top.sashTail), dyes = [dye(new T.Color(design.top.sashColor))];
+      let sash:T.BufferGeometry|undefined;
+      if (design.top.sashColor && !(inner && design.top.outerOff)) {
+        const { band, tails } = cutSash(cut, body, design.top.sashTail, design.top.bandHeight), dyes = [dye(new T.Color(design.top.sashColor))];
         const steady = (row: Float32Array, bone: Find) => { calm()(0, row, bone); for (const s of ['Left', 'Right']) { move(row, bone(s + 'UpperArm'), bone('Spine')); move(row, bone(s + 'LowerArm'), bone('Spine')); } };
-        out.shell(band, { dyes, folds: [], thickness: 0.004, soften: 6, weigh: (_i, row, bone) => steady(row, bone) });
+        const wrap=design.top.bandHeight===undefined?out:new Garment(body);
+        wrap.shell(band, { dyes, folds: [], thickness: 0.004, soften: 6, weigh: (_i, row, bone) => steady(row, bone) });
+        if(wrap!==out)sash=wrap.build();
         // Tails follow the hips as one piece instead of splitting between the legs.
-        out.shell(tails, { dyes, folds: [], thickness: 0.0024, soften: 6, weigh: (_i, row, bone) => { const hips = bone('Hips'); for (let b = 0; b < row.length; b++) if (b !== hips) move(row, b, hips); } });
+        if(design.top.bandHeight===undefined)out.shell(tails, { dyes, folds: [], thickness: 0.0024, soften: 6, weigh: (_i, row, bone) => { const hips = bone('Hips'); for (let b = 0; b < row.length; b++) if (b !== hips) move(row, b, hips); } });
       }
       if (design.top.armband) {
         const { side, color } = design.top.armband;
@@ -132,7 +145,11 @@ export function buildOutfit(design: OutfitDesign, body: BodyForm, worn: OutfitLa
       const covers = new Set<number>();
       const floor = design.top.kind === 'coat' && cut.hem < cut.crotch ? cut.crotch + 0.03 : -1;
       for (const sheet of sheets) for (const f of cover(body, sheet, 0.02, floor)) covers.add(f);
-      pieces.top = { cloth, hardware, covers: [...covers], triangles: out.triangles + (hardware ? hardware.index!.count / 3 : 0) };
+      if(inner && design.top.outerOff){
+        cloth.dispose();
+        hardware?.dispose();
+        pieces.top={cloth:inner,hardware:null,covers:[...covers],triangles:innerTriangles};
+      } else pieces.top = { cloth, inner, sash, hardware, covers: [...covers], triangles: innerTriangles + (sash?.index?.count??0)/3 + out.triangles + (hardware ? hardware.index!.count / 3 : 0) };
     }
   } finally {
     for (const item of own) item.dispose();

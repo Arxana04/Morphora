@@ -66,6 +66,7 @@ import { Vector3 } from 'three';
 import { libraryPose, playPoses, posedCharacter, removeAnimation, runMovementCheck, savedPose, setClip, setPose, usePosing } from '../runtime/posing';
 import { captureViewport, getViewport, waitForCameraToSettle } from './viewportHandle';
 import { navigate, parseRoute } from '../site/router';
+import { reconstructPhotoHair, tintPhotoHair } from '../photo/referenceHair';
 import { analyzePictures, applyCharacter, describeFit, describeScores, planCharacter, scoreViews } from '../photo/photoCharacter';
 import { describeRules } from '../photo/rules';
 import { PICTURE_VIEWS } from '../photo/pictures';
@@ -456,24 +457,28 @@ export const COMMANDS: Record<string, CommandHandler> = {
     if (!pictures.length) fail('No reference photo is loaded. Pass a path, or ask the user to drop one into From pictures.');
     await ensureStudio(body);
     await waitForStudioIdle();
-    const { analysis, goal, found } = await analyzePictures(pictures);
+    const { analysis, goal, found, hairViews } = await analyzePictures(pictures);
     useCreatorStore.getState().setPicturesFound(Object.fromEntries(pictures.map(({ id }, i) => [id, found[i]!])));
     if (args.scoreOnly) {
       const scores = goal && await scoreViews(goal);
       return { scores: scores ?? 'Not scored: the face models were unavailable or no face was found.', hint: 'Nothing was changed. Overlap runs 0 to 1, landmarks are in percent of the head height, colors are CIE76 differences.' };
     }
+    const reconstruction = reconstructPhotoHair(hairViews);
+    const referenceHair = tintPhotoHair(reconstruction, analysis);
     const plan = await planCharacter(analysis, body ?? useCreatorStore.getState().config.gender);
     const clothing = Object.fromEntries(Object.entries(plan.clothing).map(([part, item]) => [part, item ? { id: item.id, summary: describeMatch(item) } : null]));
-    const result = { pictures: pictures.map(({ name }, i) => ({ name, ...found[i]! })), analysis, patch: plan.patch, clothing, noMatchFor: plan.rejected.map((item) => `closest was ${describeMatch(item)}`) };
+    const nativePatch = ({hairDesign: _preset, ...other}: typeof plan.patch) =>
+      referenceHair ? {...other, universalHairDesign:referenceHair} : other;
+    const result = { hairDraft: {views: hairViews.map(v=>v.view), locks:referenceHair?.locks.length ?? 0, proxyFit:reconstruction?.proxyFit?.views.map(({projection,depth,...metrics})=>metrics), verified:false}, pictures: pictures.map(({ name }, i) => ({ name, ...found[i]! })), analysis, patch: nativePatch(plan.patch), clothing, noMatchFor: plan.rejected.map((item) => `closest was ${describeMatch(item)}`) };
     if (args.apply === false) return { ...result, applied: [], hint: 'Nothing was changed. Call again without apply: false to use this.' };
-    const { applied, unavailable, fit, patch, rules, rounds: used } = await applyCharacter(plan, { goal: seconds === 0 ? null : goal, seconds, analysis, rounds, within: AGENT_SECONDS });
+    const { applied, unavailable, fit, patch, rules, rounds: used } = await applyCharacter(plan, { referenceHair, goal: seconds === 0 ? null : goal, seconds, analysis, rounds, within: AGENT_SECONDS });
     await waitForStudioIdle();
     const after = useCreatorStore.getState();
     return {
       ...result,
-      patch,
+      patch: referenceHair ? {...nativePatch(patch),universalHairDesign:after.config.appearance.universalHairDesign} : nativePatch(patch),
       applied,
-      fit: fit ?? 'Not compared with the picture: fitting was turned off or the face models were unavailable.',
+      fit: fit ?? 'Whole-character fitting did not run. Hair proxy scores are estimates.',
       fitSummary: fit ? [describeFit(fit), ...describeScores(fit)] : null,
       rules, rulesSummary: rules ? describeRules(rules) : null, rounds: used,
       notInThisVersion: unavailable,

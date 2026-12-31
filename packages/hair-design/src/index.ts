@@ -1,3 +1,8 @@
+export {searchLocks} from './lockSearch.js';
+export {croppedDesign} from './cropped.js';
+export {traceHairline} from './scalp.js';
+export {hairlineDistances} from './hairProjection.js';
+export {transferHair,improvesHair} from './transfer.js';
 import * as T from 'three';
 import type { HairDesign } from '@character-studio/shared-types';
 import { direction, HairField, type HairSurface } from './field.js';
@@ -33,7 +38,7 @@ export { buildUniversalHair, applyUniversalHairControl, type UniversalHairBuild 
 export { evaluateBarycentricRoot, evaluateScalpCoverage, type BarycentricRootAttachment, type ScalpCoverageReport } from './scalpFlow.js';
 export { createGabyBenchmarkBlueprint, universalHairPresets } from './universalPresets.js';
 export {
-  reconstructHairFromViews,
+  regeneratePhotoHair, reconstructHairFromViews,
   type ReferenceViewName,
   type ReferenceHairObservation,
   type ReconstructionEnergyBreakdown,
@@ -60,7 +65,7 @@ export {
   type RegionalFlowSummary,
 } from './flowAnalysis.js';
 export {
-  planHairConstruction,
+  planHairConstruction, planForDesign, executeDesign,
   validateHairConstructionPlan,
   executeHairConstructionPlan,
   refineHairConstructionPlan,
@@ -167,6 +172,7 @@ function sweep(out: Mesher, lock: GrownLock, field: HairField, palette: Palette,
     if (rail.lengthSq() < 1e-10) rail.set(1, 0, 0).addScaledVector(tangent, -tangent.x);
     rail.normalize();
     // rail × tangent keeps one winding for the whole lock and faces away from the head.
+    if(lock.twist)rail.applyAxisAngle(tangent,lock.twist*t);
     up.crossVectors(rail, tangent).normalize();
 
     const root = lock.root ?? 0.62;
@@ -178,10 +184,10 @@ function sweep(out: Mesher, lock: GrownLock, field: HairField, palette: Palette,
     const taper = taperPref !== undefined ? lerp(bluntTaper, sharpTaper, taperPref) : defaultTaper;
     const { mass } = lock;
     const ribbon = mass === undefined || lock.blunt;
-    const half = Math.max(0.0002, lock.width * (ribbon ? swell * taper : claw(t)));
+    const half = Math.max(0.0002, lock.width * (ribbon ? swell * taper : claw(t))+(lock.tip??0)*t**6);
     // Tufts are full in depth too, or the silhouette would show ribbons edge on.
     // Calibrated against approved authored hair assets (W/D 1.27..1.64) when painted shading / thickness is active.
-    const thickScale = thickness ?? 1;
+    const thickScale = (thickness ?? 1)*(lock.depthScale??1);
     const ribbonDepth = shade > 0 || thickness !== undefined
       ? Math.max(0.0002, Math.min(half * 0.48, 0.0085))
       : Math.max(0.00015, Math.min(half * 0.36, 0.0052));
@@ -357,8 +363,8 @@ export interface HairBuild {
 }
 
 /** Builds render geometry in the head joint's bind frame. Deterministic for a given design and field. */
-export function buildHair(design: HairDesign, field: HairField): HairBuild {
-  const { locks, ties } = growHair(design, field);
+export function buildHair(design: HairDesign, field: HairField, growth=growHair(design,field)): HairBuild {
+  const { locks, ties } = growth;
   const palette: Palette = {
     base: new T.Color(design.baseColor),
     tip: new T.Color(design.tipColor),
@@ -433,3 +439,8 @@ export function hairSurface(meshes: readonly T.SkinnedMesh[], head: T.Object3D, 
   }
   return { positions, indices, head: mask };
 }
+export { projectHair, silhouetteOverlap, yawDegrees } from './hairProjection.js';
+export { buildHull, projectHull, type Hull } from './occupancy.js';
+export { reconstructionGuard } from './reconstructionGuard.js';
+
+export { hairCatalog } from './hairCatalog.js';

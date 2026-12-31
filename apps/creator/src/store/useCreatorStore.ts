@@ -344,6 +344,9 @@ function applyWithHistory(
     state.undoStack.length > 0;
 
   const nextConfig = updater(structuredClone(state.config));
+  if(!nextConfig.appearance.universalHairDesign){
+    nextConfig.slots.accessories=nextConfig.slots.accessories.filter(a=>!a.hairContact);
+  }
   const nextUndo = shouldCoalesce
     ? state.undoStack
     : [...state.undoStack.slice(-(MAX_UNDO_HISTORY - 1)), structuredClone(state.config)];

@@ -17,6 +17,8 @@ const builtIn: Record<string, string> = {
   mat_hair_violet_twins: 'twins',
 }
 const review = {
+  hairline: "Compare exposed forehead and temple contours with observed skin contact. Reject rounded substitutions, floating roots, gaps and unwanted bangs.",
+  croppedVolume: "Inspect regional growth and density in clay and wireframe. Reject needle locks, helmet coverage, broken normals and noisy highlights.",
   rootStability: 'Track scalp, hairline and tie positions relative to the animated head.',
   restShapePreservation: 'Compare the settled mesh with its authored rest shape.',
   segmentLength: 'Measure maximum length error along each constrained chain.',

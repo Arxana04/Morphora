@@ -295,3 +295,58 @@ describe.skipIf(!hasAdultBodies)('adult V3 base layer under a designed top', () 
     expect(closed.faces).toBeGreaterThan(0.6 * open.faces);
   });
 });
+
+it('keeps the complete inner garment when only the outer jacket is removed',async()=>{
+  const top={...suit.top!,closure:'open' as const,innerColor:'#5F3013'};
+  const both=await load('female',{version:1,top});
+  const only=await load('female',{version:1,top:{...top,outerOff:true}});
+  try{
+    const inner=both.find('DesignedTopL1');
+    expect(inner).toBeTruthy();
+    expect(inner).not.toBe(both.find('DesignedTop'));
+    expect(only.find('DesignedTopL1').geometry.getAttribute('position').array).toEqual(inner.geometry.getAttribute('position').array);
+    expect(only.find('DesignedTop')).toBeUndefined();
+  }finally{both.assembler.dispose();only.assembler.dispose();}
+},60000);
+
+it('mounts independent goggles against the evaluated hair and persists their contact',async()=>{
+  const {universalHairPresets}=await import('@character-studio/hair-design');
+  const {assembler,instance,root}=await load('female',suit,c=>{
+    c.appearance.universalHairDesign=universalHairPresets.mediumLayered!();
+    c.slots.accessories=[{assetId:'accessory_gaby_goggles_v1',assetVersion:'1.0.0',hairContact:{x:0,y:-1,roll:0.1}}];
+  });
+  try{
+    const mount=root.getObjectByName('Attachment_accessories:0')!;
+    expect(mount.parent?.name).toBe('Head');
+    expect(mount.getObjectsByProperty('isBone',true)).toHaveLength(0);
+    expect(mount.getObjectsByProperty('isSkinnedMesh',true)).toHaveLength(0);
+    expect(mount.getObjectsByProperty('isMesh',true).length).toBeGreaterThan(0);
+    expect(mount.visible).toBe(true);
+    root.updateMatrixWorld(true);
+    const frame=mount.getObjectsByProperty('isMesh',true).find(o=>o instanceof T.Mesh&&/frame/i.test(o.material.name));
+    expect(frame).toBeDefined();
+    const center=new T.Box3().setFromObject(frame!,true).getCenter(new T.Vector3());
+    const contact=new T.Vector3().fromArray(mount.userData.hairContact.point);
+    expect(mount.parent!.worldToLocal(center).distanceTo(contact)).toBeLessThan(.01);
+    expect(mount.userData.hairContact.normal).toHaveLength(3);
+    expect(CharacterConfigSchema.parse(JSON.parse(JSON.stringify(instance.config))).slots.accessories[0]?.hairContact?.roll).toEqual(0.1);
+  }finally{assembler.dispose();}
+},60000);
+
+it('keeps native waist pieces separate, attached and exportable after edits',async()=>{
+  const design:OutfitDesign={...suit,top:{...suit.top!,sashColor:'#77995a',bandHeight:.6},
+    equipment:[-.04,0,.04].map(offset=>({kind:'sheathedSword',side:'right',color:'#4D1527',grip:'#444444',trim:'#AB9764',size:1,angle:.6,offset}))};
+  const {assembler,root,instance}=await load('male',design);
+  try{
+    inspect(root.getObjectByName('DesignedSash') as T.SkinnedMesh,true);
+    for(let i=0;i<3;i++)expect(root.getObjectByName('Equipment_'+i+'_sheathedSword')?.parent?.name).toBe('Hips');
+    const {buffer}=await exportCharacterGlb(instance,{mode:'review'});
+    const copy=await new GLTFLoader().parseAsync(buffer,'');
+    expect(copy.scene.getObjectByName('DesignedSash')).toBeTruthy();
+    for(let i=0;i<3;i++)expect(copy.scene.getObjectByName('Equipment_'+i+'_sheathedSword_Scabbard')).toBeTruthy();
+    assembler.setOutfitDesign({...design,equipment:design.equipment!.slice(0,2)});
+    expect(root.getObjectByName('Equipment_2_sheathedSword')).toBeUndefined();
+    expect(root.getObjectByName('Equipment_1_sheathedSword')).toBeTruthy();
+    expect(outfitDesignSchema.safeParse({...design,equipment:[{...design.equipment![0],angle:Infinity}]}).success).toBe(false);
+  }finally{assembler.dispose();}
+},60000);

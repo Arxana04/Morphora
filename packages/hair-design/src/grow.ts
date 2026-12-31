@@ -5,6 +5,9 @@ import { direction, type HairField } from './field.js';
 import { INHERITED_HAIR_PROFILES } from './profiles.js';
 
 export interface GrownLock {
+  depthScale?:number;
+  twist?:number;
+  tip?:number;
   name: string;
   /** Metres in the head joint's frame, root first. */
   path: T.Vector3[];

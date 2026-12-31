@@ -586,6 +586,7 @@ export const RigidTransformSchema = z.object({
 export type RigidTransform = z.infer<typeof RigidTransformSchema>;
 
 export const EquippedSlotRefSchema = z.object({
+  hairContact:z.object({x:z.number().min(-1).max(1),y:z.number().min(-2).max(0),roll:z.number().finite()}).optional(),
   assetId: z.string().min(1).max(128),
   assetVersion: z.string().min(1).max(32),
   socket: z.string().min(1).max(64).optional(),

@@ -12,7 +12,7 @@ const words: Record<SheetState, string> = { missing: 'To draw', waiting: 'Waitin
 const tones: Record<SheetState, string> = { missing: 'text-[#A19CB5]', waiting: 'text-[#7E7994]', failed: 'text-[#FFB4A8]', ready: 'text-[#FFD59A]', approved: 'text-[#A5E3B8]' };
 
 /** One character, one fixed set of reference pictures: drawn by any tool, measured here, approved by the user. */
-export const SheetsPanel: React.FC = () => {
+export const SheetsPanel: React.FC<{ editable: boolean }> = ({ editable }) => {
   const set = useSheets(), [open, setOpen] = React.useState('master'), [busy, setBusy] = React.useState(''), [error, setError] = React.useState(''), [copied, copy] = useCopy(), [sent, setSent] = React.useState(0);
   React.useEffect(() => { void loadSheets(); }, []);
   const items = plan(set), main = items.filter((i) => !i.extra), done = main.filter((i) => i.state === 'approved').length;
@@ -84,8 +84,8 @@ export const SheetsPanel: React.FC = () => {
           {master?.approved && <>
             <div className="grid grid-cols-3 gap-1.5">{['master', ...ANGLES].map((id) => set.sheets[id] && <figure key={id} className="space-y-0.5"><img src={set.sheets[id].url} alt={items.find((i) => i.id === id)?.label} className="h-28 w-full object-contain" /><figcaption className="text-center text-[10px] text-[var(--muted)]">{items.find((i) => i.id === id)?.label}</figcaption></figure>)}</div>
             {local && angles < ANGLES.length && <button type="button" data-testid="sheets-angles" disabled={blocked || !set.antigravity} className={angles ? button : primary} onClick={() => void doing(drawAngles)}>{angles ? 'Draw the missing angles' : '3. Draw the other angles'}</button>}
-            <button type="button" data-testid="sheets-build" disabled={blocked} className={angles ? primary : button} onClick={() => void doing(buildFromSheets)}>{building ? `${building}…` : angles ? '4. These look right, build the 3D model' : 'Build from this picture only'}</button>
-            {modelError && <p role="alert" className="text-[#FFB4A8]">{modelError}</p>}
+            {!editable && <button type="button" data-testid="sheets-build" disabled={blocked} className={angles ? primary : button} onClick={() => void doing(buildFromSheets)}>{building ? `${building}…` : angles ? '4. These look right, build the 3D model' : 'Build from this picture only'}</button>}
+            {!editable && modelError && <p role="alert" className="text-[#FFB4A8]">{modelError}</p>}
           </>}
         </div>
         <ul className="space-y-1">{main.map(row)}</ul>
