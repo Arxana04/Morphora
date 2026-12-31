@@ -4,6 +4,7 @@ import {
   facialGroups,
   type HeadSelection,
 } from '@character-studio/shared-types';
+import { FaceEditor, mainCuts } from './FaceEditor';
 import { useCreatorStore } from '../store/useCreatorStore';
 const label = (key: string) =>
   key.replace(/([A-Z])/g, ' $1').replace(/^./, (v) => v.toUpperCase());
@@ -37,11 +38,11 @@ export function HeadPanel({ width }: { width: number }) {
       style={{ width }}
       className="h-full shrink-0 overflow-y-auto rounded-2xl bg-[#0F0D16] p-3 text-xs text-[#E7E2F6] space-y-3"
     >
-      <h2 className="font-semibold uppercase tracking-wide">Head &amp; Face</h2>
+
       {!name ? (
         <p>Choose Alex V2 or Anya V2 in Body to use modular heads.</p>
       ) : (
-        <>
+        <FaceEditor head={head}>
           <div className="flex gap-1 flex-wrap">
             <button
               className={button}
@@ -83,7 +84,7 @@ export function HeadPanel({ width }: { width: number }) {
           </div>
           <h3>Face Cut</h3>
           <div className="grid grid-cols-3 gap-1">
-            {headCuts.map((assetId) => (
+            {headCuts.filter(id => !mainCuts.has(id)).map((assetId) => (
               <button
                 key={assetId}
                 data-testid={'head-' + assetId}
@@ -107,13 +108,31 @@ export function HeadPanel({ width }: { width: number }) {
               </button>
             ))}
           </div>
+          <FineSculpt eyes={false} />
+        </FaceEditor>
+      )}
+    </aside>
+  );
+}
+
+export function FineSculpt({ eyes }: { eyes: boolean }) {
+  const config = useCreatorStore(s => s.config);
+  const setHead = useCreatorStore(s => s.setHead);
+  const head: HeadSelection = config.slots.head ?? { assetId: 'original', assetVersion: '1.0.0', sculpt: {} };
+  const sections = Object.entries(facialGroups).filter(([group]) => group.startsWith('Eye') === eyes);
+  return (
+    <>
           <h3 className="flex justify-between">
             Fine Sculpt
-            <button onClick={() => setHead({ ...head, sculpt: {} }, 'reset')}>
+            <button onClick={() => {
+              const sculpt = { ...head.sculpt };
+              for (const [, keys] of sections) for (const key of keys) delete sculpt[key];
+              setHead({ ...head, sculpt }, 'reset');
+            }}>
               Reset sliders
             </button>
           </h3>
-          {Object.entries(facialGroups).map(([group, keys]) => (
+          {sections.map(([group, keys]) => (
             <details key={group} className="border-t border-white/10 pt-2">
               <summary className="cursor-pointer">{group}</summary>
               {keys.map((k) => (
@@ -143,8 +162,6 @@ export function HeadPanel({ width }: { width: number }) {
               ))}
             </details>
           ))}
-        </>
-      )}
-    </aside>
+    </>
   );
 }

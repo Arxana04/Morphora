@@ -1,6 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CharacterConfigSchema, createDefaultCharacterConfig } from '@character-studio/shared-types';
 import { normalizeSliderValue, useCreatorStore } from '../../apps/creator/src/store/useCreatorStore';
+import { startBrowserDrafts } from '../../apps/creator/src/desktop/browserDrafts';
+import { setAgeGroup } from '../../apps/creator/src/document/tissueGate';
+import { deleteDraftRecord, getTabDraftId, saveDraftRecord } from '../../apps/creator/src/storage/characterDb';
+
+// Unit tests have no IndexedDB, so watch the draft calls instead of reading drafts back.
+vi.mock('../../apps/creator/src/storage/characterDb', async (importOriginal) => {
+  const db = await importOriginal<typeof import('../../apps/creator/src/storage/characterDb')>();
+  return { ...db, saveDraftRecord: vi.fn(db.saveDraftRecord), deleteDraftRecord: vi.fn(db.deleteDraftRecord) };
+});
 
 const initial = useCreatorStore.getState();
 
@@ -101,5 +110,79 @@ describe('creator store input handling', () => {
     expect(useCreatorStore.getState().hasUnsavedChanges).toBe(true);
     await useCreatorStore.getState().saveCurrentCharacter();
     expect(useCreatorStore.getState().hasUnsavedChanges).toBe(false);
+  });
+});
+
+describe('unsaved changes after undo and redo', () => {
+  const unsaved = () => useCreatorStore.getState().hasUnsavedChanges;
+
+  beforeEach(() => {
+    localStorage.clear();
+    useCreatorStore.setState(initial, true);
+    useCreatorStore.getState().createNewCharacter('male');
+    useCreatorStore.setState({ hasEnteredStudio: true });
+  });
+
+  it('is clear after undoing back to the saved character, and back after redo', async () => {
+    useCreatorStore.getState().setHeight(1.8);
+    await useCreatorStore.getState().saveCurrentCharacter();
+    expect(unsaved()).toBe(false);
+
+    useCreatorStore.getState().setMorph('muscularity', 0.9);
+    expect(unsaved()).toBe(true);
+    useCreatorStore.getState().undo();
+    expect(unsaved()).toBe(false);
+    useCreatorStore.getState().redo();
+    expect(unsaved()).toBe(true);
+
+    // Undoing past the save is a change too.
+    useCreatorStore.getState().undo();
+    useCreatorStore.getState().undo();
+    expect(useCreatorStore.getState().config.body.height).not.toBe(1.8);
+    expect(unsaved()).toBe(true);
+  });
+
+  it('is clear after undoing every edit of a new character that was never saved', () => {
+    useCreatorStore.getState().setHeight(1.8);
+    useCreatorStore.getState().setMorph('muscularity', 0.9);
+    expect(unsaved()).toBe(true);
+    useCreatorStore.getState().undo();
+    expect(unsaved()).toBe(true);
+    useCreatorStore.getState().undo();
+    expect(unsaved()).toBe(false);
+    useCreatorStore.getState().redo();
+    expect(unsaved()).toBe(true);
+  });
+
+  it('is clear after undoing back to a character that was opened', () => {
+    const opened = structuredClone(useCreatorStore.getState().config);
+    opened.characterId = 'opened-character';
+    opened.body.height = 1.7;
+    useCreatorStore.getState().openSavedCharacter({ id: 'opened-character', config: opened } as never);
+    useCreatorStore.getState().setHeight(1.9);
+    useCreatorStore.getState().undo();
+    expect(unsaved()).toBe(false);
+  });
+
+  it('keeps a change without undo, such as physics settings, unsaved after an undo', async () => {
+    await useCreatorStore.getState().saveCurrentCharacter();
+    setAgeGroup('adult');
+    expect(unsaved()).toBe(true);
+    useCreatorStore.getState().setHeight(1.8);
+    useCreatorStore.getState().undo();
+    expect(unsaved()).toBe(true);
+  });
+
+  it('removes the tab draft once undo leaves nothing unsaved', async () => {
+    const stop = startBrowserDrafts();
+    try {
+      useCreatorStore.getState().setHeight(1.8);
+      await vi.waitFor(() => expect(saveDraftRecord).toHaveBeenCalled(), { timeout: 3000 });
+      vi.mocked(deleteDraftRecord).mockClear();
+      useCreatorStore.getState().undo();
+      expect(deleteDraftRecord).toHaveBeenCalledWith(getTabDraftId());
+    } finally {
+      stop();
+    }
   });
 });

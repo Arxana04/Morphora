@@ -1,3 +1,9 @@
+import { authoredHairEditSchema, hairDesignSchema } from './hair.ts';
+import { universalHairDesignSchema } from './universalHair.ts';
+import { faceDesignSchema } from './face.ts';
+import { outfitDesignSchema } from './outfit.ts';
+import { isAdultTemplate } from './bodies.ts';
+import { poseClipSchema, poseSchema } from './pose.ts';
 import { z } from 'zod';
 export const headCuts = [
   'original',
@@ -74,6 +80,7 @@ export const SECURITY_LIMITS = {
   maxMorphValue: 1,
   minProportionMultiplier: 0.75,
   maxProportionMultiplier: 1.3,
+  maxHeadSizeMultiplier: 2,
 } as const;
 
 export const GenderSchema = z.enum(['male', 'female']);
@@ -217,7 +224,7 @@ export const ANYA_MORPH_DEFINITIONS: typeof BODY_MORPH_DEFINITIONS = [
 ];
 
 export function bodyMorphDefinitions(assetId: string) {
-  return assetId === 'body_female_anya_v2' ? ANYA_MORPH_DEFINITIONS : BODY_MORPH_DEFINITIONS;
+  return assetId === 'body_female_anya_v2' || isAdultTemplate(assetId) ? ANYA_MORPH_DEFINITIONS : BODY_MORPH_DEFINITIONS;
 }
 
 // Presets describe the saved shape. Each revision explicitly declares which
@@ -252,6 +259,7 @@ export const BodyProportionKeySchema = z.enum([
   'armProportion',
   'legProportion',
   'neckProportion',
+  'headSize',
   'handSize',
   'footSize',
 ]);
@@ -303,6 +311,15 @@ export const BODY_PROPORTION_DEFINITIONS: ReadonlyArray<{
     description: 'Cervical spine segment scale.',
   },
   {
+    key: 'headSize',
+    label: 'Head Size',
+    min: 0.85,
+    max: 2,
+    step: 0.01,
+    defaultValue: 1.0,
+    description: 'Uniform head scale, hair included. Drawn characters often have much larger heads.',
+  },
+  {
     key: 'handSize',
     label: 'Hand Size',
     min: 0.8,
@@ -352,6 +369,7 @@ const DEFAULT_PROPORTIONS: Record<BodyProportionKey, number> = {
   armProportion: 1.0,
   legProportion: 1.0,
   neckProportion: 1.0,
+  headSize: 1.0,
   handSize: 1.0,
   footSize: 1.0,
 };
@@ -575,11 +593,18 @@ export const EquippedSlotRefSchema = z.object({
 });
 export type EquippedSlotRef = z.infer<typeof EquippedSlotRefSchema>;
 
+/** Limits a proportion is held to. Heads may grow much further than limbs. */
+export const proportionLimits = (key: BodyProportionKey): [number, number] => [SECURITY_LIMITS.minProportionMultiplier, key === 'headSize' ? SECURITY_LIMITS.maxHeadSizeMultiplier : SECURITY_LIMITS.maxProportionMultiplier];
+
 const ProportionValueSchema = z
   .number()
   .finite()
   .min(SECURITY_LIMITS.minProportionMultiplier)
   .max(SECURITY_LIMITS.maxProportionMultiplier);
+
+/** How the character is shaded. A missing value means 'anime', so older saves look the same. */
+export const CharacterLookSchema = z.enum(['anime', 'realistic']);
+export type CharacterLook = z.infer<typeof CharacterLookSchema>;
 
 export const CharacterConfigV1Schema = z.object({
   schemaVersion: z.literal(1),
@@ -610,6 +635,8 @@ export const CharacterConfigV1Schema = z.object({
         armProportion: ProportionValueSchema,
         legProportion: ProportionValueSchema,
         neckProportion: ProportionValueSchema,
+        // Characters saved before this setting existed have the usual head.
+        headSize: z.number().finite().min(SECURITY_LIMITS.minProportionMultiplier).max(SECURITY_LIMITS.maxHeadSizeMultiplier).default(1),
         handSize: ProportionValueSchema,
         footSize: ProportionValueSchema,
       })
@@ -619,7 +646,17 @@ export const CharacterConfigV1Schema = z.object({
     version: z.literal(RIG_VERSION),
   }),
   appearance: z.object({
+    alexEyes: z.literal('composed').optional(),
+    look: CharacterLookSchema.optional(),
     skinTone: HexColorSchema,
+    /** Editable generated hair. Replaces the body's own hair while set. */
+    hairDesign: hairDesignSchema.optional(),
+    universalHairDesign: universalHairDesignSchema.optional(),
+    authoredHairEdit: authoredHairEditSchema.optional(),
+    /** Face shape on the V2 bodies. Absent or all zero is the authored face. */
+    faceDesign: faceDesignSchema.optional(),
+    /** Generated clothing. Each piece replaces its wardrobe slot while set. */
+    outfitDesign: outfitDesignSchema.optional(),
   }),
   slots: z.object({
     head: headSchema.optional(),
@@ -638,12 +675,18 @@ export const CharacterConfigV1Schema = z.object({
   animation: z.object({
     profile: z.string().nullable(),
   }),
+  /** Joints and face held away from rest. */
+  pose: poseSchema.optional(),
+  /** Hand-made animation. */
+  poseClip: poseClipSchema.optional(),
 });
 
 export type CharacterConfig = z.infer<typeof CharacterConfigV1Schema>;
 export const CharacterConfigSchema = CharacterConfigV1Schema;
 
 export const AssetMetadataSchema = z.object({
+  accessoryGroup: z.enum(["Hands","Neck","Face","Belt","Head","Wrists","Back"]).optional(),
+  wardrobeLayer: z.union([z.literal(2), z.literal(3)]).optional(),
   compatibleBodies: z.array(z.string().min(1).max(164)).optional(),
   sha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   id: z.string().min(1).max(128),
@@ -664,6 +707,7 @@ export const AssetMetadataSchema = z.object({
     'armProportion',
     'legProportion',
     'neckProportion',
+    'headSize',
     'handSize',
     'footSize',
   ]),
@@ -1013,3 +1057,21 @@ export function migrateCharacterConfig(raw: unknown): CharacterConfig {
   };
 }
 export * from './portable.ts';
+export * from './hair.ts';
+export * from './universalHair.ts';
+export * from './face.ts';
+export * from './bodies.ts';
+export * from './outfit.ts';
+export * from './pose.ts';
+
+/** Turns a character name into a portable filename stem, keeping letters, combining marks, digits and hyphens. */
+export function safeFilename(name: string): string {
+  const collapsed = name.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}-]+/gu, '_');
+  // Trim underscores with indices: an anchored /_+$/ regex backtracks quadratically.
+  let start = 0;
+  let end = collapsed.length;
+  while (start < end && collapsed[start] === '_') start++;
+  while (end > start && collapsed[end - 1] === '_') end--;
+  const trimmed = collapsed.slice(start, end);
+  return trimmed && /[\p{L}\p{N}]/u.test(trimmed) ? trimmed : 'character';
+}

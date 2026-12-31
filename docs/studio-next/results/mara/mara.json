@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "assetLibraryVersion": "1.0.0",
+  "characterId": "char_my47783p_8cf321d77e",
+  "name": "Mara Ellison",
+  "gender": "female",
+  "body": {
+    "assetId": "body_female_adult_v3",
+    "assetVersion": "3.0.0",
+    "preset": "female_slim",
+    "height": 1.72,
+    "morphs": {
+      "bodyMass": 0.24,
+      "muscularity": 0.26,
+      "shoulderWidth": 0.36,
+      "chestWidth": 0.38,
+      "waistWidth": 0.28,
+      "hipWidth": 0.42,
+      "shoulderSlope": 0.3,
+      "torsoDepth": 0.35,
+      "chestContour": 0.35,
+      "waistDefinition": 0.35,
+      "neckThickness": 0.4
+    },
+    "proportions": {
+      "torsoProportion": 1,
+      "armProportion": 1,
+      "legProportion": 1,
+      "neckProportion": 1,
+      "handSize": 1,
+      "footSize": 1
+    }
+  },
+  "rig": {
+    "version": "humanoid_v1"
+  },
+  "appearance": {
+    "skinTone": "#EFC9AE",
+    "look": "realistic",
+    "hairDesign": {
+      "version": 1,
+      "style": "long",
+      "fringe": "curtain",
+      "seed": 7,
+      "frontLength": 7,
+      "sideLength": 20,
+      "backLength": 29,
+      "volume": 0.32,
+      "spike": 0.12,
+      "lockWidth": 0.85,
+      "density": 1.4,
+      "part": 0.35,
+      "variation": 0.3,
+      "tieHeight": 0.55,
+      "ahoge": 0,
+      "curlRadius": 0,
+      "curlPitch": 120,
+      "curlStart": 0.4,
+      "tipBlend": 0,
+      "accentAmount": 0,
+      "shade": 0.4,
+      "flow": "backward",
+      "baseColor": "#3E211D",
+      "tipColor": "#4A2A23",
+      "accentColor": "#573229",
+      "locks": []
+    },
+    "outfitDesign": {
+      "version": 1,
+      "top": {
+        "kind": "shirt",
+        "color": "#2B3A5E",
+        "accentColor": "#3A4B73",
+        "collar": "crew",
+        "collarHeight": 0.35,
+        "sleeve": 1,
+        "length": 0.5,
+        "fit": 0.25,
+        "closure": "hidden"
+      },
+      "bottom": {
+        "kind": "trousers",
+        "color": "#4A4B50",
+        "length": 0.95,
+        "fit": 0.3,
+        "flare": 0.05
+      },
+      "shoes": {
+        "kind": "sneakers",
+        "color": "#F0EFF2",
+        "soleColor": "#FFFFFF"
+      }
+    }
+  },
+  "slots": {
+    "face": null,
+    "hair": null,
+    "eyes": null,
+    "upperClothing": null,
+    "lowerClothing": null,
+    "footwear": null,
+    "accessories": [],
+    "weapon": null
+  },
+  "physics": {
+    "profile": null
+  },
+  "animation": {
+    "profile": null
+  }
+}

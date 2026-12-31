@@ -18,13 +18,15 @@
   "dependencies": {
     "@character-studio/asset-loader": "workspace:*",
     "@character-studio/asset-registry": "workspace:*",
+    "@character-studio/hair-design": "workspace:*",
     "@character-studio/material-system": "workspace:*",
+    "@character-studio/outfit-design": "workspace:*",
     "@character-studio/rigging": "workspace:*",
     "@character-studio/shared-types": "workspace:*",
-    "three": "^0.187.0"
+    "three": "^0.188.0"
   },
   "devDependencies": {
-    "@types/three": "^0.187.0",
-    "typescript": "^5.9.3"
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2"
   }
 }

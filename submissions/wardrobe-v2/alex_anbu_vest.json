@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "alex_anbu_vest",
+  "name": "ANBU Black Ops Vest",
+  "category": "accessory",
+  "version": "1.0.0",
+  "bodyRevision": "2.0.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "fabric",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "neckThickness",
+    "armholeLeft",
+    "hipBreakLeft",
+    "armholeRight",
+    "hipBreakRight",
+    "outerEase",
+    "shoulderEase"
+  ],
+  "contributor": "Morphora",
+  "source": "User-supplied ANBU vest reference, Morphora V2 rig",
+  "license": "Internal preview"
+}

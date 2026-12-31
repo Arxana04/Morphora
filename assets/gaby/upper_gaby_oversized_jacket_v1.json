@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "upper_gaby_oversized_jacket_v1",
+  "name": "Gaby Oversized Asymmetric Jacket",
+  "category": "upper-clothing",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "female_petite",
+    "female_slim",
+    "female_athletic",
+    "female_strong",
+    "female_full_bodied"
+  ],
+  "skeleton": "humanoid_v1",
+  "bodyRevision": "2.0.0",
+  "baseBodyAssetId": "body_female_anya_v2",
+  "baseBodySha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
+  "attachmentType": "skinned",
+  "defaultSocket": null,
+  "materialProfile": "fabric",
+  "triangles": 5308,
+  "vertices": 2964,
+  "materials": 4,
+  "styleGuardLimit": 6000,
+  "sha256": "444b3f8087b05f458cc26f7a05f1b13143cefe46fe830c57cf074e72f9b934d9",
+  "sizeBytes": 220692,
+  "bboxMin": [
+    -0.4415,
+    0.9237,
+    -0.1666
+  ],
+  "bboxMax": [
+    0.4411,
+    1.2512,
+    0.1323
+  ],
+  "description": "Open oversized mechanic jacket slipped off left shoulder only with right shoulder covered, burnt-orange interior lining, cuffs, and removable back gear emblem.",
+  "contributor": "Mahi (Arxana04)",
+  "license": "MIT"
+}

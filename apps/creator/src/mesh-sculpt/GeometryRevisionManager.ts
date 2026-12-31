@@ -1,6 +1,7 @@
 import type { DirtySubsystem } from './types';
 
 export interface AsyncRevisionTicket {
+  topology?: string;
   revision: number;
   jobToken: number;
   subsystem: string;
@@ -12,6 +13,7 @@ export interface AsyncRevisionTicket {
  * validation reports, and discards stale asynchronous fitting/analysis jobs.
  */
 export class GeometryRevisionManager {
+  constructor(readonly topology?: string) {}
   private revision = 1;
   private dirty = new Set<DirtySubsystem>();
   private jobCounters = new Map<string, number>();
@@ -61,6 +63,7 @@ export class GeometryRevisionManager {
     this.jobCounters.set(subsystem, nextToken);
     this.activeJobTokens.set(subsystem, nextToken);
     return {
+      topology: this.topology,
       revision: this.revision,
       jobToken: nextToken,
       subsystem,
@@ -87,6 +90,7 @@ export class GeometryRevisionManager {
    */
   isTicketCurrent(ticket: AsyncRevisionTicket): boolean {
     return (
+      ticket.topology === this.topology &&
       ticket.revision === this.revision &&
       this.activeJobTokens.get(ticket.subsystem) === ticket.jobToken
     );

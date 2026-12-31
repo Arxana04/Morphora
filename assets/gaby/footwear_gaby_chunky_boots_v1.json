@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "footwear_gaby_chunky_boots_v1",
+  "name": "Gaby Chunky Thick-Soled Boots",
+  "category": "footwear",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "female_petite",
+    "female_slim",
+    "female_athletic",
+    "female_strong",
+    "female_full_bodied"
+  ],
+  "skeleton": "humanoid_v1",
+  "bodyRevision": "2.0.0",
+  "baseBodyAssetId": "body_female_anya_v2",
+  "baseBodySha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
+  "attachmentType": "skinned",
+  "defaultSocket": null,
+  "materialProfile": "leather",
+  "triangles": 3024,
+  "vertices": 1584,
+  "materials": 3,
+  "styleGuardLimit": 4000,
+  "sha256": "831b57520797e1688539d4cb6db0e175baca9fbaa058b887bfa71f046e77e373",
+  "sizeBytes": 125812,
+  "bboxMin": [
+    -0.129,
+    0.0,
+    -0.0626
+  ],
+  "bboxMax": [
+    0.129,
+    0.1984,
+    0.211
+  ],
+  "description": "Chunky matte leather mechanic boots with thick layered rubber platform soles (32 mm) and twin silver-buckled straps.",
+  "contributor": "Mahi (Arxana04)",
+  "license": "MIT"
+}

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "ridgeline_track_pants_anya",
+  "name": "Ridgeline \u00b7 Track pants (Anya V2)",
+  "category": "lower-clothing",
+  "version": "2.0.0",
+  "bodyTypes": [
+    "female_petite",
+    "female_slim",
+    "female_athletic",
+    "female_strong",
+    "female_full_bodied"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "fabric",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth"
+  ],
+  "contributor": "Morphora",
+  "source": "Morphora Alex V2 trouser pattern, Ridgeline fleece and piping, user-supplied track pants reference",
+  "license": "Internal preview",
+  "fit": {
+    "cut": "relaxed",
+    "fabric": "cotton",
+    "layer": "primary",
+    "folds": []
+  },
+  "bodyRevision": "2.0.0"
+}

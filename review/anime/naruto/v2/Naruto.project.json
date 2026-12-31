@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "assetLibraryVersion": "1.0.0",
+  "characterId": "char_mxu0ln4b",
+  "name": "Naruto Uzumaki",
+  "gender": "male",
+  "body": {
+    "assetId": "body_male_alex_v2",
+    "assetVersion": "2.0.0",
+    "preset": "male_lean",
+    "height": 1.69,
+    "morphs": {
+      "bodyMass": 0.08,
+      "muscularity": 0.14,
+      "shoulderWidth": 0.09,
+      "chestWidth": 0.07,
+      "waistWidth": 0.01,
+      "hipWidth": 0.025,
+      "neckThickness": 0.05
+    },
+    "proportions": {
+      "torsoProportion": 1,
+      "armProportion": 1,
+      "legProportion": 1,
+      "neckProportion": 1,
+      "handSize": 1,
+      "footSize": 1
+    }
+  },
+  "rig": {
+    "version": "humanoid_v1"
+  },
+  "appearance": {
+    "skinTone": "#F9C49F"
+  },
+  "slots": {
+    "face": {
+      "assetId": "cast_male_naruto_face",
+      "assetVersion": "2.1.0",
+      "expression": "determined"
+    },
+    "hair": {
+      "assetId": "cast_male_naruto_hair",
+      "assetVersion": "2.1.0"
+    },
+    "eyes": {
+      "assetId": "cast_male_naruto_eyes",
+      "assetVersion": "2.1.0",
+      "tint": "#4983B9"
+    },
+    "upperClothing": {
+      "assetId": "cast_male_naruto_upperClothing",
+      "assetVersion": "2.1.0"
+    },
+    "lowerClothing": {
+      "assetId": "cast_male_naruto_lowerClothing",
+      "assetVersion": "2.1.0"
+    },
+    "footwear": {
+      "assetId": "cast_male_naruto_footwear",
+      "assetVersion": "2.1.0"
+    },
+    "accessories": [
+      {
+        "assetId": "cast_male_naruto_protector",
+        "assetVersion": "2.1.0"
+      },
+      {
+        "assetId": "cast_male_naruto_brows",
+        "assetVersion": "2.1.0"
+      },
+      {
+        "assetId": "cast_male_naruto_whiskers",
+        "assetVersion": "2.1.0"
+      },
+      {
+        "assetId": "cast_male_naruto_patches",
+        "assetVersion": "2.1.0"
+      },
+      {
+        "assetId": "cast_male_naruto_wraps",
+        "assetVersion": "2.1.0"
+      },
+      {
+        "assetId": "cast_male_naruto_pouch",
+        "assetVersion": "2.1.0"
+      },
+      {
+        "assetId": "cast_male_naruto_bracers",
+        "assetVersion": "2.1.0"
+      },
+      {
+        "assetId": "cast_male_naruto_shinWraps",
+        "assetVersion": "2.1.0"
+      }
+    ],
+    "weapon": null
+  },
+  "physics": {
+    "profile": null
+  },
+  "animation": {
+    "profile": null
+  },
+  "sharedLook": {
+    "version": 1,
+    "recipe": "naruto@5",
+    "bareHair": true,
+    "bareUpper": true
+  },
+  "head": {
+    "version": "head_v1",
+    "cut": "Alex",
+    "strength": 1,
+    "parameters": {
+      "jawWidth": 0.08,
+      "chinLength": -0.18,
+      "chinWidth": 0.12,
+      "cheekFullness": 0.16,
+      "earAngle": 0.15,
+      "earHeight": -0.1,
+      "noseBridge": 0.08,
+      "noseProjection": -0.06,
+      "noseWidth": 0.08,
+      "mouthWidth": 0.12,
+      "lipFullness": 0.08,
+      "browHeight": -0.09,
+      "browArch": -0.15,
+      "eyeSpacing": 0.09,
+      "eyeTilt": -0.06,
+      "eyeSize": 0.06
+    },
+    "regions": {},
+    "preserveFeatures": true,
+    "strokes": []
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "lower_gaby_wide_trousers_v1",
+  "name": "Gaby Wide Baggy Trousers",
+  "category": "lower-clothing",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "female_petite",
+    "female_slim",
+    "female_athletic",
+    "female_strong",
+    "female_full_bodied"
+  ],
+  "skeleton": "humanoid_v1",
+  "bodyRevision": "2.0.0",
+  "baseBodyAssetId": "body_female_anya_v2",
+  "baseBodySha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
+  "attachmentType": "skinned",
+  "defaultSocket": null,
+  "materialProfile": "fabric",
+  "triangles": 4984,
+  "vertices": 2618,
+  "materials": 2,
+  "styleGuardLimit": 6000,
+  "sha256": "2138cf48735b43c0b3c897704e82960ebf344a99a557366018b7781e178bf232",
+  "sizeBytes": 197620,
+  "bboxMin": [
+    -0.1976,
+    0.143,
+    -0.124
+  ],
+  "bboxMax": [
+    0.1988,
+    0.885,
+    0.1241
+  ],
+  "description": "Wide baggy dark charcoal mechanic trousers gathering cleanly over boot shafts with cargo pockets.",
+  "contributor": "Mahi (Arxana04)",
+  "license": "MIT"
+}

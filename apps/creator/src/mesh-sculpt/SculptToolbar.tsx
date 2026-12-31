@@ -30,6 +30,8 @@ const SCULPT_TOOLS: Array<{
   { id: 'select', label: 'Select', tip: 'Select vertices, edges, faces, or regions (Q)', icon: MousePointer },
   { id: 'grab', label: 'Grab', tip: 'Grab and drag geometry smoothly (G)', icon: Hand },
   { id: 'move', label: 'Move', tip: 'Incremental directional move brush (M)', icon: Move },
+  { id: 'clayAdd', label:'Build clay', tip:'Build a local clay pad', icon:Brush },
+  { id: 'clayCut', label:'Remove clay', tip:'Carve a shallow depression', icon:Shrink },
   { id: 'inflate', label: 'Inflate', tip: 'Inflate volume along surface normals (I)', icon: Expand },
   { id: 'deflate', label: 'Deflate', tip: 'Deflate volume inward along normals (D)', icon: Shrink },
   { id: 'smooth', label: 'Smooth', tip: 'Volume-aware Taubin smooth (S)', icon: Blend },

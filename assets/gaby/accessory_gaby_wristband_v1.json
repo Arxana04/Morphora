@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "accessory_gaby_wristband_v1",
+  "name": "Gaby Wristband Cuffs",
+  "category": "accessory",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "female_petite",
+    "female_slim",
+    "female_athletic",
+    "female_strong",
+    "female_full_bodied"
+  ],
+  "skeleton": "humanoid_v1",
+  "bodyRevision": "2.0.0",
+  "baseBodyAssetId": "body_female_anya_v2",
+  "baseBodySha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
+  "attachmentType": "skinned",
+  "defaultSocket": "wrists",
+  "materialProfile": "leather",
+  "triangles": 456,
+  "vertices": 264,
+  "materials": 2,
+  "styleGuardLimit": 3000,
+  "sha256": "f82e9e2a8fefef22517b0341610315321970ae353ec5ea4135f26e24ccf52003",
+  "sizeBytes": 30348,
+  "bboxMin": [
+    -0.4547,
+    0.9247,
+    -0.026
+  ],
+  "bboxMax": [
+    0.4547,
+    0.9933,
+    0.0367
+  ],
+  "description": "Thick dark wrist cuff bands leaving palms and fingers completely bare (not gloves).",
+  "contributor": "Mahi (Arxana04)",
+  "license": "MIT"
+}

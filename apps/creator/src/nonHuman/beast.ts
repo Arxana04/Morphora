@@ -4,7 +4,8 @@ import { useCreatorStore } from '../store/useCreatorStore';
 
 export async function enterBeastStudio(signal: AbortSignal) {
   const runtime = await getCreatorRuntime();
-  if (signal.aborted) return;
+  // Another character may have been opened while the registry was loading. Keep that one.
+  if (signal.aborted || useCreatorStore.getState().hasEnteredStudio) return;
   const body = runtime.registry.getById('beast_hybrid_v1', '1.0.0');
   if (!body) throw Error('Beast Hybrid V1 is missing from the asset registry.');
   const config = createDefaultCharacterConfig('male', 'male_lean');

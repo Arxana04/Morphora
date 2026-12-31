@@ -9,9 +9,14 @@
 // another site cannot forge.
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { exportKit, puppetFormats } from './live-export.mjs';
+import { livePicture, liveStatus } from './live-job.mjs';
+import { drawWithAntigravity, findAgy } from './antigravity.mjs';
 import {
   BRIDGE_PREFIX,
+  COMMAND_TIMEOUTS_MS,
   DEFAULT_COMMAND_TIMEOUT_MS,
   MAX_BLOB_BYTES,
   MAX_COMMAND_BYTES,
@@ -22,10 +27,11 @@ import {
   TOKEN_HEADER,
 } from './protocol.mjs';
 
-const MAX_BLOBS = 12;
+const MAX_BLOBS = 12, MAX_PROMPT = 8000;
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const BLOB_ID = /^[a-f0-9-]{36}$/;
 const TAB_ID = /^[A-Za-z0-9_-]{8,64}$/;
-const ALLOWED_BLOB_TYPES = new Set(['model/gltf-binary', 'image/png', 'image/jpeg', 'image/webp']);
+const ALLOWED_BLOB_TYPES = new Set(['application/x-npz', 'model/gltf-binary', 'image/png', 'image/jpeg', 'image/webp']);
 
 function isAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
@@ -106,6 +112,7 @@ async function readJson(req, limit) {
 export function createAgentBridge(options) {
   const root = path.resolve(options.root);
   const stateFile = options.stateFile ?? path.join(root, STATE_DIR, STATE_FILE);
+  const draw = options.draw ?? drawWithAntigravity, canDraw = options.canDraw ?? (() => !!findAgy());
   const commandTimeoutMs = options.commandTimeoutMs ?? DEFAULT_COMMAND_TIMEOUT_MS;
   const token = options.token ?? randomBytes(24).toString('hex');
   const tokenBuffer = Buffer.from(token);
@@ -162,11 +169,12 @@ export function createAgentBridge(options) {
       );
     }
     const id = randomUUID();
+    const limit = options.commandTimeoutMs ?? COMMAND_TIMEOUTS_MS[command] ?? commandTimeoutMs;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         pending.delete(id);
-        reject(Object.assign(new Error(`The studio did not answer "${command}" within ${commandTimeoutMs / 1000}s.`), { status: 504 }));
-      }, commandTimeoutMs);
+        reject(Object.assign(new Error(`The studio did not answer "${command}" within ${limit / 1000}s.`), { status: 504 }));
+      }, limit);
       pending.set(id, { resolve, reject, timer });
       browser.res.write(`event: command\ndata: ${JSON.stringify({ id, command, args: args ?? {} })}\n\n`);
     });
@@ -191,6 +199,7 @@ export function createAgentBridge(options) {
         projectRoot: root,
         browserConnected: browsers.length > 0,
         lastAgentAt: lastAgentAt || null,
+        antigravity: canDraw(),
       });
     }
 
@@ -241,6 +250,75 @@ export function createAgentBridge(options) {
       if (body.ok) entry.resolve(body.result ?? null);
       else entry.reject(Object.assign(new Error(String(body.error ?? 'Studio command failed.')), { status: 422 }));
       return sendJson(res, 200, { ok: true });
+    }
+
+    // Only an explicit request from the local studio can create a Live job.
+    // Holding an agent bridge token does not grant access to generation.
+    if (route === '/live' || route === '/live/export') {
+      const address = req.socket?.remoteAddress ?? '', host = req.headers.host ?? '';
+      if (req.headers['sec-fetch-site'] !== 'same-origin' || !LOOPBACK.has(address) ||
+          !/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(host)) return sendJson(res, 403, { error: 'Forbidden' });
+      if (route === '/live/export') {
+        if (method === 'GET') return sendJson(res,200,puppetFormats());
+        if (method !== 'POST' || req.headers['content-type'] !== 'application/zip') return sendJson(res,415,{error:'Expected a local kit.'});
+        const input = await readBody(req,96*1024*1024);
+        const halt = new AbortController();
+        res.on('close', () => { if (!res.writableEnded) halt.abort(); });
+        try {
+          const file = await exportKit(input,{root,signal:halt.signal});
+          res.writeHead(200,{'Content-Type':'application/zip','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+          res.end(file);
+        } catch(error) {
+          if (!halt.signal.aborted) sendJson(res,422,{error:error?.code?'PuppetLoom could not open this project.':String(error.message).slice(0,320)});
+        }
+        return;
+      }
+      const entry = path.join(path.dirname(options.mcpServerPath), 'morphora-live.mjs');
+      if (method === 'GET') return sendJson(res, 200, await liveStatus(entry));
+      if (method !== 'POST' || req.headers['content-type']?.split(';')[0] !== 'application/json')
+        return sendJson(res, 415, { error: 'Expected a JSON drawing brief.' });
+      const body = await readJson(req, 17 * 1024 * 1024);
+      const halt = new AbortController();
+      res.on('close', () => { if (!res.writableEnded) halt.abort(); });
+      try {
+        const { type, bytes } = await livePicture(body, { entry, signal: halt.signal, draw, connect: options.connectLive });
+        res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+        res.end(bytes);
+      } catch (error) {
+        if (!halt.signal.aborted) throw error?.code ? error : Object.assign(error, { status: error?.status ?? 422 });
+      }
+      return;
+    }
+
+    // Draws one picture with the user's own Antigravity command. The page asks only after the user allowed it there.
+    if (route === '/draw' && method === 'POST') {
+      if (!isSameOriginBrowser(req) || !LOOPBACK.has(req.socket?.remoteAddress ?? '')) return sendJson(res, 403, { error: 'Forbidden' });
+      const { prompt, references = [] } = await readJson(req, MAX_BLOB_BYTES);
+      if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > MAX_PROMPT) return sendJson(res, 400, { error: 'The description is empty or too long.' });
+      if (!Array.isArray(references) || references.length > 4) return sendJson(res, 400, { error: 'Send at most four reference pictures.' });
+      const halt = new AbortController();
+      // Closing the request, by Stop or by closing the page, ends the drawing too.
+      res.on('close', () => { if (!res.writableEnded) halt.abort(); });
+      const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'morphora-sheet-')));
+      try {
+        const files = references.map((url, i) => {
+          const [, type, data] = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(url)) ?? [];
+          if (!type) throw Object.assign(new Error('A reference picture could not be read.'), { status: 400 });
+          const file = path.join(folder, `reference-${i + 1}.${type === 'jpeg' ? 'jpg' : type}`);
+          fs.writeFileSync(file, Buffer.from(data, 'base64'), { mode: 0o600, flag: 'wx' });
+          return file;
+        });
+        const { file } = await draw({ prompt, references: files, folder, signal: halt.signal });
+        const picture = fs.readFileSync(file);
+        res.statusCode = 200;
+        res.setHeader('Content-Type', /png$/i.test(file) ? 'image/png' : /webp$/i.test(file) ? 'image/webp' : 'image/jpeg');
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.end(picture);
+      } catch (error) {
+        throw error?.code ? error : Object.assign(error, { status: error?.status ?? 422 });
+      } finally { fs.rmSync(folder, { recursive: true, force: true }); }
+      return;
     }
 
     const blobMatch = /^\/blobs\/([^/]+)$/.exec(route);
@@ -309,7 +387,10 @@ export function createAgentBridge(options) {
           res.end();
           return;
         }
-        sendJson(res, error?.status ?? 500, { error: error instanceof Error ? error.message : String(error) });
+        // Only errors written for the caller carry a status. Anything else may name files, so it stays in this terminal.
+        const told = Number.isInteger(error?.status);
+        if (!told) console.error('[morphora]', error);
+        sendJson(res, told ? error.status : 500, { error: told ? `${error.message}` : 'The studio server could not do this. Its terminal shows why.' });
       });
     },
     publish(url) {
@@ -334,7 +415,7 @@ export function createAgentBridge(options) {
       for (const session of sessions) session.end();
       for (const [id, entry] of pending) {
         clearTimeout(entry.timer);
-        entry.reject(new Error('The studio server shut down.'));
+        entry.reject(Object.assign(new Error('The studio server shut down.'), { status: 503 }));
         pending.delete(id);
       }
       for (const browser of browsers.splice(0)) browser.res.end();

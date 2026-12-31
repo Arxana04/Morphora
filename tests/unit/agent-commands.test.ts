@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CharacterConfigSchema } from '@character-studio/shared-types';
 import { COMMANDS, describeCommand, runCommand } from '../../apps/creator/src/agent/commands';
 import { useCreatorStore } from '../../apps/creator/src/store/useCreatorStore';
+import manifest from '../../assets/registry.json';
 
 const initial = useCreatorStore.getState();
 
@@ -55,6 +56,29 @@ describe('agent studio commands', () => {
     await expect(COMMANDS.update_character!({ preset: 'female_petite' })).rejects.toThrow(/set gender first|Unknown preset/);
     expect(useCreatorStore.getState().config).toEqual(before);
     expect(useCreatorStore.getState().undoStack).toHaveLength(0);
+  });
+
+  it('leaves the character and both histories alone when a later field fails', async () => {
+    // The clothing lookup loads the asset list, which has no server in tests.
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify(manifest)));
+    await COMMANDS.update_character!({ name: 'First' });
+    await COMMANDS.update_character!({ name: 'Second' });
+    await COMMANDS.history!({ action: 'undo' });
+    useCreatorStore.setState({ hasUnsavedChanges: false });
+    const before = useCreatorStore.getState();
+    expect(before.undoStack).toHaveLength(1);
+    expect(before.redoStack).toHaveLength(1);
+
+    await expect(
+      COMMANDS.update_character!({ name: 'Kaito', height: 1.84, morphs: { muscularity: 0.7 }, upperClothing: 'crew_teee' }),
+    ).rejects.toThrow(/crew_teee/);
+
+    const after = useCreatorStore.getState();
+    expect(after.config).toEqual(before.config);
+    expect(after.undoStack).toEqual(before.undoStack);
+    expect(after.redoStack).toEqual(before.redoStack);
+    expect(after.hasUnsavedChanges).toBe(false);
+    vi.unstubAllGlobals();
   });
 
   it('reports state, history availability and reference photos', async () => {

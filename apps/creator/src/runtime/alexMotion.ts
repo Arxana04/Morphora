@@ -1,12 +1,41 @@
+import { capturePose, idles, idleTransition, isIdle, type IdleId } from '../aniguard/idle';
+import { ATTACK, createAttack, type Phase } from '../aniguard/attack';
+import {
+  isSprint,
+  SPRINT_START,
+  SPRINT_STOP,
+  NINJA_SPRINT,
+  isNinja,
+  NINJA_IDLE,
+  ninjaIdle,
+  NINJA_JUMP,
+  ninjaJump,
+  ninjaSprint,
+} from '../aniguard/ninja';
 import { bakeCloth } from '../aniguard/cloth';
 import { solveVideo, VIDEO, type Frame } from '../aniguard/motion';
-import { resolveAssetUrl, sha256, type Dependency } from '@character-studio/shared-types';
+import { resolveAssetUrl, sha256, type Dependency, isAdultTemplate } from '@character-studio/shared-types';
 import { upperFitDrivers } from './upperFit';
+import { retargetSoma, type SomaMotion } from '@character-studio/motion-retarget';
 import { create } from 'zustand';
-import { AnimationMixer, AnimationClip, Object3D, Quaternion, Vector3 } from 'three';
+import { LoopOnce, AnimationMixer, AnimationClip, Object3D, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+export const GENERATED = 'Generated_Motion';
+export interface GeneratedMotion {
+  motion: SomaMotion;
+  label: string;
+  inPlace: boolean;
+  loop: boolean;
+}
+
 export const useMotion = create<{
+  generated: GeneratedMotion | null;
+  idleExports?: IdleId[];
+  rootMotion?: boolean;
+  taps: number;
+  phase: Phase;
+  hits: number;
   frames: Frame[] | null;
   review: string;
   clip: string;
@@ -14,7 +43,17 @@ export const useMotion = create<{
   fraction: number;
   seek: number | null;
   speed: number;
-}>(() => ({ frames: null, review: '', clip: '', playing: false, fraction: 0, seek: null, speed: 1 }));
+}>(() => ({ generated: null, taps: 0, phase: 'Ready', hits: 0, frames: null, review: '', clip: '', playing: false, fraction: 0, seek: null, speed: 1 }));
+
+export function tapAttack() {
+  useMotion.setState((s) => ({
+    clip: ATTACK,
+    taps: s.taps + 1,
+    playing: true,
+    fraction: 0,
+    seek: null,
+  }));
+}
 
 // Update both controlled sliders immediately. Waiting for a render frame
 // can let a second range event restore the previous playback position.
@@ -90,13 +129,53 @@ export function anyaPreviewClips(source: AnimationClip[]) {
   });
 }
 
-const baked = new WeakMap<Object3D, { clip: AnimationClip; frames: Frame[] }>();
+/** Bodies whose upper arm hangs straight down in bone space. */
+const clearsArms = (root: Object3D) => ['AnyaBody', 'AdultFemale', 'AdultMale'].some((name) => root.getObjectByName(name));
+
+/** The same clips the studio plays on Anya, so her GLB is not left without motion. */
+export async function adaptedFor(body: Dependency) {
+  return body.id === 'body_female_anya_v2' || isAdultTemplate(body.id) ? anyaPreviewClips(await clonePreviewClips()) : undefined;
+}
+
+const idleSets = new WeakMap<Object3D, AnimationClip[]>();
+export function selectedIdles(root: Object3D) {
+  const { clip, idleExports } = useMotion.getState();
+  if (!isIdle(clip)) return;
+  const selected = idleExports?.length ? idleExports : [clip];
+  const motions = idleSets.get(root)?.filter((c) => selected.some((id) => id === c.name));
+  if (!motions?.length) throw Error('Wait for the idle preview to load.');
+  return motions;
+}
+const ninja = new WeakMap<Object3D, AnimationClip>();
+const baked = new WeakMap<Object3D, { clip: AnimationClip; from: Frame[] | GeneratedMotion }>();
+export function sprintSpeed(root: Object3D) {
+  const { clip, playing, speed, fraction } = useMotion.getState();
+  const meta = ninja.get(root)?.userData.sprint as { speed: number } | undefined;
+  if (!isSprint(clip) || !playing || !meta) return 0;
+  const u = fraction * fraction * (3 - 2 * fraction);
+  return speed * meta.speed * (clip === SPRINT_START ? u : clip === SPRINT_STOP ? 1 - u : 1);
+}
 export function activeMotion(root: Object3D) {
   const state = useMotion.getState();
-  if (state.clip !== VIDEO) return;
+  if (isNinja(state.clip)) {
+    const ready = ninja.get(root);
+    if (ready?.name !== state.clip) throw Error('Wait for ninja motion to finish loading.');
+    if (state.rootMotion && ready.name === NINJA_SPRINT) {
+      const moving = ready.clone();
+      const track = moving.tracks.find((t) => t.name === 'Hips.position')!;
+      const metadata = moving.userData.sprint as { speed: number; rootMotion: string };
+      metadata.rootMotion = 'forward';
+      track.times.forEach((time, i) => {
+        track.values[i * 3 + 2] = time * metadata.speed;
+      });
+      return moving;
+    }
+    return ready;
+  }
+  if (state.clip !== VIDEO && state.clip !== GENERATED) return;
   const ready = baked.get(root);
-  if (!ready || ready.frames !== state.frames)
-    throw Error('Wait for video motion to finish processing.');
+  if (!ready || ready.from !== (state.clip === VIDEO ? state.frames : state.generated))
+    throw Error('Wait for the motion to finish processing.');
   return ready.clip;
 }
 export function previewMotion(root: Object3D, fail: (error: string) => void) {
@@ -107,41 +186,157 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
   });
   const mixer = new AnimationMixer(root);
   const fit = upperFitDrivers(root);
-  let source: Frame[] | null = null;
+  let attack: ReturnType<typeof createAttack> | undefined;
+  let lastTick = 0;
+  function clearAttack() {
+    if (!attack) return;
+    attack.dispose();
+    attack = undefined;
+    useMotion.setState({ phase: 'Ready', hits: 0, taps: 0 });
+  }
+  let source: Frame[] | GeneratedMotion | null = null;
   let custom: AnimationClip | undefined;
+  let afterStop: string = NINJA_IDLE;
+  let stopPhase = 0;
+  let prior: ReturnType<typeof capturePose> | undefined;
+  let bridge: AnimationClip | undefined;
+  let destination = '';
+  function clearBridge() {
+    if (!bridge) return;
+    mixer.clipAction(bridge).stop();
+    mixer.uncacheClip(bridge);
+    bridge = undefined;
+  }
+  function beginBridge(target: string, goal = capturePose(root)) {
+    if (!prior) return;
+    bridge = idleTransition(root, prior, goal);
+    prior = undefined;
+    destination = target;
+    const action = mixer.clipAction(bridge).setLoop(LoopOnce, 1).play();
+    action.clampWhenFinished = true;
+    mixer.setTime(0);
+  }
+  let customId = '';
   let release: (() => void) | undefined;
   let current = '',
     pending = false,
     available: AnimationClip[] | undefined,
     disposed = false,
-    elapsed = 0;
+    elapsed = 0,
+    resume = 0;
+  // Clips and cloth are fitted to one body shape. Let go of both and hand back the rest pose.
+  function drop() {
+    mixer.stopAllAction();
+    release?.();
+    release = undefined;
+    baked.delete(root);
+    ninja.delete(root);
+    if (custom) mixer.uncacheClip(custom);
+    custom = undefined;
+    current = '';
+  }
   return {
+    /** Call before the body changes shape. The motion is fitted again once edits pause. */
+    reshape() {
+      if (attack || !useMotion.getState().clip) return;
+      if (current || custom) drop();
+      resume = performance.now() + 200;
+    },
     update(dt: number) {
-      const { clip, playing, seek, speed, frames } = useMotion.getState();
-      if (source !== frames || (custom && clip !== VIDEO)) {
+      const { clip, playing, seek, speed, frames, generated } = useMotion.getState();
+      const wanted = clip === GENERATED ? generated : frames;
+      if (bridge) {
+        if (clip === destination && seek === null) {
+          if (playing) mixer.update(dt * speed);
+          fit();
+          if (!mixer.clipAction(bridge).paused) return;
+        }
+        clearBridge();
+        if (attack) lastTick = performance.now();
+      }
+      // Route direct idle/stride changes through the same one-shot clips
+      // as the explicit controls. Seeking still addresses the loop itself.
+      if (playing && isIdle(customId) && clip === NINJA_SPRINT) {
+        useMotion.setState({ clip: SPRINT_START, seek: 0, fraction: 0 });
+        return;
+      }
+      if (playing && customId === NINJA_SPRINT && isIdle(clip)) {
+        afterStop = clip;
+        useMotion.setState({ clip: SPRINT_STOP, seek: 0, fraction: 0 });
+        return;
+      }
+      if (source !== wanted || (custom && clip !== customId)) {
         if (custom) {
+          if (
+            playing &&
+            ((customId === SPRINT_STOP && isIdle(clip)) ||
+              (isIdle(customId) &&
+                (isIdle(clip) ||
+                  clip === NINJA_JUMP ||
+                  clip === SPRINT_START ||
+                  clip === ATTACK ||
+                  /^Jutsu(?:_|$)/.test(clip))))
+          )
+            prior = capturePose(root);
+          if (clip === SPRINT_STOP)
+            stopPhase =
+              customId === NINJA_SPRINT ? mixer.clipAction(custom).time / custom.duration : 0;
           mixer.stopAllAction();
-          release?.();
-          release = undefined;
+          if (!(isIdle(customId) && isIdle(clip))) {
+            release?.();
+            release = undefined;
+            idleSets.delete(root);
+          }
           baked.delete(root);
+          ninja.delete(root);
           current = '';
         }
         if (custom) mixer.uncacheClip(custom);
-        source = frames;
+        source = wanted;
         custom = undefined;
-        if (clip === VIDEO) current = '';
+        customId = '';
+        if (clip === VIDEO || clip === GENERATED) current = '';
       }
+      if (performance.now() < resume && clip) return;
+      if (clip === ATTACK) {
+        if (!root.getObjectByName('AlexBody')) {
+          useMotion.setState({ clip: '', taps: 0, playing: false });
+          return;
+        }
+        const now = performance.now();
+        if (!attack) {
+          mixer.stopAllAction();
+          current = '';
+          attack = createAttack(root);
+          if (prior) {
+            beginBridge(clip);
+            useMotion.setState({ seek: null });
+            return;
+          }
+          lastTick = now;
+        }
+        const state = useMotion.getState();
+        for (let i = 0; i < state.taps; i++) attack.cycle.tap();
+        attack.update(playing ? (now - lastTick) / 1000 : 0);
+        lastTick = now;
+        const { phase, hits } = attack.cycle;
+        if (state.phase !== phase || state.hits !== hits || state.taps)
+          useMotion.setState({ phase, hits, taps: 0 });
+        fit();
+        return;
+      }
+      clearAttack();
       if (!clip && !current) {
         fit();
         return;
       }
-      if (!available && clip !== VIDEO) {
+      if (!available && clip !== VIDEO && clip !== GENERATED) {
         if (!pending) {
           pending = true;
           (clips ??= loadClips())
             .then((result) => {
               if (!disposed)
-                available = root.getObjectByName('AnyaBody') ? anyaPreviewClips(result) : result;
+                available = clearsArms(root) ? anyaPreviewClips(result) : result;
             })
             .catch((error) => {
               clips = undefined;
@@ -154,13 +349,53 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
         }
         return;
       }
+      if (isNinja(clip) && available && !custom) {
+        mixer.stopAllAction();
+        current = '';
+        if (clearsArms(root) && !isSprint(clip) && !isIdle(clip)) {
+          useMotion.setState({ clip: '', playing: false });
+          return;
+        }
+        try {
+          if (isIdle(clip) && !idleSets.has(root)) {
+            const set = idles.map((id) => ninjaIdle(root, id));
+            release = bakeCloth(root, set[0]!, set.slice(1));
+            idleSets.set(root, set);
+          }
+          const action = isIdle(clip)
+            ? idleSets.get(root)!.find((c) => c.name === clip)!
+            : clip === NINJA_JUMP
+              ? ninjaJump(available, root)
+              : ninjaSprint(available, root, clip, false, stopPhase);
+          if (!isIdle(clip)) release = bakeCloth(root, action);
+          customId = clip;
+          custom = action;
+          // Reuse the first cloth weights at the seam of this cyclic motion.
+          for (const track of action.tracks) {
+            if (
+              clip === SPRINT_START ||
+              clip === SPRINT_STOP ||
+              !track.name.endsWith('.morphTargetInfluences')
+            )
+              continue;
+            const width = track.getValueSize();
+            track.values.copyWithin(track.values.length - width, 0, width);
+          }
+          ninja.set(root, action);
+        } catch (error) {
+          useMotion.setState({ clip: '', playing: false });
+          fail(String(error));
+          return;
+        }
+      }
       if (clip === VIDEO && frames && !custom) {
         mixer.stopAllAction();
         try {
           const solved = solveVideo(root, frames);
           release = bakeCloth(root, solved.clip);
+          customId = clip;
           custom = solved.clip;
-          baked.set(root, { clip: custom, frames });
+          baked.set(root, { clip: custom, from: frames });
           useMotion.setState({
             review: [
               'AniGuard · In-place motion.',
@@ -174,17 +409,48 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
           return;
         }
       }
-      const anim = clip === VIDEO ? custom : available?.find((c) => c.name === clip);
+      if (clip === GENERATED && generated && !custom) {
+        mixer.stopAllAction();
+        try {
+          const made = retargetSoma(root, generated.motion, { name: GENERATED, inPlace: generated.inPlace, loop: generated.loop });
+          release = bakeCloth(root, made);
+          customId = clip;
+          custom = made;
+          baked.set(root, { clip: made, from: generated });
+        } catch (error) {
+          current = '';
+          useMotion.setState({ generated: null, clip: '', playing: false });
+          fail(String(error));
+          return;
+        }
+      }
+      const anim = clip === VIDEO || clip === GENERATED || isNinja(clip) ? custom : available?.find((c) => c.name === clip);
       if (current !== clip) {
         mixer.stopAllAction();
         current = clip;
         if (anim) {
-          mixer.clipAction(anim).play();
+          if (prior) {
+            const target = mixer.clipAction(anim).play();
+            mixer.setTime(0);
+            const goal = capturePose(root);
+            target.stop();
+            beginBridge(clip, goal);
+            current = '';
+            useMotion.setState({ seek: null });
+            return;
+          }
+          const action = mixer.clipAction(anim);
+          if (clip === SPRINT_START || clip === SPRINT_STOP) {
+            action.setLoop(LoopOnce, 1);
+            action.clampWhenFinished = true;
+          }
+          action.play();
           // A wardrobe change rebuilds the mixer even on a paused frame.
           mixer.setTime(Math.min(0.99999, useMotion.getState().fraction) * anim.duration);
         }
       }
       if (!anim) {
+        prior = undefined;
         fit();
         return;
       }
@@ -193,6 +459,14 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
         useMotion.setState({ seek: null, fraction: seek });
       } else if (playing) {
         mixer.update(dt * speed);
+        if ((clip === SPRINT_START || clip === SPRINT_STOP) && mixer.clipAction(anim).paused) {
+          useMotion.setState({
+            clip: clip === SPRINT_START ? NINJA_SPRINT : afterStop,
+            fraction: 0,
+            seek: 0,
+          });
+          return;
+        }
         elapsed += dt;
         if (elapsed > 0.065) {
           elapsed = 0;
@@ -204,10 +478,14 @@ export function previewMotion(root: Object3D, fail: (error: string) => void) {
       fit();
     },
     dispose() {
+      clearBridge();
+      idleSets.delete(root);
+      clearAttack();
       disposed = true;
       mixer.stopAllAction();
       mixer.uncacheRoot(root);
       release?.();
+      ninja.delete(root);
       baked.delete(root);
     },
   };

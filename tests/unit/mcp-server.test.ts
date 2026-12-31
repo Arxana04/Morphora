@@ -44,7 +44,7 @@ describe('MCP protocol', () => {
 
     const list = await server.handleMessage({ jsonrpc: '2.0', id: 3, method: 'tools/list' });
     const tools = list?.result.tools as typeof TOOLS;
-    expect(tools).toHaveLength(12);
+    expect(tools).toHaveLength(23);
     for (const tool of tools) {
       expect(tool.name).toMatch(/^morphora_[a-z_]+$/);
       expect(tool.description.length).toBeGreaterThan(20);
@@ -56,6 +56,26 @@ describe('MCP protocol', () => {
     const handlers = createToolHandlers({ client: fakeClient() });
     for (const tool of TOOLS) expect(handlers).toHaveProperty(tool.name);
     expect(STUDIO_COMMANDS).toContain('import_model');
+  });
+
+  it('lists every MCP tool and package in the root README', () => {
+    const readme = fs.readFileSync(path.resolve(process.cwd(), 'README.md'), 'utf8');
+    const toolSection = readme.split('| Tool | What it does |')[1]?.split(/\r?\n\r?\n/)[0] ?? '';
+    const documentedTools = toolSection
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith('| `'))
+      .flatMap((line) => [...(line.split('|')[1] ?? '').matchAll(/`(morphora_[a-z_]+)`/g)].map((m) => m[1]))
+      .sort();
+    expect(documentedTools).toEqual(TOOLS.map((tool) => tool.name).sort());
+
+    const packageSection = readme.split('| Package | Responsibility |')[1]?.split(/\r?\n\r?\n/)[0] ?? '';
+    const documentedPackages = [...packageSection.matchAll(/\(packages\/([^)]+)\)/g)].map((m) => m[1]).sort();
+    const actualPackages = fs
+      .readdirSync(path.resolve(process.cwd(), 'packages'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+    expect(documentedPackages).toEqual(actualPackages);
   });
 
   it('returns JSON-RPC errors for bad requests and tool errors as isError results', async () => {
@@ -102,6 +122,29 @@ describe('MCP tool handlers', () => {
     const file = /saved to (.+)$/.exec(String(content[1]?.text))![1]!;
     expect(file.startsWith(path.join(dir, 'morphora'))).toBe(true);
     expect(fs.readFileSync(file).toString('base64')).toBe(PNG_1PX);
+  });
+
+  it('sends a picture, or the loaded reference, for a character match', async () => {
+    const dir = tmp();
+    const file = path.join(dir, 'hero.png');
+    fs.writeFileSync(file, Buffer.from(PNG_1PX, 'base64'));
+    const client = fakeClient();
+    const handlers = createToolHandlers({ client });
+    await handlers.morphora_character_from_image({ path: file, body: 'female' });
+    expect(client.command).toHaveBeenLastCalledWith('character_from_image', { body: 'female', blobId: '00000000-0000-0000-0000-000000000000', name: 'hero.png' });
+    await handlers.morphora_character_from_image({ apply: false });
+    expect(client.command).toHaveBeenLastCalledWith('character_from_image', { apply: false });
+    expect(client.upload).toHaveBeenCalledTimes(1);
+    await handlers.morphora_character_from_image({ path: file, facePath: file, headBackPath: file, bodyBackPath: file, sidePath: file, scoreOnly: true });
+    const id = '00000000-0000-0000-0000-000000000000';
+    expect(client.command).toHaveBeenLastCalledWith('character_from_image', { name: 'hero.png', blobId: id, faceBlobId: id, headBackBlobId: id, bodyBackBlobId: id, sideBlobId: id, scoreOnly: true });
+    client.command.mockClear();
+    await handlers.morphora_character_from_image({ paths: Array(20).fill(file), body: 'male' });
+    expect(client.command).toHaveBeenCalledTimes(21);
+    expect(client.command).toHaveBeenNthCalledWith(1, 'set_reference_image', { name: 'hero.png', blobId: id, add: false });
+    expect(client.command).toHaveBeenNthCalledWith(20, 'set_reference_image', { name: 'hero.png', blobId: id, add: true });
+    expect(client.command).toHaveBeenLastCalledWith('character_from_image', { body: 'male' });
+    await expect(handlers.morphora_character_from_image({ path: file, paths: [file] })).rejects.toThrow(/either/);
   });
 
   it('uploads a GLB and imports it as a prop', async () => {

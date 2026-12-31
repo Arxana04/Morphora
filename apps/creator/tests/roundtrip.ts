@@ -1,22 +1,35 @@
+import { illustrate } from '../src/runtime/anime';
+import { newStudioConfig } from '../src/store/newStudioConfig';
 import * as T from 'three';
 import { getCreatorRuntime } from '../src/runtime/runtimeBridge';
 import { motionFor } from '../src/runtime/alexMotion';
 import { Morphora } from '@character-studio/character-runtime';
 import { exportCharacterGlb } from '@character-studio/character-exporter';
-import {
-  createDefaultCharacterConfig,
-  migrateMaleBodyV1ToV2,
-  migrateFemaleBodyV1ToV2,
-} from '@character-studio/shared-types';
-import { upperFitDrivers } from '@character-studio/character-assembler';
+import { createDefaultCharacterConfig, migrateFemaleBodyV1ToV2 } from '@character-studio/shared-types';
+import { upperFitDrivers, applyPoseCorrectives } from '@character-studio/character-assembler';
 
-export async function run(gender: 'male' | 'female') {
+export async function run(gender: 'male' | 'female', capture = false) {
+  const review = capture
+    ? (await import('../../../examples/threejs-engine-consumer/views')).reviewer()
+    : undefined;
   const rt = await getCreatorRuntime();
-  const raw = createDefaultCharacterConfig(gender);
-  const config = (gender === 'male' ? migrateMaleBodyV1ToV2(raw) : migrateFemaleBodyV1ToV2(raw)).config;
+  const config =
+    gender === 'male'
+      ? newStudioConfig('male')
+      : migrateFemaleBodyV1ToV2(createDefaultCharacterConfig('female')).config;
+  if (
+    gender === 'male' &&
+    (config.body.assetId !== 'body_male_alex_v2' ||
+      config.body.assetVersion !== '2.0.0' ||
+      config.appearance.alexEyes !== 'composed')
+  )
+    throw Error('Engine verification requires the current Studio Alex v2 preset');
   if (gender === 'female') config.slots.hair = { assetId: 'anya_low_twins', assetVersion: '1.0.0' };
-  config.body.morphs.bodyMass = 0.18;
-  config.body.proportions.armProportion = 1.02;
+  const exerciseSculpt = !capture || gender === 'female';
+  if (exerciseSculpt) {
+    config.body.morphs.bodyMass = 0.18;
+    config.body.proportions.armProportion = 1.02;
+  }
   const original = await rt.spawn({ config });
   const motion = await motionFor(original.dependencies().find((a) => a.slot === 'body')!);
   const source = original.object3D;
@@ -35,7 +48,7 @@ export async function run(gender: 'male' | 'female') {
   const pos = body.geometry.getAttribute('position');
   // Exercise a nonzero, already evaluated displacement on an isolated copy.
   body.geometry = body.geometry.clone();
-  body.geometry.getAttribute('position').setX(0, pos.getX(0) + 0.001);
+  if (exerciseSculpt) body.geometry.getAttribute('position').setX(0, pos.getX(0) + 0.001);
   const sculpt = {
     version: 1 as const,
     base: base.sha256,
@@ -51,6 +64,7 @@ export async function run(gender: 'male' | 'female') {
     const point = new T.Vector3(),
       bounds = new T.Box3();
     const parts = meshes(root).map((m) => {
+      if (m instanceof T.SkinnedMesh) applyPoseCorrectives(m);
       const coords = new Float32Array(m.geometry.getAttribute('position').count * 3);
       for (let i = 0; i < coords.length / 3; i++) {
         m.getVertexPosition(i, point).applyMatrix4(m.matrixWorld);
@@ -93,7 +107,12 @@ export async function run(gender: 'male' | 'female') {
         materials: [m.material].flat().map((mat) => {
           const tex = (mat as T.MeshStandardMaterial).map;
           if (!tex) return [mat.name];
-          assert(tex.image instanceof ImageBitmap || tex.image instanceof HTMLImageElement, 'Decoded texture');
+          assert(
+            tex.image instanceof ImageBitmap ||
+              tex.image instanceof HTMLImageElement ||
+              tex.image instanceof HTMLCanvasElement,
+            'Decoded texture',
+          );
           const c = document.createElement('canvas');
           c.width = tex.image.width;
           c.height = tex.image.height;
@@ -113,6 +132,22 @@ export async function run(gender: 'male' | 'female') {
   const samples = new Map<string, ReturnType<typeof frame>>();
   const before = inventory(source);
   samples.set('rest', frame(source));
+  function captureStudio(pose?: string) {
+    if (!review) return;
+    const mount = new T.Group();
+    const parent = source.parent;
+    mount.add(source);
+    const effects = illustrate(source, mount);
+    try {
+      effects.update(1024, 1024, 0);
+      review.capture(mount, pose);
+    } finally {
+      effects.dispose();
+      source.removeFromParent();
+      parent?.add(source);
+    }
+  }
+  captureStudio();
   for (const clip of clips) {
     mixer.stopAllAction();
     const action = mixer.clipAction(clip).setLoop(T.LoopOnce, 1);
@@ -122,6 +157,7 @@ export async function run(gender: 'male' | 'female') {
       mixer.setTime(f * clip.duration);
       fit();
       samples.set(clip.name + '@' + f, frame(source));
+      if (clip.name === 'Walk_Forward' && (f === 0.25 || f === 0.75)) captureStudio('walk' + f);
     }
   }
   mixer.stopAllAction();
@@ -134,7 +170,7 @@ export async function run(gender: 'male' | 'female') {
   source.add(helper);
   const frozen = frame(source);
   const t = performance.now();
-  const result = await exportCharacterGlb(original, { motion, sculpt });
+  const result = await exportCharacterGlb(original, { motion, sculpt: exerciseSculpt ? sculpt : undefined });
   const exportMs = performance.now() - t;
   async function rejects(operation: Promise<unknown>, message: string) {
     try {
@@ -191,6 +227,7 @@ export async function run(gender: 'male' | 'female') {
       } else assert(JSON.stringify(part[k]) === JSON.stringify(other[k]), part.name + ' differs in ' + k);
     }
   }
+  review?.dispose();
   const peak: Record<string, number> = {};
   let heightMm = 0,
     groundMm = 0,
@@ -277,6 +314,7 @@ export async function run(gender: 'male' | 'female') {
     updateMs,
     initialHeap,
     loadedHeap,
+    frames: review?.frames,
     disposed,
     report: actor.validationReport,
   };

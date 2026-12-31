@@ -71,7 +71,7 @@ async function openStudio(page, gender = 'female') {
   await page.goto(`${url}/#/studio`, { waitUntil: 'networkidle' });
   await page.getByTestId('home-create-character').click();
   await page.getByTestId(`choose-archetype-${gender}`).click();
-  await page.waitForSelector('[data-testid="bottom-export-glb-btn"]:enabled');
+  await page.waitForSelector('[data-testid="export-glb-btn"]:enabled');
   await page.getByRole('button', { name: 'Idle', exact: true }).click();
   await sleep(1500);
 }
@@ -144,7 +144,7 @@ await gif(
   'ai-assistant',
   async (page) => {
     await openStudio(page);
-    await page.getByTestId('category-assistant').click().catch(() => {});
+    await page.getByTestId('create-with-assistant').click().catch(() => {});
     await sleep(800);
     await agent.command('update_character', { name: 'Nyx Vale' });
     await sleep(1000);

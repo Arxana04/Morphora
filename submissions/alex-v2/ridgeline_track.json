@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "ridgeline_track_pants",
+  "name": "Ridgeline \u00b7 Track pants (Alex V2)",
+  "category": "lower-clothing",
+  "version": "2.0.0",
+  "bodyTypes": [
+    "male_slim",
+    "male_lean",
+    "male_athletic",
+    "male_muscular",
+    "male_heavy"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "fabric",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth"
+  ],
+  "contributor": "Morphora",
+  "source": "Morphora Alex V2 trouser pattern, Ridgeline fleece and piping, user-supplied track pants reference",
+  "license": "Internal preview",
+  "fit": {
+    "cut": "relaxed",
+    "fabric": "cotton",
+    "layer": "primary",
+    "folds": []
+  },
+  "bodyRevision": "2.0.0"
+}

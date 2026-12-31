@@ -1,0 +1,76 @@
+Naruto 2.1.0 • body
+PASS_TECHNICAL / REVIEW_REQUIRED
+SHA-256 0d93409ff90945b3e4925feadd3d29043cef1b08e7827e7484efb8372c5511be
+Standard 1.0.0 • validator 0.7.0
+Profile morphora_anime_v1 1.0.0 0736ea8fd64c6ba09a7a0a3837490aac7a5ba99d12de09a43bd270afd1ac9621
+Review pending
+PASS info metadata.schema Version 1 metadata.
+PASS info metadata.category Declared category and material profile ["body","mixed"]
+PASS info file.container Bounded self-contained binary. 7996612
+PASS info file.khronos Khronos glTF Validator {"errors":0,"truncated":false}
+PASS info geometry.metrics Default scene • indexed vertices per draw {"vertices":55774,"triangles":100827,"meshes":11,"primitives":11,"draws":11,"materials":11,"components":709,"coincidentPositions":3277,"degenerate":0,"bounds":{"min":[-0.2846490442752838,-0.0002661831967998296,-0.2099374383687973],"max":[0.28464779257774353,1.6555954217910767,0.19320353865623474],"dimensions":[0.5692968368530273,1.6558616049878765,0.40314097702503204]},"uv":false,"normals":true,"skinned":11,"morphTargets":["bodyMass","muscularity","shoulderWidth","chestWidth","waistWidth","hipWidth","neckThickness"]}
+FAIL warning geometry.triangle-budget Provisional triangle budget instructions/body.md 100827 Remove hidden surfaces and simplify low-curvature regions.
+PASS info geometry.topology Surface quality and split positions {"degenerate":0,"duplicates":3277,"components":709,"normals":true}
+PASS info geometry.morphs Required position morphs []
+PASS info material.resources Material and texture budgets {"textures":1,"sizes":[[1024,1024]],"count":11}
+PASS info material.profile mat_body_skin Material within profile {"profile":"skin","metal":0,"rough":0.8,"alpha":"OPAQUE","emission":[0,0,0],"extensions":[],"normal":false,"toon":false}
+PASS info material.profile Naruto_hair Material within profile {"profile":"hair","metal":0,"rough":0.88,"alpha":"OPAQUE","emission":[0,0,0],"extensions":[],"normal":false,"toon":false}
+FAIL warning material.toon Naruto_hair Hair uses ordinary PBR. instructions/materials.md Verify shading in the production preview or supply MToon.
+PASS info material.profile Naruto_upper Material within profile {"profile":"fabric","metal":0,"rough":0.88,"alpha":"OPAQUE","emission":[0,0,0],"extensions":[],"normal":false,"toon":false}
+PASS info material.profile Naruto_lower Material within profile {"profile":"fabric","metal":0,"rough":0.88,"alpha":"OPAQUE","emission":[0,0,0],"extensions":[],"normal":false,"toon":false}
+PASS info material.profile Naruto_shoes Material within profile {"profile":"leather","metal":0,"rough":0.88,"alpha":"OPAQUE","emission":[0,0,0],"extensions":[],"normal":false,"toon":false}
+PASS info material.profile Naruto_protector Material within profile {"profile":"fabric","metal":0,"rough":0.88,"alpha":"OPAQUE","emission":[0,0,0],"extensions":[],"normal":false,"toon":false}
+PASS info material.profile Naruto_patches Material within profile {"profile":"fabric","metal":0,"rough":0.88,"alpha":"OPAQUE","emission":[0,0,0],"extensions":[],"normal":false,"toon":false}
+PASS info material.profile Naruto_wraps Material within profile {"profile":"fabric","metal":0,"rough":0.88,"alpha":"OPAQUE","emission":[0,0,0],"extensions":[],"normal":false,"toon":false}
+PASS info material.profile Naruto_pouch Material within profile {"profile":"leather","metal":0,"rough":0.88,"alpha":"OPAQUE","emission":[0,0,0],"extensions":[],"normal":false,"toon":false}
+PASS info material.profile Naruto_bracers Material within profile {"profile":"fabric","metal":0,"rough":0.88,"alpha":"OPAQUE","emission":[0,0,0],"extensions":[],"normal":false,"toon":false}
+PASS info material.profile Naruto_shinWraps Material within profile {"profile":"fabric","metal":0,"rough":0.88,"alpha":"OPAQUE","emission":[0,0,0],"extensions":[],"normal":false,"toon":false}
+PASS info material.color-space Texture usage by image index {"0":["sRGB"]}
+PASS info rig.attachment Attachment contract {"rigid":false,"sockets":[]}
+PASS info rig.skin Humanoid skin bindings {"errors":[],"joints":[62,62,62,62,62,62,62,62,62,62,62],"vertices":55810,"maxInfluences":4}
+PASS info compatibility.reference male_lean Pinned body loaded. "male_lean"
+PASS info compatibility.bind male_lean Rest matrices and inverse binds {"preset":"male_lean","different":[]}
+PASS info anatomy.landmarks male_lean Coarse landmark distances in bind-space metres {"preset":"male_lean","gaps":{"Hips":0,"Head":0}}
+PASS info anatomy.reference male_lean Preset measurements in bind-space millimetres {"preset":"male_lean","shoulders":[{"side":"Left","spanMm":120.4,"hits":9,"expectedProbes":9,"stations":[{"originMm":[85.7,1279.8,0],"frontMm":19.9,"backMm":30.3,"topMm":14.5},{"originMm":[114.5,1270.8,0],"frontMm":17,"backMm":27.5,"topMm":14.2},{"originMm":[143.2,1261.9,0],"frontMm":19.2,"backMm":26.9,"topMm":16.1}]},{"side":"Right","spanMm":120.4,"hits":9,"expectedProbes":9,"stations":[{"originMm":[-85.7,1279.8,0],"frontMm":19.9,"backMm":30.4,"topMm":14.4},{"originMm":[-114.5,1270.8,0],"frontMm":17,"backMm":27.5,"topMm":14.2},{"originMm":[-143.2,1261.9,0],"frontMm":18.5,"backMm":27.5,"topMm":15.8}]}],"height":1638.3,"shoulderSpan":344,"hipJointSpan":152,"headSize":[175.3,207.6,209.3],"eyeSpacing":68.1,"ground":0,"head":[0,1368.5,0],"hips":[0,870.7,0],"neck":[0,1345.7,0],"chest":[0,1136.7,0],"eyeSurface":[[34,1448.3,94.1],[-34,1448.3,94.2]],"availableSkin":{"shoulders":true,"torso":true,"pelvis":true,"feet":true}}
+PASS info anatomy.proportions male_lean Anatomical dimensions against the selected preset {"preset":"male_lean","actual":{"height":1655.9,"shoulders":344,"hips":152,"torso":475,"eyeSpacing":68.1},"deviations":[]}
+SKIPPED info compatibility.surface Replacement bodies are not layered over a base. "male_lean"
+REVIEW_REQUIRED warning physics.dressedCoverage Verify each equipped layer on the posed character. Static rig checks cannot certify clearance. instructions/physics.md ["upperClothing","lowerClothing"]
+PASS info physics.metadata Spring profile, chains, colliders and parameter ranges {"springs":0,"colliders":0}
+SKIPPED info physics.motion Motion safety budget exceeded.
+REVIEW_REQUIRED warning physics.coverage Motion safety budget exceeded. instructions/physics.md {"triangles":100827,"joints":0}
+REVIEW_REQUIRED info visual.anime-style Maintainer review of production and neutral views required. instructions/body.md
+SKIPPED info visual.features Run style analysis to inspect the isolated asset.
+SKIPPED info visual.classifier A category model requires human-reviewed examples.
+PASS info face.blink.morphIntegrity Provide paired blinkLeft and blinkRight position targets or a supported painted portrait. {"targets":[],"painted":true,"errors":[]}
+REVIEW_REQUIRED error face.blink.shaderConsistency Check the open atlas against the original and verify moving eyelid masks under opposite lighting. instructions/blink.md
+REVIEW_REQUIRED error face.blink.eyelidClosure Compare open, half and full closure. No iris or highlight may remain at full closure. instructions/blink.md
+REVIEW_REQUIRED error face.blink.eyePenetration Inspect both profiles and three-quarter views for gaps and penetration. instructions/blink.md
+REVIEW_REQUIRED error face.blink.cornerStability Check both canthi, brows and cheek landmarks against the open frame. instructions/blink.md
+REVIEW_REQUIRED error face.blink.eyelashAttachment Follow the lash roots through closing and reopening. instructions/blink.md
+REVIEW_REQUIRED error face.blink.outlineConsistency Check the silhouette pass and closed contour at near and far distances. instructions/blink.md
+REVIEW_REQUIRED error face.blink.animationBlending Play independent winks and automatic blinks during locomotion and head turns. instructions/blink.md
+REVIEW_REQUIRED error face.blink.exportCompatibility Reload the GLB independently and operate both targets or rebind the atlas driver. instructions/blink.md
+PASS info hair.animation.inputs Hair attachment, profile, topology and flexibility streams {"evidence":[{"mesh":"","profile":"short","count":7696,"roots":5367,"tips":39,"attached":true,"indexed":true,"normals":7696},{"mesh":"","profile":"decorative","count":5531,"roots":5363,"tips":17,"attached":true,"indexed":true,"normals":5531}],"errors":[]}
+REVIEW_REQUIRED error hair.animation.rootStability Track scalp, hairline and tie positions relative to the animated head. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.restShapePreservation Compare the settled mesh with its authored rest shape. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.segmentLength Measure maximum length error along each constrained chain. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.angularLimits Measure the largest segment angle under a strong gust. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.windResponse Capture stillness, build-up, sustained breeze, decay and recovery. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.windDirection Reverse world wind and compare signed tip displacement. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.inertia Capture acceleration, stopping, turning, jumping and landing. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.damping Measure the decreasing amplitude after a gust. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.settling Record residual tip velocity after recovery. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.frameRateIndependence Compare seeded motion at 30, 60 and 120 FPS and after a tab pause. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.faceCollision Inspect face, ear and eye clearance through the head-turn range. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.clothingCollision Record supported collar and hood proxies and unsupported combinations. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.selfCollision Inspect independent tails and adjacent locks during turns. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.outlineSynchronization Compare silhouette and hull in front, three-quarter, side and rear views. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.normalConsistency Check cel bands and highlights under moving lights. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.cameraOrbitStability Orbit a still character in zero wind and compare local vertex positions. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.performance Record CPU time and draw cost with multiple avatars at near and far distances. instructions/hair.md
+REVIEW_REQUIRED error hair.animation.exportCompatibility Reimport the neutral GLB, inspect skin weights and reattach a compatible wind provider. instructions/hair.md
+PASS info export.integrity Exact source hashes and component slots
+PASS info export.rig Declared joints must be bound
+PASS info export.animation Declared clip list []
+REVIEW_REQUIRED error export.visual Review the original and imported appearance under matched rendering profiles. instructions/body.md
+SKIPPED info render.views Standardized previews have not been generated.

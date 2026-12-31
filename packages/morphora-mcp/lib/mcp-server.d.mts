@@ -17,6 +17,7 @@ export type ToolName =
   | 'morphora_save'
   | 'morphora_screenshot'
   | 'morphora_set_reference_image'
+  | 'morphora_character_from_image'
   | 'morphora_get_reference_image'
   | 'morphora_import_model'
   | 'morphora_update_prop'
@@ -34,7 +35,7 @@ export const SUPPORTED_PROTOCOL_VERSIONS: string[];
 export const SERVER_INSTRUCTIONS: string;
 export const TOOLS: McpTool[];
 export function createToolHandlers(options?: { client?: BridgeClient; tmpDir?: string }): ToolHandlers;
-export function createMcpServer(options?: { onConnected?: () => void; handlers?: Partial<ToolHandlers> }): {
+export function createMcpServer(options?: { onConnected?: () => void; handlers?: Partial<ToolHandlers> & Record<string, ToolHandler>; tools?: McpTool[]; info?: typeof SERVER_INFO; instructions?: string }): {
   handleMessage(message: unknown): Promise<Record<string, any> | null>;
 };
 export function runStdioServer(options?: {

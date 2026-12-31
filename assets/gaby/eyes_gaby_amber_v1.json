@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "eyes_gaby_amber_v1",
+  "version": "1.0.0",
+  "name": "Gaby Warm Amber-Brown Eyes",
+  "category": "eyes",
+  "style": "Morphora Anime V2",
+  "irisColor": "#B97835",
+  "irisShadowColor": "#6E421B",
+  "irisHighlightColor": "#E8B36B",
+  "pupilColor": "#1E1612",
+  "scleraColor": "#F7F3EE",
+  "supportsBlink": true,
+  "supportsGaze": true
+}

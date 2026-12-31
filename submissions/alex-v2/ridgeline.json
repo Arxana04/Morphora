@@ -3,7 +3,7 @@
   "id": "ridgeline_hoodie",
   "name": "Morphora Black Hoodie \u00b7 Ridgeline",
   "category": "upper-clothing",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "bodyTypes": [
     "male_lean"
   ],
@@ -27,7 +27,8 @@
     "cut": "relaxed",
     "fabric": "cotton",
     "layer": "outer",
-    "folds": []
+    "folds": [],
+    "sleeves": "straight"
   },
   "bodyRevision": "2.0.0"
 }

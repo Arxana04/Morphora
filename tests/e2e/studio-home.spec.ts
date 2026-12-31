@@ -17,6 +17,7 @@ test.describe('Studio home menu', () => {
     const menu = page.getByRole('navigation', { name: 'Studio menu' });
     await expect(menu.getByRole('button')).toHaveText([
       /Create new character/i,
+      '2D Live',
       /Anime models/i,
       /Saved projects/i,
       /Animations/i,
@@ -132,13 +133,14 @@ test('a slow hoodie request cannot replace a reselected tee or break hair change
   await id('home-create-character').click();
   await id('choose-archetype-male').click();
   await expect(stats).toContainText('Tris 22,769', { timeout: 30_000 });
-  await expect(page.locator('.studio-view-tools .shadow-lg').first()).toHaveCSS('box-shadow', 'none');
+  // The light theme reaches the viewport bar.
+  await expect(page.locator('.viewport-bar')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await id('category-face').click();
   await id('head-square').click();
   await expect(id('head-square')).toHaveAttribute('aria-pressed', 'true');
-  await expect(id('bottom-export-glb-btn')).toBeEnabled({ timeout: 20_000 });
+  await expect(id('export-glb-btn')).toBeEnabled({ timeout: 20_000 });
   await id('head-original').click();
-  await expect(id('bottom-export-glb-btn')).toBeEnabled({ timeout: 20_000 });
+  await expect(id('export-glb-btn')).toBeEnabled({ timeout: 20_000 });
   await id('category-hair').hover();
   await expect(id('category-hair')).toHaveCSS('background-color', 'rgb(238, 232, 252)');
   await id('category-upperClothing').click();
@@ -156,7 +158,7 @@ test('a slow hoodie request cannot replace a reselected tee or break hair change
   } finally {
     release();
   }
-  await expect(id('bottom-export-glb-btn')).toBeEnabled({ timeout: 20_000 });
+  await expect(id('export-glb-btn')).toBeEnabled({ timeout: 20_000 });
   await expect(stats).toContainText('Tris 22,769');
   await id('alex_academy_shirt_v2').click();
   await expect(stats).toContainText('Tris 49,609', { timeout: 20_000 });
@@ -170,9 +172,9 @@ test('a slow hoodie request cannot replace a reselected tee or break hair change
   await id('category-face').click();
   await id('head-heart').click();
   await expect(id('head-heart')).toHaveAttribute('aria-pressed', 'true');
-  await expect(id('bottom-export-glb-btn')).toBeEnabled({ timeout: 20_000 });
+  await expect(id('export-glb-btn')).toBeEnabled({ timeout: 20_000 });
   await id('head-original').click();
-  await expect(id('bottom-export-glb-btn')).toBeEnabled({ timeout: 20_000 });
+  await expect(id('export-glb-btn')).toBeEnabled({ timeout: 20_000 });
   await id('category-hair').click();
   await id('anya_bob').click();
   await expect(id('anya_bob')).toHaveAttribute('aria-pressed', 'true');
@@ -184,7 +186,7 @@ test('a slow hoodie request cannot replace a reselected tee or break hair change
   await timeline.fill('0.4');
   await id('category-upperClothing').click();
   await id('anya_hoodie_v2').click();
-  await expect(id('bottom-export-glb-btn')).toBeEnabled({ timeout: 20_000 });
+  await expect(id('export-glb-btn')).toBeEnabled({ timeout: 20_000 });
   await expect(timeline).toHaveValue('0.4');
   await page.getByRole('button',{name:'Rest',exact:true}).click();
   await expect(timeline).toBeDisabled();
@@ -197,6 +199,7 @@ test('Orbit saves edits locally and exports the chosen shell material', async ({
   const open=async()=>{
     await page.getByTestId('home-create-character').click();
     await page.getByTestId('choose-archetype-nonhuman').click();
+    await page.getByRole('button',{name:'Edit Orbit'}).click();
     await page.getByRole('button',{name:'Colors'}).click();
   };
   await open();

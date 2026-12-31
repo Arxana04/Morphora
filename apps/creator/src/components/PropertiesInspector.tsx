@@ -1,6 +1,16 @@
+import { FaceDesigner } from './FaceDesigner';
+import {idleLabel,idles,isIdle} from '../aniguard/idle';
+import { ATTACK } from '../aniguard/attack';
+import { SPRINT_START, SPRINT_STOP, NINJA_SPRINT, NINJA_JUMP, NINJA_IDLE } from '../aniguard/ninja';
 import { VideoMotion } from '../aniguard/VideoMotion';
-import { HeadPanel } from './HeadPanel';
-import { resolveAssetUrl } from '@character-studio/shared-types';
+import { FineSculpt, HeadPanel } from './HeadPanel';
+import { WardrobePresets } from './WardrobePresets';
+import { OutfitsPanel } from './OutfitsPanel';
+import { HairDesigner } from './HairDesigner';
+import { TextMotion } from './TextMotion';
+import { resolveAssetUrl, isAdultTemplate, isRiggedBody } from '@character-studio/shared-types';
+import { BodyTemplatePicker } from './BodyTemplatePicker';
+import { SoftTissuePanel } from './SoftTissuePanel';
 import React from 'react';
 import {
   type AssetMetadata,
@@ -15,9 +25,11 @@ import { AlertTriangle, CheckCircle2, Info, Lock, RotateCcw, Shirt } from 'lucid
 import { Trousers } from './Trousers';
 import { CUSTOMIZATION_CATEGORIES } from './CategorySidebar';
 import { changeBodyPreset, changeGender, listClothing } from '../runtime/studioActions';
-import { AssistantPanel } from './tools/AssistantPanel';
-import { ImageTo3DPanel } from './tools/ImageTo3DPanel';
-import { useMotion, seekMotion } from '../runtime/alexMotion';
+import { CreatePanel } from './tools/CreatePanel';
+import { HairPanel } from './HairPanel';
+import { PosePanel } from './PosePanel';
+import { posedCharacter } from '../runtime/posing';
+import { useMotion, seekMotion, tapAttack } from '../runtime/alexMotion';
 import { useCreatorStore } from '../store/useCreatorStore';
 
 interface SliderRowProps {
@@ -118,10 +130,46 @@ interface PropertiesInspectorProps {
   width: number;
 }
 
-function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothing' }) {
+
+function OuterLayerPicker({layer}: {layer: 2 | 3 | NonNullable<AssetMetadata['accessoryGroup']>}) {
+  const {body, slots} = useCreatorStore(s => s.config);
+  const setOuterLayer = useCreatorStore(s => s.setOuterLayer);
+  const [items, setItems] = React.useState<AssetMetadata[]>([]);
+  React.useEffect(() => {
+    let current = true;
+    void listClothing('accessories').then(list => {
+      if (current) setItems(list.filter(item => typeof layer === 'number' ? item.wardrobeLayer === layer : item.accessoryGroup === layer));
+    });
+    return () => { current = false; };
+  }, [body.assetId, body.assetVersion, body.preset, layer]);
+  const worn = slots.accessories.find(ref => items.some(item => item.id === ref.assetId));
+  return (
+    <section className="p-3 pb-0 space-y-2">
+      <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">{typeof layer === 'string' ? layer : `Layer ${layer} · ${layer === 2 ? 'Jacket' : 'Extra'}`}</h2>
+      {!items.length && <p className="text-xs text-[#BDB9CC]">No {typeof layer === 'string' ? 'accessories' : layer === 2 ? 'jackets' : 'extras'} available for this body yet.</p>}
+      {items.map(item => {
+        const active = item.id === worn?.assetId;
+        return (
+          <button key={item.id} type="button" data-testid={item.id} aria-pressed={active}
+            disabled={!worn && slots.accessories.length >= 16}
+            onClick={() => setOuterLayer(worn?.assetId, active ? null : item)}
+            className="flex w-full items-center gap-3 rounded-lg border border-[#2A2638] bg-[#1A1724] p-2 text-left text-xs text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer">
+            {item.thumbnailUrl && <img alt="" src={resolveAssetUrl(item.thumbnailUrl)} className="size-20 object-contain" />}
+            <span>{item.name}<span className="block mt-1 text-[#C5B5FF]">{active ? 'Remove' : layer === 2 ? 'Equip over shirt' : 'Equip'}</span></span>
+          </button>
+        );
+      })}
+    </section>
+  );
+}
+
+function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothing' | 'footwear' }) {
+  const shoes = category === 'footwear';
+  const setFootwear = useCreatorStore(s => s.setFootwear);
   const pants = category === 'lowerClothing';
   const setPants = useCreatorStore((s) => s.setPants);
-  const { body, gender, slots } = useCreatorStore((s) => s.config);
+  const { body, gender, slots, appearance } = useCreatorStore((s) => s.config);
+  const designed = !!appearance.outfitDesign?.[shoes ? 'shoes' : pants ? 'bottom' : 'top'];
   const alexPreview = body.assetId === 'body_male_alex_v2';
   const setShirt = useCreatorStore((s) => s.setShirt);
   const [items, setItems] = React.useState<AssetMetadata[]>([]);
@@ -138,7 +186,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
   return (
     <section className="p-3 space-y-2">
       <h2 className="text-xs font-semibold text-[#A19CB5] uppercase">
-        {pants ? 'Bottoms' : 'Tops'} · {items.length} styles
+        {shoes ? 'Footwear' : pants ? 'Bottoms' : 'Layer 1 · Shirts'} · {items.length} styles
       </h2>
       <div className="grid grid-cols-2 gap-2">
         {pants && !alexPreview && gender === 'male' && (
@@ -147,7 +195,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
             data-testid="base-shorts"
             aria-label="Default shorts"
             title="Default shorts"
-            aria-pressed={!slots.lowerClothing}
+            aria-pressed={!designed && !slots.lowerClothing}
             onClick={() => setPants(null)}
             className="aspect-square rounded-lg border border-[#2A2638] bg-[#1A1724] p-2 text-xs text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
           >
@@ -157,7 +205,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
           </button>
         )}
         {items.map((item) => {
-          const active = slots[category]?.assetId === item.id && slots[category]?.assetVersion === item.version;
+          const active = !designed && slots[category]?.assetId === item.id && slots[category]?.assetVersion === item.version;
           return (
             <button
               key={item.id}
@@ -166,7 +214,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
               aria-label={item.name}
               aria-pressed={active}
               data-testid={item.id}
-              onClick={() => !active && (pants ? setPants(item) : setShirt(item.id, item.version))}
+              onClick={() => shoes ? setFootwear(active ? null : item) : !active && (pants ? setPants(item) : setShirt(item.id, item.version))}
               className="relative flex flex-col min-w-0 items-center justify-center gap-1 rounded-lg border border-[#2A2638] bg-[#1A1724] p-1.5 text-xs text-[#F5F3FB] transition-colors hover:border-[#7C5CFF] focus-visible:outline-2 focus-visible:outline-[#B4A2FF] aria-pressed:bg-[#7C5CFF]/20 aria-pressed:border-[#7C5CFF] cursor-pointer"
             >
               {item.thumbnailUrl ? (
@@ -177,6 +225,7 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
                 </div>
               )}
               <span className="text-center leading-tight">{item.name}</span>
+              {shoes && active && <span>Remove</span>}
               {item.assetQuality === 'temporary_dev' && (
                 <span className="rounded-full bg-[#7C5CFF]/10 px-2 py-0.5 text-[10px] text-[var(--accent)]">
                   Preview
@@ -194,7 +243,9 @@ function ClothingPicker({ category }: { category: 'upperClothing' | 'lowerClothi
 }
 
 const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
-  const { clip, playing, fraction } = useMotion();
+  const { clip, playing, fraction, rootMotion, idleExports } = useMotion();
+  const anya=useCreatorStore(s=>s.config.body.assetId==="body_female_anya_v2");
+  const alex = useCreatorStore(s => s.config.body.assetId === 'body_male_alex_v2');
   const clips = [
     ['', 'Rest', 'Bind / relaxed idle neutral stance'],
     ['Idle', 'Idle', 'Balanced breathing combat-ready idle'],
@@ -207,7 +258,7 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
   return (
     <aside
       style={{ width }}
-      className="shrink-0 h-full overflow-y-auto border-l border-[#2A2638] bg-[#0F0D16] p-3 space-y-3"
+      className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16] p-3 space-y-3"
     >
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
@@ -224,6 +275,60 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
       </div>
 
       <div className="space-y-1.5">
+        {(alex || anya) && <section aria-label="Ninja Animations" className="mb-3 space-y-1.5">
+          <h3 className="text-xs font-semibold text-[#C4B5FD]">Ninja Animations</h3>
+          {alex && <><button type="button" data-testid="anim-clip-ninja-attack-1" aria-pressed={clip === ATTACK}
+            className="block w-full rounded-lg border border-[#2A2638] bg-[#17141F] px-3 py-2 text-left hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
+            onClick={() => {
+              tapAttack();
+            }}>
+            <div className="text-xs font-medium text-[#F5F3FB]">Basic Ninja Attack 1</div>
+            <div className="text-[10px] text-[#A19CB5]">Tap to strike · 10s defensive guard</div>
+          </button>
+          </>}
+          <button type="button" data-testid="anim-clip-ninja-idle" aria-pressed={isIdle(clip)}
+            className="block w-full rounded-lg border border-[#2A2638] bg-[#17141F] px-3 py-2 text-left hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
+            onClick={() => useMotion.setState({clip:NINJA_IDLE,idleExports:undefined,playing:true,fraction:0,seek:0})}>
+            <div className="text-xs font-medium text-[#F5F3FB]">Ninja Idle</div>
+            <div className="text-[10px] text-[#A19CB5]">Four grounded stances</div>
+          </button>
+
+          {isIdle(clip) && <div className="space-y-2 rounded-lg border border-[#373247] p-2 text-xs">
+            <div className="grid grid-cols-2 gap-1">
+              {idles.map(id=><button type="button" key={id} aria-pressed={clip===id}
+                className="cursor-pointer rounded-md bg-[#211e2c] py-2 aria-pressed:bg-[#53359a] aria-pressed:text-white"
+                onClick={()=>useMotion.setState({clip:id,playing:true,seek:0,fraction:0,idleExports:undefined})}>{idleLabel(id)}</button>)}
+            </div>
+            <details><summary className="cursor-pointer text-[#c4b5fd]">Export clips ({idleExports?.length||1})</summary>
+            <div className="mt-2 grid grid-cols-2 gap-2">{idles.map(id=>{
+              const chosen=idleExports?.length?idleExports:[clip];
+              return <label key={id} className="flex items-center gap-2"><input type="checkbox" checked={chosen.includes(id)}
+                disabled={chosen.length===1&&chosen.includes(id)}
+                onChange={e=>useMotion.setState({idleExports:e.target.checked?[...chosen,id]:chosen.filter(x=>x!==id)})}/>{idleLabel(id)}</label>
+            })}</div></details>
+          </div>}
+          <button type="button" data-testid="anim-clip-ninja-sprint" aria-pressed={clip === NINJA_SPRINT}
+            className="block w-full rounded-lg border border-[#2A2638] bg-[#17141F] px-3 py-2 text-left hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
+            onClick={() => useMotion.setState({clip:NINJA_SPRINT,playing:true,fraction:0,seek:0})}>
+            <div className="text-xs font-medium text-[#F5F3FB]">Ninja Sprint</div>
+            <div className="text-[10px] text-[#A19CB5]">V2 · trailing arms and toe push-off</div>
+          </button>
+          {alex && <div className="flex gap-2 text-xs">
+            {[[SPRINT_START,'Start sprint'],[SPRINT_STOP,'Stop sprint']].map(([id,label])=>
+              <button key={id} type="button" className="flex-1 rounded border border-[#373247] py-2" aria-pressed={clip===id}
+                onClick={()=>useMotion.setState({clip:id!,playing:true,seek:0,fraction:0})}>{label}</button>)}
+          </div>}
+          {clip===NINJA_SPRINT && <label className="flex items-center gap-2 text-xs py-2">
+            <input type="checkbox" checked={!!rootMotion} onChange={e=>useMotion.setState({rootMotion:e.target.checked})}/> Export with root motion
+          </label>}
+          {alex && <button type="button" data-testid="anim-clip-ninja-jump" aria-pressed={clip === NINJA_JUMP}
+            className="block w-full rounded-lg border border-[#2A2638] bg-[#17141F] px-3 py-2 text-left hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer"
+            onClick={() => useMotion.setState({clip:NINJA_JUMP,playing:true,fraction:0,seek:0})}>
+            <div className="text-xs font-medium text-[#F5F3FB]">Ninja Jump &amp; Landing</div>
+            <div className="text-[10px] text-[#A19CB5]">Knee tuck · low landing · recovery</div>
+          </button>}
+        </section>}
+        <TextMotion />
         <VideoMotion />
         {clips.map(([id, label, desc]) => (
           <button
@@ -242,7 +347,7 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
         ))}
       </div>
 
-      <div className="pt-2 border-t border-[#2A2638] space-y-1">
+      {clip === ATTACK ? <p className="text-xs text-[#C4B5FD]">Tap the viewport or Attack to strike. Drag to orbit. Alex puts the kunai away after 10 seconds without a tap.</p> : <div className="pt-2 border-t border-[#2A2638] space-y-1">
         <div className="flex justify-between text-[10px] text-[#A19CB5]">
           <span>Timeline</span>
           <span>{Math.round(fraction * 100)}%</span>
@@ -251,25 +356,38 @@ const AnimationInspector: React.FC<{ width: number }> = ({ width }) => {
           type="range"
           aria-label="Inspector animation timeline"
           className="w-full studio-slider"
-          disabled={!clip}
+          disabled={!clip || clip === ATTACK}
           min={0}
           max={1}
           step={0.001}
           value={fraction}
           onInput={e=>seekMotion(e.currentTarget.valueAsNumber)}
         />
-      </div>
+      </div>}
     </aside>
   );
 };
 
+const PuppetPanel = React.lazy(() => import('./PuppetPanel').then((m) => ({ default: m.PuppetPanel })));
+
 export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width }) => {
+  const setEyes = useCreatorStore(s => s.setAlexEyes);
+  const focus = useCreatorStore(s => s.triggerCameraPreset);
+  const group = useCreatorStore(s => s.accessoryGroup);
+  const topLayer = useCreatorStore(s => s.topLayer);
   const selectedCategory = useCreatorStore((s) => s.selectedCategory);
   const config = useCreatorStore((s) => s.config);
   const capabilities = useCreatorStore((s) => s.capabilities);
 
-  const setSweptHair = useCreatorStore((s) => s.setSweptHair);
-  const setTwinTails = useCreatorStore((s) => s.setTwinTails);
+  const setHair = useCreatorStore((s) => s.setHair);
+  const [styles, setStyles] = React.useState<AssetMetadata[]>([]);
+  React.useEffect(() => {
+    if (selectedCategory !== 'hair') return;
+    let current = true;
+    setStyles([]);
+    void listClothing('hair').then(items => { if (current) setStyles(items); });
+    return () => { current = false; };
+  }, [selectedCategory, config.body.assetId, config.body.assetVersion, config.body.preset]);
   const setHeight = useCreatorStore((s) => s.setHeight);
   const setMorph = useCreatorStore((s) => s.setMorph);
   const resetMorph = useCreatorStore((s) => s.resetMorph);
@@ -285,7 +403,21 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   if (selectedCategory === 'imageTo3d' || selectedCategory === 'assistant') {
     return (
       <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
-        {selectedCategory === 'imageTo3d' ? <ImageTo3DPanel /> : <AssistantPanel />}
+        <CreatePanel />
+      </aside>
+    );
+  }
+  if (selectedCategory === 'puppet') {
+    return (
+      <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
+        <React.Suspense fallback={null}><PuppetPanel /></React.Suspense>
+      </aside>
+    );
+  }
+  if (selectedCategory === 'pose') {
+    return (
+      <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
+        <PosePanel />
       </aside>
     );
   }
@@ -305,9 +437,12 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
             {[0,9,14,22].includes(index) && <h3 className="mt-5 mb-2 border-t border-white/10 pt-3 text-xs uppercase tracking-wide text-[#ABA5C4]">
               {index===0?'Chest & arms':index===9?'Core':index===14?'Hips & legs':'Overall shape'}
             </h3>}
-            <SliderRow testId={'beast-'+key} label={key.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase())}
+            {key === 'height' ? <SliderRow testId="beast-height" label={`Height (${Math.round(config.body.height * 100)} cm)`}
+              value={config.body.height} min={SECURITY_LIMITS.minHeightMeters} max={SECURITY_LIMITS.maxHeightMeters} step={0.01} unit="m"
+              onChange={setHeight} onReset={()=>setHeight(2.2)} />
+            : <SliderRow testId={'beast-'+key} label={key.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase())}
               value={config.body.morphs[key] ?? 0} min={0} max={1} step={0.01}
-              onChange={v=>setMorph(key,v)} onReset={()=>setMorph(key,0)} />
+              onChange={v=>setMorph(key,v)} onReset={()=>setMorph(key,0)} />}
           </React.Fragment>
         ))}
       </aside>
@@ -315,44 +450,123 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
   }
 
   if (
-    (selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing') &&
-    (config.gender === 'male' || config.body.assetId === 'body_female_anya_v2')
+    (selectedCategory === 'accessories' || selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing' || (selectedCategory === 'footwear' && isRiggedBody(config.body.assetId))) &&
+    (config.gender === 'male' || isRiggedBody(config.body.assetId)) && !isAdultTemplate(config.body.assetId)
   ) {
     return (
       <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0F0D16]">
-        <ClothingPicker key={selectedCategory} category={selectedCategory} />
+        {selectedCategory === 'accessories' ? <OuterLayerPicker key={config.body.assetId + group} layer={group} /> : selectedCategory === 'upperClothing' && topLayer !== 1
+          ? <OuterLayerPicker key={config.body.assetId + topLayer} layer={topLayer} />
+          : <ClothingPicker key={selectedCategory} category={selectedCategory} />}
       </aside>
     );
   }
 
+  if (selectedCategory === 'presets') return <WardrobePresets width={width} />;
+  if (selectedCategory === 'outfits') return <OutfitsPanel width={width} />;
+
+  if (selectedCategory === 'skin') return (
+    <aside style={{width}} className="shrink-0 h-full overflow-y-auto rounded-2xl bg-[#0F0D16] p-3 text-xs text-[#E7E2F6]">
+        {/* Skin Tone */}
+        <section className="space-y-2 pt-1">
+          <div className="flex items-center justify-between">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
+              Skin Tone
+            </h3>
+            <span className="font-mono text-[10px] text-[#A19CB5]">
+              {config.appearance.skinTone}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {SKIN_TONE_SWATCHES.map((swatch) => {
+              const active =
+                config.appearance.skinTone.toLowerCase() === swatch.hex.toLowerCase();
+              return (
+                <button
+                  key={swatch.hex}
+                  type="button"
+                  data-testid={`skin-swatch-${swatch.hex.slice(1)}`}
+                  onClick={() => setSkinTone(swatch.hex)}
+                  title={swatch.name}
+                  className={`w-6 h-6 rounded border cursor-pointer transition-transform ${
+                    active
+                      ? 'border-[#7C5CFF] scale-110'
+                      : 'border-[#2A2638] hover:border-[#A19CB5]'
+                  }`}
+                  style={{ backgroundColor: swatch.hex }}
+                />
+              );
+            })}
+            <input
+              aria-label="Custom skin tone"
+              data-testid="skin-color-picker"
+              type="color"
+              value={config.appearance.skinTone}
+              onChange={(e) => setSkinTone(e.target.value.toUpperCase())}
+              className="w-7 h-6 bg-transparent border border-[#2A2638] rounded cursor-pointer"
+            />
+          </div>
+        </section>
+
+    </aside>
+  );
+
+  if (selectedCategory === 'eyes' || selectedCategory === 'details') {
+    return (
+      <aside style={{ width }} className="shrink-0 h-full overflow-y-auto rounded-2xl bg-[#0F0D16] p-3 text-xs text-[#E7E2F6] space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold uppercase tracking-wide">{selectedCategory === 'eyes' ? 'Eyes' : 'Details'}</h2>
+          <button className="text-[#BEAAFF]" onClick={() => focus('face')}>Focus face</button>
+        </div>
+        {selectedCategory === 'eyes' && config.body.assetId === 'body_male_alex_v2' && (['composed','original'] as const).map(style => (
+          <button key={style} data-testid={`eyes-${style}`} type="button"
+            aria-pressed={!config.appearance.faceDesign?.eyeStyle && (config.appearance.alexEyes ?? 'original') === style}
+            onClick={() => setEyes(style === 'original' ? undefined : style)}
+            className="block w-full rounded-xl border border-[#39334b] p-3 text-left hover:bg-[#252134] aria-pressed:border-violet-400 aria-pressed:bg-violet-500/20">
+            <img alt="" src={resolveAssetUrl(`/heads/alex-eyes-${style}.png`)} className="mb-2 w-full rounded-lg" />
+            <strong>{style === 'original' ? 'Original' : 'Composed'}</strong>
+            <span className="block mt-1 text-[#BEAAFF]">{style === 'original' ? 'Open eyes · Arched brows' : 'Sharper lids · Relaxed brows'}</span>
+          </button>
+        ))}
+        <FaceDesigner section={selectedCategory} />
+        {selectedCategory === 'eyes' && ['body_male_alex_v2','body_female_anya_v2'].includes(config.body.assetId) && <FineSculpt eyes />}
+      </aside>
+    );
+  }
+  // Finished garments are cut for Alex and Anya. The V3 bodies wear designed clothes.
+  if (isAdultTemplate(config.body.assetId) && ['upperClothing', 'lowerClothing', 'footwear', 'accessories'].includes(selectedCategory)) return <OutfitsPanel width={width} />;
   if (selectedCategory === 'face') return <HeadPanel width={width} />;
-  if (selectedCategory === 'hair' && ['body_female_anya_v2','body_male_alex_v2'].includes(config.body.assetId)) {
+  if (selectedCategory === 'hair' && isRiggedBody(config.body.assetId)) {
     const male = config.body.assetId === 'body_male_alex_v2';
-    const choices = male ? [
-      ['alex_layered','Layered fringe','layered'], ['alex_swept','Windswept blue','swept'],
-    ] : [
-      ['anya_bob','Layered bob','bob'], ['anya_low_twins','Violet twin tails','twins'],
+    const choices = isAdultTemplate(config.body.assetId) ? [] : [
+      { id: male ? 'alex_layered' : 'anya_bob', name: male ? 'Layered fringe' : 'Layered bob',
+        src: import.meta.env.BASE_URL+'site/studio/'+(male ? 'layered' : 'bob')+'.webp', item: null },
+      ...styles.map(item => ({ id: item.id, name: item.name, item,
+        src: item.thumbnailUrl ? resolveAssetUrl(item.thumbnailUrl) : undefined })),
     ];
     return (
-      <aside style={{width}} className="shrink-0 h-full p-3 rounded-2xl border border-[#2A2638] bg-[#0F0D16]">
-        <h2 className="text-xs font-semibold uppercase text-[#A19CB5] mb-3">Hair · 2 styles</h2>
+      <aside style={{width}} className="shrink-0 h-full overflow-y-auto p-3 rounded-2xl border border-[#2A2638] bg-[#0F0D16]">
+        <h2 className="text-xs font-semibold uppercase text-[#A19CB5] mb-3">Hair{choices.length > 0 && ` · ${choices.length} styles`}</h2>
         <div className="grid grid-cols-2 gap-2">
-          {choices.map(([id,name,image],i)=>{
-            const active = i ? config.slots.hair?.assetId === id : !config.slots.hair;
+          {choices.map(({id,name,src,item})=>{
+            const active = !config.appearance.hairDesign && (item ? config.slots.hair?.assetId === id : !config.slots.hair);
             return <button key={id} type="button" aria-pressed={active} data-testid={id}
-              onClick={()=>!active && (male ? setSweptHair : setTwinTails)(Boolean(i))}
+              onClick={()=>!active && setHair(item)}
               className="relative flex flex-col gap-2 items-center p-2 rounded-xl border border-[#2A2638] bg-[#1A1724] text-xs text-[#F5F3FB] hover:border-[#7C5CFF] aria-pressed:border-[#7C5CFF] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer">
-              <img alt="" className="aspect-square object-contain" src={import.meta.env.BASE_URL+'site/studio/'+image+'.webp'}/>
+              <img alt="" className="aspect-square object-contain" src={src}/>
               {name}
               {active && <CheckCircle2 className="absolute top-1 right-1 size-4 rounded-full bg-[#302A48] text-[#C5B5FF]"/>}
             </button>
           })}
         </div>
+        <HairDesigner />
+        {capabilities && posedCharacter() && <HairPanel key={posedCharacter()!.object3D.uuid} hair={posedCharacter()!.hair} />}
       </aside>
     );
   }
 
-  if (selectedCategory === 'animations' && ['body_male_alex_v2','body_female_anya_v2'].includes(config.body.assetId)) {
+  if (selectedCategory === 'animations' && isRiggedBody(config.body.assetId)) {
     return <AnimationInspector width={width} />;
   }
 
@@ -445,6 +659,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
           </div>
         </section>
 
+        <BodyTemplatePicker />
         {config.body.assetId === 'body_male_alex_v2' && (
           <p className="text-xs text-[#A19CB5]">Alex V2 · Preview. The plaid overshirt requires Lean.</p>
         )}
@@ -565,47 +780,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
           </div>
         </section>
 
-        {/* Skin Tone */}
-        <section className="space-y-2 border-t border-[#2A2638] pt-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
-              Skin Tone
-            </h3>
-            <span className="font-mono text-[10px] text-[#A19CB5]">
-              {config.appearance.skinTone}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {SKIN_TONE_SWATCHES.map((swatch) => {
-              const active =
-                config.appearance.skinTone.toLowerCase() === swatch.hex.toLowerCase();
-              return (
-                <button
-                  key={swatch.hex}
-                  type="button"
-                  data-testid={`skin-swatch-${swatch.hex.slice(1)}`}
-                  onClick={() => setSkinTone(swatch.hex)}
-                  title={swatch.name}
-                  className={`w-6 h-6 rounded border cursor-pointer transition-transform ${
-                    active
-                      ? 'border-[#7C5CFF] scale-110'
-                      : 'border-[#2A2638] hover:border-[#A19CB5]'
-                  }`}
-                  style={{ backgroundColor: swatch.hex }}
-                />
-              );
-            })}
-            <input
-              aria-label="Custom skin tone"
-              data-testid="skin-color-picker"
-              type="color"
-              value={config.appearance.skinTone}
-              onChange={(e) => setSkinTone(e.target.value.toUpperCase())}
-              className="w-7 h-6 bg-transparent border border-[#2A2638] rounded cursor-pointer"
-            />
-          </div>
-        </section>
+        <SoftTissuePanel />
 
         {/* Technical Asset Info */}
         <section

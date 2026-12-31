@@ -44,6 +44,12 @@ export function applyPoseCorrectives(mesh: SkinnedMesh) {
   poseUpdates.get(mesh)?.();
 }
 
+export function elbowWeights(radians: number) {
+  const bend = MathUtils.radToDeg(radians);
+  const high = MathUtils.clamp((bend - 90) / 30, 0, 1);
+  return [Math.min(1, (bend / 90) ** 2) * (1 - high), high] as const;
+}
+
 export function bindPoseCorrectives(root: Object3D) {
   root.traverse((o) => {
     const mesh = o as SkinnedMesh;
@@ -52,6 +58,15 @@ export function bindPoseCorrectives(root: Object3D) {
     const updates: (() => void)[] = [];
     for (const side of ['Left', 'Right']) {
       const find = (joint: string) => mesh.skeleton.bones.find((b) => b.name === side + joint);
+      const elbow = find('LowerArm');
+      const mid = mesh.morphTargetDictionary?.['elbow' + side + '90'];
+      const deep = mesh.morphTargetDictionary?.['elbow' + side + '120'];
+      if (elbow && mid !== undefined && deep !== undefined) {
+        const rest = elbow.quaternion.clone();
+        updates.push(() => {
+          [weights[mid], weights[deep]] = elbowWeights(elbow.quaternion.angleTo(rest));
+        });
+      }
       const knee = find('LowerLeg'),
         bend = mesh.morphTargetDictionary?.['bend' + side];
       if (knee && bend !== undefined) {

@@ -1,0 +1,310 @@
+{
+  "character": {
+    "version": "1.0.0",
+    "runtime": ">=1.0.0 <2.0.0",
+    "id": "Naruto",
+    "name": "Naruto Uzumaki",
+    "assetVersion": "2.1.0",
+    "mode": "review",
+    "coordinates": "m/+Y-up/+Z-forward/+X-left/floor/A",
+    "body": {
+      "id": "Naruto_body",
+      "revision": "c801764dae1f40e3cca7b4fd71279af4a70f3c0b8b138785f6c0dbacc95abab5",
+      "topology": "6ac6902df8ce3d3db8e61b888c2a4101dc9d6734ec27fe7c494a6dd4ec5be024",
+      "preset": "male_lean",
+      "height": 1.69,
+      "proportions": {
+        "torsoProportion": 1,
+        "armProportion": 1,
+        "legProportion": 1,
+        "neckProportion": 1,
+        "handSize": 1,
+        "footSize": 1
+      },
+      "morphs": {
+        "bodyMass": 0.08,
+        "muscularity": 0.14,
+        "shoulderWidth": 0.09,
+        "chestWidth": 0.07,
+        "waistWidth": 0.01,
+        "hipWidth": 0.025,
+        "neckThickness": 0.05
+      }
+    },
+    "rig": {
+      "id": "humanoid_v1",
+      "version": "1.0.0",
+      "bones": {
+        "Root": "Root",
+        "Hips": "Hips",
+        "Spine": "Spine",
+        "Chest": "Chest",
+        "Neck": "Neck",
+        "Head": "Head",
+        "Hair": "Hair",
+        "Tie0": "Tie0",
+        "Tie1": "Tie1",
+        "Tie2": "Tie2",
+        "Tie3": "Tie3",
+        "Tie4": "Tie4",
+        "LeftUpperLeg": "LeftUpperLeg",
+        "LeftLowerLeg": "LeftLowerLeg",
+        "LeftFoot": "LeftFoot",
+        "LeftToes": "LeftToes",
+        "LeftShoulder": "LeftShoulder",
+        "LeftUpperArm": "LeftUpperArm",
+        "LeftLowerArm": "LeftLowerArm",
+        "LeftHand": "LeftHand",
+        "LThumb0": "LThumb0",
+        "LThumb1": "LThumb1",
+        "LThumb2": "LThumb2",
+        "LIndex0": "LIndex0",
+        "LIndex1": "LIndex1",
+        "LIndex2": "LIndex2",
+        "LMiddle0": "LMiddle0",
+        "LMiddle1": "LMiddle1",
+        "LMiddle2": "LMiddle2",
+        "LRing0": "LRing0",
+        "LRing1": "LRing1",
+        "LRing2": "LRing2",
+        "LLittle0": "LLittle0",
+        "LLittle1": "LLittle1",
+        "LLittle2": "LLittle2",
+        "RightUpperLeg": "RightUpperLeg",
+        "RightLowerLeg": "RightLowerLeg",
+        "RightFoot": "RightFoot",
+        "RightToes": "RightToes",
+        "RightShoulder": "RightShoulder",
+        "RightUpperArm": "RightUpperArm",
+        "RightLowerArm": "RightLowerArm",
+        "RightHand": "RightHand",
+        "RThumb0": "RThumb0",
+        "RThumb1": "RThumb1",
+        "RThumb2": "RThumb2",
+        "RIndex0": "RIndex0",
+        "RIndex1": "RIndex1",
+        "RIndex2": "RIndex2",
+        "RMiddle0": "RMiddle0",
+        "RMiddle1": "RMiddle1",
+        "RMiddle2": "RMiddle2",
+        "RRing0": "RRing0",
+        "RRing1": "RRing1",
+        "RRing2": "RRing2",
+        "RLittle0": "RLittle0",
+        "RLittle1": "RLittle1",
+        "RLittle2": "RLittle2",
+        "UpperChest": "UpperChest",
+        "LeftEye": "LeftEye",
+        "RightEye": "RightEye",
+        "Jaw": "Jaw"
+      },
+      "sockets": {}
+    },
+    "geometry": "sculpt-evaluated/morphs-live",
+    "assets": [
+      {
+        "slot": "body",
+        "id": "Naruto_body",
+        "version": "2.1.0",
+        "sha256": "c801764dae1f40e3cca7b4fd71279af4a70f3c0b8b138785f6c0dbacc95abab5",
+        "topology": "6ac6902df8ce3d3db8e61b888c2a4101dc9d6734ec27fe7c494a6dd4ec5be024",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "Naruto_body.glb"
+      },
+      {
+        "slot": "hair",
+        "id": "Naruto_hair",
+        "version": "2.1.0",
+        "sha256": "5dfbcf4803f2d37cf60dd15ee96d30d878bf5b10ede2c0504b6278fe4fe8cf9c",
+        "topology": "3ff0e08c6c785a8186c87cf65e0498f2a2407bbeda8cd39cdff570d3d5c035b2",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "Naruto_hair.glb",
+        "fit": {
+          "body": "c801764dae1f40e3cca7b4fd71279af4a70f3c0b8b138785f6c0dbacc95abab5",
+          "rig": "humanoid_v1",
+          "profile": "male_lean"
+        }
+      },
+      {
+        "slot": "upperClothing",
+        "id": "Naruto_upperClothing",
+        "version": "2.1.0",
+        "sha256": "bab51273da719f54965a9924c6efba4a4b4cf3c535971927173d11cfd0b1191b",
+        "topology": "c0027f7df09c6841d1b5c39b1c283f6fd2cba21bbdbac58c127599b7ecdc2e4d",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "Naruto_upperClothing.glb",
+        "fit": {
+          "body": "c801764dae1f40e3cca7b4fd71279af4a70f3c0b8b138785f6c0dbacc95abab5",
+          "rig": "humanoid_v1",
+          "profile": "male_lean"
+        }
+      },
+      {
+        "slot": "lowerClothing",
+        "id": "Naruto_lowerClothing",
+        "version": "2.1.0",
+        "sha256": "54b84a217583b5ee6184b37aaf7015bb220b905ebbb06ac482c1ff463311af8c",
+        "topology": "048038e68c3e3082b7399e82e403dbdb6cdcf6c534277afce23330266f76755b",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "Naruto_lowerClothing.glb",
+        "fit": {
+          "body": "c801764dae1f40e3cca7b4fd71279af4a70f3c0b8b138785f6c0dbacc95abab5",
+          "rig": "humanoid_v1",
+          "profile": "male_lean"
+        }
+      },
+      {
+        "slot": "footwear",
+        "id": "Naruto_footwear",
+        "version": "2.1.0",
+        "sha256": "ebb7790ddedf04175d800882d1f9258df61d7ca071de33c4d468341f075d999e",
+        "topology": "6e99ae80f5790635f69c6d047bd21cba6f4ad648eb4a32623fb352eac01347bc",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "Naruto_footwear.glb",
+        "fit": {
+          "body": "c801764dae1f40e3cca7b4fd71279af4a70f3c0b8b138785f6c0dbacc95abab5",
+          "rig": "humanoid_v1",
+          "profile": "male_lean"
+        }
+      },
+      {
+        "slot": "protector",
+        "id": "Naruto_protector",
+        "version": "2.1.0",
+        "sha256": "7a673d5a5eb8818416455e56b36ac3dfad82ff369bc7d83b0925f020084527b9",
+        "topology": "9754cd7a5f36b11b91fffc847887a6f89f2c853a8cd2f404e7b41f367eabe79c",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "Naruto_protector.glb",
+        "fit": {
+          "body": "c801764dae1f40e3cca7b4fd71279af4a70f3c0b8b138785f6c0dbacc95abab5",
+          "rig": "humanoid_v1",
+          "profile": "male_lean"
+        }
+      },
+      {
+        "slot": "patches",
+        "id": "Naruto_patches",
+        "version": "2.1.0",
+        "sha256": "0977cc11a2966f5cc4b158fe041b52b04d3c530eb6d603feecf67ea698fa5c57",
+        "topology": "4b68795f46b05140ce96becbf5a7605a57759a4d7537babb3e9c6465054eb0c6",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "Naruto_patches.glb",
+        "fit": {
+          "body": "c801764dae1f40e3cca7b4fd71279af4a70f3c0b8b138785f6c0dbacc95abab5",
+          "rig": "humanoid_v1",
+          "profile": "male_lean"
+        }
+      },
+      {
+        "slot": "wraps",
+        "id": "Naruto_wraps",
+        "version": "2.1.0",
+        "sha256": "c20c217aa55879fc24194b7c30f1b5880c70066b35f4ce5aea005aa2111840bd",
+        "topology": "33e8ed22cb9cb17079b687f1ad24559d7c22752eb2ceaee9e3999fc29f0d9b91",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "Naruto_wraps.glb",
+        "fit": {
+          "body": "c801764dae1f40e3cca7b4fd71279af4a70f3c0b8b138785f6c0dbacc95abab5",
+          "rig": "humanoid_v1",
+          "profile": "male_lean"
+        }
+      },
+      {
+        "slot": "pouch",
+        "id": "Naruto_pouch",
+        "version": "2.1.0",
+        "sha256": "264304c088871f569b888a7d53250c0bd8e3f71c793512a91185337e4fa9fb97",
+        "topology": "847208cd2bafcd0ef6f1ec44f3165db7c573c1020cd649aaaf1b4d90ee4ec858",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "Naruto_pouch.glb",
+        "fit": {
+          "body": "c801764dae1f40e3cca7b4fd71279af4a70f3c0b8b138785f6c0dbacc95abab5",
+          "rig": "humanoid_v1",
+          "profile": "male_lean"
+        }
+      },
+      {
+        "slot": "bracers",
+        "id": "Naruto_bracers",
+        "version": "2.1.0",
+        "sha256": "f9c8539171a0b36897b86b0e91900caf569ff5903d78ab9d3eb9d8fb1b36692b",
+        "topology": "83f111a98ec0612385d0f5e8b342787a8c49f9c04719ef3f64fff946a9ab34ab",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "Naruto_bracers.glb",
+        "fit": {
+          "body": "c801764dae1f40e3cca7b4fd71279af4a70f3c0b8b138785f6c0dbacc95abab5",
+          "rig": "humanoid_v1",
+          "profile": "male_lean"
+        }
+      },
+      {
+        "slot": "shinWraps",
+        "id": "Naruto_shinWraps",
+        "version": "2.1.0",
+        "sha256": "1925786fdc7393a715446758346b062fad222ad733506bbf0a1685a6f9dfa525",
+        "topology": "f0baf9201de0082f5593e9582e928373c813da6986d6f30e40a546339fa9f851",
+        "rig": "humanoid_v1",
+        "approval": "review",
+        "source": "Naruto_shinWraps.glb",
+        "fit": {
+          "body": "c801764dae1f40e3cca7b4fd71279af4a70f3c0b8b138785f6c0dbacc95abab5",
+          "rig": "humanoid_v1",
+          "profile": "male_lean"
+        }
+      }
+    ],
+    "materials": [
+      "mat_body_skin",
+      "Naruto_hair",
+      "Naruto_upper",
+      "Naruto_lower",
+      "Naruto_shoes",
+      "Naruto_protector",
+      "Naruto_patches",
+      "Naruto_wraps",
+      "Naruto_pouch",
+      "Naruto_bracers",
+      "Naruto_shinWraps"
+    ],
+    "textures": [
+      "Naruto_face"
+    ],
+    "rendering": {
+      "profile": "morphora-anime-v2",
+      "fallback": "glTF-PBR",
+      "faceMask": "_FACEZONE",
+      "parameters": {
+        "portrait": "naruto-v2.1.0"
+      }
+    },
+    "animations": [],
+    "facial": [
+      "atlas-blink"
+    ],
+    "physics": {
+      "hair": "hair-animation-v1",
+      "cloth": null
+    },
+    "required": [
+      "skinning"
+    ],
+    "optional": [
+      "anime-v2",
+      "morphs"
+    ],
+    "exporter": "naruto-review@2.1.0"
+  },
+  "files": {
+    "character.glb": "0d93409ff90945b3e4925feadd3d29043cef1b08e7827e7484efb8372c5511be"
+  }
+}

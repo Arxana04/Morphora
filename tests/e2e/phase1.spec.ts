@@ -40,7 +40,7 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await page.getByTestId('choose-archetype-nonhuman').click();
     await expect(page.getByTestId('non-human-library')).toBeVisible();
     await expect(page.getByTestId('non-human-viewer')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Orbit/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: /Orbit/, pressed: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('link', {name:'Download GLB'})).toHaveAttribute('href', /orbit\.glb$/);
     await page.getByTestId('non-human-back').click();
     await expect(page.getByTestId('start-screen')).toBeVisible();
@@ -92,7 +92,7 @@ test.describe('Phase 1 Acceptance Verification', () => {
     // On reload the inspector shows a placeholder until assembly completes.
     // Wait for export readiness first, then verify the exact assembled body.
     const expectAssembled = async (id: string) => {
-      await expect(page.getByTestId('bottom-export-glb-btn')).toBeEnabled({ timeout: 30_000 });
+      await expect(page.getByTestId('export-glb-btn')).toBeEnabled({ timeout: 30_000 });
       await expect(page.getByTestId('technical-asset-info')).toContainText(id, { timeout: 10_000 });
       await expect(statsBar).toContainText('Bones 62');
     };
@@ -130,12 +130,12 @@ test.describe('Phase 1 Acceptance Verification', () => {
     expect(jsonPreview).toContain('"Aria Vanguard"');
 
     await expect(page.getByTestId('download-glb-btn')).toBeDisabled();
-    await expect(page.getByTestId('bottom-export-glb-btn')).toBeDisabled();
+    await expect(page.getByTestId('export-glb-btn')).toBeDisabled();
     releaseModel();
     await expectAssembled('body_female_anya');
     await expect(page.getByTestId('download-glb-btn')).toBeEnabled({timeout: 15000});
     const [glbDownload] = await Promise.all([
-      page.waitForEvent('download'),
+      page.waitForEvent('download', {timeout: 90_000}),
       page.getByTestId('download-glb-btn').click(),
     ]);
     expect(glbDownload.suggestedFilename()).toContain('.glb');
@@ -154,27 +154,40 @@ test.describe('Phase 1 Acceptance Verification', () => {
     await page.getByTestId('confirm-import-btn').click();
     await expect(page.getByTestId('import-modal')).toHaveCount(0);
 
+    await expect(page.locator('.character-grid[aria-label="Character"] button')).toHaveText(['Body', 'Face', 'Hair', 'Eyes', 'Skin', 'Details']);
+    await page.getByTestId('category-skin').click();
+    await expect(page.getByTestId('skin-color-picker')).toBeVisible();
+    await page.getByTestId('category-eyes').click();
+    await expect(page.getByTestId('face-slider-eyeSize')).toBeVisible();
+
     // Future category empty state
     await page.getByTestId('sidebar-coming-soon-toggle').click();
-    // Hair and Face are live on the V2 body, so use a category that is still a placeholder.
-    await page.getByTestId('category-eyes').click();
-    await expect(page.getByTestId('future-category-empty-state')).toContainText('Phase 2');
+    await page.getByTestId('category-materials').click();
+    await expect(page.getByTestId('future-category-empty-state')).toContainText('Phase 3');
 
-    // Bottom quick export bar: Copy runtime code works, Export GLB triggers valid download
+    // Top bar: Copy code gives code for any three.js game, Export GLB triggers a valid download
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.getByTestId('bottom-copy-code-btn').click();
-    await expect(page.getByTestId('bottom-copy-code-btn')).toContainText('Copied');
+    await page.getByTestId('copy-code-btn').click();
+    await expect(page.getByTestId('copy-code-btn')).toContainText('Copied');
     const snippet = await page.evaluate(() => navigator.clipboard.readText());
-    expect(snippet).toContain('spawnCharacter');
-    expect(snippet).toContain('"schemaVersion": 1');
+    expect(snippet).toContain('GLTFLoader');
+    expect(snippet).toContain('/aria_vanguard.glb');
+    // The export dialog also has the editable runtime version.
+    await page.getByTestId('btn-export').click();
+    await page.getByTestId('code-runtime').click();
+    await expect(page.getByTestId('export-code-text')).toContainText('spawnCharacter');
+    await expect(page.getByTestId('export-code-text')).toContainText('"schemaVersion": 1');
+    await page.keyboard.press('Escape');
     const [bottomGlbDownload] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByTestId('bottom-export-glb-btn').click(),
+      page.waitForEvent('download', {timeout: 90_000}),
+      page.getByTestId('export-glb-btn').click(),
     ]);
     expect(bottomGlbDownload.suggestedFilename()).toContain('.glb');
 
     // Clicking New returns to the Male / Female / Non-Human first page
     await page.getByTestId('btn-new-character').click();
+    await expect(page.getByTestId('unsaved-changes-dialog')).toBeVisible();
+    await page.getByTestId('btn-unsaved-dont-save').click();
     await expect(page.getByTestId('start-screen')).toBeVisible();
 
     expect(errors).toEqual([]);

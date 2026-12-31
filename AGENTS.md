@@ -13,6 +13,16 @@ It controls the studio the user has open in the browser; see its README for setu
   self-contained GLB (e.g. with the img2threejs skill) → `morphora_import_model` → screenshot and
   adjust with `morphora_update_prop`.
 
+- Pictures → character: `morphora_character_from_image` with `rounds: 3` repeats until the [match rules](docs/PHOTO_RULES.md) pass
+  or it stops getting closer. Report the rules it missed. Never loosen a limit to make a result pass.
+
+- Hair: `morphora_design_hair`, starting from the closest style, then check face, side and back views.
+- Face: `morphora_shape_face`, -1..1 per slider. Set the few traits that make a character recognizable, then check face and side views.
+- Clothing: `morphora_design_outfit`, piece by piece, then check front, side and back views.
+- Pose: `morphora_pose`. Start from a library pose, hand shape or expression, then correct joints. `check` measures every movement.
+- Motion: `morphora_play_motion` with a prompt, a `.npz` or a clip. Use `at` to inspect single moments.
+  If text to motion is not set up, ask the user to run `pnpm motion:setup`.
+
 ## Working on the code
 
 - `pnpm check` — typecheck (builds package types first) + unit tests. Run before finishing.
@@ -43,6 +53,10 @@ When the user says “StyleGuard”, apply the [Alex canonical inheritance stand
 - Keep developer inspectors out of production bundles. Verify a clean exit restores the character and camera.
 
 ## Verify a change
+
+Use pnpm for local development. Run pnpm dev from the repository root on port 5173 only.
+
+Before opening any PR, including a draft, inspect the current CI workflows and run all applicable checks against the exact candidate. Run the full suites CI requires. Fix failures and rerun affected checks before opening the PR. If a required local check is blocked, report it and wait for an explicit waiver. Check any available push results before opening the PR and verify GitHub-only PR checks once they run.
 
 Run pnpm build, pnpm typecheck and pnpm test. For viewport work also run pnpm test:e2e after installing Playwright Chromium. Report failures and skipped checks. For asset changes follow styleguard/docs/MAINTAINER_WORKFLOW.md. Regenerate evidence from the exact candidate through the review process. Never hand-edit signatures or relax tests to accept a mismatch.
 

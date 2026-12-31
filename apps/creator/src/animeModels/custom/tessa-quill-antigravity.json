@@ -1,0 +1,294 @@
+{
+ "schemaVersion": 1,
+ "assetLibraryVersion": "1.0.0",
+ "characterId": "custom-tessa-quill-antigravity",
+ "name": "Tessa Quill",
+ "gender": "female",
+ "body": {
+  "assetId": "body_female_anya_v2",
+  "assetVersion": "2.0.0",
+  "preset": "female_slim",
+  "height": 1.64,
+  "morphs": {
+   "bodyMass": 0.24,
+   "muscularity": 0.26,
+   "shoulderWidth": 0.36,
+   "chestWidth": 0.38,
+   "waistWidth": 0.28,
+   "hipWidth": 0.42,
+   "shoulderSlope": 0.3,
+   "torsoDepth": 0.35,
+   "chestContour": 0.35,
+   "waistDefinition": 0.35,
+   "neckThickness": 0.4
+  },
+  "proportions": {
+   "torsoProportion": 1,
+   "armProportion": 1,
+   "legProportion": 1,
+   "neckProportion": 1,
+   "handSize": 1,
+   "footSize": 1
+  }
+ },
+ "rig": {
+  "version": "humanoid_v1"
+ },
+ "appearance": {
+  "skinTone": "#D6AE8B",
+  "hairDesign": {
+   "version": 1,
+   "style": "bob",
+   "fringe": "blunt",
+   "seed": 7,
+   "frontLength": 6.5,
+   "sideLength": 14.5,
+   "backLength": 13.5,
+   "volume": 0.38,
+   "spike": 0,
+   "lockWidth": 0.95,
+   "density": 1.4,
+   "part": 0,
+   "variation": 0.15,
+   "tieHeight": 0.55,
+   "ahoge": 0,
+   "curlRadius": 0,
+   "curlPitch": 120,
+   "curlStart": 0.4,
+   "tipBlend": 0,
+   "accentAmount": 0,
+   "shade": 0.6,
+   "baseColor": "#237A78",
+   "tipColor": "#1A585B",
+   "accentColor": "#339492",
+   "undercutColor": "#1A585B",
+   "locks": []
+  },
+  "faceDesign": {
+   "version": 1,
+   "jawWidth": -0.08,
+   "chinLength": 0.08,
+   "cheekWidth": 0.05,
+   "eyeSize": 0.15,
+   "eyeSpacing": 0,
+   "eyeTilt": 0.08,
+   "noseLength": 0,
+   "noseWidth": 0,
+   "mouthWidth": 0.08,
+   "lipFullness": 0,
+   "browHeight": 0,
+   "irisSize": 0.12,
+   "eyeOpen": 0.1,
+   "chinWidth": -0.12,
+   "lashWeight": 0.45,
+   "browAngle": -0.08,
+   "browThickness": 0.1,
+   "mouthCurve": 0.28,
+   "irisColor": "#D4882A",
+   "browColor": "#1A4E4E",
+   "marks": [
+    {
+     "kind": "mole",
+     "side": "left",
+     "color": "#3A261E"
+    }
+   ],
+   "earrings": {
+    "side": "both",
+    "color": "#C99A3B",
+    "count": 1
+   }
+  },
+  "outfitDesign": {
+   "version": 1,
+   "top": {
+    "kind": "jacket",
+    "color": "#984433",
+    "accentColor": "#8A3828",
+    "collar": "stand",
+    "collarHeight": 0.42,
+    "sleeve": 1,
+    "length": 0.14,
+    "fit": 0.4,
+    "closure": "buttons",
+    "buttonColor": "#CFA14B"
+   },
+   "bottom": {
+    "kind": "skirt",
+    "color": "#EDE4D0",
+    "length": 0.44,
+    "fit": 0.35,
+    "flare": 0.36,
+    "sockColor": "#31353B"
+   },
+   "shoes": {
+    "kind": "boots",
+    "color": "#613C24",
+    "soleColor": "#2C1E15",
+    "height": 0
+   }
+  }
+ },
+ "slots": {
+  "face": null,
+  "hair": {
+   "assetId": "anya_low_twins",
+   "assetVersion": "1.0.0"
+  },
+  "eyes": null,
+  "upperClothing": {
+   "assetId": "anya_crew_tee_v2",
+   "assetVersion": "2.0.0"
+  },
+  "lowerClothing": {
+   "assetId": "anya_shorts_v2",
+   "assetVersion": "2.0.0"
+  },
+  "footwear": null,
+  "accessories": [],
+  "weapon": null
+ },
+ "physics": {
+  "profile": null
+ },
+ "animation": {
+  "profile": null
+ },
+ "pose": {
+  "version": 1,
+  "joints": {
+   "leftUpperArm": {
+    "flex": 4,
+    "side": 9,
+    "twist": 0
+   },
+   "rightUpperArm": {
+    "flex": 4,
+    "side": 9,
+    "twist": 0
+   },
+   "leftLowerArm": {
+    "flex": 14
+   },
+   "rightLowerArm": {
+    "flex": 14
+   },
+   "leftUpperLeg": {
+    "side": 4
+   },
+   "rightUpperLeg": {
+    "side": 4
+   },
+   "leftFoot": {
+    "side": 6
+   },
+   "rightFoot": {
+    "side": 6
+   },
+   "leftThumb0": {
+    "flex": 8,
+    "side": 5
+   },
+   "leftThumb1": {
+    "flex": 12
+   },
+   "leftThumb2": {
+    "flex": 10
+   },
+   "leftIndex0": {
+    "flex": 14,
+    "side": 0
+   },
+   "leftIndex1": {
+    "flex": 20
+   },
+   "leftIndex2": {
+    "flex": 10
+   },
+   "leftMiddle0": {
+    "flex": 18,
+    "side": 0
+   },
+   "leftMiddle1": {
+    "flex": 26
+   },
+   "leftMiddle2": {
+    "flex": 14
+   },
+   "leftRing0": {
+    "flex": 22,
+    "side": 0
+   },
+   "leftRing1": {
+    "flex": 30
+   },
+   "leftRing2": {
+    "flex": 16
+   },
+   "leftLittle0": {
+    "flex": 24,
+    "side": 0
+   },
+   "leftLittle1": {
+    "flex": 32
+   },
+   "leftLittle2": {
+    "flex": 18
+   },
+   "rightThumb0": {
+    "flex": 8,
+    "side": 5
+   },
+   "rightThumb1": {
+    "flex": 12
+   },
+   "rightThumb2": {
+    "flex": 10
+   },
+   "rightIndex0": {
+    "flex": 14,
+    "side": 0
+   },
+   "rightIndex1": {
+    "flex": 20
+   },
+   "rightIndex2": {
+    "flex": 10
+   },
+   "rightMiddle0": {
+    "flex": 18,
+    "side": 0
+   },
+   "rightMiddle1": {
+    "flex": 26
+   },
+   "rightMiddle2": {
+    "flex": 14
+   },
+   "rightRing0": {
+    "flex": 22,
+    "side": 0
+   },
+   "rightRing1": {
+    "flex": 30
+   },
+   "rightRing2": {
+    "flex": 16
+   },
+   "rightLittle0": {
+    "flex": 24,
+    "side": 0
+   },
+   "rightLittle1": {
+    "flex": 32
+   },
+   "rightLittle2": {
+    "flex": 18
+   }
+  },
+  "face": {
+   "mouthSmileLeft": 0.35,
+   "mouthSmileRight": 0.35
+  }
+ }
+}

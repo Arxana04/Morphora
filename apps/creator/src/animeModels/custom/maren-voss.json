@@ -1,0 +1,287 @@
+{
+ "schemaVersion": 1,
+ "assetLibraryVersion": "1.0.0",
+ "characterId": "custom-maren-voss",
+ "name": "Maren Voss",
+ "gender": "male",
+ "body": {
+  "assetId": "body_male_alex_v2",
+  "assetVersion": "2.0.0",
+  "preset": "male_lean",
+  "height": 1.7,
+  "morphs": {
+   "bodyMass": 0,
+   "muscularity": 0,
+   "shoulderWidth": 0,
+   "chestWidth": 0,
+   "waistWidth": 0,
+   "hipWidth": 0,
+   "neckThickness": 0
+  },
+  "proportions": {
+   "torsoProportion": 1,
+   "armProportion": 1,
+   "legProportion": 1,
+   "neckProportion": 1,
+   "handSize": 1,
+   "footSize": 1
+  }
+ },
+ "rig": {
+  "version": "humanoid_v1"
+ },
+ "appearance": {
+  "alexEyes": "composed",
+  "look": "anime",
+  "skinTone": "#F0CAAA",
+  "hairDesign": {
+   "version": 1,
+   "style": "tousled",
+   "fringe": "spikes",
+   "seed": 7,
+   "frontLength": 8,
+   "sideLength": 5.5,
+   "backLength": 5,
+   "volume": 0.55,
+   "spike": 0.55,
+   "lockWidth": 1,
+   "density": 1,
+   "part": 0,
+   "variation": 0.6,
+   "tieHeight": 0.55,
+   "ahoge": 0,
+   "curlRadius": 0,
+   "curlPitch": 120,
+   "curlStart": 0.4,
+   "tipBlend": 0,
+   "accentAmount": 0,
+   "shade": 0.6,
+   "baseColor": "#B8643A",
+   "tipColor": "#D98A55",
+   "accentColor": "#E040FB",
+   "locks": []
+  },
+  "faceDesign": {
+   "version": 1,
+   "jawWidth": 0,
+   "chinLength": 0,
+   "cheekWidth": 0,
+   "eyeSize": 0,
+   "eyeSpacing": 0,
+   "eyeTilt": 0,
+   "noseLength": 0,
+   "noseWidth": 0,
+   "mouthWidth": 0,
+   "lipFullness": 0,
+   "browHeight": 0,
+   "irisColor": "#4C7FA8",
+   "browColor": "#7A3F26",
+   "marks": [
+    {
+     "kind": "eyeScar",
+     "side": "right",
+     "color": "#9A4A44"
+    }
+   ],
+   "eyesClosed": "right",
+   "earrings": {
+    "side": "both",
+    "color": "#C9CED8",
+    "count": 1
+   }
+  },
+  "outfitDesign": {
+   "version": 1,
+   "top": {
+    "kind": "coat",
+    "color": "#43284F",
+    "accentColor": "#6C4A7A",
+    "collar": "stand",
+    "collarHeight": 0.3,
+    "sleeve": 0.7,
+    "length": 0.45,
+    "fit": 0.4,
+    "closure": "open",
+    "opening": 0.8,
+    "underlayer": "shirt",
+    "flare": 0.7,
+    "sashColor": "#C08A35"
+   },
+   "bottom": {
+    "kind": "trousers",
+    "color": "#2A2C38",
+    "length": 1,
+    "fit": 0.35,
+    "flare": 0
+   },
+   "shoes": {
+    "kind": "boots",
+    "color": "#5A3A28",
+    "soleColor": "#1C1512",
+    "height": 0.75
+   }
+  }
+ },
+ "slots": {
+  "face": null,
+  "hair": null,
+  "eyes": null,
+  "upperClothing": {
+   "assetId": "alex_crew_tee_v2",
+   "assetVersion": "2.0.0"
+  },
+  "lowerClothing": {
+   "assetId": "alex_shorts_v2",
+   "assetVersion": "2.0.0"
+  },
+  "footwear": null,
+  "accessories": [],
+  "weapon": null
+ },
+ "physics": {
+  "profile": null
+ },
+ "animation": {
+  "profile": null
+ },
+ "pose": {
+  "version": 1,
+  "joints": {
+   "leftUpperArm": {
+    "flex": 4,
+    "side": 9,
+    "twist": 0
+   },
+   "rightUpperArm": {
+    "flex": 4,
+    "side": 9,
+    "twist": 0
+   },
+   "leftLowerArm": {
+    "flex": 14
+   },
+   "rightLowerArm": {
+    "flex": 14
+   },
+   "leftUpperLeg": {
+    "side": 4
+   },
+   "rightUpperLeg": {
+    "side": 4
+   },
+   "leftFoot": {
+    "side": 6
+   },
+   "rightFoot": {
+    "side": 6
+   },
+   "leftThumb0": {
+    "flex": 8,
+    "side": 5
+   },
+   "leftThumb1": {
+    "flex": 12
+   },
+   "leftThumb2": {
+    "flex": 10
+   },
+   "leftIndex0": {
+    "flex": 14,
+    "side": 0
+   },
+   "leftIndex1": {
+    "flex": 20
+   },
+   "leftIndex2": {
+    "flex": 10
+   },
+   "leftMiddle0": {
+    "flex": 18,
+    "side": 0
+   },
+   "leftMiddle1": {
+    "flex": 26
+   },
+   "leftMiddle2": {
+    "flex": 14
+   },
+   "leftRing0": {
+    "flex": 22,
+    "side": 0
+   },
+   "leftRing1": {
+    "flex": 30
+   },
+   "leftRing2": {
+    "flex": 16
+   },
+   "leftLittle0": {
+    "flex": 24,
+    "side": 0
+   },
+   "leftLittle1": {
+    "flex": 32
+   },
+   "leftLittle2": {
+    "flex": 18
+   },
+   "rightThumb0": {
+    "flex": 8,
+    "side": 5
+   },
+   "rightThumb1": {
+    "flex": 12
+   },
+   "rightThumb2": {
+    "flex": 10
+   },
+   "rightIndex0": {
+    "flex": 14,
+    "side": 0
+   },
+   "rightIndex1": {
+    "flex": 20
+   },
+   "rightIndex2": {
+    "flex": 10
+   },
+   "rightMiddle0": {
+    "flex": 18,
+    "side": 0
+   },
+   "rightMiddle1": {
+    "flex": 26
+   },
+   "rightMiddle2": {
+    "flex": 14
+   },
+   "rightRing0": {
+    "flex": 22,
+    "side": 0
+   },
+   "rightRing1": {
+    "flex": 30
+   },
+   "rightRing2": {
+    "flex": 16
+   },
+   "rightLittle0": {
+    "flex": 24,
+    "side": 0
+   },
+   "rightLittle1": {
+    "flex": 32
+   },
+   "rightLittle2": {
+    "flex": 18
+   }
+  },
+  "face": {
+   "browRaiseLeft": 0.6,
+   "browRaiseRight": -0.2,
+   "eyeSquint": 0.2,
+   "mouthSmileLeft": 0.8,
+   "mouthSmileRight": -0.05
+  }
+ }
+}

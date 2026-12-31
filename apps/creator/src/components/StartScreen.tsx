@@ -1,15 +1,18 @@
+import {director} from '../presence/director';
 import { ThemeToggle } from './StudioTheme';
 import React from 'react';
 import { ArrowLeft, ArrowRight, FolderOpen, Upload } from 'lucide-react';
 import { MorphoraWordmark } from '../brand/MorphoraLogo';
 import { GlassPill } from '../site/GlassPill';
-import { enterStudio } from '../runtime/studioActions';
+import { pickerBodies } from '../store/newStudioConfig';
 import { useCreatorStore } from '../store/useCreatorStore';
 
 const AnimeModels = React.lazy(() => import('../animeModels/AnimeModels'));
 const NonHumanLibrary = React.lazy(() => import('../nonHuman/NonHumanLibrary'));
 
 interface StartScreenProps {
+  cardRefs: Record<keyof typeof pickerBodies, React.Ref<HTMLDivElement>>;
+  selectCard: (gender: keyof typeof pickerBodies) => void;
   onOpenLibrary: () => void;
   onOpenImport: () => void;
   /** Library to open first (from the home menu). */
@@ -26,7 +29,7 @@ const choices = [
   {id:'nonhuman', title:'Non-human', description:'Edit Beast Hybrid V1 or Orbit.', testId:'choose-archetype-nonhuman'},
 ] as const;
 
-export const StartScreen: React.FC<StartScreenProps> = ({ onOpenLibrary, onOpenImport, motion, initialLibrary = null, onBackToHome }) => {
+export const StartScreen: React.FC<StartScreenProps> = ({ cardRefs, selectCard, onOpenLibrary, onOpenImport, motion, initialLibrary = null, onBackToHome }) => {
   const savedCount = useCreatorStore((s) => s.savedCharacters.length);
 
   const [library, setLibrary] = React.useState<'anime' | 'nonhuman' | null>(initialLibrary);
@@ -112,8 +115,21 @@ export const StartScreen: React.FC<StartScreenProps> = ({ onOpenLibrary, onOpenI
         <div className="studio-choice-grid">
           {choices.map(({ id, title, description, testId }) => (
             <button type="button" key={id} data-testid={testId}
-              onClick={() => id === 'male' || id === 'female' ? void enterStudio(id) : setLibrary(id)}>
-              <img src={import.meta.env.BASE_URL+'site/studio/'+(id==='nonhuman'?'orbit':id)+'.webp'} alt="" />
+              onClick={(event) => {
+                if(director.intro)return;
+                if (id === 'male' || id === 'female') {
+                  const button = event.currentTarget;
+                  selectCard(id);
+                  button.dataset.selected = 'true';
+                  const rect = button.getBoundingClientRect();
+                  button.style.setProperty('--center-x', (innerWidth/2 - rect.x - rect.width/2) + 'px');
+                  button.style.setProperty('--center-y', (innerHeight/2 - rect.y - rect.height/2) + 'px');
+                  director.start(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+                  useCreatorStore.getState().enterStudioWithGender(id, pickerBodies[id], '2.0.0');
+                } else setLibrary(id);
+              }}>
+              {id === 'male' || id === 'female' ? <div className="character-card" inert aria-hidden="true" ref={cardRefs[id]} /> :
+              <img src={import.meta.env.BASE_URL+'site/studio/'+(id==='nonhuman'?'orbit':id)+'.webp'} alt="" />}
               <span>{title}<ArrowRight size={18}/></span>
               <small>{description}</small>
             </button>

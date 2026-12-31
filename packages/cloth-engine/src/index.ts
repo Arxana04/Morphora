@@ -8,3 +8,4 @@ export * from './sculpt.js';
 export * from './fitting.js';
 export * from './attachment.js';
 export * from './beast.js';
+export * from './posed.js';

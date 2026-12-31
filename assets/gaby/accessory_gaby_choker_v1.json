@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "accessory_gaby_choker_v1",
+  "name": "Gaby Leather Choker",
+  "category": "accessory",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "female_petite",
+    "female_slim",
+    "female_athletic",
+    "female_strong",
+    "female_full_bodied"
+  ],
+  "skeleton": "humanoid_v1",
+  "bodyRevision": "2.0.0",
+  "baseBodyAssetId": "body_female_anya_v2",
+  "baseBodySha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
+  "attachmentType": "skinned",
+  "defaultSocket": "neck",
+  "materialProfile": "leather",
+  "triangles": 236,
+  "vertices": 136,
+  "materials": 2,
+  "styleGuardLimit": 3000,
+  "sha256": "ac293a4fe26e94d60e4d8de5e1f14516eb6caba580b21e49043e5fcff887371c",
+  "sizeBytes": 21532,
+  "bboxMin": [
+    -0.043,
+    1.25,
+    -0.045
+  ],
+  "bboxMax": [
+    0.043,
+    1.266,
+    0.042
+  ],
+  "description": "Simple dark leather neck band with small silver buckle weighted smoothly across Neck/Chest.",
+  "contributor": "Mahi (Arxana04)",
+  "license": "MIT"
+}

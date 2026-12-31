@@ -1,0 +1,724 @@
+{
+ "schemaVersion": 1,
+ "assetLibraryVersion": "1.0.0",
+ "characterId": "custom-tessa-quill-claude-code",
+ "name": "Tessa Quill",
+ "gender": "female",
+ "body": {
+  "assetId": "body_female_anya_v2",
+  "assetVersion": "2.0.0",
+  "preset": "female_slim",
+  "height": 1.64,
+  "morphs": {
+   "bodyMass": 0.24,
+   "muscularity": 0.26,
+   "shoulderWidth": 0.36,
+   "chestWidth": 0.38,
+   "waistWidth": 0.28,
+   "hipWidth": 0.42,
+   "shoulderSlope": 0.3,
+   "torsoDepth": 0.35,
+   "chestContour": 0.35,
+   "waistDefinition": 0.35,
+   "neckThickness": 0.4
+  },
+  "proportions": {
+   "torsoProportion": 1,
+   "armProportion": 1,
+   "legProportion": 1,
+   "neckProportion": 1,
+   "handSize": 1,
+   "footSize": 1
+  }
+ },
+ "rig": {
+  "version": "humanoid_v1"
+ },
+ "appearance": {
+  "look": "anime",
+  "skinTone": "#F0CAAA",
+  "hairDesign": {
+   "version": 1,
+   "style": "bob",
+   "fringe": "none",
+   "seed": 7,
+   "frontLength": 6.5,
+   "sideLength": 14,
+   "backLength": 10,
+   "volume": 0.5,
+   "spike": 0.1,
+   "lockWidth": 0.8,
+   "density": 1.4,
+   "part": 0,
+   "variation": 0.2,
+   "tieHeight": 0.55,
+   "ahoge": 0,
+   "curlRadius": 0,
+   "curlPitch": 120,
+   "curlStart": 0.4,
+   "tipBlend": 0.5,
+   "accentAmount": 0,
+   "shade": 0.45,
+   "baseColor": "#2C7E7C",
+   "tipColor": "#235F63",
+   "accentColor": "#2E7876",
+   "locks": [
+    {
+     "points": [
+      [
+       0.20799999999999996,
+       19,
+       4.5
+      ],
+      [
+       -3.6999999999999997,
+       17,
+       9.6
+      ],
+      [
+       -6.84,
+       13.8,
+       10.288
+      ],
+      [
+       -7.8999999999999995,
+       5.2,
+       8.812
+      ]
+     ],
+     "width": 3.2
+    },
+    {
+     "points": [
+      [
+       0.3759999999999999,
+       19,
+       4.5
+      ],
+      [
+       -2.9300000000000006,
+       17,
+       9.6
+      ],
+      [
+       -5.58,
+       13.8,
+       10.456
+      ],
+      [
+       -6.5,
+       7.1000000000000005,
+       9.344
+      ]
+     ],
+     "width": 3.2
+    },
+    {
+     "points": [
+      [
+       0.568,
+       19,
+       4.5
+      ],
+      [
+       -2.05,
+       17,
+       9.6
+      ],
+      [
+       -4.14,
+       13.8,
+       10.648
+      ],
+      [
+       -4.8999999999999995,
+       7.7,
+       9.952
+      ]
+     ],
+     "width": 3.2
+    },
+    {
+     "points": [
+      [
+       0.7599999999999999,
+       19,
+       4.5
+      ],
+      [
+       -1.1700000000000002,
+       17,
+       9.6
+      ],
+      [
+       -2.7,
+       13.8,
+       10.84
+      ],
+      [
+       -3.3,
+       7.8999999999999995,
+       10.559999999999999
+      ]
+     ],
+     "width": 3.2
+    },
+    {
+     "points": [
+      [
+       0.94,
+       19,
+       4.5
+      ],
+      [
+       -0.3450000000000001,
+       17,
+       9.6
+      ],
+      [
+       -1.35,
+       13.8,
+       11.02
+      ],
+      [
+       -1.8,
+       8,
+       11.129999999999999
+      ]
+     ],
+     "width": 3.2
+    },
+    {
+     "points": [
+      [
+       1.1199999999999999,
+       19,
+       4.5
+      ],
+      [
+       0.48,
+       17,
+       9.6
+      ],
+      [
+       0,
+       13.8,
+       11.2
+      ],
+      [
+       -0.3,
+       8.2,
+       11.7
+      ]
+     ],
+     "width": 3.2
+    },
+    {
+     "points": [
+      [
+       1.3119999999999998,
+       19,
+       4.5
+      ],
+      [
+       1.36,
+       17,
+       9.6
+      ],
+      [
+       1.4400000000000002,
+       13.8,
+       11.008
+      ],
+      [
+       1.3,
+       8.5,
+       11.091999999999999
+      ]
+     ],
+     "width": 3.2
+    },
+    {
+     "points": [
+      [
+       2.088,
+       19,
+       4.5
+      ],
+      [
+       2.59,
+       17,
+       9.6
+      ],
+      [
+       3.06,
+       13.8,
+       10.792
+      ],
+      [
+       3.1,
+       8.899999999999999,
+       10.408
+      ]
+     ],
+     "width": 3.2
+    },
+    {
+     "points": [
+      [
+       2.328,
+       19,
+       4.5
+      ],
+      [
+       3.6900000000000004,
+       17,
+       9.6
+      ],
+      [
+       4.86,
+       13.8,
+       10.552
+      ],
+      [
+       5.1000000000000005,
+       8.3,
+       9.648
+      ]
+     ],
+     "width": 3.2
+    },
+    {
+     "points": [
+      [
+       2.496,
+       19,
+       4.5
+      ],
+      [
+       4.46,
+       17,
+       9.6
+      ],
+      [
+       6.12,
+       13.8,
+       10.383999999999999
+      ],
+      [
+       6.5,
+       6.7,
+       9.116
+      ]
+     ],
+     "width": 3.2
+    },
+    {
+     "points": [
+      [
+       2.628,
+       19,
+       4.5
+      ],
+      [
+       5.065,
+       17,
+       9.6
+      ],
+      [
+       7.11,
+       13.8,
+       10.251999999999999
+      ],
+      [
+       7.6000000000000005,
+       4.2,
+       8.697999999999999
+      ]
+     ],
+     "width": 3.2
+    },
+    {
+     "points": [
+      [
+       -2.5,
+       19,
+       3.25
+      ],
+      [
+       -8.4,
+       13,
+       6.5
+      ],
+      [
+       -10.4,
+       6,
+       6.5
+      ],
+      [
+       -9.2,
+       -1,
+       5.8500000000000005
+      ]
+     ],
+     "width": 4
+    },
+    {
+     "points": [
+      [
+       -2.5,
+       19,
+       1.75
+      ],
+      [
+       -8.4,
+       13,
+       3.5
+      ],
+      [
+       -10.4,
+       6,
+       3.5
+      ],
+      [
+       -9.2,
+       -2,
+       3.15
+      ]
+     ],
+     "width": 4
+    },
+    {
+     "points": [
+      [
+       -2.5,
+       19,
+       0.25
+      ],
+      [
+       -8.4,
+       13,
+       0.5
+      ],
+      [
+       -10.4,
+       6,
+       0.5
+      ],
+      [
+       -9.2,
+       -2.6,
+       0.45
+      ]
+     ],
+     "width": 4
+    },
+    {
+     "points": [
+      [
+       2.5,
+       19,
+       3.25
+      ],
+      [
+       8.4,
+       13,
+       6.5
+      ],
+      [
+       10.4,
+       6,
+       6.5
+      ],
+      [
+       9.2,
+       -1,
+       5.8500000000000005
+      ]
+     ],
+     "width": 4
+    },
+    {
+     "points": [
+      [
+       2.5,
+       19,
+       1.75
+      ],
+      [
+       8.4,
+       13,
+       3.5
+      ],
+      [
+       10.4,
+       6,
+       3.5
+      ],
+      [
+       9.2,
+       -2,
+       3.15
+      ]
+     ],
+     "width": 4
+    },
+    {
+     "points": [
+      [
+       2.5,
+       19,
+       0.25
+      ],
+      [
+       8.4,
+       13,
+       0.5
+      ],
+      [
+       10.4,
+       6,
+       0.5
+      ],
+      [
+       9.2,
+       -2.6,
+       0.45
+      ]
+     ],
+     "width": 4
+    }
+   ]
+  },
+  "faceDesign": {
+   "version": 1,
+   "jawWidth": -0.45,
+   "chinLength": 0.425,
+   "cheekWidth": 0.2,
+   "eyeSize": 0.25,
+   "eyeSpacing": 0.1,
+   "eyeTilt": 0,
+   "noseLength": 0.18,
+   "noseWidth": -0.26,
+   "mouthWidth": 0.4,
+   "lipFullness": 0,
+   "browHeight": -0.21,
+   "irisSize": 0.1,
+   "earSize": 0.5,
+   "eyeOpen": 0,
+   "chinWidth": -0.4,
+   "eyeHeight": 0.3,
+   "lashWeight": 0.6,
+   "browAngle": -0.07,
+   "browThickness": 0.1,
+   "mouthCurve": 0.35,
+   "irisColor": "#C7863C",
+   "browColor": "#183434",
+   "marks": [
+    {
+     "kind": "mole",
+     "side": "left",
+     "color": "#3A261E"
+    }
+   ],
+   "earrings": {
+    "side": "both",
+    "color": "#C99A3B",
+    "count": 1,
+    "style": "stud"
+   }
+  },
+  "outfitDesign": {
+   "version": 1,
+   "top": {
+    "kind": "jacket",
+    "color": "#984433",
+    "accentColor": "#984433",
+    "collar": "stand",
+    "collarHeight": 0.58,
+    "sleeve": 1,
+    "length": 0.14,
+    "fit": 0.5,
+    "closure": "buttons",
+    "buttonColor": "#BC944E"
+   },
+   "bottom": {
+    "kind": "skirt",
+    "color": "#EEE4CD",
+    "length": 0.32,
+    "fit": 0.5,
+    "flare": 0.36,
+    "sockColor": "#3E3A3A",
+    "sockHeight": 1
+   },
+   "shoes": {
+    "kind": "boots",
+    "color": "#6C4730",
+    "soleColor": "#3A2D23",
+    "height": 0.61
+   }
+  }
+ },
+ "slots": {
+  "face": null,
+  "hair": {
+   "assetId": "anya_low_twins",
+   "assetVersion": "1.0.0"
+  },
+  "eyes": null,
+  "upperClothing": {
+   "assetId": "anya_crew_tee_v2",
+   "assetVersion": "2.0.0"
+  },
+  "lowerClothing": {
+   "assetId": "anya_shorts_v2",
+   "assetVersion": "2.0.0"
+  },
+  "footwear": null,
+  "accessories": [],
+  "weapon": null
+ },
+ "physics": {
+  "profile": null
+ },
+ "animation": {
+  "profile": null
+ },
+ "pose": {
+  "version": 1,
+  "joints": {
+   "leftUpperArm": {
+    "flex": 4,
+    "side": 9,
+    "twist": 0
+   },
+   "rightUpperArm": {
+    "flex": 4,
+    "side": 9,
+    "twist": 0
+   },
+   "leftLowerArm": {
+    "flex": 14
+   },
+   "rightLowerArm": {
+    "flex": 14
+   },
+   "leftUpperLeg": {
+    "side": 4
+   },
+   "rightUpperLeg": {
+    "side": 4
+   },
+   "leftFoot": {
+    "side": 6
+   },
+   "rightFoot": {
+    "side": 6
+   },
+   "leftThumb0": {
+    "flex": 8,
+    "side": 5
+   },
+   "leftThumb1": {
+    "flex": 12
+   },
+   "leftThumb2": {
+    "flex": 10
+   },
+   "leftIndex0": {
+    "flex": 14,
+    "side": 0
+   },
+   "leftIndex1": {
+    "flex": 20
+   },
+   "leftIndex2": {
+    "flex": 10
+   },
+   "leftMiddle0": {
+    "flex": 18,
+    "side": 0
+   },
+   "leftMiddle1": {
+    "flex": 26
+   },
+   "leftMiddle2": {
+    "flex": 14
+   },
+   "leftRing0": {
+    "flex": 22,
+    "side": 0
+   },
+   "leftRing1": {
+    "flex": 30
+   },
+   "leftRing2": {
+    "flex": 16
+   },
+   "leftLittle0": {
+    "flex": 24,
+    "side": 0
+   },
+   "leftLittle1": {
+    "flex": 32
+   },
+   "leftLittle2": {
+    "flex": 18
+   },
+   "rightThumb0": {
+    "flex": 8,
+    "side": 5
+   },
+   "rightThumb1": {
+    "flex": 12
+   },
+   "rightThumb2": {
+    "flex": 10
+   },
+   "rightIndex0": {
+    "flex": 14,
+    "side": 0
+   },
+   "rightIndex1": {
+    "flex": 20
+   },
+   "rightIndex2": {
+    "flex": 10
+   },
+   "rightMiddle0": {
+    "flex": 18,
+    "side": 0
+   },
+   "rightMiddle1": {
+    "flex": 26
+   },
+   "rightMiddle2": {
+    "flex": 14
+   },
+   "rightRing0": {
+    "flex": 22,
+    "side": 0
+   },
+   "rightRing1": {
+    "flex": 30
+   },
+   "rightRing2": {
+    "flex": 16
+   },
+   "rightLittle0": {
+    "flex": 24,
+    "side": 0
+   },
+   "rightLittle1": {
+    "flex": 32
+   },
+   "rightLittle2": {
+    "flex": 18
+   }
+  },
+  "face": {
+   "mouthSmileLeft": 0.35,
+   "mouthSmileRight": 0.35
+  }
+ }
+}

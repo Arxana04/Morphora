@@ -1,0 +1,382 @@
+{
+  "glb": "0d93409ff90945b3e4925feadd3d29043cef1b08e7827e7484efb8372c5511be",
+  "sidecar": "866163f1c70d51013497f27d092db2d42dafae67255c24cff84569dca2632b01",
+  "bytes": 7996612,
+  "meshes": {
+    "AlexBody": {
+      "vertices": 7509,
+      "triangles": 14769,
+      "indices": "6ac6902df8ce3d3db8e61b888c2a4101dc9d6734ec27fe7c494a6dd4ec5be024",
+      "weights": "99bc25b06b29758916db28c0be4b4059df71b07ff62f52376459015d59063d87",
+      "morphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ]
+    },
+    "Naruto_hair": {
+      "vertices": 7696,
+      "triangles": 12760,
+      "indices": "3ff0e08c6c785a8186c87cf65e0498f2a2407bbeda8cd39cdff570d3d5c035b2",
+      "weights": "b55ad9f3b2d2ef2fc550a1e4217a9a85757b8553e89edb320c970e6f65e438b3",
+      "morphs": []
+    },
+    "Naruto_shirt": {
+      "vertices": 19576,
+      "triangles": 38562,
+      "indices": "c0027f7df09c6841d1b5c39b1c283f6fd2cba21bbdbac58c127599b7ecdc2e4d",
+      "weights": "417a55d945c85a81bda1596b9988e1805070dd80a580e45ebb6d37717c9ec24e",
+      "morphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ]
+    },
+    "Naruto_trousers": {
+      "vertices": 1511,
+      "triangles": 2880,
+      "indices": "048038e68c3e3082b7399e82e403dbdb6cdcf6c534277afce23330266f76755b",
+      "weights": "b5df9b9384b999161ad006c727ced7152f20f29db8312bb054a9571a758b2bef",
+      "morphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ]
+    },
+    "Naruto_shoes": {
+      "vertices": 1280,
+      "triangles": 2032,
+      "indices": "6e99ae80f5790635f69c6d047bd21cba6f4ad648eb4a32623fb352eac01347bc",
+      "weights": "1dc7256dfa304656e24aff3b44d8911b892f9ba79989918fcd48681faab9674e",
+      "morphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ]
+    },
+    "Naruto_protector": {
+      "vertices": 5531,
+      "triangles": 9036,
+      "indices": "9754cd7a5f36b11b91fffc847887a6f89f2c853a8cd2f404e7b41f367eabe79c",
+      "weights": "3b9ace74e042d2c04b2376620a409236d2acba7503d0ea981b2ee5caf950c83d",
+      "morphs": []
+    },
+    "Naruto_patches": {
+      "vertices": 9142,
+      "triangles": 17654,
+      "indices": "4b68795f46b05140ce96becbf5a7605a57759a4d7537babb3e9c6465054eb0c6",
+      "weights": "d3f92807a07f39104e09b92d355f7b8ca3722d6158fee05928444dd57e15e490",
+      "morphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ]
+    },
+    "Naruto_wraps": {
+      "vertices": 164,
+      "triangles": 160,
+      "indices": "33e8ed22cb9cb17079b687f1ad24559d7c22752eb2ceaee9e3999fc29f0d9b91",
+      "weights": "5ab17af1b2053fe8d240f415a59a57346f2dc15be39446e9440e4a242d65baa5",
+      "morphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ]
+    },
+    "Naruto_pouch": {
+      "vertices": 2089,
+      "triangles": 1054,
+      "indices": "847208cd2bafcd0ef6f1ec44f3165db7c573c1020cd649aaaf1b4d90ee4ec858",
+      "weights": "13f43f36fa847658a38d500e0480ff85821a1fc407feb255a43be0a66199ebdb",
+      "morphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ]
+    },
+    "Naruto_bracers": {
+      "vertices": 328,
+      "triangles": 480,
+      "indices": "83f111a98ec0612385d0f5e8b342787a8c49f9c04719ef3f64fff946a9ab34ab",
+      "weights": "7051296d5f36385208d470ed5784ecc8c4257f376f307d9f35f77468223b9404",
+      "morphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ]
+    },
+    "Naruto_shinWraps": {
+      "vertices": 984,
+      "triangles": 1440,
+      "indices": "f0baf9201de0082f5593e9582e928373c813da6986d6f30e40a546339fa9f851",
+      "weights": "150081986bc0175c335ce64f08604c74567d04062da6a75656be2525b70042a6",
+      "morphs": [
+        "bodyMass",
+        "muscularity",
+        "shoulderWidth",
+        "chestWidth",
+        "waistWidth",
+        "hipWidth",
+        "neckThickness"
+      ]
+    }
+  },
+  "materials": 11,
+  "joints": {
+    "Root": [
+      "Hips"
+    ],
+    "Hips": [
+      "Spine",
+      "LeftUpperLeg",
+      "RightUpperLeg"
+    ],
+    "Spine": [
+      "Chest"
+    ],
+    "Chest": [
+      "Tie0",
+      "UpperChest"
+    ],
+    "Neck": [
+      "Head"
+    ],
+    "Head": [
+      "Hair",
+      "LeftEye",
+      "RightEye",
+      "Jaw"
+    ],
+    "Hair": [],
+    "Tie0": [
+      "Tie1"
+    ],
+    "Tie1": [
+      "Tie2"
+    ],
+    "Tie2": [
+      "Tie3"
+    ],
+    "Tie3": [
+      "Tie4"
+    ],
+    "Tie4": [],
+    "LeftUpperLeg": [
+      "LeftLowerLeg"
+    ],
+    "LeftLowerLeg": [
+      "LeftFoot"
+    ],
+    "LeftFoot": [
+      "LeftToes"
+    ],
+    "LeftToes": [],
+    "LeftShoulder": [
+      "LeftUpperArm"
+    ],
+    "LeftUpperArm": [
+      "LeftLowerArm"
+    ],
+    "LeftLowerArm": [
+      "LeftHand"
+    ],
+    "LeftHand": [
+      "LThumb0",
+      "LIndex0",
+      "LMiddle0",
+      "LRing0",
+      "LLittle0"
+    ],
+    "LThumb0": [
+      "LThumb1"
+    ],
+    "LThumb1": [
+      "LThumb2"
+    ],
+    "LThumb2": [],
+    "LIndex0": [
+      "LIndex1"
+    ],
+    "LIndex1": [
+      "LIndex2"
+    ],
+    "LIndex2": [],
+    "LMiddle0": [
+      "LMiddle1"
+    ],
+    "LMiddle1": [
+      "LMiddle2"
+    ],
+    "LMiddle2": [],
+    "LRing0": [
+      "LRing1"
+    ],
+    "LRing1": [
+      "LRing2"
+    ],
+    "LRing2": [],
+    "LLittle0": [
+      "LLittle1"
+    ],
+    "LLittle1": [
+      "LLittle2"
+    ],
+    "LLittle2": [],
+    "RightUpperLeg": [
+      "RightLowerLeg"
+    ],
+    "RightLowerLeg": [
+      "RightFoot"
+    ],
+    "RightFoot": [
+      "RightToes"
+    ],
+    "RightToes": [],
+    "RightShoulder": [
+      "RightUpperArm"
+    ],
+    "RightUpperArm": [
+      "RightLowerArm"
+    ],
+    "RightLowerArm": [
+      "RightHand"
+    ],
+    "RightHand": [
+      "RThumb0",
+      "RIndex0",
+      "RMiddle0",
+      "RRing0",
+      "RLittle0"
+    ],
+    "RThumb0": [
+      "RThumb1"
+    ],
+    "RThumb1": [
+      "RThumb2"
+    ],
+    "RThumb2": [],
+    "RIndex0": [
+      "RIndex1"
+    ],
+    "RIndex1": [
+      "RIndex2"
+    ],
+    "RIndex2": [],
+    "RMiddle0": [
+      "RMiddle1"
+    ],
+    "RMiddle1": [
+      "RMiddle2"
+    ],
+    "RMiddle2": [],
+    "RRing0": [
+      "RRing1"
+    ],
+    "RRing1": [
+      "RRing2"
+    ],
+    "RRing2": [],
+    "RLittle0": [
+      "RLittle1"
+    ],
+    "RLittle1": [
+      "RLittle2"
+    ],
+    "RLittle2": [],
+    "UpperChest": [
+      "Neck",
+      "LeftShoulder",
+      "RightShoulder"
+    ],
+    "LeftEye": [],
+    "RightEye": [],
+    "Jaw": []
+  },
+  "inverseBinds": "127baffb5633f6653b5d98a65138142a216c9f7d1fb62413a651ac8163a49735",
+  "landmarks": {
+    "chin": [
+      0.0,
+      1.3427859244538962,
+      0.0899870419044781
+    ],
+    "jaw": [
+      0.06768495778179097,
+      1.3877500165776393,
+      0.03224425731180924
+    ],
+    "cheek": [
+      0.07311222402552495,
+      1.426940835438431,
+      0.05514859648030386
+    ],
+    "eye": [
+      0.03682348256614025,
+      1.4488725820346369,
+      0.09459967145930624
+    ],
+    "nose": [
+      0.0,
+      1.413112103400459,
+      0.11000035542103447
+    ],
+    "mouth": [
+      0.0,
+      1.3818051072747661,
+      0.10048140392456158
+    ],
+    "ear": [
+      0.09935661983582224,
+      1.433765974689409,
+      -0.0001196917905140784
+    ],
+    "hairline": [
+      0.0,
+      1.510020560234687,
+      0.08998708156106927
+    ],
+    "crown": [
+      0.0,
+      1.576934,
+      -4.8358724964549265e-24
+    ],
+    "neck": [
+      0.0,
+      1.337033245289692,
+      -1.6728527778931134e-19
+    ]
+  },
+  "faceUV": "568f5516c63c441d5c42842a481bf25ee3179bc87dfbfaa8c192ca35ad200be9",
+  "embeddedClips": 0
+}

@@ -1,48 +1,92 @@
-import React, { useEffect, useState } from 'react';
-import {
-  exportCharacterConfigJson,
-  importCharacterConfigJson,
-  validateExportedGlb,
-} from '@character-studio/character-exporter';
+import { VrmExport } from '../avatars/VrmExport';
+import React, { useEffect, useRef, useState } from 'react';
+import { readCharacterJson } from '@character-studio/character-document';
+import { exportCharacterConfigJson } from '@character-studio/character-exporter';
 import {
   Check,
+  Code2,
   Copy,
   Download,
   Edit3,
   FileCode2,
   Files,
-  Lock,
+  Search,
   Trash2,
   Upload,
+  User,
   X,
 } from 'lucide-react';
-import { exportCurrentCharacterGlb } from '../runtime/runtimeBridge';
+import { fileName } from '../runtime/capture';
+import { downloadGlb, downloadJson, projectJson, gameCodeSnippet, spawnCodeSnippet } from '../runtime/exporting';
+import { adoptSections, useDocument } from '../document/documentStore';
+import { CopyBlock } from './tools/ui';
 import { useCreatorStore } from '../store/useCreatorStore';
+import type { StudioRecord } from '../storage/characterDb';
 
 interface ModalWrapperProps {
   title: string;
   testId: string;
   onClose: () => void;
+  onCancel?: () => void;
   children: React.ReactNode;
 }
 
-const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, children }) => {
-  // Escape closes the dialog, as users expect.
-  React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+function focusableInside(container: HTMLElement): HTMLElement[] {
+  return [...container.querySelectorAll<HTMLElement>(
+    'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+  )].filter((el) => {
+    const style = getComputedStyle(el);
+    return style.display !== 'none' && style.visibility !== 'hidden' && el.getClientRects().length > 0;
+  });
+}
+
+const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, onCancel, children }) => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closingRef = useRef(false);
+
+  useEffect(() => {
+    const el = dialogRef.current;
+    if (!el) return;
+    closingRef.current = false;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!el.open) el.showModal();
+    return () => {
+      closingRef.current = true;
+      if (el.open) el.close();
+      if (opener?.isConnected) opener.focus();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
+
   return (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-label={title}
       data-testid={testId}
-      className="w-full max-w-lg rounded-2xl border border-white/[0.08] bg-[#110F18] shadow-2xl shadow-black/60 overflow-hidden flex flex-col max-h-[85vh]"
+      onClose={(e) => {
+        if (!e.currentTarget.open && !closingRef.current) onClose();
+      }}
+      onCancel={(e) => {
+        if (onCancel) {
+          e.preventDefault();
+          onCancel();
+        }
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Tab' || !dialogRef.current) return;
+        const items = focusableInside(dialogRef.current);
+        if (!items.length) return;
+        const first = items[0]!;
+        const last = items[items.length - 1]!;
+        const active = document.activeElement;
+        if (e.shiftKey && (active === first || active === dialogRef.current)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }}
+      className="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[85vh] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#110F18] p-0 text-[#F5F3FB] shadow-2xl shadow-black/60 backdrop:bg-black/65 backdrop:backdrop-blur-xs open:flex open:flex-col"
     >
       <div className="px-4 py-2.5 border-b border-[#2A2638] flex items-center justify-between bg-[#1A1724]">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F5F3FB]">{title}</h2>
@@ -56,9 +100,8 @@ const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, chi
         </button>
       </div>
       <div className="p-4 overflow-y-auto flex-1">{children}</div>
-    </div>
-  </div>
-);
+    </dialog>
+  );
 };
 
 export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
@@ -71,41 +114,136 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
 
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [confirmingId, setConfirmingId] = useState <string | null>(null);
+  const [returnFocusId, setReturnFocusId] = useState<string | null>(null);
+
+  const renameButtonsRef = useRef<Record<string, HTMLButtonElement | null>>({});
+  const restoreFocusId = useRef<string | null>(null);
+
+  const deletingIds = useRef(new Set<string>());
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     void refreshSavedCharacters();
   }, [refreshSavedCharacters]);
+
+  useEffect(() => {
+    if (renamingId === null && restoreFocusId.current) {
+      const id = restoreFocusId.current;
+      restoreFocusId.current = null;
+      renameButtonsRef.current[id]?.focus();
+    }
+  }, [renamingId]);
+
+  const cancelRename = (id: string) => {
+    restoreFocusId.current = id;
+    setRenamingId(null);
+  };
 
   const commitRename = async (id: string) => {
     if (!renameText.trim()) return;
     await renameSavedCharacter(id, renameText);
     setRenamingId(null);
   };
+   const cancelDelete = (id: string) => {
+      if (deletingIds.current.has(id)) return;
+      setConfirmingId(null);
+      setReturnFocusId(id);
+    };
+useEffect(() => {
+  if (!confirmingId) return;
+  const onEscape = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    cancelDelete(confirmingId);
+  };
+  window.addEventListener('keydown', onEscape, true);
+  return () => window.removeEventListener('keydown', onEscape, true);
+}, [confirmingId]);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredCharacters = normalizedQuery
+    ? savedCharacters.filter((rec) => rec.config.name.toLowerCase().includes(normalizedQuery))
+    : savedCharacters;
 
   return (
-    <ModalWrapper title="Saved Characters (Local Library)" testId="saved-library-modal" onClose={onClose}>
+    <ModalWrapper
+      title="Saved Characters (Local Library)"
+      testId="saved-library-modal"
+      onClose={onClose}
+      onCancel={renamingId !== null ? () => cancelRename(renamingId) : undefined}
+    >
       {savedCharacters.length === 0 ? (
         <div className="py-8 text-center text-xs text-[#A19CB5]">
           No saved characters yet. Use <strong>Save</strong> in the top bar to store your current
           character locally in IndexedDB.
         </div>
       ) : (
-        <div className="space-y-2">
-          {savedCharacters.map((rec) => (
+        <div className="space-y-3">
+          <div className="relative">
+            <Search
+              size={14}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#A19CB5]"
+            />
+            <input
+              type="search"
+              data-testid="saved-search-input"
+              aria-label="Search saved characters"
+              placeholder="Search by name..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && searchQuery) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSearchQuery('');
+                }
+              }}
+              className="w-full rounded border border-[#2A2638] bg-[#13111C] pl-8 pr-3 py-1.5 text-xs text-[#F5F3FB] placeholder-[#A19CB5] focus:border-[#7C5CFF] focus:outline-none"
+            />
+          </div>
+          {filteredCharacters.length === 0 ? (
+            <div data-testid="saved-search-empty" className="py-6 text-center text-xs text-[#A19CB5]">
+              No saved characters match &ldquo;{searchQuery.trim()}&rdquo;.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {filteredCharacters.map((rec) => {
+                const thumbnail = (rec as StudioRecord).thumbnail;
+                return (
             <div
               key={rec.id}
               data-testid={`saved-item-${rec.id}`}
               className="rounded border border-[#2A2638] bg-[#1A1724] p-2.5 flex items-center justify-between gap-3"
             >
+              <div
+                data-testid={`saved-thumb-${rec.id}`}
+                className="w-11 h-11 rounded border border-[#2A2638] bg-[#13111C] shrink-0 overflow-hidden flex items-center justify-center"
+              >
+                {thumbnail ? (
+                  <img src={thumbnail} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <User size={16} className="text-[#A19CB5]" aria-hidden="true" />
+                )}
+              </div>
               <div className="min-w-0 flex-1">
                 {renamingId === rec.id ? (
                   <div className="flex items-center gap-1.5">
                     <input
                       type="text"
+                      aria-label={`New name for ${rec.config.name}`}
                       value={renameText}
                       onChange={(e) => setRenameText(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') void commitRename(rec.id);
+                        if (e.key === 'Escape') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          cancelRename(rec.id);
+                        }
                       }}
                       className="flex-1 bg-[#0A0910] border border-[#7C5CFF] rounded px-2 py-0.5 text-xs text-[#F5F3FB]"
                       autoFocus
@@ -128,63 +266,125 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
                   {new Date(rec.updatedAt).toLocaleString()}
                 </div>
               </div>
+                {
+                  confirmingId===rec.id ? (
+                    <div 
+                    key="confirm"
+                    className="flex items-center gap-1.5 shrink-0 text-xs text-[#F5F3FB]"
+                    
+                    >
 
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  data-testid={`load-saved-${rec.id}`}
-                  onClick={() => {
-                    openSavedCharacter(rec);
-                    onClose();
-                  }}
-                  className="px-2.5 py-1 rounded text-[11px] bg-[#7C5CFF] hover:bg-[#B4A2FF] text-[#0A0910] font-medium cursor-pointer"
-                >
-                  Load
-                </button>
-                <button
-                  type="button"
-                  title="Rename"
-                  onClick={() => {
-                    setRenamingId(rec.id);
-                    setRenameText(rec.config.name);
-                  }}
-                  className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  title="Duplicate"
-                  onClick={() => void duplicateSavedCharacter(rec.id)}
-                  className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
-                >
-                  <Files className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  title="Delete"
-                  onClick={() => void deleteSavedCharacter(rec.id)}
-                  className="p-1.5 rounded text-[#A19CB5] hover:text-red-400 hover:bg-[#2A2638] cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
+
+                      <span>Delete {rec.config.name}?</span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          deletingIds.current.add(rec.id);
+                          setDeletingId(rec.id);
+                          try{
+                             await deleteSavedCharacter(rec.id);
+                             setConfirmingId((current) => (current === rec.id ? null : current));
+                          } finally{
+                            deletingIds.current.delete(rec.id);
+                            setDeletingId((current) => (current === rec.id ? null : current));
+                          }
+                      }}
+                        className="px-2 py-1 rounded text-[11px] text-red-400 hover:bg-[#2A2638] cursor-pointer"
+                        >
+                          Delete
+                      </button>
+                      <button 
+                      type="button"
+                      autoFocus
+                      disabled={deletingId === rec.id}
+                      onClick={() => cancelDelete(rec.id)}
+                      className="px-2 py-1 rounded text-[11px] hover:bg-[#2A2638] cursor-pointer disabled:opacity-50 disabled:cursor-default">
+                        Cancel
+                      </button>
+                      </div>
+              ):(
+        
+          
+ <div key="actions" className="flex items-center gap-1 shrink-0">
+    {/* 1. Load */}
+    <button
+      type="button"
+      data-testid={`load-saved-${rec.id}`}
+      onClick={() => {
+        openSavedCharacter(rec);
+        onClose();
+      }}
+      className="px-2.5 py-1 rounded text-[11px] bg-[#7C5CFF] hover:bg-[#B4A2FF] text-[#0A0910] font-medium cursor-pointer"
+    >
+      Load
+    </button>
+
+    {/* 2. Rename */}
+    <button ref={(el) => {
+    renameButtonsRef.current[rec.id] = el;
+      }}
+      type="button"
+      title="Rename"
+      aria-label={`Rename ${rec.config.name}`}
+      onClick={() => {
+        setRenamingId(rec.id);
+        setRenameText(rec.config.name);
+      }}
+      className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
+    >
+      <Edit3 className="w-3.5 h-3.5" />
+    </button>
+
+    {/* 3. Duplicate */}
+    <button
+      type="button"
+      title="Duplicate"
+      aria-label={`Duplicate ${rec.config.name}`}
+      onClick={() => void duplicateSavedCharacter(rec.id)}
+      className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
+    >
+      <Files className="w-3.5 h-3.5" />
+    </button>
+
+    {/* 4. Bin: now only asks */}
+    <button
+      type="button"
+      autoFocus={returnFocusId === rec.id}
+      title="Delete"
+      aria-label={`Delete ${rec.config.name}`}
+      onClick={() =>{
+        setReturnFocusId(null);
+         setConfirmingId(rec.id);
+        }}
+      className="p-1.5 rounded text-[#A19CB5] hover:text-red-400 hover:bg-[#2A2638] cursor-pointer"
+    >
+      <Trash2 className="w-3.5 h-3.5" />
+    </button>
+    </div>
+)}
+
+              
             </div>
-          ))}
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </ModalWrapper>
   );
-};
+}
 
-export const ImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void }> = ({ onClose, onWorkshop }) => {
   const loadNewConfig = useCreatorStore((s) => s.loadNewConfig);
   const [jsonText, setJsonText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleImportText = () => {
     try {
-      const config = importCharacterConfigJson(jsonText);
+      const { config, sections } = readCharacterJson(jsonText);
+      adoptSections(config.characterId, sections);
       loadNewConfig(config);
       onClose();
     } catch (err) {
@@ -194,33 +394,50 @@ export const ImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Clear the value so picking the same file again fires a change event.
+    e.target.value = '';
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.json')) {
       setError('Only .json character configuration files are supported for import.');
       return;
     }
-    const text = await file.text();
-    setJsonText(text);
-    setError(null);
+    try {
+      const text = await file.text();
+      setJsonText(text);
+      setError(null);
+    } catch {
+      setError('Could not read that file. Please try choosing it again.');
+    }
   };
 
   return (
     <ModalWrapper title="Import Character JSON" testId="import-modal" onClose={onClose}>
       <div className="space-y-3">
+        <button type="button" data-testid="import-workshop" className="w-full rounded-lg border border-[#7252ac] bg-[#7c5cff]/10 p-3 text-left text-xs text-[var(--ink)] cursor-pointer" onClick={onWorkshop}>
+          <strong>Avatar workshop</strong><span className="block text-[var(--muted)]">Open a Charakuru VRM, PuppetLoom folder or layered PSD</span>
+        </button>
         <div className="flex items-center justify-between gap-2">
           <label className="text-[11px] text-[#A19CB5]">
             Upload a validated <code className="text-[#B4A2FF]">.json</code> configuration or paste below:
           </label>
-          <label className="px-2.5 py-1 rounded border border-[#2A2638] bg-[#1A1724] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer">
+          <button
+            type="button"
+            data-testid="import-choose-file"
+            onClick={() => fileInputRef.current?.click()}
+            className="px-2.5 py-1 rounded border border-[#2A2638] bg-[#1A1724] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer"
+          >
             <Upload className="w-3.5 h-3.5 text-[#7C5CFF]" /> Choose File
-            <input
-              data-testid="import-file-input"
-              type="file"
-              accept=".json,application/json"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-          </label>
+          </button>
+          <input
+            ref={fileInputRef}
+            data-testid="import-file-input"
+            type="file"
+            accept=".json,application/json"
+            onChange={handleFileChange}
+            className="hidden"
+            tabIndex={-1}
+            aria-hidden="true"
+          />
         </div>
 
         <textarea
@@ -237,6 +454,7 @@ export const ImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
         {error && (
           <div
+            role="alert"
             data-testid="import-error-message"
             className="rounded border border-red-500/40 bg-red-950/30 px-3 py-2 text-xs text-red-200"
           >
@@ -274,7 +492,10 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [exportingGlb, setExportingGlb] = useState(false);
   const readyForGlb = useCreatorStore((s) => Boolean(s.capabilities) && !s.isLoadingCharacter);
 
-  const jsonString = exportCharacterConfigJson(config);
+  // The game runtime reads version 1. The project file keeps everything.
+  const runtimeJson = exportCharacterConfigJson(config);
+  useDocument((s) => s.byCharacter[config.characterId]);
+  const jsonString = projectJson(config);
 
   const handleCopyJson = async () => {
     await navigator.clipboard.writeText(jsonString);
@@ -282,40 +503,20 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     setTimeout(() => setCopied(false), 1800);
   };
 
-  const handleDownloadJson = () => {
-    const blob = new Blob([jsonString], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${config.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'character'}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const [sidecar,setSidecar]=useState<string>();
+  const [sidecar, setSidecar] = useState<string>();
+  const [kind, setKind] = useState<'game' | 'runtime'>('game');
   const handleDownloadGlb = async () => {
     setExportingGlb(true);
     setGlbError(null);
     setGlbStatus(null);
     try {
-      const result = await exportCurrentCharacterGlb();
-      const report = await validateExportedGlb(result.buffer);
-      if (!report.valid) {
-        throw new Error(`Exported GLB validation failed: ${report.errors.join(', ')}`);
-      }
-      setSidecar(JSON.stringify(result.manifest,null,2));
-      const blob = new Blob([result.buffer], { type: 'model/gltf-binary' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = result.filename;
-      a.click();
-      URL.revokeObjectURL(url);
-
+      const { report, ...result } = await downloadGlb();
+      setSidecar(JSON.stringify(result.manifest, null, 2));
       setGlbStatus(
         `Exported ${result.filename} (${(result.byteLength / 1024).toFixed(1)} KB • ` +
           `${report.skinnedMeshCount} skinned mesh • ${report.boneCount} bones • ` +
-          `${report.morphTargetNames.length} morph targets)`,
+          `${report.morphTargetNames.length} morph targets)` +
+          (result.notes.length ? `\n\nNot in the file:\n${result.notes.map((note) => `• ${note}`).join('\n')}` : ''),
       );
     } catch (err) {
       setGlbError(err instanceof Error ? err.message : 'Failed to export GLB.');
@@ -327,52 +528,14 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   return (
     <ModalWrapper title="Export Character" testId="export-modal" onClose={onClose}>
       <div className="space-y-4">
-        {/* Mode 1: Character JSON */}
+        {/* GLB */}
         <section className="rounded border border-[#2A2638] bg-[#1A1724] p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-[#F5F3FB] flex items-center gap-1.5">
-              <FileCode2 className="w-3.5 h-3.5 text-[#7C5CFF]" /> 1. Character Configuration JSON
-            </h3>
-            <span className="text-[10px] text-emerald-400">Schema v1 Ready</span>
-          </div>
-
-          <pre
-            data-testid="export-json-preview"
-            className="max-h-40 overflow-auto rounded border border-[#2A2638] bg-[#0A0910] p-2 font-mono text-[10px] text-[#A19CB5]"
-          >
-            {jsonString}
-          </pre>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              data-testid="copy-json-btn"
-              onClick={() => void handleCopyJson()}
-              className="px-2.5 py-1.5 rounded border border-[#2A2638] bg-[#0A0910] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? 'Copied JSON' : 'Copy JSON'}
-            </button>
-            <button
-              type="button"
-              data-testid="download-json-btn"
-              onClick={handleDownloadJson}
-              className="px-2.5 py-1.5 rounded border border-[#2A2638] bg-[#0A0910] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5 text-[#7C5CFF]" /> Download .json
-            </button>
-          </div>
-        </section>
-
-        {/* Mode 2: GLB Export */}
-        <section className="rounded border border-[#2A2638] bg-[#1A1724] p-3 space-y-2">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-[#F5F3FB]">2. Review GLB · Standard materials</h3>
-            <span className="text-[10px] text-emerald-400">Neutral pose · Review only</span>
+            <h3 className="text-xs font-semibold text-[#F5F3FB]">1. GLB for games and Blender</h3>
+            <span className="text-[10px] text-emerald-400">Rig, animations and pose</span>
           </div>
           <p className="text-[11px] text-[#A19CB5]">
-            Exports assembled geometry, materials, skeleton, skin weights, and morph target values.
-            Excludes editor cameras, lights, grids, and helpers.
+            One file with the mesh, standard materials, skeleton, animations and your own pose or keyframes.
           </p>
           <button
             type="button"
@@ -390,7 +553,7 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           {glbStatus && (
             <div
               data-testid="glb-export-status"
-              className="rounded border border-emerald-500/30 bg-emerald-950/30 px-2.5 py-1.5 text-[11px] text-emerald-200"
+              className="whitespace-pre-line rounded border border-emerald-500/30 bg-emerald-950/30 px-2.5 py-1.5 text-[11px] text-emerald-200"
             >
               {glbStatus}
             </div>
@@ -402,20 +565,62 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           )}
         </section>
 
-        {/* Mode 3: Generated Spawn Code (Phase 6) */}
-        <section className="rounded border border-[#2A2638] bg-[#1A1724]/60 p-3 space-y-1.5 opacity-65">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-[#A19CB5] flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5" /> 3. Copyable Game Spawn Code
-            </h3>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#0A0910] border border-[#2A2638] text-[#A19CB5]">
-              Phase 6
-            </span>
+        <VrmExport ready={readyForGlb} />
+
+        {/* Code for a game */}
+        <section data-testid="export-code" className="rounded border border-[#2A2638] bg-[#1A1724] p-3 space-y-2">
+          <h3 className="text-xs font-semibold text-[#F5F3FB] flex items-center gap-1.5">
+            <Code2 className="w-3.5 h-3.5 text-[#7C5CFF]" /> 2. Code for your game
+          </h3>
+          <div role="tablist" aria-label="Kind of code" className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper)] p-1">
+            {([['game', 'Any three.js project'], ['runtime', 'Morphora runtime']] as const).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={kind === id} data-testid={'code-' + id} onClick={() => setKind(id)}
+                className="rounded-md px-2 py-1.5 text-[11px] text-[var(--muted)] hover:text-[var(--ink)] aria-selected:bg-[#7C5CFF]/25 aria-selected:text-[var(--ink)] cursor-pointer">{label}</button>
+            ))}
           </div>
           <p className="text-[11px] text-[#A19CB5]">
-            Runtime <code className="text-[#B4A2FF]">spawnCharacter()</code> is active in the
-            Testing Playground; snippet bundling is scheduled for Phase 6.
+            {kind === 'game'
+              ? 'Loads the GLB from step 1 and plays its animations. It needs only the three package. Materials are standard, so outlines and painted expressions stay in Morphora.'
+              : 'Keeps the character editable, with moving hair, blinking eyes and expressions. The packages are not on npm yet: use them from this repository and copy its assets folder into your game.'}
           </p>
+          <div className="max-h-56 overflow-auto"><CopyBlock id={kind} testId="export-code-text" text={kind === 'game' ? gameCodeSnippet(fileName('glb')) : spawnCodeSnippet(runtimeJson)} /></div>
+        </section>
+
+        {/* Editable project file */}
+        <section className="rounded border border-[#2A2638] bg-[#1A1724] p-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-semibold text-[#F5F3FB] flex items-center gap-1.5">
+              <FileCode2 className="w-3.5 h-3.5 text-[#7C5CFF]" /> 3. Project file (JSON)
+            </h3>
+            <span className="text-[10px] text-emerald-400">Opens again in Morphora</span>
+          </div>
+
+          <pre
+            data-testid="export-json-preview"
+            className="max-h-28 overflow-auto rounded border border-[#2A2638] bg-[#0A0910] p-2 font-mono text-[10px] text-[#A19CB5]"
+          >
+            {jsonString}
+          </pre>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="copy-json-btn"
+              onClick={() => void handleCopyJson()}
+              className="px-2.5 py-1.5 rounded border border-[#2A2638] bg-[#0A0910] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? 'Copied JSON' : 'Copy JSON'}
+            </button>
+            <button
+              type="button"
+              data-testid="download-json-btn"
+              onClick={downloadJson}
+              className="px-2.5 py-1.5 rounded border border-[#2A2638] bg-[#0A0910] hover:border-[#7C5CFF] text-xs text-[#F5F3FB] flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-[#7C5CFF]" /> Download .json
+            </button>
+          </div>
         </section>
       </div>
     </ModalWrapper>

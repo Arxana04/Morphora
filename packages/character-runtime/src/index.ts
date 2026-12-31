@@ -1,4 +1,4 @@
-export { FacialAnimation, HairAnimation, PreviewWind, hairProfiles, type WindProvider } from '@character-studio/character-assembler';
+export { FacialBones, FacialAnimation, HairAnimation, restHairGeometry, PreviewWind, hairProfiles, type WindProvider } from '@character-studio/character-assembler';
 import { AssetLoader } from '@character-studio/asset-loader';
 import { AssetRegistry } from '@character-studio/asset-registry';
 import {
@@ -45,6 +45,7 @@ export class CharacterRuntime {
   async spawn(options: Omit<SpawnCharacterOptions, 'registry' | 'registryUrl' | 'loader'>): Promise<SpawnedCharacter> {
     const assembler = this.createAssembler();
     const instance = await assembler.loadCharacter(options.config);
+    if (options.config.pose) instance.pose(options.config.pose);
     if (options.position && !options.position.every(Number.isFinite)) {
       assembler.dispose();
       throw new Error('Spawn position must contain three finite numbers.');
@@ -95,3 +96,5 @@ export function resetDefaultRuntimeCache(): void {
 }
 export { Morphora, validateClips, type PortableCharacter } from './portable.js';
 export type { CharacterSource } from './importer.js';
+export { loadTemplate } from './portable.js';
+export { expressionIds, resolveExpression, blendFace, type FacePose } from '@character-studio/shared-types';

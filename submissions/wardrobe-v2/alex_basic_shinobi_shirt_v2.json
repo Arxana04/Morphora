@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "alex_basic_shinobi_shirt_v2",
+  "name": "Basic Shinobi Shirt",
+  "category": "upper-clothing",
+  "version": "2.0.0",
+  "bodyRevision": "2.0.0",
+  "bodyTypes": [
+    "male_slim",
+    "male_lean",
+    "male_athletic",
+    "male_muscular",
+    "male_heavy"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "fabric",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "neckThickness",
+    "armholeLeft",
+    "hipBreakLeft",
+    "armholeRight",
+    "hipBreakRight"
+  ],
+  "contributor": "Morphora",
+  "source": "https://github.com/Arxana04/character-library (Alex rig)",
+  "license": "MIT",
+  "fit": {
+    "cut": "relaxed",
+    "fabric": "cotton",
+    "layer": "primary",
+    "folds": []
+  }
+}

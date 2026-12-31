@@ -1,5 +1,5 @@
-import React, { useCallback, useRef, useState } from 'react';
-import { Check, Copy, UploadCloud } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Copy, UploadCloud } from 'lucide-react';
 
 export const PanelHeader: React.FC<{ icon: React.ReactNode; title: string; subtitle: string; badge?: string }> = ({
   icon,
@@ -42,6 +42,23 @@ export const Card: React.FC<{ step?: number; title: string; children: React.Reac
     {children}
   </section>
 );
+
+/** A numbered step that opens on demand. It opens by itself once it has something in it. */
+export const Folding: React.FC<{ /** Left out for an optional part. */ step?: number; testId?: string; title: string; open: boolean; children: React.ReactNode }> = ({ step, testId, title, open, children }) => {
+  const [shown, setShown] = useState(open);
+  useEffect(() => { if (open) setShown(true); }, [open]);
+  return (
+    <section>
+      <button type="button" data-testid={testId ?? 'create-step-' + step} aria-expanded={shown} onClick={() => setShown(!shown)}
+        className="flex w-full items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-left text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)] cursor-pointer">
+        {step !== undefined && <span className="grid place-items-center size-[18px] rounded-full bg-[#6433b7] text-[10px] text-white">{step}</span>}
+        {title}
+        <ChevronDown className={`ml-auto size-3.5 text-[var(--muted)] transition-transform ${shown ? '' : '-rotate-90'}`} />
+      </button>
+      {shown && <div className="mt-3 space-y-3">{children}</div>}
+    </section>
+  );
+};
 
 export function useCopy(): [string | null, (key: string, text: string) => void] {
   const [copied, setCopied] = useState<string | null>(null);
@@ -112,10 +129,18 @@ export const DropZone: React.FC<{
   accept: string;
   title: string;
   hint: string;
-  onFile: (file: File) => void;
+  onFile?: (file: File) => void;
+  /** Takes any number of files at once. */
+  onFiles?: (files: File[]) => void;
   testId?: string;
   compact?: boolean;
-}> = ({ accept, title, hint, onFile, testId, compact }) => {
+}> = ({ accept, title, hint, onFile, onFiles, testId, compact }) => {
+  const take = (list: FileList | null) => {
+    const files = [...(list ?? [])];
+    if (!files.length) return;
+    if (onFiles) onFiles(files);
+    else onFile?.(files[0]!);
+  };
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   return (
@@ -138,8 +163,7 @@ export const DropZone: React.FC<{
       onDrop={(e) => {
         e.preventDefault();
         setOver(false);
-        const file = e.dataTransfer.files[0];
-        if (file) onFile(file);
+        take(e.dataTransfer.files);
       }}
       className={`flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-center cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF] ${
         compact ? 'px-3 py-3' : 'px-3 py-5'
@@ -151,11 +175,11 @@ export const DropZone: React.FC<{
       <input
         ref={inputRef}
         type="file"
+        multiple={!!onFiles}
         accept={accept}
         className="hidden"
         onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) onFile(file);
+          take(e.target.files);
           e.target.value = '';
         }}
       />

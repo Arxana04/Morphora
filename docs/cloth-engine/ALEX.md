@@ -56,8 +56,8 @@ Lengths in mm. A dash means unavailable or ambiguous. Planes and anatomical endp
 |---|---:|---:|---:|---:|---:|
 | height | 1606.5 | 1636.3 | 1684.4 | 1732.8 | 1713.3 |
 | armSpan | 513.8 | 518.3 | 543.1 | 569.1 | 561.2 |
-| headHeight | 214.5 | 215.4 | 221.7 | 227.1 | 225.5 |
-| headRatio | 0.1335 | 0.1316 | 0.1316 | 0.1311 | 0.1316 |
+| headHeight | 214.6 | 215.4 | 221.7 | 227.1 | 225.6 |
+| headRatio | 0.1336 | 0.1316 | 0.1316 | 0.1311 | 0.1316 |
 | skeletalShoulderWidth | 355.5 | 356.9 | 367.4 | 376.4 | 373.7 |
 | torsoLength | 483.9 | 492.9 | 507.4 | 527.2 | 516.1 |
 | upperTorsoLength | 387.6 | 394.3 | 405.9 | 421.2 | 412.9 |
@@ -99,7 +99,7 @@ Lengths in mm. A dash means unavailable or ambiguous. Planes and anatomical endp
 | LeftShoulderToFullHip | 394.5 | 403.0 | 415.8 | 434.2 | 423.0 |
 | LeftUpperArmGirth | 241.3 | 240.9 | 264.6 | 288.7 | 281.4 |
 | LeftBicepsGirth | 235.2 | 236.7 | 263.0 | 290.3 | 282.1 |
-| LeftElbowGirth | 190.3 | 191.7 | 212.8 | 234.7 | 228.1 |
+| LeftElbowGirth | 204.8 | 206.2 | 227.7 | 250.0 | 243.3 |
 | LeftForearmGirth | 200.4 | 200.1 | 219.9 | 240.4 | 234.2 |
 | LeftWristGirth | 135.4 | 135.2 | 139.4 | 142.9 | 141.8 |
 | LeftUpperThighGirth | 473.4 | 474.4 | 509.4 | 545.0 | 536.6 |
@@ -118,7 +118,7 @@ Lengths in mm. A dash means unavailable or ambiguous. Planes and anatomical endp
 | LeftInstep | 58.2 | 60.4 | 60.2 | 63.7 | 61.2 |
 | LeftShoulderSlope | 25.8642 | 25.8882 | 24.7253 | 23.6600 | 24.2270 |
 | LeftShoulderSeam | 205.5 | 206.3 | 220.6 | 235.0 | 229.8 |
-| LeftSleeve | 532.4 | 542.5 | 559.0 | 573.6 | 569.2 |
+| LeftSleeve | 530.6 | 540.7 | 556.9 | 571.4 | 567.0 |
 | LeftBentSleeve | — | — | — | — | — |
 | LeftOutseam | 892.8 | 906.8 | 938.9 | 964.8 | 962.4 |
 | RightUpperArmLength | 262.3 | 268.7 | 276.6 | 283.4 | 281.4 |
@@ -132,7 +132,7 @@ Lengths in mm. A dash means unavailable or ambiguous. Planes and anatomical endp
 | RightShoulderToFullHip | 393.5 | 403.0 | 415.8 | 434.2 | 423.0 |
 | RightUpperArmGirth | 241.3 | 240.9 | 264.6 | 288.7 | 281.4 |
 | RightBicepsGirth | 235.2 | 236.7 | 263.0 | 290.3 | 282.1 |
-| RightElbowGirth | 190.3 | 191.7 | 212.8 | 234.7 | 228.1 |
+| RightElbowGirth | 204.8 | 206.2 | 227.7 | 250.0 | 243.3 |
 | RightForearmGirth | 200.4 | 200.1 | 219.9 | 240.4 | 234.2 |
 | RightWristGirth | 135.4 | 135.2 | 139.4 | 142.9 | 141.8 |
 | RightUpperThighGirth | 473.4 | 474.4 | 509.4 | 545.0 | 536.6 |
@@ -151,7 +151,7 @@ Lengths in mm. A dash means unavailable or ambiguous. Planes and anatomical endp
 | RightInstep | 58.2 | 60.4 | 60.2 | 63.7 | 61.2 |
 | RightShoulderSlope | 25.8643 | 25.8882 | 24.7253 | 23.6609 | 24.2270 |
 | RightShoulderSeam | 191.2 | 196.5 | 209.6 | 223.1 | 218.0 |
-| RightSleeve | 530.9 | 529.2 | 545.3 | 559.6 | 555.3 |
+| RightSleeve | 530.7 | 527.4 | 543.2 | 557.3 | 553.1 |
 | RightBentSleeve | — | — | — | — | — |
 | RightOutseam | 926.8 | 940.7 | 968.8 | 998.3 | 987.6 |
 | shoulderWidth | 386.4 | 383.7 | 414.1 | 444.8 | 435.3 |
@@ -176,4 +176,4 @@ Lengths in mm. A dash means unavailable or ambiguous. Planes and anatomical endp
 
 ## Single-run timing
 
-Apple M3, Node v24.20.0. Analysis only, excluding adapter and UI. Full audit 224.5 ms. Routine presets in table order took 50.1, 51.7, 51.3, 49.9, 50.4 ms. Process RSS at report time was 389.8 MiB including Vitest and fixtures.
+Apple M3, Node v24.20.0. Analysis only, excluding adapter and UI. Full audit 268.4 ms. Routine presets in table order took 86.5, 71.8, 68.5, 72.3, 70.0 ms. Process RSS at report time was 377.8 MiB including Vitest and fixtures.

@@ -18,6 +18,11 @@ const records = registry.assets.filter((a) => a.assetQuality === 'temporary_dev'
 
 // Served URL → repository file.
 const files = {};
+files['/assets/wardrobe-v2/catalog.json'] = 'review/wardrobe-v2/catalog.json'
+for (const item of JSON.parse(read('review/wardrobe-v2/catalog.json'))) {
+  if (item.previewSource) files[item.modelUrl] = item.previewSource
+  files[item.thumbnailUrl] = 'review/wardrobe-v2/' + item.id + '.png'
+}
 for (const record of records)
   for (const url of [record.modelUrl, record.thumbnailUrl].filter(Boolean)) files[url] = url.slice(1);
 

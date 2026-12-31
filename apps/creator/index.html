@@ -8,6 +8,14 @@
     <meta name="theme-color" content="#0A0910" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Morphora — 3D Anime Character Studio</title>
+    <!-- Ask for the first hero picture now. Waiting for the page code left the hero empty on a first visit. -->
+    <script>
+      if (!/^#\/studio(?:[/?]|$)/.test(location.hash)) {
+        const link = document.createElement('link');
+        Object.assign(link, { rel: 'preload', as: 'image', type: 'image/webp', href: '%BASE_URL%site/hero/naruto.webp', fetchPriority: 'high' });
+        document.head.append(link);
+      }
+    </script>
   </head>
   <body class="bg-[#0A0910] text-[#F5F3FB] antialiased selection:bg-[#7C5CFF]/30">
     <div id="root"></div>

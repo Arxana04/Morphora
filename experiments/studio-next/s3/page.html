@@ -1,0 +1,22 @@
+<!doctype html><canvas id="c" width="1400" height="900"></canvas>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { load, descend, time } from './wasm.mjs'; import { outline, overlap } from './outline.mjs';
+const get = async (n, T) => new T(await (await fetch('/work/' + n)).arrayBuffer()), info = await (await fetch('/work/info.json')).json(), { win, SIZE } = info;
+const base = await get('base.f32', Float32Array), targets = await get('targets.f32', Float32Array), index = await get('index.u32', Uint32Array), target = await get('target.mask', Uint8Array), truth = await get('truth.f32', Float32Array), n = 11;
+// The steps of CharacterStage.shoot, on the same body and window.
+const gl = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: false }), scene = new THREE.Scene(); scene.background = new THREE.Color('#000');
+const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(base, 3)); g.setIndex(new THREE.BufferAttribute(index, 1)); g.morphTargetsRelative = true; g.morphAttributes.position = Array.from({ length: n }, (_, i) => new THREE.BufferAttribute(targets.slice(i * base.length, (i + 1) * base.length), 3)); g.computeVertexNormals();
+const white = new THREE.MeshBasicMaterial({ color: '#fff', side: THREE.DoubleSide, toneMapped: false }), normal = new THREE.MeshStandardMaterial(), mesh = new THREE.Mesh(g, normal); scene.add(mesh, new THREE.DirectionalLight());
+const { width, height } = gl.domElement, side = Math.min(width, height), ctx = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE }).getContext('2d', { willReadFrequently: true });
+const reach = win.half * height / side, d = reach / Math.tan(THREE.MathUtils.degToRad(4)), camera = new THREE.PerspectiveCamera(8, width / height, 0.1, 100); camera.position.set(win.x, win.y, win.z + d); camera.lookAt(win.x, win.y, win.z);
+const shoot = (w, again) => { for (let i = 0; i < n; i++) mesh.morphTargetInfluences[i] = w[i]; mesh.material = white; gl.render(scene, camera); ctx.drawImage(gl.domElement, (width - side) / 2, (height - side) / 2, side, side, 0, 0, SIZE, SIZE); mesh.material = normal; if (again) gl.render(scene, camera); const { data } = ctx.getImageData(0, 0, SIZE, SIZE); return Uint8Array.from({ length: SIZE * SIZE }, (_, i) => (data[i * 4] > 127 ? 1 : 0)); };
+const M = await load(await (await fetch('/s3.wasm')).arrayBuffer()), tp = M.put(truth); M.mesh({ base, targets, index }); M.target(target);
+const pos = new Float32Array(base.length), mask = new Uint8Array(SIZE * SIZE), js = (w) => 1 - overlap(target, outline({ base, targets, index }, w, win, SIZE, pos, mask)), web = (again) => (w) => 1 - overlap(target, shoot(w, again));
+const whole = async (f) => { await descend(n, 0.25, 0.03125, f); const s = performance.now(), r = await descend(n, 0.25, 0.03125, f); return { ms: performance.now() - s, ...r }; };
+const dbg = gl.getContext().getExtension('WEBGL_debug_renderer_info');
+let w = M.fit(n, win, SIZE); const wf = time(7, () => (w = M.fit(n, win, SIZE)));
+window.result = { gpu: gl.getContext().getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : 7937), agree: overlap(target, shoot(truth, false)),
+  step: { today: time(80, () => web(true)(truth)), todayWithoutRedraw: time(80, () => web(false)(truth)), js: time(150, () => js(truth)), wasm: time(200, () => M.x.w_step(tp, n, win.x, win.y, win.z, win.half, SIZE)) },
+  whole: { today: await whole(web(true)), js: await whole(js), wasm: { ms: wf, ...w } } };
+</script>

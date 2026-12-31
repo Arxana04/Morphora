@@ -11,7 +11,8 @@ const SIZES = { S: 'w-36', M: 'w-52', L: 'w-72' } as const;
 export const ReferenceOverlay: React.FC = () => {
   const reference = useCreatorStore((s) => s.reference);
   const updateReference = useCreatorStore((s) => s.updateReference);
-  const clearReference = useCreatorStore((s) => s.clearReference);
+  const pictures = useCreatorStore((s) => s.pictures);
+  const removePicture = useCreatorStore((s) => s.removePicture);
   const [size, setSize] = useState<keyof typeof SIZES>('M');
 
   if (!reference) return null;
@@ -55,9 +56,9 @@ export const ReferenceOverlay: React.FC = () => {
       </button>
       <button
         type="button"
-        title="Remove reference"
-        aria-label="Remove reference"
-        onClick={clearReference}
+        title="Remove this picture"
+        aria-label="Remove this picture"
+        onClick={() => removePicture(pictures.find((p) => p.url === reference.url)?.id ?? '')}
         className="p-0.5 rounded text-[#A19CB5] hover:text-red-300 cursor-pointer"
       >
         <X className="w-3 h-3" />

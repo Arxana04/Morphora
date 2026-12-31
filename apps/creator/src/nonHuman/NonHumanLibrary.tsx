@@ -77,7 +77,10 @@ const EmptyState: React.FC = () => (
 export default function NonHumanLibrary({ close }: { close: () => void }) {
   const [selected, select] = React.useState<NonHumanModel | null>(NON_HUMAN_MODELS[0] ?? null);
   const count = NON_HUMAN_MODELS.length;
-  if (count === 1 && selected?.id === 'orbit') return <ViewerBoundary><OrbitEditor model={selected} close={close}/></ViewerBoundary>;
+  const [editing, setEditing] = React.useState(false);
+  if (editing && selected?.id === 'orbit') {
+    return <ViewerBoundary><OrbitEditor model={selected} close={() => setEditing(false)} /></ViewerBoundary>;
+  }
 
   return (
     <main data-testid="non-human-library" className="h-[100dvh] overflow-auto bg-[#07060b] text-[#F5F3FB]">
@@ -132,6 +135,11 @@ export default function NonHumanLibrary({ close }: { close: () => void }) {
             {selected && (
               <div className="rounded-2xl border border-white/[0.06] bg-[#0F0D16] p-4 text-[13px]">
                 <p className="font-semibold">{selected.name}</p>
+                {selected.id === 'orbit' && (
+                  <button type="button" className="mt-3 rounded-xl border px-3 py-2" onClick={() => setEditing(true)}>
+                    Edit Orbit
+                  </button>
+                )}
                 {selected.description && <p className="mt-1 text-[#A19CB5]">{selected.description}</p>}
                 <p className="mt-3 text-[11.5px] text-[#7E7994]">
                   {selected.credit} · {selected.license}

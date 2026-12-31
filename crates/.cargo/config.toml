@@ -1,0 +1,3 @@
+# Every browser the studio supports has 128-bit SIMD. Others get the TypeScript version.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

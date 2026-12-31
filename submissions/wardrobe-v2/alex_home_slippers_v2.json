@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "alex_home_slippers_v2",
+  "name": "Modern Home Slippers",
+  "category": "footwear",
+  "version": "1.0.0",
+  "bodyRevision": "2.0.0",
+  "bodyTypes": [
+    "male_lean"
+  ],
+  "skeleton": "humanoid_v1",
+  "sockets": [],
+  "materialProfile": "leather",
+  "physicsProfile": "none",
+  "requiredMorphs": [
+    "bodyMass",
+    "muscularity",
+    "shoulderWidth",
+    "chestWidth",
+    "waistWidth",
+    "hipWidth",
+    "neckThickness"
+  ],
+  "contributor": "Morphora",
+  "source": "Original quilted house slippers on the Morphora V2 rig",
+  "license": "Internal preview"
+}

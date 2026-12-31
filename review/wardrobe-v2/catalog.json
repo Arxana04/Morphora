@@ -1,0 +1,981 @@
+[
+  {
+    "id": "anya_low_twins",
+    "version": "1.0.0",
+    "name": "Violet low twin tails",
+    "category": "hair",
+    "gender": [
+      "female"
+    ],
+    "modelUrl": "/assets/hair/anya_low_twins.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/anya_low_twins.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "female_petite",
+      "female_slim",
+      "female_athletic",
+      "female_strong",
+      "female_full_bodied"
+    ],
+    "supportedMorphs": [
+      "bodyMass",
+      "chestWidth",
+      "torsoDepth",
+      "chestContour"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Anya v2 preview. Independent tail sway in Creator. Extreme turns and layered collars may clip."
+    ],
+    "license": {
+      "type": "MIT",
+      "source": "https://github.com/Arxana04/Morphora (Anya v2 rig)"
+    },
+    "status": "available"
+  },
+  {
+    "id": "anya_crew_tee_v2",
+    "version": "2.0.0",
+    "name": "White crew-neck T-shirt (Anya v2)",
+    "category": "upperClothing",
+    "gender": [
+      "female"
+    ],
+    "modelUrl": "/assets/clothing/female/crew_tee.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/anya_crew_tee_v2.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "female_petite",
+      "female_slim",
+      "female_athletic",
+      "female_strong",
+      "female_full_bodied"
+    ],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness",
+      "shoulderSlope",
+      "torsoDepth",
+      "chestContour",
+      "waistDefinition"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Tailored to Anya female_base_v2 humanoid_v1 bind pose (awaiting signed publication)."
+    ],
+    "license": {
+      "type": "MIT",
+      "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+    },
+    "status": "available"
+  },
+  {
+    "id": "anya_shorts_v2",
+    "version": "2.0.0",
+    "name": "Neutral black shorts (Anya v2)",
+    "category": "lowerClothing",
+    "gender": [
+      "female"
+    ],
+    "modelUrl": "/assets/clothing/female/shorts.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/anya_shorts_v2.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "female_petite",
+      "female_slim",
+      "female_athletic",
+      "female_strong",
+      "female_full_bodied"
+    ],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness",
+      "waistDefinition"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Tailored to Anya female_base_v2 humanoid_v1 bind pose (awaiting signed publication)."
+    ],
+    "license": {
+      "type": "MIT",
+      "source": "https://github.com/Arxana04/Morphora (female_base_v2)"
+    },
+    "status": "available"
+  },
+  {
+    "id": "alex_swept",
+    "version": "1.0.0",
+    "name": "Windswept blue",
+    "category": "hair",
+    "gender": [
+      "male"
+    ],
+    "modelUrl": "/assets/hair/alex_swept.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/alex_swept.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "rigid",
+    "compatibleBodyPresets": [
+      "male_slim",
+      "male_lean",
+      "male_athletic",
+      "male_muscular",
+      "male_heavy"
+    ],
+    "supportedMorphs": [],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Alex v2 head socket preview. Check clearance with high collars."
+    ],
+    "license": {
+      "type": "MIT",
+      "source": "https://github.com/Arxana04/character-library (Alex rig)"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_male_alex_v2@2.0.0"
+    ],
+    "defaultSocket": "socket_head_top"
+  },
+  {
+    "id": "alex_eclipse_hair",
+    "version": "1.0.1",
+    "name": "Eclipse V1 \u00b7 Black and White",
+    "category": "hair",
+    "gender": [
+      "male"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/alex_eclipse_hair.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/alex_eclipse_hair.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "male_lean"
+    ],
+    "supportedMorphs": [],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Local preview. Extreme morphs and animation fit are unverified."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "User turnaround, original Eclipse locks on Morphora Alex V2"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_male_alex_v2@2.0.0"
+    ],
+    "previewSource": "submissions/alex-v2/alex_eclipse_hair.glb"
+  },
+  {
+    "id": "alex_eclipse_hair_v2",
+    "version": "2.0.1",
+    "name": "Eclipse V2 \u00b7 Black and White",
+    "category": "hair",
+    "gender": [
+      "male"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/alex_eclipse_hair_v2.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/alex_eclipse_hair_v2.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "male_lean"
+    ],
+    "supportedMorphs": [],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Local preview. Extreme morphs and animation fit are unverified."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "User turnaround, original Eclipse locks on Morphora Alex V2"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_male_alex_v2@2.0.0"
+    ],
+    "previewSource": "submissions/alex-v2/alex_eclipse_hair_v2.glb"
+  },
+  {
+    "id": "alex_shinobi_pants_v1",
+    "version": "1.0.1",
+    "name": "Alex Signature Shinobi Pants",
+    "category": "lowerClothing",
+    "gender": [
+      "male"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/alex_shinobi_pants_v1.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/alex_shinobi_pants_v1.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "male_lean"
+    ],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "bendLeft",
+      "bendRight"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Local preview. Extreme morphs and animation fit are unverified."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "Morphora Alex v2 trousers from Arxana04/character-library, user-supplied Shinobi design, scripts/alex/shinobi.py"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_male_alex_v2@2.0.0"
+    ],
+    "previewSource": "submissions/alex-v2/alex_shinobi_pants_v1.glb"
+  },
+  {
+    "id": "alex_shinobi_top_v1",
+    "version": "1.0.1",
+    "name": "Shinobi Top",
+    "category": "upperClothing",
+    "gender": [
+      "male"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/alex_shinobi_top_v1.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/alex_shinobi_top_v1.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "male_lean"
+    ],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness",
+      "armholeLeft",
+      "hipBreakLeft",
+      "armholeRight",
+      "hipBreakRight"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Local preview. Extreme morphs and animation fit are unverified."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "Morphora Alex V2 crew tee and Shinobi pants, user-supplied wrap top reference"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_male_alex_v2@2.0.0"
+    ],
+    "previewSource": "submissions/alex-v2/alex_shinobi_top_v1.glb"
+  },
+  {
+    "id": "hair_gaara_v1",
+    "version": "1.0.1",
+    "name": "Gaara Hair",
+    "category": "hair",
+    "gender": [
+      "male"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/hair_gaara_v1.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/hair_gaara_v1.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "male_lean"
+    ],
+    "supportedMorphs": [],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Local preview. Extreme morphs and animation fit are unverified."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "User turnaround, crimson layered locks on Morphora Alex V2"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_male_alex_v2@2.0.0"
+    ],
+    "previewSource": "submissions/alex-v2/hair_gaara_v1.glb"
+  },
+  {
+    "id": "ridgeline_hoodie",
+    "version": "2.0.2",
+    "name": "Morphora Black Hoodie \u00b7 Ridgeline",
+    "category": "upperClothing",
+    "gender": [
+      "male"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/ridgeline_hoodie.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/ridgeline_hoodie.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "male_lean"
+    ],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness",
+      "sleeveFoldLeft",
+      "armholeLeft",
+      "hipBreakLeft",
+      "sleeveFoldRight",
+      "armholeRight",
+      "hipBreakRight"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Local preview. Extreme morphs and animation fit are unverified."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "User-supplied black pullover hoodie reference"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_male_alex_v2@2.0.0"
+    ],
+    "previewSource": "submissions/alex-v2/ridgeline.glb"
+  },
+  {
+    "id": "ridgeline_track_pants",
+    "version": "2.0.0",
+    "name": "Ridgeline \u00b7 Track pants (Alex V2)",
+    "category": "lowerClothing",
+    "gender": [
+      "male"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/ridgeline_track_pants.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/ridgeline_track_pants.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "male_slim",
+      "male_lean",
+      "male_athletic",
+      "male_muscular",
+      "male_heavy"
+    ],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "bendLeft",
+      "bendRight",
+      "hipBreakLeft",
+      "hipBreakRight"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Local preview. Extreme morphs and animation fit are unverified."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "Morphora Alex V2 trouser pattern, Ridgeline fleece and piping, user-supplied track pants reference"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_male_alex_v2@2.0.0"
+    ],
+    "previewSource": "submissions/alex-v2/ridgeline_track.glb"
+  },
+  {
+    "id": "spiral_jacket",
+    "version": "2.0.1",
+    "name": "Spiral \u00b7 Track jacket",
+    "category": "upperClothing",
+    "gender": [
+      "male"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/spiral_jacket.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/spiral_jacket.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "male_lean"
+    ],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness",
+      "sleeveFoldLeft",
+      "armholeLeft",
+      "hipBreakLeft",
+      "sleeveFoldRight",
+      "armholeRight",
+      "hipBreakRight"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Local preview. Extreme morphs and animation fit are unverified."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "User-supplied orange and black track jacket reference"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_male_alex_v2@2.0.0"
+    ],
+    "previewSource": "submissions/alex-v2/spiral.glb"
+  },
+  {
+    "id": "hair_iris_v1",
+    "version": "1.0.0",
+    "name": "Iris \u00b7 Violet wolf cut",
+    "category": "hair",
+    "gender": [
+      "female"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/hair_iris_v1.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/hair_iris_v1.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "female_slim"
+    ],
+    "supportedMorphs": [],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Local preview. Extreme morphs and animation fit are unverified."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "User turnaround, original Anya V2 spline hair"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_female_anya_v2@2.0.0"
+    ],
+    "previewSource": "submissions/anya-v2/hair_iris_v1.glb"
+  },
+  {
+    "id": "ridgeline_hoodie_anya",
+    "version": "2.0.2",
+    "name": "Morphora Black Hoodie \u00b7 Ridgeline (Anya V2)",
+    "category": "upperClothing",
+    "gender": [
+      "female"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/ridgeline_hoodie_anya.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/ridgeline_hoodie_anya.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "female_petite",
+      "female_slim",
+      "female_athletic",
+      "female_strong",
+      "female_full_bodied"
+    ],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness",
+      "waistDefinition",
+      "shoulderSlope",
+      "torsoDepth",
+      "chestContour",
+      "raiseLeft",
+      "raiseRight"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Local preview. Extreme morphs and animation fit are unverified."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "Anya V2 pullover block with Ridgeline detailing and motion fit corrections"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_female_anya_v2@2.0.0"
+    ],
+    "previewSource": "submissions/anya-v2/ridgeline.glb"
+  },
+  {
+    "id": "ridgeline_track_pants_anya",
+    "version": "2.0.0",
+    "name": "Ridgeline \u00b7 Track pants (Anya V2)",
+    "category": "lowerClothing",
+    "gender": [
+      "female"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/ridgeline_track_pants_anya.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/ridgeline_track_pants_anya.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "female_petite",
+      "female_slim",
+      "female_athletic",
+      "female_strong",
+      "female_full_bodied"
+    ],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "bendLeft",
+      "bendRight",
+      "hipBreakLeft",
+      "hipBreakRight"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Local preview. Extreme morphs and animation fit are unverified."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "Morphora Alex V2 trouser pattern, Ridgeline fleece and piping, user-supplied track pants reference"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_female_anya_v2@2.0.0"
+    ],
+    "previewSource": "submissions/anya-v2/ridgeline_track.glb"
+  },
+  {
+    "id": "spiral_jacket_anya",
+    "version": "2.0.1",
+    "name": "Spiral \u00b7 Track jacket (Anya V2)",
+    "category": "upperClothing",
+    "gender": [
+      "female"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/spiral_jacket_anya.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/spiral_jacket_anya.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "female_slim"
+    ],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness",
+      "waistDefinition",
+      "shoulderSlope",
+      "torsoDepth",
+      "chestContour",
+      "raiseLeft",
+      "raiseRight"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Local preview. Extreme morphs and animation fit are unverified."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "User-supplied orange and black track jacket reference"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_female_anya_v2@2.0.0"
+    ],
+    "previewSource": "submissions/wardrobe-v2/spiral_jacket_anya.glb"
+  },
+  {
+    "id": "alex_anbu_vest",
+    "version": "1.0.0",
+    "name": "ANBU Black Ops Vest",
+    "wardrobeLayer": 2,
+    "category": "accessories",
+    "gender": [
+      "male"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/alex_anbu_vest.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/alex_anbu_vest.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness",
+      "armholeLeft",
+      "hipBreakLeft",
+      "armholeRight",
+      "hipBreakRight",
+      "outerEase",
+      "shoulderEase"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Layer 2 preview. Bulky underlayers and extreme poses may intersect."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "User-supplied ANBU vest reference, Morphora V2 rig"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_male_alex_v2@2.0.0"
+    ],
+    "previewSource": "submissions/wardrobe-v2/alex_anbu_vest.glb"
+  },
+  {
+    "id": "anya_anbu_vest",
+    "version": "1.0.0",
+    "name": "ANBU Black Ops Vest",
+    "wardrobeLayer": 2,
+    "category": "accessories",
+    "gender": [
+      "female"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/anya_anbu_vest.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/anya_anbu_vest.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness",
+      "waistDefinition",
+      "shoulderSlope",
+      "torsoDepth",
+      "chestContour",
+      "raiseLeft",
+      "raiseRight",
+      "outerEase",
+      "shoulderEase"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Layer 2 preview. Bulky underlayers and extreme poses may intersect."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "User-supplied ANBU vest reference, Morphora V2 rig"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_female_anya_v2@2.0.0"
+    ],
+    "previewSource": "submissions/wardrobe-v2/anya_anbu_vest.glb"
+  },
+  {
+    "id": "alex_home_slippers_v2",
+    "version": "1.0.0",
+    "name": "Modern Home Slippers",
+    "category": "footwear",
+    "gender": [
+      "male"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/alex_home_slippers_v2.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/alex_home_slippers_v2.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Preview fit. Extreme foot edits and poses unverified."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "Original quilted house slippers on the Morphora V2 rig"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_male_alex_v2@2.0.0"
+    ],
+    "previewSource": "submissions/wardrobe-v2/alex_home_slippers_v2.glb"
+  },
+  {
+    "id": "anya_home_slippers_v2",
+    "version": "1.0.0",
+    "name": "Modern Home Slippers",
+    "category": "footwear",
+    "gender": [
+      "female"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/anya_home_slippers_v2.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/anya_home_slippers_v2.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness",
+      "waistDefinition",
+      "shoulderSlope",
+      "torsoDepth",
+      "chestContour",
+      "raiseLeft",
+      "raiseRight"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Preview fit. Extreme foot edits and poses unverified."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "Original quilted house slippers on the Morphora V2 rig"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_female_anya_v2@2.0.0"
+    ],
+    "previewSource": "submissions/wardrobe-v2/anya_home_slippers_v2.glb"
+  },
+  {
+    "id": "alex_ninja_sandals_v2",
+    "version": "1.0.0",
+    "name": "Classic Black Ninja Sandals",
+    "category": "footwear",
+    "gender": [
+      "male"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/alex_ninja_sandals_v2.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/alex_ninja_sandals_v2.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "male_slim",
+      "male_lean",
+      "male_athletic",
+      "male_muscular",
+      "male_heavy"
+    ],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Alex V2 preview. Extreme foot edits unverified."
+    ],
+    "license": {
+      "type": "MIT",
+      "source": "https://github.com/Arxana04/character-library (Alex rig)"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_male_alex_v2@2.0.0"
+    ],
+    "previewSource": "submissions/wardrobe-v2/alex_ninja_sandals_v2.glb"
+  },
+  {
+    "id": "alex_gloves",
+    "version": "1.0.0",
+    "name": "Shinobi Fingerless Gloves",
+    "category": "accessories",
+    "gender": [
+      "male"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/alex_gloves.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/alex_gloves.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Preview fit. Finger bends and long cuffs may intersect."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "Morphora V2 hand rig and original ninja glove detailing"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_male_alex_v2@2.0.0"
+    ],
+    "accessoryGroup": "Hands",
+    "previewSource": "submissions/wardrobe-v2/alex_gloves.glb"
+  },
+  {
+    "id": "anya_gloves",
+    "version": "1.0.0",
+    "name": "Shinobi Fingerless Gloves",
+    "category": "accessories",
+    "gender": [
+      "female"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/anya_gloves.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/anya_gloves.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness",
+      "waistDefinition",
+      "shoulderSlope",
+      "torsoDepth",
+      "chestContour",
+      "raiseLeft",
+      "raiseRight"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Preview fit. Finger bends and long cuffs may intersect."
+    ],
+    "license": {
+      "type": "Internal preview",
+      "source": "Morphora V2 hand rig and original ninja glove detailing"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_female_anya_v2@2.0.0"
+    ],
+    "accessoryGroup": "Hands",
+    "previewSource": "submissions/wardrobe-v2/anya_gloves.glb"
+  },
+  {
+    "id": "alex_basic_shinobi_shirt_v2",
+    "version": "2.0.0",
+    "name": "Basic Shinobi Shirt",
+    "category": "upperClothing",
+    "gender": [
+      "male"
+    ],
+    "modelUrl": "/assets/wardrobe-v2/alex_basic_shinobi_shirt_v2.glb",
+    "thumbnailUrl": "/assets/wardrobe-v2/alex_basic_shinobi_shirt_v2.png",
+    "rigVersion": "humanoid_v1",
+    "attachmentType": "skinned",
+    "compatibleBodyPresets": [
+      "male_slim",
+      "male_lean",
+      "male_athletic",
+      "male_muscular",
+      "male_heavy"
+    ],
+    "supportedMorphs": [
+      "bodyMass",
+      "muscularity",
+      "shoulderWidth",
+      "chestWidth",
+      "waistWidth",
+      "hipWidth",
+      "neckThickness",
+      "armholeLeft",
+      "hipBreakLeft",
+      "armholeRight",
+      "hipBreakRight"
+    ],
+    "defaultMorphs": {},
+    "assetQuality": "temporary_dev",
+    "limitations": [
+      "Studio preview derived from review/alex-v2/upper-r1/models/crew_tee.glb. Fit at extreme morphs and in motion is in review."
+    ],
+    "license": {
+      "type": "MIT",
+      "source": "https://github.com/Arxana04/character-library (Alex rig)"
+    },
+    "status": "available",
+    "compatibleBodies": [
+      "body_male_alex_v2@2.0.0"
+    ],
+    "previewSource": "submissions/wardrobe-v2/alex_basic_shinobi_shirt_v2.glb"
+  }
+]

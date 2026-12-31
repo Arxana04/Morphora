@@ -335,7 +335,10 @@ def write(v, f, bones):
     s = p.read_text()
     marker = ',\n    {\n      "id": "beast_hybrid_v1"'
     if marker in s:
-        s = s[: s.index(marker)] + "\n  ]\n}\n"
+        # Drop only the Beast record. Others may follow it.
+        start = s.index(marker)
+        _, end = json.JSONDecoder().raw_decode(s, s.index("{", start))
+        s = s[:start] + s[end:]
     p.write_text(
         s.rstrip().removesuffix("\n  ]\n}")
         + ",\n    "

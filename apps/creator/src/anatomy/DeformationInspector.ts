@@ -265,8 +265,7 @@ export function computeDeformationAnalysis(params: {
 } {
   const { current, reference, boneMap, mode } = params;
   const n = Math.min(current.vertexCount, reference.vertexCount);
-  const sumCur = new Float64Array(n);
-  const sumRef = new Float64Array(n);
+  const peak = new Float64Array(n);
   const idx = current.indices;
   const triCount = Math.floor(idx.length / 3);
 
@@ -280,10 +279,11 @@ export function computeDeformationAnalysis(params: {
       const lr = edgeLen(reference.positions, u, v);
       const lc = edgeLen(current.positions, u, v);
       if (lr < 1e-6) continue;
-      sumRef[u] = (sumRef[u] ?? 0) + lr;
-      sumRef[v] = (sumRef[v] ?? 0) + lr;
-      sumCur[u] = (sumCur[u] ?? 0) + lc;
-      sumCur[v] = (sumCur[v] ?? 0) + lc;
+      const relative=lc/lr-1;
+      for(const vertex of [u,v]){
+        const old=peak[vertex]!;
+        if(mode==='stretch'?relative>old:mode==='compression'?relative<old:Math.abs(relative)>Math.abs(old)) peak[vertex]=relative;
+      }
     }
   }
 
@@ -292,7 +292,7 @@ export function computeDeformationAnalysis(params: {
   const col = new THREE.Color();
 
   for (let i = 0; i < n; i++) {
-    const r = (sumRef[i] ?? 0) > 1e-6 ? sumCur[i]! / sumRef[i]! : 1.0;
+    const r = 1+peak[i]!;
     ratios[i] = r;
     const delta = r - 1.0; // negative = compression, positive = stretch
 
@@ -358,6 +358,11 @@ export function computeDeformationAnalysis(params: {
     checkJoint('armpit_r', 'Armpit collapse (R)', 'RightUpperArm', 0.075, -0.055),
     checkJoint('elbow_l', 'Elbow pinching (L)', 'LeftLowerArm', 0.065),
     checkJoint('elbow_r', 'Elbow pinching (R)', 'RightLowerArm', 0.065),
+    checkJoint('wrist_l', 'Wrist (L)', 'LeftHand', .045),
+    checkJoint('wrist_r', 'Wrist (R)', 'RightHand', .045),
+    checkJoint('ankle_l', 'Ankle (L)', 'LeftFoot', .06),
+    checkJoint('ankle_r', 'Ankle (R)', 'RightFoot', .06),
+    checkJoint('jaw', 'Jaw', 'Jaw', .055),
     checkJoint('neck', 'Neck distortion', 'Neck', 0.075),
     checkJoint('waist', 'Waist twisting', 'Spine', 0.14),
     checkJoint('hip_l', 'Hip deformation (L)', 'LeftUpperLeg', 0.11),

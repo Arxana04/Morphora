@@ -1,7 +1,7 @@
 import { readMorphora, revision } from '@character-studio/cloth-engine';
 
 export function sculptReference(instance: CharacterInstance) {
-  return revision(readMorphora(instance, 'rest', true)).shape;
+  return revision(readMorphora(instance, 'rest', true, true)).shape;
 }
 import type { CharacterInstance } from '@character-studio/character-assembler';
 import type { SculptGeometry } from './SculptGeometry';

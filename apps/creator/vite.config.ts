@@ -1,3 +1,4 @@
+import { portablePuppet } from './portablePuppet.ts';
 import { studioCatalog } from '../../scripts/studio-catalog'
 import { previewReader, stageRuntimeAssets } from '../../scripts/runtime-assets.ts';
 import fs from 'node:fs';
@@ -7,6 +8,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
 import { createAgentBridge } from '../../packages/morphora-mcp/lib/bridge.mjs';
+import { createGenerators } from '../../packages/generators/lib/server.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MONOREPO_ROOT = path.resolve(__dirname, '../..');
@@ -81,15 +83,28 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
 
   return {
     name: 'serve-shared-assets',
+    config(_, { command }) {
+      if (command !== 'serve') return
+      const manifest = path.join(MONOREPO_ROOT, 'review/anime/naruto/v2/Naruto.manifest.json')
+      if (!fs.existsSync(manifest)) return
+      const revision = JSON.parse(fs.readFileSync(manifest, 'utf8')).files['character.glb']
+      return { define: { 'import.meta.env.NARUTO_REVIEW_SHA': JSON.stringify(revision) } }
+    },
     configureServer(server) {
       const readPreview = previewReader(MONOREPO_ROOT)
       server.middlewares.use((req, res, next) => {
         const url = (req.url ?? '').split('?')[0] ?? ''
         const local = url.startsWith(base) ? '/' + url.slice(base.length) : url
-        if (local.startsWith('/assets/studio-cast/') || local.startsWith('/assets/anime/')) {
+        if (local === '/assets/anime/naruto/v2/Naruto.glb' && fs.existsSync(path.join(MONOREPO_ROOT, 'review/anime/naruto/v2/Naruto.glb'))) {
+          res.setHeader('Content-Type', 'model/gltf-binary')
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(fs.readFileSync(path.join(MONOREPO_ROOT, 'review', local.slice('/assets/'.length))))
+          return
+        }
+        if (local.startsWith('/assets/wardrobe-v2/') || local.startsWith('/assets/studio-cast/') || local.startsWith('/assets/anime/')) {
           const bytes = readPreview(local)
           if (!bytes) return next()
-          res.setHeader('Content-Type', 'model/gltf-binary')
+          res.setHeader('Content-Type', mimeMap[path.extname(local)] ?? 'model/gltf-binary')
           res.end(bytes)
           return
         }
@@ -136,6 +151,29 @@ function agentBridgePlugin(): Plugin {
       mcpServerPath: path.join(MONOREPO_ROOT, 'packages/morphora-mcp/bin/morphora-mcp.mjs'),
     });
     server.middlewares.use(bridge.middleware);
+    // Private examples are served locally only and never copied into a web build.
+    const examples = path.join(MONOREPO_ROOT,'.morphora/live-examples');
+    server.middlewares.use((req,res,next) => {
+      const route=(req.url ?? '').split('?')[0] ?? '', prefix=base+'live-examples/';
+      if (!route.startsWith(prefix)) return next();
+      if (req.method!=='GET' || req.headers['sec-fetch-site']!=='same-origin' ||
+          !['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress??'') ||
+          !/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(req.headers.host??'')) {
+        res.statusCode=403;res.end();return;
+      }
+      const names=fs.existsSync(examples)?fs.readdirSync(examples,{withFileTypes:true}).filter(
+        f=>f.isFile() && /^[a-zA-Z0-9 _-]{1,32}\.mopuppet$/.test(f.name)).map(f=>f.name.slice(0,-9)).sort().reverse().slice(0,8):[];
+      res.setHeader('Cache-Control','no-store');
+      if (route===prefix+'library.json') {
+        res.setHeader('Content-Type','application/json');res.end(JSON.stringify(names));return;
+      }
+      const name=names.find(n=>route===prefix+encodeURIComponent(n)+'.mopuppet');
+      if (!name) { res.statusCode=404;res.end();return; }
+      res.setHeader('Content-Type','application/octet-stream');
+      fs.createReadStream(path.join(examples,name+'.mopuppet')).on('error',()=>res.destroy()).pipe(res);
+    });
+    const generators = createGenerators({ root: MONOREPO_ROOT });
+    server.middlewares.use(generators.middleware);
     const httpServer = server.httpServer;
     const publish = () => {
       const address = httpServer?.address();
@@ -147,10 +185,14 @@ function agentBridgePlugin(): Plugin {
     };
     if (httpServer?.listening) publish();
     else httpServer?.once('listening', publish);
-    httpServer?.once('close', () => bridge.close());
-    for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    httpServer?.once('close', () => {
+      bridge.close();
+      generators.close();
+    });
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
       process.once(signal, () => {
         bridge.close();
+        generators.close();
         process.exit(0);
       });
     }
@@ -168,7 +210,7 @@ if (!/^\/([A-Za-z0-9._-]+\/)*$/.test(base)) throw new Error(`MORPHORA_BASE must 
 
 export default defineConfig({
   base,
-  plugins: [react(), tailwindcss(), serveSharedDirsPlugin(['assets', 'presets']), agentBridgePlugin()],
+  plugins: [react(), tailwindcss(), portablePuppet(), serveSharedDirsPlugin(['assets', 'presets']), agentBridgePlugin()],
   optimizeDeps: { exclude: ['pose-runtime'] },
   resolve: {
     alias: { 'pose-runtime': path.resolve(__dirname, 'node_modules/@mediapipe/tasks-vision/wasm') },

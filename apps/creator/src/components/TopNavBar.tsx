@@ -1,23 +1,31 @@
 import { Appearance, ThemeToggle } from './StudioTheme';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  Check,
+  ChevronDown,
+  Code2,
   Download,
   FilePlus2,
   FolderOpen,
   Home,
   Redo2,
   Save,
+  Search,
   Settings,
   Undo2,
   Upload,
 } from 'lucide-react';
+import { inMacApp, leaving } from '../desktop/app';
 import { MorphoraWordmark } from '../brand/MorphoraLogo';
+import { copyGameCode, downloadGlb } from '../runtime/exporting';
 import { useCreatorStore } from '../store/useCreatorStore';
+import { formatShortcut } from '../runtime/shortcuts';
 
 interface TopNavBarProps {
   onOpenLibrary: () => void;
   onOpenImport: () => void;
   onOpenExport: () => void;
+  onSearch: () => void;
   devAnatomyEnabled?: boolean;
   onToggleDevAnatomy?: () => void;
   devSculptEnabled?: boolean;
@@ -29,6 +37,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   onOpenLibrary,
   onOpenImport,
   onOpenExport,
+  onSearch,
   devAnatomyEnabled,
   onToggleDevAnatomy,
   devSculptEnabled,
@@ -48,7 +57,8 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
   const setName = useCreatorStore((s) => s.setName);
   const returnToStartScreen = useCreatorStore((s) => s.returnToStartScreen);
-  const saveCurrentCharacter = useCreatorStore((s) => s.saveCurrentCharacter);
+  const saveCharacterWithFeedback = useCreatorStore((s) => s.saveCharacterWithFeedback);
+  const saveFeedback = useCreatorStore((s) => s.saveFeedback);
   const undo = useCreatorStore((s) => s.undo);
   const redo = useCreatorStore((s) => s.redo);
   const setDpr = useCreatorStore((s) => s.setDpr);
@@ -57,19 +67,86 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   const setGridColor = useCreatorStore((s) => s.setGridColor);
   const setShowGrid = useCreatorStore((s) => s.setShowGrid);
 
+  // The name being typed stays here until it is kept, so the store's cleanup does not remove a
+  // space before the next letter arrives. null means the box shows the saved name.
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const keepName = (value: string | null) => {
+    setDraftName(null);
+    // An empty box keeps the last name, and an unchanged one adds no undo step.
+    const typed = value?.trim();
+    if (typed && typed !== config.name) setName(value!);
+  };
+  const onNameKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      keepName(draftName);
+    } else if (e.key === 'Escape') {
+      e.stopPropagation();
+      setDraftName(null);
+    } else if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 's') {
+      // The save shortcut runs after this, so it saves what is in the box.
+      keepName(draftName);
+    }
+  };
+
   const [showSettings, setShowSettings] = useState(false);
-  const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
+  const settingsBtnRef = useRef<HTMLButtonElement>(null);
+  const settingsMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showSettings) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setShowSettings(false);
+        settingsBtnRef.current?.focus();
+      }
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (
+        target &&
+        !settingsMenuRef.current?.contains(target) &&
+        !settingsBtnRef.current?.contains(target)
+      ) {
+        setShowSettings(false);
+        // Wait for browser default focus handling so clicking another control keeps its focus.
+        requestAnimationFrame(() => {
+          if (!document.activeElement || document.activeElement === document.body) {
+            settingsBtnRef.current?.focus();
+          }
+        });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [showSettings]);
+
+  const ready = useCreatorStore((s) => Boolean(s.capabilities) && !s.isLoadingCharacter);
+  const [busy, setBusy] = useState<'copy' | 'export' | null>(null);
+  const [copied, setCopied] = useState(false);
+  const run = async (what: 'copy' | 'export', job: () => Promise<unknown>) => {
+    setBusy(what);
+    try {
+      await job();
+      if (what === 'copy') {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      }
+    } catch (err) {
+      useCreatorStore.getState().setErrorMessage(err instanceof Error ? err.message : 'That did not work.');
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const handleSave = async () => {
-    try {
-      await saveCurrentCharacter();
-      setSaveFeedback('Saved');
-      setTimeout(() => setSaveFeedback(null), 1600);
-    } catch (err) {
-      useCreatorStore
-        .getState()
-        .setErrorMessage(err instanceof Error ? err.message : 'Failed to save character.');
-    }
+    if (inMacApp()) return (await import('../desktop/desktop')).run('save');
+    await saveCharacterWithFeedback();
   };
 
   return (
@@ -87,7 +164,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
         </a>
         <button
           type="button"
-          onClick={returnToStartScreen}
+          onClick={() => leaving(returnToStartScreen)}
           title="Back to start"
           className="rounded-md cursor-pointer hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF]"
         >
@@ -104,9 +181,11 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             id="char-name-input"
             data-testid="character-name-input"
             type="text"
-            value={config.name}
+            value={draftName ?? config.name}
             maxLength={64}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => setDraftName(e.target.value)}
+            onKeyDown={onNameKeyDown}
+            onBlur={() => keepName(draftName)}
             className="w-48 min-w-0 max-w-full bg-[#0F0D16] border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-xs text-[#F5F3FB] focus:outline-none focus:border-[#7C5CFF] focus:ring-2 focus:ring-[#7C5CFF]/25"
           />
           {hasUnsavedChanges && (
@@ -118,9 +197,9 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
               • Unsaved
             </span>
           )}
-          {saveFeedback && (
-            <span className="text-[10px] text-emerald-400 shrink-0">{saveFeedback}</span>
-          )}
+          <span role="status" aria-live="polite" data-testid="save-feedback" className="text-[10px] text-emerald-400 shrink-0">
+            {saveFeedback ?? ''}
+          </span>
         </div>
       </div>
 
@@ -129,7 +208,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
         <button
           type="button"
           data-testid="btn-new-character"
-          onClick={returnToStartScreen}
+          onClick={() => leaving(returnToStartScreen)}
           className="h-8 px-2.5 rounded-lg text-xs text-[#F5F3FB] hover:bg-white/[0.05] flex items-center gap-1.5 cursor-pointer transition-colors"
           title="Select Base Archetype (Male / Female / Non-Human)"
         >
@@ -193,17 +272,55 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
         <button
           type="button"
-          data-testid="btn-export" title="Export character"
-          onClick={onOpenExport}
-          className="btn-primary h-8 px-3.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          data-testid="copy-code-btn"
+          disabled={!!busy}
+          onClick={() => void run('copy', copyGameCode)}
+          title="Copy three.js code that loads this character's GLB and plays its animations"
+          className="h-8 px-3 rounded-lg text-xs text-[#F5F3FB] hover:bg-white/[0.05] border border-white/[0.08] flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
         >
-          <Download className="w-3.5 h-3.5" /> Export
+          {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Code2 className="w-3.5 h-3.5 text-[#A19CB5]" />} {copied ? 'Copied' : 'Copy code'}
         </button>
 
-        <ThemeToggle />
+        <div className="flex">
+          <button
+            type="button"
+            data-testid="export-glb-btn"
+            disabled={!!busy || !ready}
+            onClick={() => void run('export', downloadGlb)}
+            title="Download a rigged, animated GLB for games and Blender"
+            className="btn-primary h-8 pl-3 pr-2.5 rounded-l-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <Download className="w-3.5 h-3.5" /> {busy === 'export' ? 'Exporting…' : ready ? 'Export GLB' : 'Loading…'}
+          </button>
+          <button
+            type="button"
+            data-testid="btn-export"
+            title="All export options"
+            aria-label="All export options"
+            onClick={onOpenExport}
+            className="btn-primary h-8 px-1.5 rounded-r-lg border-l border-white/30 cursor-pointer"
+          >
+            <ChevronDown className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
         <button
           type="button"
+          data-testid="btn-search"
+          onClick={onSearch}
+          title={`Search tools and actions (${formatShortcut('K')})`}
+          aria-label="Search tools and actions"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#1A1724] cursor-pointer"
+        >
+          <Search className="w-3.5 h-3.5" />
+        </button>
+        <ThemeToggle />
+        <button
+          ref={settingsBtnRef}
+          type="button"
           data-testid="btn-settings"
+          aria-expanded={showSettings}
+          aria-controls="viewport-settings-menu"
           onClick={() => setShowSettings((v) => !v)}
           className={`grid h-8 w-8 place-items-center rounded-lg border cursor-pointer transition-colors ${
             showSettings
@@ -217,6 +334,10 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
         {showSettings && (
           <div
+            ref={settingsMenuRef}
+            id="viewport-settings-menu"
+            role="dialog"
+            aria-label="Viewport settings"
             data-testid="settings-popover"
             className="absolute right-0 top-11 z-40 w-64 rounded-xl border border-white/[0.08] bg-[#110F18]/95 backdrop-blur-xl p-3.5 shadow-2xl shadow-black/50 space-y-3"
           >
@@ -224,7 +345,10 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
               <span className="text-xs font-medium text-[#F5F3FB]">Viewport Settings</span>
               <button
                 type="button"
-                onClick={() => setShowSettings(false)}
+                onClick={() => {
+                  setShowSettings(false);
+                  settingsBtnRef.current?.focus();
+                }}
                 className="text-[11px] text-[#A19CB5] hover:text-[#F5F3FB] cursor-pointer"
               >
                 Close
@@ -233,10 +357,13 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px]">
-                <span className="text-[#A19CB5]">Device Pixel Ratio</span>
+                <label htmlFor="settings-dpr-slider" className="text-[#A19CB5]">
+                  Device Pixel Ratio
+                </label>
                 <span className="font-mono text-[#F5F3FB]">{dpr.toFixed(2)}x</span>
               </div>
               <input
+                id="settings-dpr-slider"
                 type="range"
                 min={0.75}
                 max={2}
@@ -250,16 +377,26 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             <div className="space-y-1.5">
               <span className="text-[11px] text-[#A19CB5] block">Background Color</span>
               <div className="flex items-center gap-1.5">
-                {['#0A0910', '#232733', '#746e89', '#eeebf7', '#ffffff'].map((hex) => (
+                {(
+                  [
+                    ['#0A0910', 'Dark obsidian'],
+                    ['#232733', 'Dark slate'],
+                    ['#746e89', 'Muted violet'],
+                    ['#eeebf7', 'Soft lavender'],
+                    ['#ffffff', 'White'],
+                  ] as const
+                ).map(([hex, label]) => (
                   <button
                     key={hex}
                     type="button"
+                    aria-label={`Background color: ${label}`}
+                    aria-pressed={viewportBackground === hex}
                     onClick={() => setViewportBackground(hex)}
                     className={`w-5 h-5 rounded border cursor-pointer ${
                       viewportBackground === hex ? 'border-[#7C5CFF]' : 'border-[#2A2638]'
                     }`}
                     style={{ backgroundColor: hex }}
-                    title={hex}
+                    title={label}
                   />
                 ))}
                 <input
@@ -296,6 +433,8 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                     key={val}
                     type="button"
                     data-testid={`settings-grid-color-${val}`}
+                    aria-label={`Grid color: ${lbl}`}
+                    aria-pressed={gridColor === val}
                     onClick={() => {
                       setShowGrid(true);
                       setGridColor(val);

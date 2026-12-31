@@ -4,6 +4,7 @@ import { AssetRegistry } from '@character-studio/asset-registry';
 import { CharacterAssembler, CharacterInstance } from '@character-studio/character-assembler';
 import { exportCharacterGlb, GlbExportResult } from '@character-studio/character-exporter';
 import { CharacterRuntime } from '@character-studio/character-runtime';
+import { propManager } from './props';
 
 let runtimePromise: Promise<CharacterRuntime> | null = null;
 let sharedAssembler: CharacterAssembler | null = null;
@@ -39,6 +40,13 @@ export async function getCreatorAssembler(): Promise<CharacterAssembler> {
   return sharedAssembler;
 }
 
+// Promote the selected card without reloading its skinned meshes or textures.
+export function adoptPreview(assembler: CharacterAssembler) {
+  if (assembler === sharedAssembler) return;
+  sharedAssembler?.dispose();
+  sharedAssembler = assembler;
+}
+
 export function getActiveCharacterInstance(): CharacterInstance | null {
   return sharedAssembler?.getInstance() ?? null;
 }
@@ -50,10 +58,16 @@ export async function exportCurrentCharacterGlb(): Promise<GlbExportResult> {
   }
   const body = instance.dependencies().find((a) => a.slot === 'body')!;
   const library = await import('./alexMotion');
+  const attachments = propManager.attachedClips();
+  const idleClips=library.selectedIdles(instance.object3D);
+  if(idleClips) return exportCharacterGlb(instance,{mode:'review',idleClips});
   const reviewMotion = library.activeMotion(instance.object3D);
-  if (reviewMotion) return exportCharacterGlb(instance, { mode: 'review', reviewMotion });
+  const { posedMotion, withHands } = await import('./posing');
+  if (reviewMotion) return exportCharacterGlb(instance, { mode: 'review', reviewMotion: withHands(instance, reviewMotion), attachments });
+  // A hand-made animation or pose goes first. The clip library still comes along.
+  const posed = posedMotion(instance);
   const motion = await library.motionFor(body);
-  return exportCharacterGlb(instance, { mode: 'review', motion });
+  return exportCharacterGlb(instance, { mode: 'review', motion, adapted: await library.adaptedFor(body), attachments, ...(posed && { reviewMotion: posed }) });
 }
 
 export function getLoaderCacheStats() {

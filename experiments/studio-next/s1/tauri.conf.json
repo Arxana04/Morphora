@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "MorphoraS1",
+  "version": "0.0.0",
+  "identifier": "dev.morphora.experiment.s1",
+  "build": { "frontendDist": "../../../apps/creator/dist" },
+  "app": { "windows": [], "security": { "csp": null, "headers": { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp" } } },
+  "bundle": { "active": false, "icon": ["icons/icon.png"] }
+}

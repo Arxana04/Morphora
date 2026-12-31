@@ -42,7 +42,7 @@ await page.addInitScript(() => {
 await page.goto(`${url}/#/studio`, { waitUntil: 'networkidle' });
 await page.getByTestId('home-create-character').click();
 await page.getByTestId('choose-archetype-female').click();
-await page.waitForSelector('[data-testid="bottom-export-glb-btn"]:enabled');
+await page.waitForSelector('[data-testid="export-glb-btn"]:enabled');
 await page.waitForTimeout(1200);
 await agent.command('update_character', {
   name: 'Nyx Vale', gender: 'female',

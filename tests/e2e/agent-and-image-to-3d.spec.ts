@@ -10,9 +10,17 @@ import { makeTriangleGlb } from '../unit/glb-fixture';
 const CREATOR_URL = 'http://localhost:4173';
 const STATE_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.morphora/agent.json');
 
-function clientForPreview() {
-  const server = readServers(STATE_FILE).find((s) => s.url === CREATOR_URL);
+// Vite publishes the numeric loopback address on IPv4-first systems.
+// Keep the exact preview port so the dev studio cannot receive these commands.
+function previewServer() {
+  const server = readServers(STATE_FILE).find((s) =>
+    s.url === CREATOR_URL || s.url === 'http://127.0.0.1:4173');
   if (!server) throw new Error(`No bridge for ${CREATOR_URL} in ${STATE_FILE}`);
+  return server;
+}
+
+function clientForPreview() {
+  const server = previewServer();
   return createBridgeClient({ env: { MORPHORA_URL: server.url, MORPHORA_TOKEN: server.token } });
 }
 
@@ -35,6 +43,7 @@ test('Image → 3D import and AI assistant bridge drive the live studio', async 
   // ── Image → 3D: manual GLB import ───────────────────────────────
   await page.getByTestId('category-imageTo3d').click();
   await expect(page.getByTestId('image-to-3d-panel')).toBeVisible();
+  await page.getByTestId('create-step-4').click();
   await expect(page.getByTestId('img2threejs-prompt')).toContainText('morphora_import_model');
   await page.getByTestId('prop-placement-select').selectOption('hand_r');
   await page.getByTestId('glb-dropzone').locator('input[type=file]').setInputFiles({
@@ -66,11 +75,11 @@ test('Image → 3D import and AI assistant bridge drive the live studio', async 
   await expect(page.getByTestId('reference-card')).toBeVisible();
 
   // ── AI assistant bridge ─────────────────────────────────────────
-  await page.getByTestId('category-assistant').click();
+  await page.getByTestId('create-with-assistant').click();
   await expect(page.getByTestId('assistant-status')).toHaveAttribute('data-state', 'ready', { timeout: 15_000 });
   const indicator = page.getByTestId('mcp-connected');
   await expect(indicator).toHaveCount(0);
-  const preview = readServers(STATE_FILE).find(s => s.url === CREATOR_URL)!;
+  const preview = previewServer();
   const mcp = spawn(process.execPath, [path.resolve('packages/morphora-mcp/bin/morphora-mcp.mjs')], {
     env: { ...process.env, MORPHORA_URL: preview.url, MORPHORA_TOKEN: preview.token },
   });
@@ -119,7 +128,70 @@ test('Image → 3D import and AI assistant bridge drive the live studio', async 
   const undone = await agent.command('get_state');
   expect(undone.character.name).not.toBe('Agent Hero');
 
+  // Hair design: one call is one undo step, and bad values are explained.
+  const hair = await agent.command('design_hair', { style: 'spiky', baseColor: '#E8C84A', settings: { volume: 5 }, locks: [{ points: [[0, 19, 2], [0, 27, 6]], width: 3 }] });
+  expect(hair.hairDesign).toMatchObject({ style: 'spiky', baseColor: '#E8C84A', volume: 1 });
+  expect(hair.warnings).toEqual(['volume adjusted to 1']);
+  expect(hair.loadError).toBeNull();
+  await expect(agent.command('design_hair', { baseColor: 'gold' })).rejects.toThrow(/baseColor/);
+  await agent.command('history', { action: 'undo' });
+  expect((await agent.command('get_state')).character.hairDesign).toBeNull();
+
+  // Clothing design: pieces merge, one call is one undo step, and values outside 0..1 are refused.
+  const outfit = await agent.command('design_outfit', { top: { kind: 'jacket', collar: 'high', color: '#100F18' }, shoes: { kind: 'dress' } });
+  expect(outfit.outfitDesign).toMatchObject({ top: { kind: 'jacket', collar: 'high', color: '#100F18' }, shoes: { kind: 'dress' } });
+  expect(outfit.loadError).toBeNull();
+  await expect(agent.command('design_outfit', { top: { fit: 3 } })).rejects.toThrow(/top\.fit/);
+  expect((await agent.command('design_outfit', { shoes: null })).outfitDesign).not.toHaveProperty('shoes');
+  await agent.command('history', { action: 'undo' });
+  await agent.command('history', { action: 'undo' });
+  expect((await agent.command('get_state')).character.outfitDesign).toBeNull();
+
+  // Motion from a file, posed at one moment.
+  const motionId = await agent.upload(fs.readFileSync('tests/fixtures/kimodo-wave.npz'), 'application/x-npz', 'wave');
+  const motion = await agent.command('play_motion', { blobId: motionId, name: 'wave', at: 0.4 });
+  expect(motion).toMatchObject({ motion: 'wave', inPlace: true, playing: false, at: 0.4 });
+  await expect(agent.command('play_motion', { clip: 'Moonwalk' })).rejects.toThrow(/Unknown clip/);
+  expect(await agent.command('play_motion', { clip: 'Rest' })).toMatchObject({ motion: 'Rest' });
+
+  // A held object gets its outline, takes it along when removed, and stays gripped in a library pose.
+  const draws = async () => Number((await page.getByTestId('render-stats-bar').innerText()).match(/Draws\s*(\d+)/)![1]);
+  await page.waitForTimeout(1200);
+  const without = await draws();
+  const staffId = await agent.upload(new Uint8Array(makeTriangleGlb()), 'model/gltf-binary', 'staff.glb');
+  const staff = await agent.command('import_model', { blobId: staffId, name: 'staff', placement: 'hand_r', grip: 0.5 });
+  await expect.poll(draws).toBeGreaterThan(without + 1);
+  expect((await agent.command('pose', { body: 'standing' })).pose.joints.rightIndex1.flex).toBeGreaterThan(60);
+  await agent.command('update_prop', { id: staff.imported.id, remove: true });
+  await expect.poll(draws).toBe(without);
+
+  // Poses stay inside human ranges, animations carry every key, and one call is one undo step.
+  const posed = await agent.command('pose', { body: 'standing', hands: { right: 'point' }, expression: 'smirk', joints: { leftLowerArm: { flex: 400 } } });
+  expect(posed.warnings.join()).toContain('used 150°');
+  expect(posed.pose.joints.leftLowerArm.flex).toBe(150);
+  const animated = await agent.command('pose', { animation: { duration: 2, keys: [{ time: 0, body: 'guard' }, { time: 1, body: 'punch' }, { time: 2, body: 'guard' }] } });
+  expect(animated.animation).toEqual({ duration: 2, loop: true, keys: [0, 1, 2] });
+  await expect(agent.command('pose', { body: 'moonwalk' })).rejects.toThrow(/Unknown body pose/);
+  await agent.command('history', { action: 'undo' });
+  expect((await agent.command('pose', {})).animation).toBeNull();
+
   await expect(agent.command('update_character', { height: 'tall' })).rejects.toThrow(/finite number/);
   expect(fs.existsSync(STATE_FILE)).toBe(true);
   expect(errors).toEqual([]);
 });
+
+for (const gender of ['male', 'female'] as const)
+  test('every joint, finger and face control moves on ' + gender, async ({ page }) => {
+    test.setTimeout(300_000);
+    await page.addInitScript(() => sessionStorage.setItem('morphora.intro.seen', '1'));
+    await page.goto(CREATOR_URL + '/#/studio');
+    await page.getByTestId('home-create-character').click();
+    await page.getByTestId('choose-archetype-' + gender).click();
+    await expect(page.getByTestId('export-glb-btn')).toBeEnabled({ timeout: 30_000 });
+    const agent = clientForPreview();
+    await expect.poll(async () => (await agent.health()).browserConnected, { timeout: 15_000 }).toBe(true);
+    const check = await agent.command('pose', { check: true });
+    expect(check.problems).toEqual([]);
+    expect(check.works).toBe(check.total);
+    expect(check.total).toBe(95); // 52 joints and 43 independent facial controls.
+  });

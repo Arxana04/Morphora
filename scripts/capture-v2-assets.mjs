@@ -27,7 +27,7 @@ await page.addInitScript(() => {
 await page.goto(`${url}/#/studio`, { waitUntil: 'networkidle' });
 await page.getByTestId('home-create-character').click();
 await page.getByTestId('choose-archetype-female').click();
-await page.waitForSelector('[data-testid="bottom-export-glb-btn"]:enabled');
+await page.waitForSelector('[data-testid="export-glb-btn"]:enabled');
 await sleep(2500);
 
 /** Agent screenshots are PNG data URLs; re-encode as JPEG for the site. */

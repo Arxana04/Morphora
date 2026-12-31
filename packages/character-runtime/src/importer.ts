@@ -8,11 +8,22 @@ import {
 
 type Bytes = ArrayBuffer | Uint8Array;
 export type CharacterSource =
-  Bytes | Blob | { url: string; sha256: string } | { manifest: unknown; glb: Bytes };
+  Bytes | Blob | { url: string; sha256: string; signal?: AbortSignal } | { manifest: unknown; glb: Bytes };
 const max = SECURITY_LIMITS.maxGlbBytes;
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw Error(message);
 }
+// Core glTF plus the ratified material extensions the realistic export writes. All of them are optional to a reader.
+const extensions = [
+  'KHR_materials_unlit',
+  'KHR_texture_transform',
+  'KHR_mesh_quantization',
+  'KHR_materials_clearcoat',
+  'KHR_materials_sheen',
+  'KHR_materials_anisotropy',
+  'KHR_materials_ior',
+  'KHR_materials_specular',
+];
 function limit(value: number, bound: number, label: string) {
   check(Number.isSafeInteger(value) && value >= 0 && value <= bound, 'Invalid or excessive ' + label);
 }
@@ -24,7 +35,7 @@ export function boundedJSON(value: unknown, depth = 0): void {
     if (key === 'extensions' && child && typeof child === 'object')
       check(
         Object.keys(child).every((k) =>
-          ['KHR_materials_unlit', 'KHR_texture_transform', 'KHR_mesh_quantization'].includes(k),
+          extensions.includes(k),
         ),
         'Unsupported extension',
       );
@@ -35,13 +46,14 @@ export function boundedJSON(value: unknown, depth = 0): void {
     boundedJSON(child, depth + 1);
   }
 }
-async function download(source: { url: string; sha256: string }) {
+async function download(source: { url: string; sha256: string; signal?: AbortSignal }) {
   const url = new URL(source.url);
   check(
     url.protocol === 'https:' && !url.username && !url.password && /^[a-f0-9]{64}$/.test(source.sha256),
     'Expected a host-approved HTTPS URL and SHA-256',
   );
   const response = await fetch(url, {
+    signal: source.signal,
     redirect: 'error',
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
@@ -119,7 +131,7 @@ function preflight(bytes: ArrayBuffer) {
   limit(g.images?.length ?? 0, 32, 'images');
   check(
     (g.extensionsUsed ?? []).every((x) =>
-      ['KHR_materials_unlit', 'KHR_texture_transform', 'KHR_mesh_quantization'].includes(x),
+      extensions.includes(x),
     ),
     'Unsupported glTF extension',
   );
@@ -181,27 +193,11 @@ function preflight(bytes: ArrayBuffer) {
   check(meta.length <= 1, 'Ambiguous package metadata');
   return meta.length ? descriptorSchema.parse(meta[0]!.extras!.morphora) : undefined;
 }
-export async function readCharacter(source: CharacterSource) {
-  let buffer: ArrayBuffer, expected: string | undefined, external: Descriptor | undefined;
-  const remote = 'url' in source;
-  if (remote) {
-    expected = source.sha256;
-    buffer = await download(source);
-  } else if ('size' in source) {
-    limit(source.size, max, 'file size');
-    buffer = await source.arrayBuffer();
-  } else {
-    if ('manifest' in source) {
-      boundedJSON(source.manifest);
-      limit(JSON.stringify(source.manifest).length, SECURITY_LIMITS.maxJsonBytes, 'manifest');
-      const m = parseManifest(source.manifest);
-      expected = m.files['character.glb'];
-      external = m.character;
-    }
-    const bytes = 'glb' in source ? source.glb : source;
-    limit(bytes.byteLength, max, 'GLB size');
-    buffer = ArrayBuffer.isView(bytes) ? new Uint8Array(bytes).buffer : bytes.slice(0);
-  }
+async function verifyCharacterBuffer(
+  buffer: ArrayBuffer,
+  options: { expected?: string; external?: Descriptor; remote?: boolean } = {},
+) {
+  const { expected, external, remote = false } = options;
   limit(buffer.byteLength, max, 'GLB size');
   const digest = await sha256(buffer);
   check(!expected || expected === digest, 'Character hash mismatch');
@@ -235,7 +231,44 @@ export async function readCharacter(source: CharacterSource) {
       digest,
       integrity: remote ? 'host-pinned' : external ? 'self-declared' : 'unverified',
       issues,
-      warnings: ['Standard glTF materials only. Anime rendering and live fitting are unavailable.'],
+      warnings: ['Standalone GLB viewers use glTF materials. Morphora Engine applies Studio shading. Live fitting is unavailable.'],
     },
   };
+}
+
+/** Validate local GLB bytes without any network download path. */
+export async function readCharacterBytes(bytes: Bytes) {
+  limit(bytes.byteLength, max, 'GLB size');
+  const buffer = ArrayBuffer.isView(bytes) ? new Uint8Array(bytes).buffer : bytes.slice(0);
+  return verifyCharacterBuffer(buffer);
+}
+
+export async function readCharacter(source: CharacterSource) {
+  let buffer: ArrayBuffer, expected: string | undefined, external: Descriptor | undefined;
+  const remote =
+    typeof source === 'object' &&
+    source !== null &&
+    !(source instanceof ArrayBuffer) &&
+    !ArrayBuffer.isView(source) &&
+    !(typeof Blob !== 'undefined' && source instanceof Blob) &&
+    'url' in source;
+  if (remote) {
+    expected = source.sha256;
+    buffer = await download(source);
+  } else if ('size' in source) {
+    limit(source.size, max, 'file size');
+    buffer = await source.arrayBuffer();
+  } else {
+    if ('manifest' in source) {
+      boundedJSON(source.manifest);
+      limit(JSON.stringify(source.manifest).length, SECURITY_LIMITS.maxJsonBytes, 'manifest');
+      const m = parseManifest(source.manifest);
+      expected = m.files['character.glb'];
+      external = m.character;
+    }
+    const bytes = 'glb' in source ? source.glb : source;
+    limit(bytes.byteLength, max, 'GLB size');
+    buffer = ArrayBuffer.isView(bytes) ? new Uint8Array(bytes).buffer : bytes.slice(0);
+  }
+  return verifyCharacterBuffer(buffer, { expected, external, remote });
 }

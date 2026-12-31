@@ -15,11 +15,15 @@ const defaults = {
   steady: false,
 };
 
+/** Settings live as long as the hair does, so leaving the section keeps them. */
+const chosen = new WeakMap<HairAnimation, typeof defaults>();
+
 export function HairPanel({ hair }: { hair: HairAnimation }) {
-  const [state, setState] = useState(defaults);
+  const [state, setState] = useState(chosen.get(hair) ?? defaults);
   function change(patch: Partial<typeof defaults>, reset = false) {
     const next = { ...state, ...patch };
     setState(next);
+    chosen.set(hair, next);
     if (reset) hair.reset();
     hair.enabled = next.enabled;
     hair.gravity = next.gravity;
@@ -75,15 +79,15 @@ export function HairPanel({ hair }: { hair: HairAnimation }) {
     );
   }
   return (
-    <details className="rounded-lg border border-[#393B49] bg-[#0F0D16]/95 text-xs text-[#F5F3FB] shadow-lg">
-      <summary className="cursor-pointer px-3 py-2">Hair animation</summary>
-      <div className="grid w-60 gap-2 px-3 pb-3 accent-[#7C5CFF]">
+    <details data-testid="hair-physics" className="mt-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-xs text-[var(--ink)]">
+      <summary className="cursor-pointer px-3 py-2 font-medium">Hair animation</summary>
+      <div className="grid gap-2 px-3 pb-3 accent-[#7C5CFF]">
         {toggle('enabled', 'Enable hair animation')}
         {toggle('automatic', 'Automatic breezes')}
         <button
           type="button"
           disabled={!state.enabled}
-          className="rounded bg-[#58478C] py-2 disabled:opacity-50"
+          className="rounded bg-[#58478C] py-2 text-white cursor-pointer disabled:opacity-50"
           onClick={() => hair.preview.trigger()}
         >
           Trigger breeze
@@ -102,7 +106,7 @@ export function HairPanel({ hair }: { hair: HairAnimation }) {
             {toggle('chains', 'Show spring chains')}
           </div>
         </details>
-        <button type="button" className="text-[#BCA6FF]" onClick={() => change(defaults, true)}>
+        <button type="button" className="text-[var(--accent)] cursor-pointer" onClick={() => change(defaults, true)}>
           Reset hair simulation
         </button>
       </div>

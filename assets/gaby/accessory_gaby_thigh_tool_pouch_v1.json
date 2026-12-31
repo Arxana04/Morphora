@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "accessory_gaby_thigh_tool_pouch_v1",
+  "name": "Gaby Thigh Tool Pouch",
+  "category": "accessory",
+  "version": "1.0.0",
+  "bodyTypes": [
+    "female_petite",
+    "female_slim",
+    "female_athletic",
+    "female_strong",
+    "female_full_bodied"
+  ],
+  "skeleton": "humanoid_v1",
+  "bodyRevision": "2.0.0",
+  "baseBodyAssetId": "body_female_anya_v2",
+  "baseBodySha256": "da2d5ab4daade64050cfbf88f75c537f417a267c7304b818e850d1e637ccb1e9",
+  "attachmentType": "skinned",
+  "defaultSocket": "right_thigh",
+  "materialProfile": "leather",
+  "triangles": 484,
+  "vertices": 440,
+  "materials": 3,
+  "styleGuardLimit": 3000,
+  "sha256": "17986e9c9e79a7014ad4b8bf4b67c8d6006360894a9a92ba694dc4b72cccab63",
+  "sizeBytes": 40180,
+  "bboxMin": [
+    -0.2244,
+    0.5882,
+    -0.096
+  ],
+  "bboxMax": [
+    0.0189,
+    0.8669,
+    0.108
+  ],
+  "description": "Volumetric mechanic tool pouch with top opening mounted to outer right thigh over wide trousers.",
+  "contributor": "Mahi (Arxana04)",
+  "license": "MIT"
+}

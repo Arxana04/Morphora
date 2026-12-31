@@ -1,3 +1,5 @@
+import { NINJA_SPRINT } from '../aniguard/ninja'
+import { useStudioWheel } from '../components/useStudioWheel'
 import { InCastStudio, RestShadows } from './CastStudio'
 import { Viewport3D } from '../components/Viewport3D'
 import { StudioLights } from '../components/StudioLights'
@@ -19,6 +21,13 @@ import { MorphoraWordmark } from '../brand/MorphoraLogo'
 import { getCreatorRuntime } from '../runtime/runtimeBridge'
 import { useMotion } from '../runtime/alexMotion'
 import { useCreatorStore } from '../store/useCreatorStore'
+
+import { emptySections, toDocument } from '@character-studio/character-document'
+import type { StudioRecord } from '../storage/characterDb'
+import { customModel, customNames } from './customModels'
+
+const CustomPreview = React.lazy(() => import('./CustomPreview'))
+const SlayerPreview = React.lazy(() => import('./SlayerPreview'))
 
 const joints = [
   'hand-l',
@@ -44,7 +53,9 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
   const [studio, setStudio] = useState(false)
   const direct = new URLSearchParams(location.search).get('character') === lucciId
   const [collection, setCollection] = useState<Collection>(direct ? 'one-piece/v1' : 'naruto/v2')
-  const { roster, editor } = collections[collection]
+  /** Characters made in Morphora. They belong to no series, so they are not a collection. */
+  const [custom, setCustom] = useState(false)
+  const { roster, editor } = custom ? { roster: customNames, editor: 'custom' } as const : collections[collection]
   const classic = editor === 'builder'
   const sea = editor === 'crew'
   const [form, setForm] = useState(direct ? forms('Rob Lucci').findIndex(([,id]) => id === lucciId) : 0)
@@ -65,7 +76,19 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
     setStudio(true)
   }
 
-  const openAnimations = async () => {
+  /** A fresh copy, so saving never replaces the example or an earlier copy. */
+  function openCustom() {
+    const source = customModel(name).config
+    if (!source) return
+    const config = structuredClone(source)
+    config.characterId = 'char_' + crypto.randomUUID().slice(0, 18)
+    const now = new Date().toISOString()
+    // The copy still counts as a built-in character for the adult-only rule.
+    const document = toDocument(config, { ...emptySections(), identity: { ageGroup: 'unknown', source: 'library', libraryId: source.characterId, realPerson: null } })
+    useCreatorStore.getState().openSavedCharacter({ id: config.characterId, updatedAt: now, config, document } as StudioRecord)
+  }
+
+  const openAnimations = async (clip: string) => {
     try {
       const runtime = await getCreatorRuntime()
       const bodies = runtime.registry.listAvailableByCategory('body', 'male')
@@ -75,7 +98,8 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
       enterStudioWithGender('male')
     }
     setSelectedCategory('animations')
-    useMotion.setState({ clip: 'Idle', playing: true, fraction: 0, seek: 0 })
+    if (clip === NINJA_SPRINT) useCreatorStore.getState().triggerCameraPreset('threeQuarterLeft')
+    useMotion.setState({ clip, playing: true, fraction: 0, seek: 0 })
   }
 
   return (
@@ -85,14 +109,16 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
         <button onClick={studio ? () => setStudio(false) : close}>{studio ? '← Anime models' : '← Back'}</button>
         <MorphoraWordmark />
         <strong>{studio ? 'Creator Studio · ' + characterLabel(name, classic) : 'Anime models'}</strong>
-        {!studio && <button className="cast-export cast-open" onClick={openStudio}>Open in Studio</button>}
+        {!studio && (!custom || customModel(name).config) && <button className="cast-export cast-open" onClick={custom ? openCustom : openStudio}>Open in Studio</button>}
         <ThemeToggle />
       </header>
       <nav aria-label="Characters" hidden={studio}>
         <select
           aria-label="Collection"
-          value={collection}
+          value={custom ? 'custom' : collection}
           onChange={(e) => {
+            setCustom(e.target.value === 'custom')
+            if (e.target.value === 'custom') return choose(customNames[0]!)
             const next = e.target.value as Collection
             setCollection(next)
             setNpc(false)
@@ -100,6 +126,7 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
           }}
         >
           {collectionIds.map(id => <option key={id} value={id}>{collections[id].label}</option>)}
+          <option value="custom">Custom models</option>
         </select>
         {sea && (
           <select
@@ -134,9 +161,20 @@ export default function AnimeModels({ close, motion }: { close: () => void; moti
             </button>
           ))
         )}
-        {motion && <button onClick={openAnimations}>Alex editor ↗</button>}
+        {motion && <>
+          <button onClick={() => openAnimations('Idle')}>Alex editor ↗</button>
+          <button onClick={() => openAnimations(NINJA_SPRINT)}>Ninja Animations · Alex ↗</button>
+        </>}
       </nav>
-      {sea ? (
+      {editor === 'custom' ? (
+        <React.Suspense fallback={<div className="cast-loading" role="status">Loading {name}…</div>}>
+          <CustomPreview key={name} name={name} open={openCustom} />
+        </React.Suspense>
+      ) : editor === 'corps' ? (
+        <React.Suspense fallback={<div role="status">Loading Swordsmith Village…</div>}>
+          <SlayerPreview key={name} name={name} />
+        </React.Suspense>
+      ) : sea ? (
         <SeaEditor
           key={name + form}
           name={name}
@@ -226,7 +264,14 @@ function Playback({ actor, clip, speed }: { actor: T.Group; clip: string; speed:
 
 function Editor({ name, sea, source }: { name: string; sea?: Selection; source?: T.Group }) {
   const studio = React.useContext(InCastStudio)
-  const dense = source?.name === lucciId
+  const dense = useMemo(() => {
+    let triangles = 0
+    source?.traverse(node => {
+      if (node instanceof T.Mesh)
+        triangles += (node.geometry.index?.count ?? node.geometry.attributes.position.count) / 3
+    })
+    return source?.name === lucciId || triangles > 100_000
+  }, [source])
   const studioWire = useCreatorStore(s => studio && s.wireframe)
   const lighting = useCreatorStore(s => studio ? s.lightingPreset + s.showShadows : '')
   const key = source
@@ -261,6 +306,9 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
   const [radius, setRadius] = useState(45)
   const [strength, setStrength] = useState(4)
   const [color, setColor] = useState('#bc98ff')
+  const orbit = React.useRef<React.ElementRef<typeof OrbitControls>>(null)
+  const stage = React.useRef<HTMLDivElement>(null)
+  useStudioWheel(stage, orbit, true)
   const [view, setView] = useState('Color')
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
@@ -346,7 +394,7 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
   </>
   return (
     <section>
-      <div className="cast-stage">
+      <div className="cast-stage" ref={stage}>
         {studio ? <Viewport3D cast={{root: actor, height: framing.height, content, dense}}
           onQuickExport={!sea?.clip && !busy ? save : undefined} /> : <>
         <Canvas
@@ -362,13 +410,14 @@ function Editor({ name, sea, source }: { name: string; sea?: Selection; source?:
           <StudioGround />
           {content}
           <OrbitControls
+            ref={orbit}
             makeDefault
             target={[0, framing.height / 2, 0]}
             minDistance={0.15}
             maxDistance={Math.max(7, framing.distance * 2)}
           />
         </Canvas>
-        <footer>Drag to rotate · Scroll to zoom · Right-drag to pan</footer>
+        <footer>Drag to rotate · Two-finger slide to pan · Pinch or Ctrl + scroll to zoom</footer>
         </>}
       </div>
       <aside>

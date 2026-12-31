@@ -1,3 +1,4 @@
+import wardrobe from '../review/wardrobe-v2/catalog.json' with { type: 'json' }
 import type { AssetMetadata } from '../packages/shared-types/dist/index'
 
 // Retain the signed source inventory for validation and offline rollback only.
@@ -52,5 +53,11 @@ export function studioCatalog(records: readonly AssetMetadata[]): AssetMetadata[
       return { ...asset, compatibleBodies: ['body_female_anya_v2@2.0.0'] }
     return asset
   })
-  return [...assets, ...current]
+  const catalog = new Map(current.map(item => [item.id + '@' + item.version, item]))
+  for (const record of wardrobe) {
+    const item = { ...record }
+    delete item.previewSource
+    catalog.set(item.id + '@' + item.version, item as AssetMetadata)
+  }
+  return [...assets, ...catalog.values()]
 }

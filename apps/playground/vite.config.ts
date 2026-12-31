@@ -46,7 +46,7 @@ function serveSharedDirsPlugin(dirs: string[]): Plugin {
             res.setHeader('Content-Type', 'application/json')
             return res.end(Buffer.from(JSON.stringify({...manifest, assets:active})))
           }
-          if (url.startsWith('/assets/alex-preview/')) {
+          if (url.startsWith('/assets/alex-preview/') || url.startsWith('/assets/wardrobe-v2/')) {
             const bytes = preview(url)
             if (!bytes) return next()
             res.setHeader('Content-Type', mimeMap[path.extname(url)]!)

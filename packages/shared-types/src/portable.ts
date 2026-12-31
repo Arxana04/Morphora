@@ -151,3 +151,45 @@ export const animeRamps = {
   accessories: ['#281d36', 1, 0.46, 0.7, 0.022, 0.14, 0.85],
   effects: ['#6541af', 0.5, 0.83, 0.94, 0.06, 0.85, 0.55],
 } as const;
+
+export const ExportModeSchema = z.enum(['studio-fidelity', 'standard-glb', 'runtime-package']);
+export type ExportMode = z.infer<typeof ExportModeSchema>;
+
+/** Versioned Morphora Studio lighting profile exported alongside character rendering metadata. */
+export const STUDIO_LIGHTING_PROFILE_V1 = {
+  version: '1.0.0',
+  preset: 'neutralStudio',
+  ambient: { color: '#e8eaf4', intensity: 0.52 },
+  key: { color: '#fff9f2', intensity: 1.65, position: [2.6, 4.2, 3.2] as const },
+  fill: { color: '#d0dcff', intensity: 0.92 },
+  rim: { color: '#B4A2FF', intensity: 0.95 },
+  environmentIntensity: 0.55,
+  exposure: 1.0,
+  toneMapping: 'ACESFilmic',
+  shadowTint: '#2b2438',
+} as const;
+
+export const STUDIO_OUTLINE_DEFAULTS_V1 = {
+  version: '1.0.0',
+  method: 'backface-v2',
+  hair: { color: '#1b102b', thicknessM: 0.0014 },
+  skin: { color: '#572f3c', thicknessM: 0.0012 },
+  eyes: { color: '#23192f', thicknessM: 0.0007 },
+  metal: { color: '#242033', thicknessM: 0.0009 },
+  clothing: { color: '#353047', thicknessM: 0.0013 },
+} as const;
+
+export const CANONICAL_HAIR_ATTRIBUTES = [
+  'COLOR_0',
+  'NORMAL',
+  'TEXCOORD_0',
+  '_HAIRLAYER',
+  '_HAIRREGION',
+  '_HAIRGLINT',
+  '_HAIRFLEX',
+] as const;
+
+export const STUDIO_FIDELITY_EXPORT_NOTES = [
+  'Dynamic screen-space ink width, custom cel-ramp shader bands, and hair glint response require Morphora Runtime.',
+  'Static artistic color gradients, UVs, normals, textures, and morph targets are preserved portably inside the GLB.',
+] as const;
