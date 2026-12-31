@@ -236,6 +236,8 @@ interface CreatorState {
 
   // Local saved library
   savedCharacters: SavedCharacterRecord[];
+  /** Whether `savedCharacters` was really read; an empty list means nothing until this is 'ready'. */
+  savedCharactersStatus: 'loading' | 'ready' | 'failed';
   activeExportSignal: number;
 
   // Actions
@@ -454,6 +456,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   agentLog: [],
 
   savedCharacters: [],
+  savedCharactersStatus: 'loading',
   activeExportSignal: 0,
 
   accessoryGroup: 'Hands',
@@ -1014,8 +1017,12 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     })),
 
   refreshSavedCharacters: async () => {
-    const records = await listSavedCharacters();
-    set({ savedCharacters: records });
+    try {
+      set({ savedCharacters: await listSavedCharacters(), savedCharactersStatus: 'ready' });
+    } catch {
+      // Keep the last list that was read. The dialog reports the failure.
+      set({ savedCharactersStatus: 'failed' });
+    }
   },
 
   saveCurrentCharacter: async () => {
@@ -1085,15 +1092,20 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       }));
     }
     await get().refreshSavedCharacters();
+    // It was removed elsewhere, such as in another tab.
+    if (!updated) throw new Error('This character is no longer saved.');
   },
 
   duplicateSavedCharacter: async (id) => {
-    await duplicateCharacterRecord(id);
+    const copy = await duplicateCharacterRecord(id);
     await get().refreshSavedCharacters();
+    if (!copy) throw new Error('This character is no longer saved.');
   },
 
   deleteSavedCharacter: async (id) => {
     await deleteCharacterRecord(id);
+    // The refresh keeps the old list when it fails, so the deleted character has to go first.
+    set((state) => ({ savedCharacters: state.savedCharacters.filter((record) => record.id !== id) }));
     await get().refreshSavedCharacters();
   },
 }));

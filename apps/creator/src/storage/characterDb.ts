@@ -4,6 +4,7 @@ import {
   migrateCharacterConfig,
   SavedCharacterRecord,
   sanitizeDisplayText,
+  SECURITY_LIMITS,
 } from '@character-studio/shared-types';
 
 import { sectionsOf, toDocument, withinRules, CharacterDocumentV2Schema, type CharacterDocument, type DocumentSections } from '@character-studio/character-document';
@@ -216,7 +217,9 @@ export async function listSavedCharacters(): Promise<SavedCharacterRecord[]> {
     return mergeByNewest(dbRecords, readFallback());
   } catch (err) {
     if (err instanceof IndexedDbUnavailableError) {
-      return readFallback();
+      const fallback = readFallback();
+      // A database that exists but will not open may still hold characters, so it must not look like an empty library.
+      if (fallback.length > 0 || typeof indexedDB === 'undefined') return fallback;
     }
     throw err;
   }
@@ -282,6 +285,16 @@ export async function renameCharacterRecord(
   }, (existing as LocalRecord).appliedSculpt, savedSections(existing), (existing as StudioRecord).thumbnail);
 }
 
+const COPY_SUFFIX = ' (Copy)';
+
+/** Shortens the original name when needed, so the copy still fits the name limit. */
+function copyName(name: string): string {
+  const room = SECURITY_LIMITS.maxCharacterNameLength - COPY_SUFFIX.length;
+  // Never cut an emoji in half.
+  const base = name.slice(0, room).replace(/[\uD800-\uDBFF]$/, '').trimEnd();
+  return base + COPY_SUFFIX;
+}
+
 export async function duplicateCharacterRecord(id: string): Promise<SavedCharacterRecord | null> {
   const existing = await loadCharacterRecord(id);
   if (!existing) return null;
@@ -289,14 +302,15 @@ export async function duplicateCharacterRecord(id: string): Promise<SavedCharact
   return saveCharacterRecord({
     ...structuredClone(existing.config),
     characterId: copyId,
-    name: `${existing.config.name} (Copy)`,
+    name: copyName(existing.config.name),
   }, (existing as LocalRecord).appliedSculpt, savedSections(existing), (existing as StudioRecord).thumbnail);
 }
 
 export async function deleteCharacterRecord(id: string): Promise<void> {
   const fallback = readFallback();
   const remaining = fallback.filter((r) => r.id !== id);
-  if (remaining.length !== fallback.length) {
+  const removedFromFallback = remaining.length !== fallback.length;
+  if (removedFromFallback) {
     writeFallback(remaining);
   }
   try {
@@ -307,7 +321,8 @@ export async function deleteCharacterRecord(id: string): Promise<void> {
       store.transaction.onerror = () => reject(store.transaction.error ?? new Error('IndexedDB delete transaction failed'));
     });
   } catch (err) {
-    if (!(err instanceof IndexedDbUnavailableError)) {
+    // Without the database, the delete only worked if the character was in the fallback.
+    if (!(err instanceof IndexedDbUnavailableError) || !removedFromFallback) {
       throw err;
     }
   }

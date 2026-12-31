@@ -1,6 +1,8 @@
 import { solveHeadSheet } from './headSheet';
 
-self.onmessage=({data})=>{
+self.onmessage=({data,origin})=>{
+  // Dedicated-worker messages carry an empty origin; refuse anything from another origin.
+  if(origin && origin!==self.location.origin)return;
   try {
     const start=performance.now();
     const draft=solveHeadSheet(data.evidence,{hull:data.hull,preview:data.preview});
