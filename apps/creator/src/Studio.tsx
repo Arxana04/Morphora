@@ -7,6 +7,7 @@ import { ATTACK } from './aniguard/attack';
 import { NINJA_SPRINT, NINJA_JUMP, NINJA_IDLE } from './aniguard/ninja';
 import { getCreatorRuntime } from './runtime/runtimeBridge';
 import { StudioTheme } from './components/StudioTheme';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { CharacterInstance } from '@character-studio/character-assembler';
 import { BottomToolbar } from './components/BottomToolbar';
@@ -34,6 +35,7 @@ import { playPoses, savedPose, setPose, usePosing } from './runtime/posing';
 import { TopNavBar } from './components/TopNavBar';
 import { Viewport3D } from './components/Viewport3D';
 import { useCreatorStore } from './store/useCreatorStore';
+import { isRedoShortcut } from './runtime/shortcuts';
 import { useMotion } from './runtime/alexMotion';
 
 const LEFT_MIN = 170;
@@ -116,7 +118,7 @@ const Studio: React.FC = () => {
     if (hasEnteredStudio) setEntryView('create');
   }, [hasEnteredStudio]);
   const refreshSavedCharacters = useCreatorStore((s) => s.refreshSavedCharacters);
-  const saveCurrentCharacter = useCreatorStore((s) => s.saveCurrentCharacter);
+  const saveCharacterWithFeedback = useCreatorStore((s) => s.saveCharacterWithFeedback);
   const undo = useCreatorStore((s) => s.undo);
   const redo = useCreatorStore((s) => s.redo);
 
@@ -258,17 +260,30 @@ const Studio: React.FC = () => {
       if (command && e.key.toLowerCase() === 's' && inMacApp()) return;
       if (command && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        void saveCurrentCharacter().catch((err) => useCreatorStore.getState().setErrorMessage(err instanceof Error ? err.message : String(err)));
+        void saveCharacterWithFeedback();
         return;
       }
       if (useUnsavedPromptStore.getState().pending || document.querySelector('dialog[open]')) return;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      const isTextInput =
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLInputElement &&
+          !['range', 'checkbox', 'radio', 'color', 'button', 'submit', 'reset'].includes(target.type)) ||
+        Boolean(target?.isContentEditable);
+      if (isTextInput) return;
+      // Mesh Sculpt keeps its own undo history, so its sliders must not undo a character edit.
+      if (devSculptOpen && target instanceof HTMLInputElement) return;
+      if (isRedoShortcut(e)) {
         e.preventDefault();
-        if (e.shiftKey) redo();
-        else undo();
+        redo();
         return;
       }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undo();
+        return;
+      }
+      if (target instanceof HTMLInputElement) return;
       // Developer shortcuts: Shift+A Anatomy View, Shift+S Mesh Sculpt.
       const plainShift = e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey;
       if (import.meta.env.DEV && plainShift && e.key.toLowerCase() === 'a') {
@@ -305,7 +320,7 @@ const Studio: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hasEnteredStudio, undo, redo, toggleDevAnatomy, toggleDevSculpt, modal, devSculptOpen, devAnatomyOpen, saveCurrentCharacter]);
+  }, [hasEnteredStudio, undo, redo, toggleDevAnatomy, toggleDevSculpt, modal, devSculptOpen, devAnatomyOpen, saveCharacterWithFeedback]);
 
   const startResize = (side: 'left' | 'right') => (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -486,6 +501,14 @@ const Studio: React.FC = () => {
                 onDevInstanceChange={import.meta.env.DEV ? setDevInstance : undefined}
               />, card.host, gender);
       })}
+      <ErrorBoundary
+        variant="dialog"
+        onClose={() => {
+          setModal(null);
+          if (location.hash === '#/studio/live') history.replaceState(null, '', '#/studio');
+          pendingLeave?.onCancel();
+        }}
+      >
       {modal === 'library'  && <SavedLibraryModal onClose={() => setModal(null)} />}
       {(modal === 'workshop' || modal === 'live') && <React.Suspense fallback={<div role="status" className="fixed inset-0 z-50 grid place-items-center bg-black/70 text-white">Opening avatar workshop…</div>}>
         <Workshop startLive={modal === 'live'} close={() => {
@@ -541,17 +564,26 @@ const Studio: React.FC = () => {
             </div>
         </dialog>
       )}
+      </ErrorBoundary>
+      <ErrorBoundary variant="dialog" onClose={() => setSearch(null)}>
       {search && hasEnteredStudio && (
         <StudioSearch
           key={search}
           mode={search}
           onClose={() => setSearch(null)}
-          save={() => void (inMacApp() ? import('./desktop/desktop').then((desktop) => desktop.run('save')) : saveCurrentCharacter())}
+          save={() => {
+            if (inMacApp()) {
+              void import('./desktop/desktop').then((desktop) => desktop.run('save'));
+            } else {
+              void saveCharacterWithFeedback();
+            }
+          }}
           openExport={() => setModal('export')}
           openLibrary={() => replaceFrom('library')}
           openImport={() => replaceFrom('import')}
         />
       )}
+      </ErrorBoundary>
       {showIntro && (
         <MorphoraIntroSplash
           onComplete={() => {

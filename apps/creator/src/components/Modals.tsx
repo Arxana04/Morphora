@@ -10,8 +10,10 @@ import {
   Edit3,
   FileCode2,
   Files,
+  Search,
   Trash2,
   Upload,
+  User,
   X,
 } from 'lucide-react';
 import { fileName } from '../runtime/capture';
@@ -19,6 +21,7 @@ import { downloadGlb, downloadJson, projectJson, gameCodeSnippet, spawnCodeSnipp
 import { adoptSections, useDocument } from '../document/documentStore';
 import { CopyBlock } from './tools/ui';
 import { useCreatorStore } from '../store/useCreatorStore';
+import type { StudioRecord } from '../storage/characterDb';
 
 interface ModalWrapperProps {
   title: string;
@@ -111,6 +114,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
 
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const [confirmingId, setConfirmingId] = useState <string | null>(null);
   const [returnFocusId, setReturnFocusId] = useState<string | null>(null);
@@ -159,6 +163,11 @@ useEffect(() => {
   window.addEventListener('keydown', onEscape, true);
   return () => window.removeEventListener('keydown', onEscape, true);
 }, [confirmingId]);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredCharacters = normalizedQuery
+    ? savedCharacters.filter((rec) => rec.config.name.toLowerCase().includes(normalizedQuery))
+    : savedCharacters;
+
   return (
     <ModalWrapper
       title="Saved Characters (Local Library)"
@@ -172,13 +181,54 @@ useEffect(() => {
           character locally in IndexedDB.
         </div>
       ) : (
-        <div className="space-y-2">
-          {savedCharacters.map((rec) => (
+        <div className="space-y-3">
+          <div className="relative">
+            <Search
+              size={14}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#A19CB5]"
+            />
+            <input
+              type="search"
+              data-testid="saved-search-input"
+              aria-label="Search saved characters"
+              placeholder="Search by name..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && searchQuery) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSearchQuery('');
+                }
+              }}
+              className="w-full rounded border border-[#2A2638] bg-[#13111C] pl-8 pr-3 py-1.5 text-xs text-[#F5F3FB] placeholder-[#A19CB5] focus:border-[#7C5CFF] focus:outline-none"
+            />
+          </div>
+          {filteredCharacters.length === 0 ? (
+            <div data-testid="saved-search-empty" className="py-6 text-center text-xs text-[#A19CB5]">
+              No saved characters match &ldquo;{searchQuery.trim()}&rdquo;.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {filteredCharacters.map((rec) => {
+                const thumbnail = (rec as StudioRecord).thumbnail;
+                return (
             <div
               key={rec.id}
               data-testid={`saved-item-${rec.id}`}
               className="rounded border border-[#2A2638] bg-[#1A1724] p-2.5 flex items-center justify-between gap-3"
             >
+              <div
+                data-testid={`saved-thumb-${rec.id}`}
+                className="w-11 h-11 rounded border border-[#2A2638] bg-[#13111C] shrink-0 overflow-hidden flex items-center justify-center"
+              >
+                {thumbnail ? (
+                  <img src={thumbnail} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <User size={16} className="text-[#A19CB5]" aria-hidden="true" />
+                )}
+              </div>
               <div className="min-w-0 flex-1">
                 {renamingId === rec.id ? (
                   <div className="flex items-center gap-1.5">
@@ -315,7 +365,10 @@ useEffect(() => {
 
               
             </div>
-          ))}
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </ModalWrapper>

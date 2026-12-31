@@ -4,6 +4,7 @@ import outfits from './outfits.json';
 import { create } from 'zustand';
 import type { FoundView } from '../photo/photoCharacter';
 import type { Picture, PictureView } from '../photo/pictures';
+import { saveWithFeedback } from '../runtime/saveFeedback';
 import type { SculptAppliedSnapshot } from '../mesh-sculpt/SculptSession';
 import {
   AssetCapabilities,
@@ -51,7 +52,21 @@ import {
   saveCharacterRecord,
   savedSections,
 } from '../storage/characterDb';
-import { adoptSections, useDocument } from '../document/documentStore';
+import { adoptSections, sectionsFor, useDocument } from '../document/documentStore';
+import { characterFileJson } from '@character-studio/character-document';
+
+/** The character as a saved file holds it, sections included. Null when it cannot be written. */
+function fileText(config: CharacterConfig): string | null {
+  try {
+    return characterFileJson(config, sectionsFor(config));
+  } catch {
+    return null;
+  }
+}
+
+/** Undo and redo can land on the character as it was saved, so they compare instead of assuming a change. */
+const differsFromSaved = (config: CharacterConfig, savedText: string | null) =>
+  savedText === null || fileText(config) !== savedText;
 
 const violetTwins = () => ({ assetId: 'anya_low_twins', assetVersion: '1.0.0' });
 
@@ -162,6 +177,8 @@ interface CreatorState {
   undoStack: CharacterConfig[];
   redoStack: CharacterConfig[];
   hasUnsavedChanges: boolean;
+  /** The character as last saved, opened or started, in file form. Null when nothing matches it. */
+  savedText: string | null;
   lastActionKey: string | null;
   lastActionTime: number;
 
@@ -187,6 +204,7 @@ interface CreatorState {
   isLoadingCharacter: boolean;
   loadingProgress: number;
   errorMessage: string | null;
+  saveFeedback: string | null;
   capabilities: AssetCapabilities | null;
   renderStats: CharacterRenderStats;
 
@@ -281,12 +299,14 @@ interface CreatorState {
   // Runtime telemetry callbacks
   setLoadingState: (isLoading: boolean, progress?: number) => void;
   setErrorMessage: (msg: string | null) => void;
+  setSaveFeedback: (msg: string | null) => void;
   setCapabilities: (capabilities: AssetCapabilities | null) => void;
   setRenderStats: (stats: Partial<CharacterRenderStats>) => void;
 
   // Persistence
   refreshSavedCharacters: () => Promise<void>;
   saveCurrentCharacter: () => Promise<SavedCharacterRecord>;
+  saveCharacterWithFeedback: () => Promise<boolean>;
   openSavedCharacter: (record: SavedCharacterRecord) => void;
   renameSavedCharacter: (id: string, name: string) => Promise<void>;
   duplicateSavedCharacter: (id: string) => Promise<void>;
@@ -336,6 +356,7 @@ function applyWithHistory(
     lastActionKey: actionKey,
     lastActionTime: now,
     errorMessage: null,
+    saveFeedback: null,
   };
 }
 
@@ -349,6 +370,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   undoStack: [],
   redoStack: [],
   hasUnsavedChanges: false,
+  savedText: null,
   lastActionKey: null,
   lastActionTime: 0,
 
@@ -368,6 +390,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   isLoadingCharacter: false,
   loadingProgress: 0,
   errorMessage: null,
+  saveFeedback: null,
   capabilities: null,
   renderStats: {
     fps: 0,
@@ -795,8 +818,11 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         : [...state.undoStack.slice(-(MAX_UNDO_HISTORY - 1)), structuredClone(state.config)],
       redoStack: [],
       hasUnsavedChanges: !options?.markSaved,
+      // An unsaved import keeps the old reference, so undoing back to the character before it still matches.
+      savedText: options?.markSaved ? fileText(nextConfig) : state.savedText,
       lastActionKey: null,
       errorMessage: null,
+      saveFeedback: null,
     }));
   },
 
@@ -807,8 +833,10 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       undoStack: [],
       redoStack: [],
       hasUnsavedChanges: false,
+      savedText: fileText(fresh),
       lastActionKey: null,
       errorMessage: null,
+      saveFeedback: null,
     });
   },
 
@@ -823,8 +851,10 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       undoStack: [],
       redoStack: [],
       hasUnsavedChanges: false,
+      savedText: fileText(fresh),
       lastActionKey: null,
       errorMessage: null,
+      saveFeedback: null,
     });
   },
 
@@ -838,8 +868,9 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         config: structuredClone(previous),
         undoStack: state.undoStack.slice(0, -1),
         redoStack: [...state.redoStack, structuredClone(state.config)],
-        hasUnsavedChanges: true,
+        hasUnsavedChanges: differsFromSaved(previous, state.savedText),
         lastActionKey: null,
+        saveFeedback: null,
       };
     }),
 
@@ -851,8 +882,9 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
         config: structuredClone(next),
         undoStack: [...state.undoStack, structuredClone(state.config)],
         redoStack: state.redoStack.slice(0, -1),
-        hasUnsavedChanges: true,
+        hasUnsavedChanges: differsFromSaved(next, state.savedText),
         lastActionKey: null,
+        saveFeedback: null,
       };
     }),
 
@@ -874,6 +906,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   setLoadingState: (isLoading, progress = 0) =>
     set({ isLoadingCharacter: isLoading, loadingProgress: progress }),
   setErrorMessage: (msg) => set({ errorMessage: msg }),
+  setSaveFeedback: (msg) => set({ saveFeedback: msg }),
   setCapabilities: (capabilities) => set({ capabilities }),
   setRenderStats: (stats) =>
     set((state) => ({
@@ -892,15 +925,31 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     const sculpt = import.meta.env.DEV
       ? (await import('../mesh-sculpt/useSculptStore')).useSculptStore.getState().appliedByCharacter[savedConfig.characterId]
       : undefined;
-    const record = await saveCharacterRecord(savedConfig, sculpt);
+    let thumbnail: string | undefined;
+    try {
+      const { captureThumbnail } = await import('../runtime/capture');
+      thumbnail = await captureThumbnail();
+    } catch {
+      thumbnail = undefined;
+    }
+    const record = await saveCharacterRecord(savedConfig, sculpt, undefined, thumbnail);
     // Edits made while the save was in flight are still unsaved.
     if (get().config === savedConfig && useDocument.getState().byCharacter[savedConfig.characterId] === sections) {
-      set({ hasUnsavedChanges: false });
+      set({ hasUnsavedChanges: false, savedText: fileText(savedConfig) });
       await deleteDraftRecord(getTabDraftId());
     }
     await get().refreshSavedCharacters();
     return record;
   },
+
+  saveCharacterWithFeedback: () =>
+    saveWithFeedback({
+      saveCurrentCharacter: () => get().saveCurrentCharacter(),
+      setSaveFeedback: (msg) => set({ saveFeedback: msg }),
+      setErrorMessage: (msg) => set({ errorMessage: msg }),
+      getErrorMessage: () => get().errorMessage,
+      hasUnsavedChanges: () => get().hasUnsavedChanges,
+    }),
 
   openSavedCharacter: (record) => {
     if (record.config.body.assetId === 'body_male_alex') {
@@ -921,8 +970,10 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
       undoStack: [],
       redoStack: [],
       hasUnsavedChanges: false,
+      savedText: fileText(record.config),
       lastActionKey: null,
       errorMessage: null,
+      saveFeedback: null,
     });
   },
 

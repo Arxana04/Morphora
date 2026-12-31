@@ -5,17 +5,22 @@ import { copyGameCode, copyRuntimeCode, downloadGlb, downloadJson } from '../run
 import { savePicture, saveTurntable } from '../runtime/capture';
 import { libraryPose, wearExpression, playPoses, setPose } from '../runtime/posing';
 import { useCreatorStore, type CameraViewPreset } from '../store/useCreatorStore';
+import { formatRedoShortcut, formatShiftChord, formatShortcut } from '../runtime/shortcuts';
 import { CUSTOMIZATION_CATEGORIES, TOOLS } from './CategorySidebar';
 
 interface Command { group: string; name: string; also?: string; keys?: string; run: () => unknown }
 
-const SHORTCUTS: Array<[string, string]> = [
-  ['⌘K / Ctrl K', 'Search every tool and action'], ['⌘Z · ⇧⌘Z', 'Undo · redo'], ['⌘S', 'Save the character'],
-  ['1 · 3 · 7', 'Front · side · top view'], ['F', 'Fit the character in view'], ['P', 'Open Pose & rig'],
-  ['R · G', 'Rotate a joint · drag it'], ['K', 'Set an animation key'], ['Space', 'Play or pause'],
-  ['⇧← · ⇧→', 'Move focused key'], ['Home · End', 'Move key to start · end'], ['Delete', 'Delete focused key'],
-  ['Esc', 'Let go of the joint'], ['?', 'This list'],
-];
+function shortcutList(): Array<[string, string]> {
+  return [
+    [formatShortcut('K'), 'Search every tool and action'],
+    [`${formatShortcut('Z')} · ${formatRedoShortcut()}`, 'Undo · redo'],
+    [formatShortcut('S'), 'Save the character'],
+    ['1 · 3 · 7', 'Front · side · top view'], ['F', 'Fit the character in view'], ['P', 'Open Pose & rig'],
+    ['R · G', 'Rotate a joint · drag it'], ['K', 'Set an animation key'], ['Space', 'Play or pause'],
+    [`${formatShiftChord('←')} · ${formatShiftChord('→')}`, 'Move focused key'], ['Home · End', 'Move key to start · end'], ['Delete', 'Delete focused key'],
+    ['Esc', 'Let go of the joint'], ['?', 'This list'],
+  ];
+}
 
 function commands(actions: { save: () => void; openExport: () => void; openLibrary: () => void; openImport: () => void }): Command[] {
   const studio = useCreatorStore.getState(), v2 = isRiggedBody(studio.config.body.assetId);
@@ -24,9 +29,9 @@ function commands(actions: { save: () => void; openExport: () => void; openLibra
     ...TOOLS.filter((t) => (t.id !== 'pose' && t.id !== 'puppet') || v2).map((t) => ({ group: 'Go to', name: t.label, also: t.summary + (t.id === 'imageTo3d' ? ' photo image 3d reference' : t.id === 'puppet' ? ' live 2d vtuber avatar layers psd' : ' animate keyframe rig bones'), run: () => studio.setSelectedCategory(t.id) })),
     { group: 'Go to', name: 'AI assistant', also: 'mcp claude codex antigravity opencode', run: () => studio.setSelectedCategory('assistant') },
     ...CUSTOMIZATION_CATEGORIES.filter((c) => c.implemented || (v2 && ['hair', 'eyes', 'outfits', 'presets', 'footwear', 'accessories', 'animations'].includes(c.id))).map((c) => ({ group: 'Go to', name: c.label, also: c.summary, run: () => studio.setSelectedCategory(c.id) })),
-    { group: 'Character', name: 'Save', keys: '⌘S', run: actions.save },
-    { group: 'Character', name: 'Undo', keys: '⌘Z', run: studio.undo },
-    { group: 'Character', name: 'Redo', keys: '⇧⌘Z', run: studio.redo },
+    { group: 'Character', name: 'Save', keys: formatShortcut('S'), run: actions.save },
+    { group: 'Character', name: 'Undo', keys: formatShortcut('Z'), run: studio.undo },
+    { group: 'Character', name: 'Redo', keys: formatRedoShortcut(), run: studio.redo },
     { group: 'Character', name: 'Open a saved character', run: actions.openLibrary },
     { group: 'Character', name: 'Import a character', run: actions.openImport },
     { group: 'Export', name: 'Export GLB', also: 'game blender unity unreal godot download', run: downloadGlb },
@@ -75,7 +80,7 @@ export const StudioSearch: React.FC<Parameters<typeof commands>[0] & { mode: 'se
         <div className="p-4">
           <h2 className="mb-3 text-sm font-semibold">Keyboard shortcuts</h2>
           <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-xs">
-            {SHORTCUTS.map(([keys, what]) => <React.Fragment key={keys}><dt><kbd className="rounded border border-[var(--line)] bg-[var(--paper)] px-1.5 py-0.5 font-mono text-[11px]">{keys}</kbd></dt><dd className="text-[var(--muted)]">{what}</dd></React.Fragment>)}
+            {shortcutList().map(([keys, what]) => <React.Fragment key={keys}><dt><kbd className="rounded border border-[var(--line)] bg-[var(--paper)] px-1.5 py-0.5 font-mono text-[11px]">{keys}</kbd></dt><dd className="text-[var(--muted)]">{what}</dd></React.Fragment>)}
           </dl>
         </div>
       ) : (

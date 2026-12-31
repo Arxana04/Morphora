@@ -19,6 +19,8 @@
 <img src="https://img.shields.io/badge/three.js-r188-E040FB?style=for-the-badge" alt="three.js r188">
 <img src="https://img.shields.io/badge/TypeScript-strict-7C5CFF?style=for-the-badge" alt="TypeScript strict">
 <img src="https://img.shields.io/badge/MCP-ready-E040FB?style=for-the-badge" alt="MCP ready">
+<a href="https://m8ven.ai/mcp/arxana04/morphora?s=readme"><img src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fm8ven.ai%2Fbadge%2Fmcp%2Farxana04%2Fmorphora&amp;query=substring-before%28substring-after%28%2F%2A%2F%40aria-label%2C+%27%3A+%27%29%2C+%27+%C2%B7+%27%29&amp;label=M8ven+Score&amp;style=for-the-badge&amp;color=7C5CFF" alt="M8ven Score"></a>
+<!-- 6126db5 -->
 </p>
 
 <p>

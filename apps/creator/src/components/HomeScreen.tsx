@@ -11,6 +11,7 @@ import {
   loadLatestDraftForHome,
   savedSections,
   type DraftRecord,
+  type StudioRecord,
 } from '../storage/characterDb';
 
 interface HomeScreenProps {
@@ -147,13 +148,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onCreateNew, onAnimation
           <h2>Recent projects</h2>
           {saved.length === 0 ? (
             <p>Characters you save {inMacApp() ? 'on this Mac' : 'in this browser'} will appear here.</p>
-          ) : [...saved].sort((a,b) => +new Date(b.updatedAt) - +new Date(a.updatedAt)).slice(0, 4).map(rec => (
-            <button key={rec.id} onClick={() => open(rec)}>
-              <FolderOpen size={17} /> {rec.config.name}
-              <time>{new Date(rec.updatedAt).toLocaleDateString()}</time>
-              <ArrowUpRight size={16} />
-            </button>
-          ))}
+          ) : [...saved].sort((a,b) => +new Date(b.updatedAt) - +new Date(a.updatedAt)).slice(0, 4).map(rec => {
+            const thumbnail = (rec as StudioRecord).thumbnail;
+            return (
+              <button key={rec.id} onClick={() => open(rec)}>
+                {thumbnail ? (
+                  <img src={thumbnail} alt="" className="w-6 h-6 rounded object-cover shrink-0" />
+                ) : (
+                  <FolderOpen size={17} />
+                )}
+                {rec.config.name}
+                <time>{new Date(rec.updatedAt).toLocaleDateString()}</time>
+                <ArrowUpRight size={16} />
+              </button>
+            );
+          })}
         </section>
       </main>
     </div>
