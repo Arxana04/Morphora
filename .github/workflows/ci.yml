@@ -26,6 +26,8 @@ jobs:
         run: |
           npm install -g pnpm@12.29.0
           pnpm install --frozen-lockfile
+      - name: MCP package and isolated stdio launch
+        run: pnpm --filter @morphora/mcp test
       - name: Typecheck and unit tests
         run: pnpm check
       - name: Production build

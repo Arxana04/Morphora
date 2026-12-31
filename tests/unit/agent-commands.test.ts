@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CharacterConfigSchema } from '@character-studio/shared-types';
 import { COMMANDS, describeCommand, runCommand } from '../../apps/creator/src/agent/commands';
 import { useCreatorStore } from '../../apps/creator/src/store/useCreatorStore';
+import { createToolHandlers, TOOLS } from '../../packages/morphora-mcp/lib/mcp-server.mjs';
 import manifest from '../../assets/registry.json';
 
 const initial = useCreatorStore.getState();
@@ -12,6 +13,31 @@ describe('agent studio commands', () => {
     useCreatorStore.setState(initial, true);
     useCreatorStore.getState().createNewCharacter('male');
     useCreatorStore.setState({ hasEnteredStudio: true, isLoadingCharacter: false });
+  });
+
+  it('runs repeated MCP reads without editing the real character or history', async () => {
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify(manifest)));
+    try {
+      const tools = createToolHandlers({ client: {
+        command: (command, args) => runCommand(command, args ?? {}),
+        health: async () => ({ bridge: 'ready', url: null, browserConnected: true }),
+        upload: async () => { throw Error('Unexpected upload'); },
+      } });
+      await tools.morphora_update_character({ name: 'Mira' });
+      const snapshot = () => {
+        const { config, undoStack, redoStack, props, hasUnsavedChanges } = useCreatorStore.getState();
+        return structuredClone({ config, undoStack, redoStack, props, hasUnsavedChanges });
+      };
+      const before = snapshot();
+      expect(before.config.name).toBe('Mira');
+      for (const tool of TOOLS.filter(t => t.annotations?.readOnlyHint)) {
+        const invoke = tools[tool.name as keyof typeof tools];
+        expect(await invoke({})).toEqual(await invoke({}));
+        expect(snapshot()).toEqual(before);
+      }
+      await tools.morphora_history({ action: 'undo' });
+      expect(snapshot().config.name).not.toBe('Mira');
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it('applies a batch of edits as a single undo step', async () => {

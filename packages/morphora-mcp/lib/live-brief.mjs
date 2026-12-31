@@ -10,15 +10,22 @@ const key = /^[0-9a-f]{48}$/;
 const root = () => path.join(os.homedir(), '.morphora', 'live');
 export const briefTool = {
   name: 'morphora_live_brief',
-  description: 'Read the active 2D Live drawing brief and its optional reference path using the job ID from Morphora.',
+  description: 'Read the active 2D Live drawing brief and its optional reference path using the job ID from Morphora. Creates a receipt once per job.',
   inputSchema: { type: 'object', properties: { job: { type: 'string', description: '48-character job ID from Morphora' } },
     required: ['job'], additionalProperties: false },
-  annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+  annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false, openWorldHint: false },
 };
+
+function checkRoot(create = false) {
+  for (const dir of [path.dirname(root()), root()]) {
+    if (create) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    if (!fs.lstatSync(dir).isDirectory()) throw Error('Invalid Live job directory.');
+  }
+}
 
 export function createLiveJob() {
   const job = randomBytes(24).toString('hex'), folder = path.join(root(), job);
-  fs.mkdirSync(root(), { recursive: true, mode: 0o700 });
+  checkRoot(true);
   fs.mkdirSync(folder, { mode: 0o700 });
   return {
     job, folder,
@@ -35,6 +42,7 @@ export async function readLiveBrief({ job }) {
   if (typeof job !== 'string' || !key.test(job)) throw invalid;
   const dir = path.join(root(), job), file = path.join(dir, 'brief.json');
   try {
+    checkRoot();
     const folder = fs.lstatSync(dir);
     if (!folder.isDirectory()) throw invalid;
     const text = readLiveFile(file, 36_000, info => {

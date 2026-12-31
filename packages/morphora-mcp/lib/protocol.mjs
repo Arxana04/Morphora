@@ -34,4 +34,5 @@ export const STUDIO_COMMANDS = [
   'sheet_plan',
   'sheet_submit',
   'sheet_task',
+  'sheet_job',
 ];

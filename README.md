@@ -146,7 +146,7 @@ Open <http://localhost:5173>. The landing page is at `#/` and the studio at `#/s
 
 ## 🤖 Bring your AI
 
-Morphora ships an MCP server, [`packages/morphora-mcp`](packages/morphora-mcp), that controls the studio tab you have open.
+Morphora ships an MCP server, [`packages/morphora-mcp`](packages/morphora-mcp), that controls the studio tab you have open. See the [MCP privacy policy](https://arxana04.github.io/Morphora/mcp-privacy.html) and [local setup](packages/morphora-mcp/README.md).
 
 ```bash
 # Claude Code, from anywhere (inside this repo, .mcp.json already registers it)
@@ -159,6 +159,7 @@ Codex, Antigravity, OpenCode and other MCP clients use the same command; **From 
 
 | Tool | What it does |
 | :-- | :-- |
+| `morphora_capabilities` | Offline protocol versions, file limits and tool names |
 | `morphora_status`, `morphora_get_character`, `morphora_list_assets` | Read the studio state and what can be equipped |
 | `morphora_update_character` | Change body, morphs, height, skin, name and clothing as one undo step |
 | `morphora_screenshot` | Capture the viewport from any camera view so the AI can check its work |

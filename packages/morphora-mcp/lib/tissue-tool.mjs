@@ -4,9 +4,10 @@ export const TISSUE_REGIONS = ['chest', 'glutes', 'thighs', 'calves', 'abdomen']
 export const TISSUE_COMMAND = 'tissue_motion';
 export const TISSUE_TOOL = {
   name: 'morphora_tissue_motion',
+  annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false, idempotentHint: false },
   title: 'Soft-tissue motion',
   description:
-    'Turn soft-tissue motion on or off and set each body region. For adult characters only: the user must first confirm in the studio that the character is an adult, with a source. You cannot confirm it, and there is no override. If it is refused, tell the user the reason and stop. With no arguments it reports the current settings.',
+    'Turn soft-tissue motion on or off and set each body region. For adult characters only: the user must first confirm in the studio that the character is an adult, with a source. You cannot confirm it, and there is no override. If it is refused, tell the user the reason and stop. With no arguments it reports the current settings. Returns settings and access status. The studio may disable this feature.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
