@@ -16,6 +16,7 @@ for (const gender of ['male', 'female'] as const) test(`software outline scores 
   await expect(page.getByTestId('render-stats-bar')).toContainText('Bones 62', { timeout: 90_000 });
   const canvasHeight = () => page.evaluate(async (file) => (await import(/* @vite-ignore */ file)).getViewport().gl.domElement.height as number, '/src/agent/viewportHandle.ts');
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expect.poll(canvasHeight).toBeGreaterThan(0);
   const chrome = 900 - (await canvasHeight());
   for (const size of [768, 384]) {
     // The bars can settle taller than they were when chrome was measured, so keep
