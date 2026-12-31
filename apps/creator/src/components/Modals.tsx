@@ -1,6 +1,7 @@
 import { VrmExport } from '../avatars/VrmExport';
 import React, { useEffect, useRef, useState } from 'react';
 import { readCharacterJson } from '@character-studio/character-document';
+import { sanitizeDisplayText, SECURITY_LIMITS } from '@character-studio/shared-types';
 import { exportCharacterConfigJson } from '@character-studio/character-exporter';
 import {
   Check,
@@ -106,6 +107,7 @@ const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, onC
 
 export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const savedCharacters = useCreatorStore((s) => s.savedCharacters);
+  const savedCharactersStatus = useCreatorStore((s) => s.savedCharactersStatus);
   const refreshSavedCharacters = useCreatorStore((s) => s.refreshSavedCharacters);
   const openSavedCharacter = useCreatorStore((s) => s.openSavedCharacter);
   const renameSavedCharacter = useCreatorStore((s) => s.renameSavedCharacter);
@@ -115,6 +117,7 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const [confirmingId, setConfirmingId] = useState <string | null>(null);
   const [returnFocusId, setReturnFocusId] = useState<string | null>(null);
@@ -137,23 +140,48 @@ export const SavedLibraryModal: React.FC<{ onClose: () => void }> = ({ onClose }
     }
   }, [renamingId]);
 
+  /** Shows `failure` when the action fails; the next one that works clears it. */
+  const runAction = async (action: () => Promise<void>, failure: string): Promise<boolean> => {
+    try {
+      await action();
+      setActionError(null);
+      return true;
+    } catch {
+      setActionError(failure);
+      return false;
+    }
+  };
+
   const cancelRename = (id: string) => {
     restoreFocusId.current = id;
     setRenamingId(null);
+    setActionError(null);
   };
 
   const commitRename = async (id: string) => {
-    if (!renameText.trim()) return;
-    await renameSavedCharacter(id, renameText);
-    setRenamingId(null);
+    const name = sanitizeDisplayText(renameText);
+    if (!name) {
+      setActionError('Enter a name. The characters < and > are not allowed.');
+      return;
+    }
+    if (name.length > SECURITY_LIMITS.maxCharacterNameLength) {
+      setActionError(`Use a name of ${SECURITY_LIMITS.maxCharacterNameLength} characters or fewer.`);
+      return;
+    }
+    if (await runAction(() => renameSavedCharacter(id, name), 'Could not rename this character. Try again.')) {
+      setRenamingId(null);
+    }
   };
    const cancelDelete = (id: string) => {
       if (deletingIds.current.has(id)) return;
       setConfirmingId(null);
       setReturnFocusId(id);
+      setActionError(null);
     };
+// A deleted character leaves the list before the delete has finished. Escape then belongs to the dialog again.
+const questionShown = savedCharacters.some((rec) => rec.id === confirmingId);
 useEffect(() => {
-  if (!confirmingId) return;
+  if (!confirmingId || !questionShown) return;
   const onEscape = (e: KeyboardEvent) => {
     if (e.key !== 'Escape') return;
     e.preventDefault();
@@ -162,11 +190,14 @@ useEffect(() => {
   };
   window.addEventListener('keydown', onEscape, true);
   return () => window.removeEventListener('keydown', onEscape, true);
-}, [confirmingId]);
+}, [confirmingId, questionShown]);
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredCharacters = normalizedQuery
     ? savedCharacters.filter((rec) => rec.config.name.toLowerCase().includes(normalizedQuery))
     : savedCharacters;
+  const errorText =
+    actionError ??
+    (savedCharactersStatus === 'failed' ? 'Could not read your saved characters. Close this list and open it again.' : null);
 
   return (
     <ModalWrapper
@@ -175,8 +206,17 @@ useEffect(() => {
       onClose={onClose}
       onCancel={renamingId !== null ? () => cancelRename(renamingId) : undefined}
     >
+      {errorText && (
+        <div
+          role="alert"
+          data-testid="saved-library-error"
+          className="mb-3 rounded border border-red-500/40 bg-red-950/30 px-3 py-2 text-xs text-red-200"
+        >
+          {errorText}
+        </div>
+      )}
       {savedCharacters.length === 0 ? (
-        <div className="py-8 text-center text-xs text-[#A19CB5]">
+        savedCharactersStatus === 'ready' && <div className="py-8 text-center text-xs text-[#A19CB5]">
           No saved characters yet. Use <strong>Save</strong> in the top bar to store your current
           character locally in IndexedDB.
         </div>
@@ -281,13 +321,13 @@ useEffect(() => {
                         onClick={async () => {
                           deletingIds.current.add(rec.id);
                           setDeletingId(rec.id);
-                          try{
-                             await deleteSavedCharacter(rec.id);
-                             setConfirmingId((current) => (current === rec.id ? null : current));
-                          } finally{
-                            deletingIds.current.delete(rec.id);
-                            setDeletingId((current) => (current === rec.id ? null : current));
-                          }
+                          const deleted = await runAction(
+                            () => deleteSavedCharacter(rec.id),
+                            'Could not delete this character. Try again.',
+                          );
+                          if (deleted) setConfirmingId((current) => (current === rec.id ? null : current));
+                          deletingIds.current.delete(rec.id);
+                          setDeletingId((current) => (current === rec.id ? null : current));
                       }}
                         className="px-2 py-1 rounded text-[11px] text-red-400 hover:bg-[#2A2638] cursor-pointer"
                         >
@@ -340,7 +380,9 @@ useEffect(() => {
       type="button"
       title="Duplicate"
       aria-label={`Duplicate ${rec.config.name}`}
-      onClick={() => void duplicateSavedCharacter(rec.id)}
+      onClick={() =>
+        void runAction(() => duplicateSavedCharacter(rec.id), 'Could not duplicate this character. Try again.')
+      }
       className="p-1.5 rounded text-[#A19CB5] hover:text-[#F5F3FB] hover:bg-[#2A2638] cursor-pointer"
     >
       <Files className="w-3.5 h-3.5" />
