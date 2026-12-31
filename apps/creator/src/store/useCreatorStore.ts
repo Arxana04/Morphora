@@ -1104,6 +1104,8 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
 
   deleteSavedCharacter: async (id) => {
     await deleteCharacterRecord(id);
+    // The refresh keeps the old list when it fails, so the deleted character has to go first.
+    set((state) => ({ savedCharacters: state.savedCharacters.filter((record) => record.id !== id) }));
     await get().refreshSavedCharacters();
   },
 }));

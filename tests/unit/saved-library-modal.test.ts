@@ -141,4 +141,25 @@ describe('Saved Characters: failed actions', () => {
     expect(alertText()).toBeNull();
     expect(container.textContent).toContain(EMPTY);
   });
+
+  it('removes a deleted character even when the list cannot be read again', async () => {
+    vi.stubGlobal('indexedDB', {
+      open: () => {
+        const req: { error: Error; onerror: (() => void) | null } = { error: new Error('Database is damaged'), onerror: null };
+        queueMicrotask(() => req.onerror?.());
+        return req;
+      },
+    });
+    try {
+      await click('Delete Mira');
+      await click('Delete');
+      await vi.waitFor(() => expect(useCreatorStore.getState().savedCharactersStatus).toBe('failed'));
+      expect(names()).toEqual([]);
+      expect(container.querySelector('[data-testid^="saved-item-"]')).toBeNull();
+      expect(alertText()).toContain('Could not read your saved characters');
+      expect(container.textContent).not.toContain(EMPTY);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
