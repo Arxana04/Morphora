@@ -6,7 +6,7 @@ import type { resolveEyelids } from './eyelids.js';
 // at matching horizontal positions. The lower path runs from inside to outside.
 function contour(path: string, start: readonly number[], x: number) {
   let [px, py] = start as [number, number];
-  for (const [segment] of path.matchAll(/[MCQ][^MCQ]+/g)) {
+  for (const [segment] of path.matchAll(/[MLCQ][^MLCQ]+/g)) {
     const coords = segment.slice(1).trim().split(/\s+/).map(Number);
     const end = coords.at(-2)!;
     if (segment[0] !== 'M' && (x - px) * (x - end) <= 0) {
@@ -31,26 +31,36 @@ function contour(path: string, start: readonly number[], x: number) {
   return py;
 }
 
+// Original Alex V2 aperture. Keep both corners fixed to the painted portrait
+// when sampling the rest pose and the animated lids.
+const alexPortrait = {
+  id: 'composed',
+  upper: 'M194 313 L211 322 Q345 319 450 376',
+  lower: 'C411 448 222 452 194 313',
+};
+
 type Landmark = { x: number; upper: number; lower: number; seam: number };
 const cache = new Map<string, readonly Landmark[]>();
 
 /** Canonical UV0 space. FacePlan maps these local landmarks to each edited eye. */
 export function eyeContours(anya: boolean, composed: boolean, styleId?: string) {
-  const style = anya && [rubyDoll, pinkDoll].find((s) => s.id === styleId);
-  const key = style ? style.id : anya ? 'anya' : composed ? 'composed' : 'alex';
+  const style = anya
+    ? [rubyDoll, pinkDoll].find((s) => s.id === styleId)
+    : composed ? alexPortrait : undefined;
+  const key = style?.id ?? (anya ? 'anya' : 'alex');
   const cached = cache.get(key);
   if (cached) return cached;
   const coords = style ? style.upper.match(/\d+/g)!.map(Number) : undefined;
-  const start = coords?.[0] ?? (composed ? 199 : 216);
-  const end = coords?.at(-2) ?? (composed ? 450 : 446);
+  const start = coords?.[0] ?? 216;
+  const end = coords?.at(-2) ?? 446;
   const samples = Array.from({ length: 17 }, (_, i) => {
     const t = i / 16,
       arc = 4 * t * (1 - t),
       x = start + t * (end - start);
-    const outer = anya ? 315 : composed ? 368 : 327;
-    const chord = outer + ((composed ? 352 : 378) - outer) * t;
-    let upper = chord - arc * (anya ? 69 : composed ? 46 : 42);
-    let lower = chord + arc * (anya ? 98 : composed ? 51 : 76);
+    const outer = anya ? 315 : 327;
+    const chord = outer + (378 - outer) * t;
+    let upper = chord - arc * (anya ? 69 : 42);
+    let lower = chord + arc * (anya ? 98 : 76);
     if (style && coords) {
       upper = contour(style.upper, coords, x);
       lower = i === 0 || i === 16 ? upper : contour(style.lower, coords.slice(-2), x);
