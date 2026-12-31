@@ -66,6 +66,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   const setShowStats = useCreatorStore((s) => s.setShowStats);
   const setGridColor = useCreatorStore((s) => s.setGridColor);
   const setShowGrid = useCreatorStore((s) => s.setShowGrid);
+  const resetStudioPreferences = useCreatorStore((s) => s.resetStudioPreferences);
 
   // The name being typed stays here until it is kept, so the store's cleanup does not remove a
   // space before the next letter arrives. null means the box shows the saved name.
@@ -449,6 +450,17 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="pt-2 border-t border-[#2A2638]">
+              <button
+                type="button"
+                data-testid="settings-reset"
+                onClick={resetStudioPreferences}
+                className="w-full py-1.5 rounded-lg border border-[#2A2638] bg-[#07060b] text-[11px] font-medium text-[#F5F3FB] hover:border-[#7C5CFF] hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7C5CFF] cursor-pointer transition-colors"
+              >
+                Reset
+              </button>
             </div>
 
             {import.meta.env.DEV && onToggleDevAnatomy && (

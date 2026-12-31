@@ -35,13 +35,15 @@ import { playPoses, savedPose, setPose, usePosing } from './runtime/posing';
 import { TopNavBar } from './components/TopNavBar';
 import { Viewport3D } from './components/Viewport3D';
 import { useCreatorStore } from './store/useCreatorStore';
+import {
+  LEFT_PANEL_MAX as LEFT_MAX,
+  LEFT_PANEL_MIN as LEFT_MIN,
+  RIGHT_PANEL_MAX as RIGHT_MAX,
+  RIGHT_PANEL_MIN as RIGHT_MIN,
+} from './storage/studioPreferences';
 import { isRedoShortcut } from './runtime/shortcuts';
 import { useMotion } from './runtime/alexMotion';
 
-const LEFT_MIN = 170;
-const LEFT_MAX = 320;
-const RIGHT_MIN = 270;
-const RIGHT_MAX = 440;
 const RESIZE_STEP = 10;
 
 type DevSection = 'anatomy' | 'sculpt' | 'skeleton' | 'weights' | 'measurements' | 'clothing' | 'animation';
@@ -50,8 +52,10 @@ type DevSection = 'anatomy' | 'sculpt' | 'skeleton' | 'weights' | 'measurements'
 const Studio: React.FC = () => {
   const phase=usePresence();
   const holding=phase==='CHARACTER_SELECTED'||phase==='STUDIO_TRANSITION';
-  const [leftWidth, setLeftWidth] = useState(210);
-  const [rightWidth, setRightWidth] = useState(320);
+  const leftWidth = useCreatorStore((s) => s.leftWidth);
+  const rightWidth = useCreatorStore((s) => s.rightWidth);
+  const setLeftWidth = useCreatorStore((s) => s.setLeftWidth);
+  const setRightWidth = useCreatorStore((s) => s.setRightWidth);
   const [modal, setModal] = useState<'library' | 'import' | 'export' | 'workshop' | 'live' | null>(() => location.hash === '#/studio/live' ? 'live' : null);
   const replaceFrom = (from: 'library' | 'import') => leaving(() => setModal(from));
   const [search, setSearch] = useState<'search' | 'keys' | null>(null);
@@ -349,6 +353,7 @@ const Studio: React.FC = () => {
     const min = isLeft ? LEFT_MIN : RIGHT_MIN;
     const max = isLeft ? LEFT_MAX : RIGHT_MAX;
     const setter = isLeft ? setLeftWidth : setRightWidth;
+    const current = isLeft ? useCreatorStore.getState().leftWidth : useCreatorStore.getState().rightWidth;
     const delta =
       e.key === 'ArrowRight'
         ? isLeft ? RESIZE_STEP : -RESIZE_STEP
@@ -357,7 +362,7 @@ const Studio: React.FC = () => {
           : 0;
     if (delta) {
       e.preventDefault();
-      setter((w) => Math.min(max, Math.max(min, w + delta)));
+      setter(Math.min(max, Math.max(min, current + delta)));
     } else if (e.key === 'Home') {
       e.preventDefault();
       setter(min);
