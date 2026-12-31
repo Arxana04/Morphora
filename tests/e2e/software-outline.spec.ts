@@ -15,9 +15,23 @@ for (const gender of ['male', 'female'] as const) test(`software outline scores 
   await page.getByTestId(`choose-archetype-${gender}`).click();
   await expect(page.getByTestId('render-stats-bar')).toContainText('Bones 62', { timeout: 90_000 });
   const canvasHeight = () => page.evaluate(async (file) => (await import(/* @vite-ignore */ file)).getViewport().gl.domElement.height as number, '/src/agent/viewportHandle.ts');
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const chrome = 900 - (await canvasHeight());
   for (const size of [768, 384]) {
-    await page.setViewportSize({ width: 1600, height: size + chrome });
+    // The bars can settle taller than they were when chrome was measured, so keep
+    // correcting the viewport from the canvas height at each size until it lands
+    // exactly on the picture size instead of trusting that first measurement.
+    let viewportHeight = size + chrome;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await page.setViewportSize({ width: 1600, height: viewportHeight });
+      await page.evaluate(async () => {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      });
+      const actual = await canvasHeight();
+      if (actual === size) break;
+      viewportHeight += size - actual;
+    }
     await expect.poll(canvasHeight).toBe(size);
     const { rows, timing, coarse } = await page.evaluate(async ({ size, timed }) => {
       const load = (file: string) => import(/* @vite-ignore */ file);
@@ -100,3 +114,4 @@ for (const gender of ['male', 'female'] as const) test(`software outline scores 
     }
   }
 });
+  
