@@ -6,6 +6,7 @@ import { couldBeSkin, type FaceFrame, type Foreground } from './regions';
 /** Matches the planned `appearance.outfitDesign`. Numbers run 0 to 1. */
 export interface OutfitDesign {
   version: 1;
+  equipment?:import('@character-studio/shared-types').EquipmentDesign[];
   top?: {
     kind: 'jacket' | 'shirt' | 'coat';
     color: string;
@@ -19,9 +20,14 @@ export interface OutfitDesign {
     /** Width of an open front. */
     opening?: number;
     sashColor?: string;
+    bandHeight?:number;
     sashTail?: number;
     flare?: number;
     underlayer?: 'shirt' | 'none';
+    innerColor?:string;
+    outerOff?: boolean;
+    innerCrop?:number;
+    sleeveVolume?:number;
     armband?: { side: 'left' | 'right'; color: string };
     collarColor?: string;
     cuffColor?: string;
@@ -32,6 +38,7 @@ export interface OutfitDesign {
 }
 
 export interface OutfitReading {
+  sheet?:import('./sheetClothing').SheetEvidence;
   design: OutfitDesign;
   /** Fields measured in the image, such as "top.color". Everything else is a default. */
   measured: string[];
@@ -306,12 +313,14 @@ export function readOutfit(lab: Float32Array, fg: Foreground, hair: Uint8Array, 
       length,
       fit: 0.5,
       closure: open ? 'open' : 'hidden',
+      ...(open && distance(main,side!,0.6)>16 ? {underlayer:'shirt' as const,innerColor:labToHex(main)} : {}),
     };
     measured.push('top.color', 'top.collar', 'top.collarHeight', 'top.kind');
     if (topColors[1]) measured.push('top.accentColor');
     if (armsSeen || cut !== null) measured.push('top.sleeve');
     if (hem) measured.push('top.length');
     if (open) measured.push('top.closure');
+    if(design.top.innerColor) measured.push('top.innerColor');
 
     // A collar in its own color sits between the chin and the chest.
     // Fold highlights belong to the main cloth, a strongly different second color may be the collar itself.

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { HairDesign } from './hair.ts';
+import { hairDesignSchema, type HairDesign } from './hair.ts';
 
 const hexColorSchema = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
 export const vec3TupleSchema = z.tuple([
@@ -49,13 +49,15 @@ export const scalpDefinitionSchema = z.object({
 export type ScalpDefinition = z.infer<typeof scalpDefinitionSchema>;
 
 export const hairlineKinds = [
-  'straight', 'rounded', 'widowsPeak', 'receding', 'irregular', 'undercut', 'asymmetric', 'custom',
+  'angular', 'mShaped', 'straight', 'rounded', 'widowsPeak', 'receding', 'irregular', 'undercut', 'asymmetric', 'custom',
 ] as const;
 export const hairlineStopSchema = z.tuple([
   z.number().finite().min(0).max(180),
   z.number().finite().min(-75).max(80),
 ]);
 export const hairlineDefinitionSchema = z.object({
+  sharpness:z.number().min(0).max(1).optional(),
+  irregularity:z.number().min(0).max(4).optional(),
   kind: z.enum(hairlineKinds).default('rounded'),
   /** Symmetric stops [absAzDeg, elDeg] ordered from 0 (front) to 180 (nape). */
   stops: z.array(hairlineStopSchema).min(2).max(24).optional(),
@@ -280,7 +282,59 @@ export const hairFittingDefinitionSchema = z.object({
 });
 export type HairFittingDefinition = z.infer<typeof hairFittingDefinitionSchema>;
 
+// Persist the declarative plan alongside its authoritative editable geometry.
+// Storing a second copy of the blueprint would make edits ambiguous on reload.
+export const constructionSchema = z.object({
+  schemaVersion:z.literal(1),
+  family:z.enum(['shortLayered','shortSpiky','longStraight','layeredLong','wolfcut','windswept','wavyCurly','halfTied','fullPonytail','twinTails','braid','bun','asymmetric','custom']),
+  canonicalSources:z.object({structure:z.string(),artistic:z.string()}),
+  identity:z.object({
+    crownOrigin:z.object({azDeg:z.number().finite(),elDeg:z.number().min(20).max(90)}),
+    partingOffset:z.number().finite(),density:z.enum(['low','moderate','high']),relativeLength:z.number().finite(),silhouette:z.string(),
+  }),
+  recipes:z.array(z.object({region:z.string(),source:z.string(),revision:z.string(),sha256:z.string().length(64)})).max(64),
+  evidence:z.object({
+    sourceViews:z.array(z.string()),observedFeatures:z.array(z.string()),inferredFeatures:z.array(z.string()),
+    confidence:z.number().min(0).max(1),ambiguities:z.array(z.string()),
+  }),
+  observations:z.array(z.object({
+    view:z.enum(['front','back','left','right','left45','right45']),
+    ambiguousTie:z.boolean().optional(),tieLocation:z.object({count:z.union([z.literal(1),z.literal(2)]).optional(),azDeg:z.number(),elDeg:z.number(),compact:z.boolean()}).optional(),
+    crownOrigin:z.object({azDeg:z.number(),elDeg:z.number()}).optional(),
+    onHead:z.boolean().optional(),
+    shape:z.object({
+      crown:z.number(),reach:z.number(),jagged:z.number(),area:z.number(),overSkin:z.number(),
+      skinBoundary:z.array(z.number().nullable()).length(33).optional(),
+      fringe:z.array(z.number().nullable()).max(64),drop:z.tuple([z.number(),z.number()]),
+      tails:z.tuple([z.boolean(),z.boolean()]),lowTails:z.boolean(),tail:z.object({tie:z.number(),length:z.number()}).optional(),
+    }).optional(),
+    panel:z.object({x:z.number(),y:z.number(),width:z.number(),height:z.number()}).optional(),
+    cropped:z.boolean().optional(),recognized:hairDesignSchema.optional(),
+    goggles:z.object({x:z.number().min(-1).max(1),y:z.number().min(-2).max(0),roll:z.number().finite()}).optional(),
+    confidence:z.number().min(0).max(1),source:z.string().optional(),
+    outline:z.array(z.tuple([z.number().finite(),z.number().finite()])).max(128),
+    measurements:z.record(z.string(),z.number().finite()),
+    mask:z.string().regex(/^[a-f0-9]{2304}$/).optional(),
+  })).max(6),
+  operations:z.array(z.object({
+    op:z.enum(['defineHairline','establishScalpCoverage','placeRegion','constructBundle','applyColorGradient','validateCoverage']),
+    regionId:z.string().optional(),
+    params:z.record(z.string(),z.union([z.string(),z.boolean(),z.number().finite(),z.array(z.number().finite())])),
+  })).min(1).max(128),
+});
+
 export const universalHairDesignSchema = z.object({
+  referenceLine:hairlineDefinitionSchema.optional(),
+  cropFit:z.object({sourceCount:z.number().int().min(0).max(512).optional(),lift:z.number().min(.005).max(.05),width:z.number().min(.5).max(1.5)}).optional(),
+  construction:constructionSchema.optional(),
+  transfer:z.object({
+    source:hairDesignSchema,
+    rest:z.array(z.object({points:z.array(vec3TupleSchema).min(2).max(8),width:z.number().positive(),anchor:z.number().min(0).max(1).optional()})).max(512),
+  }).optional(),
+  comparison:z.object({
+    selected:z.string(),space:z.enum(['bind projection','mounted projection','studio']),
+    candidates:z.array(z.object({name:z.string(),error:z.number(),views:z.record(z.string(),z.number()),boundary:z.record(z.string(),z.number()).optional(),reason:z.string().optional()})).max(64),
+  }).optional(),
   version: z.literal(2),
   id: z.string().min(1).max(80),
   label: z.string().min(1).max(80).optional(),
@@ -290,6 +344,12 @@ export const universalHairDesignSchema = z.object({
   renderScalpCap: z.boolean().default(true),
   scalpCapOffset: z.number().finite().min(-0.005).max(0.03).default(0.004),
   /** Whether to generate a smooth mass body shell covering the cranium down to hairline. */
+  reconstruction: z.object({
+    solver:z.literal(3), views:z.array(z.string()).max(6), resolution:z.number().int().min(16).max(128),
+    source:z.array(z.string()).max(6), verified:z.literal(false),
+    scores:z.array(z.number().min(0).max(1)).max(6).optional(),
+  }).optional(),
+  renderCrownTufts: z.boolean().optional(),
   renderCrownMass: z.boolean().default(true),
   crownMassThickness: z.number().finite().min(0.002).max(0.035).default(0.011),
   scalp: scalpDefinitionSchema.default({}),
@@ -298,11 +358,11 @@ export const universalHairDesignSchema = z.object({
   regions: z.array(hairRegionSchema).max(24).default([]),
   masses: z.array(hairMassSchema).max(24).default([]),
   bundles: z.array(hairBundleSchema).max(12).default([]),
-  locks: z.array(hairLockDefinitionSchema).max(240).default([]),
+  locks: z.array(hairLockDefinitionSchema).max(512).default([]),
   material: hairMaterialDefinitionSchema.default({}),
   animation: hairAnimationDefinitionSchema.default({}),
   fitting: hairFittingDefinitionSchema.default({}),
-});
+}).refine(d=>d.transfer ? !d.bundles.length && !d.regions.length : d.locks.length<=240,'Invalid lock budget or duplicate procedural layers');
 export type UniversalHairDesign = z.infer<typeof universalHairDesignSchema>;
 
 export function validateUniversalHairDesign(raw: unknown): UniversalHairDesign {

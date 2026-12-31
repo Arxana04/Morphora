@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as T from 'three';
 import {
-  HairField,
+  HairField, hairCatalog, reconstructHairFromViews, regeneratePhotoHair, planForDesign,
   planHairConstruction,
   validateHairConstructionPlan,
   executeHairConstructionPlan,
@@ -111,4 +111,22 @@ describe('Intelligent Hair Construction Planner (HCP V1)', () => {
     expect(validateHairConstructionPlan(res.bestPlan).valid).toBe(true);
     res.bestBuild.geometry.dispose();
   });
+});
+
+it('persists regional evidence, regenerates native locks and leaves catalog entries unchanged',()=>{
+  const before=JSON.stringify(hairCatalog);
+  const mask96=new Uint8Array(9216);
+  mask96.fill(1,410,2480);
+  const silhouettePoints=Array.from({length:35},(_,i):[number,number]=>[(i-17)/16,Math.abs(i-17)>10?0.6:-0.15]);
+  const initial=reconstructHairFromViews([{view:'front',confidence:0.86,mask96,silhouettePoints,jagged:0.14}],{id:'test',plan:true}).blueprint;
+  const saved=importHairBlueprint(exportHairBlueprint(planForDesign(initial))).blueprint;
+  expect(saved).toEqual(JSON.parse(JSON.stringify(initial)));
+  const next=regeneratePhotoHair(saved,'second');
+  expect(next.construction?.family).toBe('shortSpiky');
+  expect(next.construction?.observations[0]?.mask).toBe(initial.construction?.observations[0]?.mask);
+  expect(next.id).toBe('second');
+  expect(next.seed).not.toBe(initial.seed);
+  expect(next.material).toEqual(saved.material);
+  expect(next.locks.some(l=>l.regionId==='nape')).toBe(true);
+  expect(JSON.stringify(hairCatalog)).toBe(before);
 });

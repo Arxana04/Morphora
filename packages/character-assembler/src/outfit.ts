@@ -8,7 +8,9 @@ const NAMES: Record<OutfitPiece, string> = { top: 'DesignedTop', bottom: 'Design
 /** Which meshes a design needs. While this stays the same, edits happen in place. */
 export function outfitSignature(design: OutfitDesign | undefined): string {
   if (!design) return '';
-  return PIECES.filter((piece) => design[piece]).join('+') + (design.top && hasHardware(design.top) ? '+hardware' : '');
+  const t=design.top;
+  const layered=t?.innerColor && t.underlayer!=='none' && (t.closure==='open'||t.closure==='wrap');
+  return (layered?(t.outerOff?'innerOnly+':'inner+'):'')+PIECES.filter((piece) => design[piece]).join('+') + (t?.sashColor&&t.bandHeight!==undefined?'+sash':'') + (design.top && hasHardware(design.top) ? '+hardware' : '');
 }
 
 /** Generated clothing worn by one mounted body. Shares the body's skeleton and shape sliders. */
@@ -51,7 +53,10 @@ export class DesignedOutfit {
       const made = built.pieces[piece];
       if (!made) continue;
       for (const face of made.covers) this.covers.push(face);
-      this.put(NAMES[piece], piece, made.cloth, piece === 'shoes' ? 'mat_outfit_design_leather' : `mat_outfit_design_${piece}_accessory`);
+      if(made.sash)this.put('DesignedSash',piece,made.sash,'mat_outfit_design_sash');
+      if(made.inner) this.put('DesignedTopL1',piece,made.inner,'mat_outfit_design_top_accessory');
+      const innerOnly=piece==='top' && outfitSignature(design).startsWith('innerOnly+');
+      this.put(innerOnly?'DesignedTopL1':NAMES[piece], piece, made.cloth, piece === 'shoes' ? 'mat_outfit_design_leather' : `mat_outfit_design_${piece}_accessory`);
       if (made.hardware) this.put('DesignedTopHardware', piece, made.hardware, 'mat_outfit_design_button');
     }
   }
@@ -72,7 +77,8 @@ export class DesignedOutfit {
 
   collarMeshes(): T.SkinnedMesh[] {
     const top = this.meshes.get(NAMES.top);
-    return top ? [top] : [];
+    const inner=this.meshes.get('DesignedTopL1');
+    return top ? [top] : inner?[inner]:[];
   }
 
   private put(name: string, piece: OutfitPiece, geometry: T.BufferGeometry, material: string) {

@@ -14,6 +14,8 @@ export interface HairShape {
   jagged: number;
   /** Lower edge of the fringe above the eyes, left to right. Null where the forehead is open to the hairline. */
   fringe: (number | null)[];
+  /** Visible skin contact only, left to right, in face units. */
+  skinBoundary?: (number|null)[];
   /** Share of the fringe that ends on skin. Low when a headband, hat or glasses sit there. */
   overSkin: number;
   /** Hair on each side hangs away from the head with a gap, as tails do. */
@@ -60,6 +62,17 @@ export function measureHair(mask: Uint8Array, w: number, h: number, face: FaceFr
     if (rays[i] && around.length > 6) bumps.push(Math.abs(rays[i]! - around.reduce((s, r) => s + r, 0) / around.length));
   }
 
+  const skinBoundary=Array.from({length:33},(_,i)=>{
+    const u=(i-16)*.05;
+    for(let v=.08;v<1.06;v+=.015){
+      if(!at(u,-v)||!at(u,-v-.055))continue;
+      const p=fromHead(face,u,-v+.085);
+      const x=Math.round(p.x),y=Math.round(p.y);
+      if(x<0||x>=w||y<0||y>=h||!couldBeSkin(labAt(lab,y*w+x)))return null;
+      return Math.round(v*1000)/1000;
+    }
+    return null;
+  });
   const fringe: (number | null)[] = [];
   let onSkin = 0, edges = 0;
   for (let k = 0; k < FRINGE_COLUMNS; k++) {
@@ -109,6 +122,7 @@ export function measureHair(mask: Uint8Array, w: number, h: number, face: FaceFr
     reach: (percentile(sides[0], 0.95) + percentile(sides[1], 0.95)) / 2,
     drop,
     jagged: bumps.length ? bumps.reduce((s, b) => s + b, 0) / bumps.length : 0,
+    ...(skinBoundary.some(v=>v!==null)?{skinBoundary}:{}),
     fringe,
     overSkin: edges > 4 ? onSkin / edges : 1,
     tails: [gap(-1), gap(1)],

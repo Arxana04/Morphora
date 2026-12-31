@@ -40,6 +40,8 @@ const { clamp, lerp, smoothstep } = T.MathUtils;
 const RAD = Math.PI / 180;
 
 const HAIRLINE_PRESETS: Record<string, [number, number][]> = {
+  angular:[[0,32],[30,33],[46,35],[56,12],[68,5],[82,10],[112,-4],[146,-33],[180,-41]],
+  mShaped:[[0,25],[25,38],[43,32],[58,13],[80,8],[112,-6],[146,-36],[180,-46]],
   straight: [[0, 32], [42, 32], [65, 18], [86, 4], [110, -8], [142, -38], [180, -46]],
   rounded: [[0, 31], [38, 30], [62, 17], [84, 4], [108, -6], [140, -38], [180, -48]],
   widowsPeak: [[0, 20], [16, 28], [38, 31], [62, 18], [84, 4], [108, -6], [140, -38], [180, -48]],
@@ -65,7 +67,7 @@ export function evaluateHairline(def: HairlineDefinition, azRad: number): number
       const [x0, y0] = stops[i - 1]!;
       const [x1, y1] = stops[i]!;
       if (absDeg <= x1) {
-        elDeg = lerp(y0, y1, smoothstep(absDeg, x0, x1));
+        elDeg = lerp(y0,y1,lerp(smoothstep(absDeg,x0,x1),(absDeg-x0)/Math.max(.001,x1-x0),def.sharpness??0));
         break;
       }
     }
@@ -77,6 +79,7 @@ export function evaluateHairline(def: HairlineDefinition, azRad: number): number
       elDeg += delta * (1 - smoothstep(d, 0, 36));
     }
   }
+  elDeg+=(def.irregularity??0)*Math.sin(azRad*13)*Math.cos(azRad*7);
   return clamp((elDeg + (def.elevationOffsetDeg ?? 0)) * RAD, -75 * RAD, 82 * RAD);
 }
 
@@ -184,4 +187,29 @@ export function evaluateGrowthTangent(
   }
 
   return projectToTangent(tangent, normal);
+}
+
+/** Invert the eye-relative frontal projection, keeping occluded samples unknown. */
+export function traceHairline(samples:readonly (number|null)[]):HairlineDefinition|undefined{
+  const median=(a:number[])=>a.sort((x,y)=>x-y)[a.length>>1];
+  const at=(i:number)=>median(samples.slice(Math.max(0,i-1),i+2).filter((x):x is number=>x!==null));
+  const middle=samples.slice(7,26).filter((x):x is number=>x!==null);
+  if(samples.length!==33||middle.length<12||middle.filter(x=>x<.39).length>3)return;
+  const mid=median([...middle])!;
+  const level=(i:number)=>Math.asin(clamp(((at(i)??mid)-.21)/.96,.1,.88))/RAD;
+  const center=level(16),shoulder=(level(8)+level(24))/2;
+  const corners=[-1,1].map(sign=>{
+    for(let j=9;j<=16;j++){
+      const low=at(16+j*sign);
+      if(low!=null&&low<mid-.16)return j;
+    }
+    return null;
+  });
+  const edge=clamp(Math.asin(clamp(((corners[0]??13)+(corners[1]??13))*.025/.8,0,.9))/RAD,39,60);
+  const difference=(level(24)-level(8))/2;
+  const kind=Math.abs(difference)>5?'asymmetric':shoulder-center>10?'widowsPeak':
+    corners.some(c=>c!==null)||Math.abs(shoulder-center)<4?'angular':'rounded';
+  return {kind,elevationOffsetDeg:0,sharpness:.8,irregularity:.65,
+    stops:[[0,center-Math.max(0,shoulder-center)],[13,shoulder],[edge-10,shoulder+1],[edge-4,7],[66,-19],[81,-6],[105,-9],[137,-31],[180,-42]],
+    asymmetry:[[-39,-difference],[39,difference]]};
 }

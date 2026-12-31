@@ -1,3 +1,4 @@
+import {ClothingAssets} from './ClothingAssets';
 import React from 'react';
 import {
   bottomKinds, editOutfitDesign, restyleOutfitPiece, shoeKinds, topClosures, topCollars, topKinds,
@@ -72,6 +73,15 @@ function shown(piece: OutfitPiece, key: string, worn: Record<string, unknown>): 
 export const OutfitDesigner: React.FC = () => {
   const design = useCreatorStore((s) => s.config.appearance.outfitDesign);
   const setDesign = useCreatorStore((s) => s.setOutfitDesign);
+  const remove=(piece:OutfitPiece)=>{
+    const {config,patchCharacter}=useCreatorStore.getState();
+    const slot={top:'upperClothing',bottom:'lowerClothing',shoes:'footwear'}[piece];
+    const appearance={...config.appearance};
+    const next=editOutfitDesign(design,{[piece]:null});
+    if(next) appearance.outfitDesign=next;
+    else delete appearance.outfitDesign;
+    patchCharacter('remove:'+piece,{appearance,slots:{[slot]:null}});
+  };
   // The time keeps quick separate edits as separate undo steps.
   const change = (piece: OutfitPiece, value: object | null) =>
     setDesign(editOutfitDesign(design, { [piece]: value }), piece + ':' + Date.now());
@@ -79,6 +89,7 @@ export const OutfitDesigner: React.FC = () => {
   return (
     <section aria-label="Design your own clothing" className="mt-4 border-t border-[#2A2638] pt-3">
       <h3 className="mb-1 font-semibold uppercase tracking-wide text-[#A19CB5]">Design your own</h3>
+      <ClothingAssets/>
       {(Object.keys(controls) as OutfitPiece[]).map((piece) => {
         const { title, kinds, colors, extras, choices, sliders } = controls[piece];
         const worn = design?.[piece] as (Record<string, string | number | undefined> & { kind: string }) | undefined;
@@ -89,6 +100,7 @@ export const OutfitDesigner: React.FC = () => {
             <div className="clear-both flex flex-wrap gap-1.5">
               <button type="button" data-testid={id + '-wardrobe'} aria-pressed={!worn} className={chip}
                 onClick={() => worn && change(piece, null)}>From wardrobe</button>
+              {worn && <button type="button" className={chip} data-testid={id+'-remove'} onClick={()=>remove(piece)}>Remove {title.toLowerCase()}</button>}
               {kinds.map((kind) => (
                 <button key={kind} type="button" data-testid={`${id}-${kind}`} aria-pressed={worn?.kind === kind} className={chip}
                   onClick={() => worn?.kind !== kind && change(piece, restyleOutfitPiece(piece, kind, design?.[piece] as OutfitDesign[typeof piece]))}>
@@ -128,10 +140,20 @@ export const OutfitDesigner: React.FC = () => {
                 {piece === 'top' && (worn.closure === 'open' || worn.closure === 'wrap') && (
                   <label className="flex h-7 cursor-pointer items-center gap-2 text-[11px]">
                     <input type="checkbox" data-testid="outfit-top-underlayer" checked={worn.underlayer !== 'none'} className="accent-violet-400"
-                      onChange={(e) => change(piece, { underlayer: e.target.checked ? null : 'none' })} />
+                      onChange={(e) => change(piece, { underlayer: e.target.checked ? null : 'none',outerOff:null })} />
                     Shirt underneath
                   </label>
                 )}
+                {piece==='top' && design?.top?.innerColor && ['open','wrap'].includes(design.top.closure) &&
+                  <div className="space-y-1 text-[11px]">
+                    <label className="flex items-center gap-2">L1 shirt
+                      <input aria-label="L1 shirt color" type="color" value={design.top.innerColor} onChange={e=>change('top',{innerColor:e.target.value})}/>
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" checked={!design.top.outerOff} disabled={design.top.underlayer==='none'}
+                        onChange={e=>change('top',{outerOff:!e.target.checked})}/> L2 outer garment
+                    </label>
+                  </div>}
                 {piece === 'shoes' && worn.kind === 'boots' && (
                   <label className="flex h-7 cursor-pointer items-center gap-2 text-[11px]">
                     <input type="checkbox" data-testid="outfit-shoes-laces" checked={design?.shoes?.laces !== false} className="accent-violet-400"

@@ -1,3 +1,4 @@
+import {sheetEyes,traceLowerFace} from '../../apps/creator/src/photo/headSheet';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { drawnDifference, drawnFrame, readDrawn } from '../../apps/creator/src/photo/align/drawn';
 import { chinHints, depthEdge, inkEdge, jawDifference, readJaw } from '../../apps/creator/src/photo/align/jaw';
@@ -8,7 +9,7 @@ import { connectAppearance, faceDesignFrom, hairDesignFrom, hairPigment, patchFr
 import { distance, hexToLab, labToHex } from '../../apps/creator/src/photo/color';
 import { faceDifference, hairError, hairGrid, overlap } from '../../apps/creator/src/photo/compare';
 import { descend } from '../../apps/creator/src/photo/search';
-import { applyCharacter } from '../../apps/creator/src/photo/photoCharacter';
+import { applyCharacter, applyPortraitContour } from '../../apps/creator/src/photo/photoCharacter';
 import { photoProblem, sizeProblem } from '../../apps/creator/src/photo/readPhoto';
 import { faceScore } from '../../apps/creator/src/photo/regions';
 import { toLab } from '../../apps/creator/src/photo/color';
@@ -274,6 +275,14 @@ describe('from measurements to a character', () => {
     expect(labToHex(hexToLab('#3A62B8'))).toBe('#3A62B8');
   });
 
+  it('updates only the selected native design', () => {
+    const patch = patchFrom(analyze(), 'male');
+    const { appearance, applied } = connectAppearance({ skinTone: '#FFFFFF' }, patch,
+      new Set(['skinTone', 'look', 'faceDesign', 'outfitDesign']));
+    expect(applied).toEqual(['Hair']);
+    expect(appearance).toEqual({ skinTone: '#FFFFFF', hairDesign: expect.any(Object) });
+  });
+
   it('applies fields the schema has and names the ones it lacks', () => {
     const { appearance, applied, unavailable } = connectAppearance({ skinTone: '#FFFFFF', alexEyes: 'composed' }, patchFrom(analyze(), 'male'));
     expect(appearance.alexEyes).toBe('composed');
@@ -409,5 +418,92 @@ describe('drawn faces', () => {
     expect(drawnDifference(goal, near)).toBeLessThan(drawnDifference(goal, far));
     const hidden = read(dark, (_, y) => y < 135);
     expect(drawnDifference(goal, hidden)).toBeLessThan(0.3 * drawnDifference(goal, far));
+  });
+});
+
+it('reads paired narrow eyes from a sheet without applying a one-eye guess',()=>{
+  const data=new Uint8ClampedArray(200*200*4);
+  const box={x:0,y:0,width:200,height:200};
+  const image={...box,data};
+  const draw=(cx:number)=>{
+    for(let x=-14;x<=14;x++){
+      for(let y=100;y<108;y++){
+        const value=Math.abs(x)<=3&&y<105?20:240;
+        data.set([value,value,value,255],4*(200*y+cx+x));
+      }
+    }
+  };
+  for(let i=0;i<data.length;i+=4)data.set([242,184,145,255],i);
+  draw(70);
+  expect(sheetEyes(image,box)).toBeUndefined();
+  draw(130);
+  const measured=sheetEyes(image,box);
+  expect(measured?.irisSize).toBeLessThan(0);
+  expect(measured?.eyeOpen).toBeLessThan(0);
+  const face=faceDesignFrom({...analyze(),sheetEyes:measured},'male');
+  expect(face.irisColor).toBe('#14110F');
+  expect(face.irisSize).toBe(measured?.irisSize);
+  const withLandmarks=analyze();
+  withLandmarks.ratios.value={jawWidth:.7,chinLength:.34,cheekWidth:1.38,eyeSize:.4,eyeSpacing:.245,
+    eyeTilt:.15,noseLength:.465,noseWidth:.256,mouthWidth:.24,lipFullness:.183,browHeight:.24};
+  applyPortraitContour(withLandmarks,image,box);
+  expect(faceDesignFrom(withLandmarks,'male')).toMatchObject({
+    eyeStyle:'angular_portrait',irisSize:measured?.irisSize,eyeOpen:measured?.eyeOpen
+  });
+});
+
+describe('portrait jaw and mouth measurements',()=>{
+  function fixture(jaw:number,half:number,rise:number,scale=1,base=6,shoulder=0){
+    const size=200*scale,data=new Uint8ClampedArray(size*size*4);
+    for(let i=0;i<data.length;i+=4)data.set([234,178,144,255],i);
+    const ink=(x:number,y:number)=>{
+      for(let j=0;j<scale;j++)for(let i=0;i<scale;i++)
+        data.set([44,25,18,255],4*((y*scale+j)*size+x*scale+i));
+    };
+    for(const sign of [-1,1]){
+      for(let dy=20;dy<80;dy++){
+        const radius=dy<=52?56+(jaw-56)*(dy-24)/28:jaw+(16-jaw)*(dy-52)/20;
+        ink(100+sign*Math.round(radius),70+dy);
+      }
+      for(let x=0;x<=base;x++)ink(100+sign*x,150);
+      for(let x=base;x<base+shoulder;x++)ink(100+sign*x,149);
+      if(half)for(let x=0;x<=half;x++)ink(100+sign*x,120-Math.round(rise*(x/half)**2));
+    }
+    const analysis=analyze();
+    analysis.ratios.value={ jawWidth:.7, chinLength:.34, cheekWidth:1.38, eyeSize:.4, eyeSpacing:.245,
+      eyeTilt:.15, noseLength:.465, noseWidth:.256, mouthWidth:.24, lipFullness:.183, browHeight:.24 };
+    const before=faceDesignFrom(analysis,'male');
+    applyPortraitContour(analysis,{width:size,height:size,data},{x:0,y:0,width:size,height:size},{
+      x:100*scale,y:70*scale,width:112*scale,unit:80*scale,turn:0,roll:0,method:'face landmarks',confidence:.9,
+      eyes:[{x:70*scale,y:70*scale},{x:130*scale,y:70*scale}]
+    });
+    const after=faceDesignFrom(analysis,'male');
+    expect(after.chinFlatness).toBeDefined();
+    expect(after.eyeSize).toEqual(before.eyeSize);
+    expect(after.irisColor).toEqual(before.irisColor);
+    return traceLowerFace({width:size,height:size,data},{width:size,height:size,x:0,y:0},100*scale,70*scale,60*scale);
+  }
+  it.each([1,2])('excludes sloping sides above the chin base at %ix',scale=>{
+    const plain=fixture(40,12,0,scale,6)!;
+    const sloped=fixture(40,12,0,scale,6,4)!;
+    expect(sloped.flatness).toBeDefined();
+    expect(sloped.flatness).toEqual(plain.flatness);
+  });
+  it('separates a flat chin base from jaw width and mouth shape',()=>{
+    const pointed=fixture(40,12,0,1,2)!,flat=fixture(40,12,0,1,10)!;
+    expect(flat.flatness).toBeGreaterThan(.8);
+    expect(pointed.flatness).toBeLessThan(0);
+    expect(flat.jaw).toEqual(pointed.jaw);
+    expect(flat.chin).toEqual(pointed.chin);
+    expect(flat.mouth).toEqual(pointed.mouth);
+  });
+  it.each([1,2])('follows the silhouette and lip corners at %ix',scale=>{
+    const narrow=fixture(36,10,-2,scale)!,wide=fixture(46,19,3,scale)!;
+    expect(wide.jaw).toBeGreaterThan(narrow.jaw);
+    expect(wide.mouth!.width).toBeGreaterThan(narrow.mouth!.width);
+    expect(wide.mouth!.curve).toBeGreaterThan(0);
+    expect(narrow.mouth!.curve).toBeLessThan(0);
+    expect(wide.mouth!.height).toBeCloseTo(.375,2);
+    expect(fixture(40,0,0,scale)?.mouth).toBeUndefined();
   });
 });

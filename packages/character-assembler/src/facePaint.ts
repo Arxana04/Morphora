@@ -82,7 +82,7 @@ export function planFace(d: FaceDesign): FacePlan {
   return {
     eye,
     brow: place([310, 232], [-17 * d.eyeSpacing, -lift - rise], 1 + 0.06 * d.eyeSize, 1, tilt * 0.55 + signed(angle, 0.27, 0.3)),
-    mouth: place([512, 684], [0, 0], 1 + signed(d.mouthWidth, 0.8, 0.38), 1 + signed(d.lipFullness, 0.45, 0.35)),
+    mouth: place([512, 684], [0, 0], 1 + signed(d.mouthWidth, d.mouthWidthGain ?? 0.8, 0.38), 1 + signed(d.lipFullness, 0.45, 0.35)),
     nose: place([512, 540], [0, 0], 1 + signed(d.noseWidth, 0.3, 0.45), 1 + 0.3 * Math.min(0, d.noseWidth)),
     browFlat: 0.8 * Math.max(0, angle),
     browThick: 1 + signed(d.browThickness ?? 0, 0.8, 0.5),
@@ -400,8 +400,27 @@ export function paintFace(source: Uint8ClampedArray, design: FaceDesign | undefi
   const out = source.slice();
   const ocean = design.eyeStyle === oceanEyes.id;
   const male = ocean || design.eyeStyle === ashEyes.id;
-  const customEyes = male || (design.eyeStyle && portrait(source) === irisArt.anya);
-  if (customEyes) {
+  const angular = design.eyeStyle === 'angular_portrait';
+  const customEyes = angular || male || (design.eyeStyle && portrait(source) === irisArt.anya);
+  if (angular) {
+    // Use the same source coordinates as the blink shader. Compensate the
+    // iris for aperture scaling before clipping it against the two lids.
+    const {inverse:[a,b,c,d]} = planFace(design).eye;
+    const det = a*d-b*c;
+    const iris = atlasColor(design.irisColor ?? '#201918',tone);
+    const radius = 40 + 26*(design.irisSize ?? 0);
+    const stroke = 9 + 3*(design.lashWeight ?? 0);
+    for (let x=121;x<478;x++) for (let y=Math.ceil(browLine(x));y<502;y++) {
+      const t=(x-194)/252, u=x-322, v=y-344;
+      const upper=325+23*t-4*Math.sin(Math.PI*t);
+      const lower=upper+81*Math.max(0,1-(2*t-1)**2)**.64;
+      const r=Math.hypot(d*u-b*v,a*v-c*u)/det;
+      const rgb=t<0||t>1||y<upper-stroke||y>lower+2 ? SKIN :
+        y<upper || y>lower ? [48,31,32] : r<radius ? iris :
+        y<upper+14 ? [184,170,164] : [250,246,239];
+      for (const col of [x,SIZE-1-x]) out.set(rgb,4*(y*SIZE+col));
+    }
+  } else if (customEyes) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = SIZE;
     const ctx = canvas.getContext('2d')!;

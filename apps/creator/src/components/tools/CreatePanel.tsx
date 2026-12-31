@@ -1,9 +1,12 @@
+import { HeadSheet } from './HeadSheet';
+import { Turnaround } from './Turnaround';
 import React, { useState } from 'react';
 import { BotMessageSquare, Box, Cpu, ExternalLink, Image as ImageIcon, Loader2, Pause, Play, Trash2, ScanLine, X } from 'lucide-react';
 import { MAX_PROP_SIZE, MIN_PROP_SIZE, PROP_PLACEMENTS, propManager } from '../../runtime/props';
 import { useCreatorStore, type PropPlacement } from '../../store/useCreatorStore';
 import { PICTURE_VIEWS, type PictureView } from '../../photo/pictures';
 import { PhotoToCharacter } from './PhotoToCharacter';
+import { usePictureModel } from '../../pictureModel/session';
 import { PictureModelCard } from './PictureModelCard';
 import { SheetsPanel } from './SheetsPanel';
 import { VideoTo4D } from './VideoTo4D';
@@ -73,17 +76,36 @@ export const CreatePanel: React.FC = () => {
   };
 
   const assistantReady = agentBridge === 'connected';
+  const editable = usePictureModel((s) => s.mode === 'editable');
+  const building = usePictureModel((s) => !!s.busy);
   const assisted = useCreatorStore((s) => s.selectedCategory === 'assistant');
 
   return (
     <div data-testid="image-to-3d-panel" className="pb-4">
       <PanelHeader
         icon={<ScanLine className="w-3.5 h-3.5" />}
-        title="Create from pictures"
-        subtitle="Add pictures of one character. Morphora matches it on this computer, or your AI assistant builds and checks it for you."
+        title="Image to 3D"
+        subtitle="Choose an output. Your reference pictures stay available in both modes."
       />
 
       <div className="p-3 space-y-3">
+        <div role="group" aria-label="3D output" className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--line)] p-1">
+          {(['model', 'editable'] as const).map((mode) => (
+            <button key={mode} type="button" data-testid={'image-mode-' + mode} disabled={building}
+              aria-pressed={editable === (mode === 'editable')}
+              onClick={() => {
+                if (editable !== (mode === 'editable')) usePictureModel.setState({ mode, open: false });
+                if (assisted) setSelectedCategory('imageTo3d');
+              }}
+              className="rounded-md py-2 text-xs font-medium text-[var(--muted)] aria-pressed:bg-[#6433b7] aria-pressed:text-white disabled:opacity-60">
+              {mode === 'model' ? 'Non-editable' : 'Editable'}
+            </button>
+          ))}
+        </div>
+        <p className="text-[11px] leading-relaxed text-[var(--muted)]">
+          {editable ? 'Review the match and apply selected parts to your Studio character.'
+            : 'Build a textured GLB for preview and download. Its parts stay fixed.'}
+        </p>
         {error && (
           <div role="alert" data-testid="image-to-3d-error" className="rounded-md border border-red-500/40 bg-red-500/10 px-2.5 py-2 text-[11px] text-red-200">
             {error}
@@ -91,6 +113,8 @@ export const CreatePanel: React.FC = () => {
         )}
 
         <Card step={1} title="Reference pictures" aside={pictures.length > 0 && <span className="text-[10px] text-[#7E7994]">{pictures.length}</span>}>
+          {pictures.length === 1 && <Turnaround key={pictures[0]!.id} source={pictures[0]!} />}
+          {editable && pictures.length === 1 && <HeadSheet key={'hair-' + pictures[0]!.id} source={pictures[0]!} />}
           {pictures.length > 0 && (
             <ul data-testid="reference-pictures" className="grid grid-cols-2 gap-2">
               {pictures.map((picture) => {
@@ -159,9 +183,9 @@ export const CreatePanel: React.FC = () => {
           )}
         </Card>
 
-        <PictureModelCard />
+        {!editable && <PictureModelCard />}
 
-        <SheetsPanel />
+        <SheetsPanel editable={editable} />
 
         <div role="tablist" aria-label="Who builds the character" className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper)] p-1">
           {([['here', 'On this computer', Cpu], ['assistant', 'AI assistant', BotMessageSquare]] as const).map(([id, label, Icon]) => (
@@ -173,7 +197,7 @@ export const CreatePanel: React.FC = () => {
           ))}
         </div>
         {/* Stays mounted, so a review in progress survives a look at the assistant. */}
-        <div hidden={assisted}><PhotoToCharacter /></div>
+        <div hidden={assisted || !editable}><PhotoToCharacter /></div>
         {assisted && <AssistantPanel />}
 
         <Folding step={4} title="Props and video" open={props.length > 0}>

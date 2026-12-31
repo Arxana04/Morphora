@@ -15,6 +15,7 @@ export interface Reading<T> {
 }
 
 export interface PhotoAnalysis {
+  sheetEyes?: ReturnType<typeof import('./headSheet').sheetEyes>;
   /** How the face and the outline were found. */
   face: { method: FaceFrame['method']; confidence: number; turned: number; tiltDegrees: number };
   outline: { method: Foreground['method']; confidence: number };
@@ -137,7 +138,7 @@ export function analyzePhoto(image: Pixels, evidence: Evidence = {}): { analysis
   if (face.method === 'skin area') notes.push('The face was located by color only. Check the skin and hair colors before applying.');
   if (face.turn > 0.35) notes.push('The face is turned away, so face proportions are mostly left at the default.');
   if (Math.abs(face.roll) > 0.3) notes.push('The head is tilted. Hair volume and parting are approximate.');
-  if (!hair.colors.length) notes.push('No hair was recognized. The hair keeps a short default cut.');
+  if (!hair.colors.length) notes.push('No hair was recognized. Add a clear front view to reconstruct hair.');
   if (hair.leaked) notes.push('Hair and clothing have similar colors, so hair length below the neck could not be measured.');
   if (foreground.method === 'busy background') notes.push('The background is busy. Hair and clothing may include background colors.');
   if (!outfit.design.bottom) notes.push('The legs are not visible, so the current bottoms stay.');

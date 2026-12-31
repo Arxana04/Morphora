@@ -1,7 +1,11 @@
+import {HairlineControls} from './HairlineControls';
+import { HairLibrary } from './HairLibrary';
+import { HairLockControls } from './HairLockControls';
 import React from 'react';
 import { Dices, Undo2 } from 'lucide-react';
-import { applyUniversalHairControl, universalHairPresets } from '@character-studio/character-assembler';
+import { regeneratePhotoHair, importHairBlueprint, applyUniversalHairControl, universalHairPresets } from '@character-studio/character-assembler';
 import {
+  universalHairDesignSchema,
   hairControls,
   hairFlows,
   hairFringes,
@@ -69,6 +73,20 @@ export const HairDesigner: React.FC = () => {
   const setAuthoredEdit = useCreatorStore((s) => s.setAuthoredHairEdit);
   const setHair = useCreatorStore((s) => s.setHair);
   const activeHairSlot = useCreatorStore((s) => s.config.slots.hair?.assetId);
+  const [loadError, setLoadError] = React.useState('');
+  async function loadBlueprint(file: File) {
+    try {
+      if (file.size > 2_000_000) throw new Error('Choose a hair blueprint under 2 MB.');
+      const text=await file.text(), data=JSON.parse(text);
+      const parsed = universalHairDesignSchema.safeParse(data?.schemaVersion!==undefined?importHairBlueprint(text).blueprint:data);
+      if (!parsed.success || new Set(parsed.data.locks.map(l=>l.id)).size !== parsed.data.locks.length)
+        throw new Error('Choose a Universal Hair V2 blueprint with distinct lock IDs.');
+      setUniversal(parsed.data, 'import:'+Date.now());
+      setLoadError('');
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Could not read this hair blueprint.');
+    }
+  }
   const [universalScope, setUniversalScope] = React.useState<'all' | 'frontFringe' | 'leftSide' | 'rightSide' | 'upperRear' | 'bundle'>('all');
   const [glintIntensity, setGlintIntensity] = React.useState<number>(0.35);
   const [layerDefinition, setLayerDefinition] = React.useState<number>(0.14);
@@ -160,7 +178,7 @@ export const HairDesigner: React.FC = () => {
         </div>
       )}
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-[#A19CB5]">Universal Hair V2</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-[#A19CB5]">{universal?.reconstruction?'Universal Hair · Solver V3':'Universal Hair V2'}</h3>
         {universal && (
           <button type="button" data-testid="hair-universal-remove" onClick={() => setUniversal(null, 'remove')}
             className="flex items-center gap-1 text-[11px] text-[#BDB9CC] hover:text-white cursor-pointer">
@@ -169,6 +187,24 @@ export const HairDesigner: React.FC = () => {
         )}
       </div>
       <div className="grid grid-cols-2 gap-1.5">
+        {universal?.construction?.observations.length && !universal.reconstruction ?
+          <button type="button" data-testid="hair-regenerate" className={chip+' col-span-2'}
+            onClick={()=>setUniversal(regeneratePhotoHair(universal,crypto.randomUUID()),'regenerate')}>
+            Regenerate from reference
+          </button> : null}
+        <label className={chip+' col-span-2 cursor-pointer text-center'}>
+          Open hair blueprint
+          <input className="sr-only" data-testid="hair-open-blueprint" type="file" accept=".json,application/json"
+            onChange={e => {
+              const file=e.target.files?.[0];
+              e.target.value='';
+              if (file) void loadBlueprint(file);
+            }}/>
+        </label>
+        {loadError && <p role="alert" className="col-span-2">{loadError}</p>}
+        <HairLibrary/>
+        {universal && !universal.transfer && <HairlineControls design={universal} />}
+        {universal && <HairLockControls design={universal} />}
         <button key="hair_gaby_half_tied_v1" type="button" data-testid="hair-equip-gaby-half-tied" className={chip}
           aria-pressed={!design && !universal && activeHairSlot === 'hair_gaby_half_tied_v1'}
           onClick={() => setHair({ id: 'hair_gaby_half_tied_v1', version: '1.0.0' })}>

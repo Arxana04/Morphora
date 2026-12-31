@@ -13,6 +13,7 @@ export interface Garment {
   collar: 'high' | 'stand' | 'hood' | 'other';
 }
 export interface GarmentMatch {
+  thumbnailUrl?: string;
   id: string;
   version: string;
   name: string;
