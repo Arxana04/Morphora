@@ -48,6 +48,7 @@ import type {
 } from './types';
 import { useAnatomyStore } from './useAnatomyStore';
 import { useMotion } from '../runtime/alexMotion';
+import { useCreatorStore } from '../store/useCreatorStore';
 
 export interface AnatomyControllerProps {
   instance: CharacterInstance | null;
@@ -216,6 +217,7 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
     fov: number;
     zoom: number;
     projection: 'perspective' | 'orthographic';
+    resetCount: number;
   } | null>(null);
 
   const refMeshCacheRef = useRef<Map<THREE.Mesh, DeformedMeshData>>(new Map());
@@ -265,6 +267,7 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
         ? (camera as THREE.OrthographicCamera).zoom
         : 240,
       projection: cameraProjection,
+      resetCount: useCreatorStore.getState().preferencesResetCount,
     };
     const mState = useMotion.getState();
     origMotionRef.current = { clip: mState.clip, playing: mState.playing, fraction: mState.fraction, speed: mState.speed };
@@ -273,7 +276,9 @@ export const AnatomyController: React.FC<AnatomyControllerProps> = ({
       suppressAnimeOutline(false);
       if (origCameraRef.current) {
         const orig = origCameraRef.current;
-        setCameraProjection(orig.projection);
+        if (useCreatorStore.getState().preferencesResetCount === orig.resetCount) {
+          useCreatorStore.getState().setCameraProjection(orig.projection, { persist: false });
+        }
         camera.position.copy(orig.pos);
         if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
           (camera as THREE.PerspectiveCamera).fov = orig.fov;

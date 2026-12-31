@@ -204,6 +204,7 @@ interface CreatorState {
   leftWidth: number;
   rightWidth: number;
   cameraProjection: CameraProjection;
+  preferencesResetCount: number;
   cameraRequest: CameraRequest;
   lightingPreset: LightingPreset;
   wireframe: boolean;
@@ -301,12 +302,13 @@ interface CreatorState {
   // Viewport & settings
   setLeftWidth: (width: number) => void;
   setRightWidth: (width: number) => void;
-  setCameraProjection: (projection: CameraProjection) => void;
+  setCameraProjection: (projection: CameraProjection, options?: { persist?: boolean }) => void;
   triggerCameraPreset: (preset: CameraViewPreset) => void;
   setLightingPreset: (preset: LightingPreset) => void;
   setWireframe: (enabled: boolean) => void;
   setShowSkeleton: (enabled: boolean) => void;
   setShowGrid: (enabled: boolean, options?: { persist?: boolean }) => void;
+  restoreGridPreference: () => void;
   setGridColor: (color: GridColor) => void;
   setShowShadows: (enabled: boolean) => void;
   setViewportBackground: (hex: string) => void;
@@ -414,6 +416,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   leftWidth: initialPrefs.leftWidth,
   rightWidth: initialPrefs.rightWidth,
   cameraProjection: initialPrefs.cameraProjection,
+  preferencesResetCount: 0,
   cameraRequest: { preset: 'front', nonce: 1 },
   lightingPreset: initialPrefs.lightingPreset,
   wireframe: false,
@@ -938,8 +941,9 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     set({ rightWidth: next });
     saveStudioPreferences(extractPreferences(get()));
   },
-  setCameraProjection: (projection) => {
+  setCameraProjection: (projection, options) => {
     set({ cameraProjection: projection });
+    if (options?.persist === false) return;
     saveStudioPreferences(extractPreferences(get()));
   },
   triggerCameraPreset: (preset) =>
@@ -961,6 +965,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     set({ showGrid: enabled });
     saveStudioPreferences(extractPreferences(get()));
   },
+  restoreGridPreference: () => set({ showGrid: persistedShowGrid }),
   setGridColor: (color) => {
     set({ gridColor: color });
     saveStudioPreferences(extractPreferences(get()));
@@ -986,7 +991,7 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
     const defaults = defaultStudioPreferences();
     persistedShowGrid = defaults.showGrid;
     clearStudioPreferences();
-    set(defaults);
+    set({ ...defaults, preferencesResetCount: get().preferencesResetCount + 1 });
   },
 
   setLoadingState: (isLoading, progress = 0) =>

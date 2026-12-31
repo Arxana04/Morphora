@@ -16,6 +16,7 @@ import {
 import { SkeletonOverlay } from '../anatomy/SkeletonOverlay';
 import type { MeshCategory } from '../anatomy/types';
 import { useMotion } from '../runtime/alexMotion';
+import { useCreatorStore } from '../store/useCreatorStore';
 import { SculptSession } from './SculptSession';
 import { useSculptStore } from './useSculptStore';
 import type { SculptCameraAngle } from './types';
@@ -76,6 +77,7 @@ export const SculptController: React.FC<SculptControllerProps> = ({
     fov: number;
     zoom: number;
     projection: 'perspective' | 'orthographic';
+    resetCount: number;
   } | null>(null);
   const origMotionRef = useRef<{ clip: string; playing: boolean; fraction: number } | null>(null);
 
@@ -119,6 +121,7 @@ export const SculptController: React.FC<SculptControllerProps> = ({
         ? (camera as THREE.OrthographicCamera).zoom
         : 240,
       projection: cameraProjection,
+      resetCount: useCreatorStore.getState().preferencesResetCount,
     };
     const m = useMotion.getState();
     origMotionRef.current = { clip: m.clip, playing: m.playing, fraction: m.fraction };
@@ -128,7 +131,9 @@ export const SculptController: React.FC<SculptControllerProps> = ({
       suppressAnimeOutline(false);
       if (origCameraRef.current) {
         const o = origCameraRef.current;
-        setCameraProjection(o.projection);
+        if (useCreatorStore.getState().preferencesResetCount === o.resetCount) {
+          useCreatorStore.getState().setCameraProjection(o.projection, { persist: false });
+        }
         camera.position.copy(o.pos);
         if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
           (camera as THREE.PerspectiveCamera).fov = o.fov;

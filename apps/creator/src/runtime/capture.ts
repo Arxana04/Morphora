@@ -88,7 +88,7 @@ export async function captureThumbnail(maxWidth = 160): Promise<string | undefin
 
 async function takePicture({ transparent = false }: { transparent?: boolean }): Promise<void> {
   const { gl, scene, camera } = viewport(), ratio = gl.getPixelRatio(), background = scene.background, alpha = gl.getClearAlpha();
-  const studio = useCreatorStore.getState(), grid = studio.showGrid, { open } = usePosing.getState();
+  const studio = useCreatorStore.getState(), { open } = usePosing.getState();
   studio.setShowGrid(false, { persist: false });
   usePosing.setState({ open: false });
   const blink = await pauseBlinking();
@@ -106,7 +106,7 @@ async function takePicture({ transparent = false }: { transparent?: boolean }): 
     scene.background = background;
     gl.setClearAlpha(alpha);
     gl.setPixelRatio(ratio);
-    studio.setShowGrid(grid, { persist: false });
+    studio.restoreGridPreference();
     usePosing.setState({ open });
   }
   if (!blob) throw new Error('The picture could not be made.');
@@ -117,7 +117,7 @@ async function filmTurntable(seconds = 6, progress: (share: number) => void = ()
   const { gl, scene, camera, controls } = viewport();
   const type = ['video/mp4;codecs=avc1.640028', 'video/webm;codecs=vp9', 'video/webm'].find((t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t));
   if (!type) throw new Error('This browser cannot record video.');
-  const studio = useCreatorStore.getState(), grid = studio.showGrid, orbit = controls(), { open } = usePosing.getState();
+  const studio = useCreatorStore.getState(), orbit = controls(), { open } = usePosing.getState();
   studio.setShowGrid(false, { persist: false });
   usePosing.setState({ open: false });
   await frame();
@@ -147,7 +147,7 @@ async function filmTurntable(seconds = 6, progress: (share: number) => void = ()
     show();
     cam.position.copy(home);
     if (orbit) { orbit.enabled = true; orbit.update(); }
-    studio.setShowGrid(grid, { persist: false });
+    studio.restoreGridPreference();
     usePosing.setState({ open });
   }
   download(new Blob(chunks, { type: type.split(';')[0] }), fileName(type.includes('mp4') ? 'mp4' : 'webm'));

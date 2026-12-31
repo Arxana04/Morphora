@@ -173,6 +173,34 @@ describe('studio preferences persistence', () => {
     expect(useCreatorStore.getState().showGrid).toBe(true);
   });
 
+  it('preserves Reset done while capture is running and supports non-persisting projection restore', async () => {
+    vi.resetModules();
+    const { useCreatorStore } = await import('../../apps/creator/src/store/useCreatorStore');
+    const store = useCreatorStore.getState();
+
+    store.setShowGrid(false);
+    expect(JSON.parse(localStorage.getItem(STUDIO_PREFERENCES_KEY)!).showGrid).toBe(false);
+
+    // Simulate capture hiding grid temporarily, user clicking Reset mid-capture, then capture finishing.
+    store.setShowGrid(false, { persist: false });
+    store.resetStudioPreferences();
+    expect(localStorage.getItem(STUDIO_PREFERENCES_KEY)).toBeNull();
+    store.restoreGridPreference();
+    expect(useCreatorStore.getState().showGrid).toBe(true);
+    expect(localStorage.getItem(STUDIO_PREFERENCES_KEY)).toBeNull();
+
+    // Non-persisting projection change updates live state without writing localStorage.
+    const beforeResetCount = useCreatorStore.getState().preferencesResetCount;
+    store.setCameraProjection('orthographic', { persist: false });
+    expect(useCreatorStore.getState().cameraProjection).toBe('orthographic');
+    expect(localStorage.getItem(STUDIO_PREFERENCES_KEY)).toBeNull();
+
+    store.resetStudioPreferences();
+    expect(useCreatorStore.getState().cameraProjection).toBe('perspective');
+    expect(useCreatorStore.getState().preferencesResetCount).toBe(beforeResetCount + 1);
+    expect(localStorage.getItem(STUDIO_PREFERENCES_KEY)).toBeNull();
+  });
+
   it('keeps character data, undo history, and studio theme isolated', async () => {
     localStorage.setItem('morphora.studio.theme', 'light');
     vi.resetModules();
