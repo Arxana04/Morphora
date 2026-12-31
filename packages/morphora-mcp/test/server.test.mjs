@@ -142,6 +142,13 @@ test('private package launches with only Node, negotiates, discovers, connects a
 
 test('CLI rejects unsafe paths, strips secrets and times out', async t => {
   assert.equal(puppetFormats('relative.js').puppetloom, false);
+  if (process.getuid) {
+    const cli = path.join(temp(t), 'untrusted.js');
+    fs.writeFileSync(cli, '');
+    fs.chmodSync(cli, 0o777);
+    assert.equal(puppetFormats(cli).puppetloom, false);
+    assert.throws(() => runCli(cli, [], { timeout: 1000 }), /Invalid/);
+  }
   await assert.rejects(drawWithAntigravity({ folder: temp(t), prompt: 'Test', command: 'relative' }), /Invalid/);
   const old = process.env.MORPHORA_TOKEN;
   process.env.MORPHORA_TOKEN = 'test';

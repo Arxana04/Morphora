@@ -22,7 +22,11 @@ export function childEnvironment() {
 
 // Keep the job occupied until close, including the grace period after cancellation.
 export function runCli(command, args, { cwd, timeout, signal, maxOutput = 4 * 1024 * 1024 }) {
-  const executable = trustedFile(command, true);
+  // Linux tool caches can be owned by a different account. Re-execute the
+  // kernel's handle to this running Node binary without trusting a cache path.
+  const executable = command === process.execPath && process.platform === 'linux' && fs.existsSync('/proc/self/exe')
+    ? '/proc/self/exe'
+    : trustedFile(command, true);
   if (!executable || args.some(a => typeof a !== 'string' || a.includes('\0')) || !Number.isFinite(timeout) || timeout <= 0)
     throw Error('Invalid local command configuration.');
   return new Promise((resolve, reject) => {

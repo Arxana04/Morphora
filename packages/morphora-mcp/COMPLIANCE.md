@@ -66,6 +66,7 @@ The separate `morphora_live_brief` calls `readLiveBrief` in live-brief.mjs. Its 
 - Rust formatting, native and Wasm clippy, locked crate tests, licence checks, source verification, engine rebuild and 67 parity and tissue tests passed. The preset catalog matched.
 - Both production apps built after retrying a disk-full error. The production exclusion check passed for 59 bundles. The Pages subpath build passed. Both creator builds included the exact policy source.
 - Typechecking passed. The full pnpm check run reported 1,185 passing, 28 skipped and 11 timed-out tests across eight files. All 203 tests in those eight files passed when rerun with one worker and unchanged timeouts. AniGuard also passed all 34 tests on rerun after one timeout. The parallel run itself remained red.
+- The first Linux CI run rejected the active Node runtime in its tool cache. The Linux launcher now uses /proc/self/exe for that same runtime when available. External CLIs retain file controls. All 31 package tests and 44 focused workspace tests passed locally after the adjustment. The Linux path requires CI verification.
 - Desktop, Playwright and StyleGuard suites are deferred to GitHub CI under the owner's disk-space waiver. Desktop formatting ran before the local clippy build was interrupted. GitHub-only checks and reviewer approval must be checked on the PR.
 
 ## Submission status
