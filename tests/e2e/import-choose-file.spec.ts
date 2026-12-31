@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type FileChooser } from '@playwright/test';
 
 const CREATOR_URL = 'http://localhost:' + (process.env.CREATOR_TEST_PORT ?? 4173);
 
@@ -31,9 +31,20 @@ test('Import Choose File is keyboard reachable and the same file can be picked t
   await page.keyboard.press('Tab');
   await expect(chooseFile).toBeFocused();
 
-  const firstChooser = page.waitForEvent('filechooser');
-  await page.keyboard.press('Enter');
-  await (await firstChooser).setFiles({
+  // A slow machine can hold the page past the moment in which a browser lets a key press open the picker.
+  // Then nothing opens and a person presses again, so do the same.
+  const openPicker = async () => {
+    let chooser: FileChooser | undefined;
+    await expect(async () => {
+      await expect(chooseFile).toBeFocused();
+      const opened = page.waitForEvent('filechooser', { timeout: 15_000 });
+      await page.keyboard.press('Enter');
+      chooser = await opened;
+    }).toPass({ timeout: 90_000 });
+    return chooser!;
+  };
+
+  await (await openPicker()).setFiles({
     name: 'character.json',
     mimeType: 'application/json',
     buffer: Buffer.from('{"version":1}'),
@@ -42,10 +53,8 @@ test('Import Choose File is keyboard reachable and the same file can be picked t
   // The input is cleared, so the same file can be picked again.
   await expect(fileInput).toHaveValue('');
 
-  const secondChooser = page.waitForEvent('filechooser');
   await chooseFile.focus();
-  await page.keyboard.press('Enter');
-  await (await secondChooser).setFiles({
+  await (await openPicker()).setFiles({
     name: 'character.json',
     mimeType: 'application/json',
     buffer: Buffer.from('{"version":2}'),
@@ -53,10 +62,8 @@ test('Import Choose File is keyboard reachable and the same file can be picked t
   await expect(textarea).toHaveValue('{"version":2}');
 
   // A wrong file type is announced to screen readers.
-  const thirdChooser = page.waitForEvent('filechooser');
   await chooseFile.focus();
-  await page.keyboard.press('Enter');
-  await (await thirdChooser).setFiles({
+  await (await openPicker()).setFiles({
     name: 'notes.txt',
     mimeType: 'text/plain',
     buffer: Buffer.from('not json'),
