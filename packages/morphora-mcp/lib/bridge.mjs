@@ -9,6 +9,8 @@
 // another site cannot forge.
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
+import { decodeImage } from './boundaries.mjs';
+import { readLiveFile } from './read-live-file.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import { exportKit, puppetFormats } from './live-export.mjs';
@@ -49,7 +51,7 @@ function isAlive(pid) {
  */
 export function readServers(stateFile) {
   try {
-    const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+    const state = JSON.parse(readLiveFile(stateFile, 1024 * 1024).toString('utf8'));
     const list = Array.isArray(state.servers) ? state.servers : [state];
     return list.filter((s) => typeof s?.url === 'string' && typeof s?.token === 'string' && isAlive(s.pid));
   } catch {
@@ -65,8 +67,8 @@ function writeServers(stateFile, servers) {
   const [newest] = servers;
   // Top-level url/token mirror the newest server for simple consumers.
   const body = JSON.stringify({ url: newest.url, token: newest.token, servers }, null, 2);
-  const tmp = `${stateFile}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, body, { mode: 0o600 });
+  const tmp = `${stateFile}.${randomUUID()}.tmp`;
+  fs.writeFileSync(tmp, body, { mode: 0o600, flag: 'wx' });
   fs.chmodSync(tmp, 0o600);
   fs.renameSync(tmp, stateFile);
 }
@@ -124,6 +126,12 @@ export function createAgentBridge(options) {
   /** @type {Map<string, { type: string; name: string; data: Buffer }>} */
   const blobs = new Map();
   let publishedUrl = null;
+  let windowStart = performance.now(), requests = 0;
+  function limited() {
+    const now = performance.now();
+    if (now - windowStart >= 60000) { windowStart = now; requests = 0; }
+    return ++requests > 600;
+  }
   let lastAgentAt = 0;
   let wroteState = false;
 
@@ -302,14 +310,16 @@ export function createAgentBridge(options) {
       const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'morphora-sheet-')));
       try {
         const files = references.map((url, i) => {
-          const [, type, data] = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(url)) ?? [];
-          if (!type) throw Object.assign(new Error('A reference picture could not be read.'), { status: 400 });
+          let image;
+          try { image = decodeImage(url); }
+          catch { throw Object.assign(Error('Invalid reference picture.'), { status: 400 }); }
+          const type = image.mimeType.slice(6);
           const file = path.join(folder, `reference-${i + 1}.${type === 'jpeg' ? 'jpg' : type}`);
-          fs.writeFileSync(file, Buffer.from(data, 'base64'), { mode: 0o600, flag: 'wx' });
+          fs.writeFileSync(file, image.bytes, { mode: 0o600, flag: 'wx' });
           return file;
         });
         const { file } = await draw({ prompt, references: files, folder, signal: halt.signal });
-        const picture = fs.readFileSync(file);
+        const picture = readLiveFile(file, 24 * 1024 * 1024);
         res.statusCode = 200;
         res.setHeader('Content-Type', /png$/i.test(file) ? 'image/png' : /webp$/i.test(file) ? 'image/webp' : 'image/jpeg');
         res.setHeader('Cache-Control', 'no-store');
@@ -336,6 +346,7 @@ export function createAgentBridge(options) {
 
     // ── Agent-facing (token required) ───────────────────────────────
     if (!hasToken(req)) return sendJson(res, 401, { error: 'Missing or invalid Morphora bridge token.' });
+    if (limited()) return sendJson(res, 429, { error: 'Studio request limit reached. Wait up to a minute.' });
     lastAgentAt = Date.now();
 
     if (route === '/session' && method === 'GET') {
@@ -389,13 +400,14 @@ export function createAgentBridge(options) {
         }
         // Only errors written for the caller carry a status. Anything else may name files, so it stays in this terminal.
         const told = Number.isInteger(error?.status);
-        if (!told) console.error('[morphora]', error);
-        sendJson(res, told ? error.status : 500, { error: told ? `${error.message}` : 'The studio server could not do this. Its terminal shows why.' });
+        if (!told) console.error('[morphora] Bridge request failed.');
+        sendJson(res, told ? error.status : 500, { error: told ? `${error.message}` : 'The studio server could not do this.' });
       });
     },
     publish(url) {
       publishedUrl = url;
-      fs.mkdirSync(path.dirname(stateFile), { recursive: true });
+      fs.mkdirSync(path.dirname(stateFile), { recursive: true, mode: 0o700 });
+      if (!fs.lstatSync(path.dirname(stateFile)).isDirectory()) throw Error('Invalid session directory.');
       const gitignore = path.join(path.dirname(stateFile), '.gitignore');
       // 'wx' creates it only if absent, in one step (no exists-then-write gap).
       try {

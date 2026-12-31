@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morphora MCP privacy policy</title>
+<style>
+body { max-width: 44rem; padding: 2rem 1.3rem 5rem; margin: auto; color: #1d2635; font: 1.1rem/1.65 system-ui,sans-serif }
+h1,h2 { line-height: 1.2; margin-top: 1.6em }
+a { color: #3746a0 }
+</style>
+<main>
+<p><a href="./">Morphora</a> / Local assistant integration</p>
+<h1>Morphora MCP privacy policy</h1>
+<p>This policy covers the Morphora MCP server distributed by Arxana04 and the associated studio bridge. Enable it only for an assistant you trust. A connected assistant can read your active character, retrieve pictures, change projects and write files within the configured workspace.</p>
+<h2>What the integration processes</h2>
+<p>To carry out your requests, the server exchanges tool arguments and results with your assistant over standard input and output. It sends commands and uploads to the studio on your computer. The most recently active studio tab can receive them. Content may include character names and IDs, appearance settings, poses, motion, age group and eligibility settings, prompts, reference pictures, measurements, screenshots, models, filenames and paths.</p>
+<p>The assistant can receive copies of images, project JSON and generated sheets. Your assistant or its cloud provider may store these in chat history, logs or backups. Check its privacy controls before connecting. Use pictures you have permission to share.</p>
+<h2>Network connections and other providers</h2>
+<p>Photo analysis runs in the browser. It may download and cache MediaPipe models from Google Cloud Storage. These downloads expose ordinary request information such as IP address to Google. The model download requests do not include the reference picture. Local text-to-motion setup downloads software and model weights, including from Hugging Face.</p>
+<p>If you allow Antigravity generation, the signed-in CLI can send the drawing prompt and approved reference pictures to its provider and use account quota. The separate 2D Live workflow can also register a local brief reader with Antigravity and share your description and reference. Optional PuppetLoom export passes artwork and project files to an independently installed program. External software, connected assistants and their providers control their own processing and retention.</p>
+<h2>Storage, authentication and logs</h2>
+<p>The local studio bridge issues a session token stored in a restricted session file or supplied through environment settings. Protect this token like a password. The server uses it for loopback HTTP requests. Antigravity manages its own sign-in. The server writes startup diagnostics to standard error. The studio records recent activity and may display errors. Client, terminal and third-party logs may contain names, paths, prompts or results.</p>
+<p>The bridge holds up to 12 recent uploads in memory until displaced or the server stops. The studio can retain projects, thumbnails, drafts, character sheets, preferences and model caches in browser storage until cleared or evicted. Session props are temporary. Export files and private temporary reference copies remain until you or your operating system remove them. Drawing and export work folders are normally removed when a job ends. Interruptions can leave files behind. Antigravity may retain separate conversation files and generated pictures.</p>
+<h2>Your choices and rights</h2>
+<p>Disconnect the assistant, revoke generation permission in the studio and stop the development server to end access. Restart the server to issue a fresh token. Delete unwanted projects and sheet sets in the studio, clear site data for the studio origin, and remove exported files, temporary copies and unused session files. Clearing site data can remove other projects, so export what you need first. Manage chat history and provider copies through the corresponding service.</p>
+<p>Depending on your location, you may have rights to access, correct, export or delete data, object to processing, withdraw consent or contact a data protection authority. The publisher cannot directly clear storage on your computer or in another provider’s account.</p>
+<h2>Contact</h2>
+<p>Contact <a href="https://github.com/Arxana04">Arxana04</a> through the
+<a href="https://github.com/Arxana04/Morphora/issues/new">Morphora project</a> for general privacy questions or to request a private contact channel. Issues are public. Never post personal details, pictures or tokens there. Use the <a href="https://github.com/Arxana04/Morphora/security/advisories/new">private security reporting form</a> for security concerns.</p>
+</main>
+</html>

@@ -19,5 +19,11 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "author": "Arxana04 (Morphora)",
+  "homepage": "https://github.com/Arxana04/Morphora",
+  "privacyPolicy": "https://arxana04.github.io/Morphora/mcp-privacy.html",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
   }
 }

@@ -39,12 +39,12 @@ describe('MCP protocol', () => {
     expect(init?.result.capabilities.tools).toBeDefined();
     expect(init?.result.instructions).toContain('img2threejs');
     const future = await server.handleMessage({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '2099-01-01' } });
-    expect(future?.result.protocolVersion).toBe('2025-06-18');
+    expect(future?.result.protocolVersion).toBe('2025-11-25');
     expect(await server.handleMessage({ jsonrpc: '2.0', method: 'notifications/initialized' })).toBeNull();
 
     const list = await server.handleMessage({ jsonrpc: '2.0', id: 3, method: 'tools/list' });
     const tools = list?.result.tools as typeof TOOLS;
-    expect(tools).toHaveLength(23);
+    expect(tools).toHaveLength(24);
     for (const tool of tools) {
       expect(tool.name).toMatch(/^morphora_[a-z_]+$/);
       expect(tool.description.length).toBeGreaterThan(20);
@@ -129,7 +129,7 @@ describe('MCP tool handlers', () => {
     const file = path.join(dir, 'hero.png');
     fs.writeFileSync(file, Buffer.from(PNG_1PX, 'base64'));
     const client = fakeClient();
-    const handlers = createToolHandlers({ client });
+    const handlers = createToolHandlers({ client, workspace: dir });
     await handlers.morphora_character_from_image({ path: file, body: 'female' });
     expect(client.command).toHaveBeenLastCalledWith('character_from_image', { body: 'female', blobId: '00000000-0000-0000-0000-000000000000', name: 'hero.png' });
     await handlers.morphora_character_from_image({ apply: false });
@@ -152,7 +152,7 @@ describe('MCP tool handlers', () => {
     const file = path.join(dir, 'sword.glb');
     fs.writeFileSync(file, Buffer.from(makeTriangleGlb()));
     const client = fakeClient({ import_model: { imported: { id: 'prop_1' } } });
-    await createToolHandlers({ client }).morphora_import_model({ path: file, placement: 'hand_r', size: 0.6 });
+    await createToolHandlers({ client, workspace: dir }).morphora_import_model({ path: file, placement: 'hand_r', size: 0.6 });
     expect(client.upload.mock.calls[0]![1]).toBe('model/gltf-binary');
     expect(client.command).toHaveBeenCalledWith(
       'import_model',
@@ -162,7 +162,7 @@ describe('MCP tool handlers', () => {
 
   it('validates local paths before reading anything', async () => {
     const dir = tmp();
-    const handlers = createToolHandlers({ client: fakeClient() });
+    const handlers = createToolHandlers({ client: fakeClient(), workspace: dir });
     await expect(handlers.morphora_import_model({ path: 'relative.glb' })).rejects.toThrow(/absolute/);
     await expect(handlers.morphora_import_model({ path: path.join(dir, 'missing.glb') })).rejects.toThrow();
     fs.writeFileSync(path.join(dir, 'notes.txt'), 'hi');
@@ -174,14 +174,14 @@ describe('MCP tool handlers', () => {
     // A real PNG with the wrong extension is uploaded with its real type.
     const client = fakeClient();
     fs.writeFileSync(path.join(dir, 'photo.jpg'), Buffer.from(PNG_1PX, 'base64'));
-    await createToolHandlers({ client }).morphora_set_reference_image({ path: path.join(dir, 'photo.jpg') });
+    await createToolHandlers({ client, workspace: dir }).morphora_set_reference_image({ path: path.join(dir, 'photo.jpg') });
     expect(client.upload.mock.calls[0]![1]).toBe('image/png');
   });
 
   it('writes GLB exports only to a safe, explicit location', async () => {
     const dir = tmp();
     const glb = Buffer.from(makeTriangleGlb()).toString('base64');
-    const handlers = createToolHandlers({ client: fakeClient({ export_character: { base64: glb } }) });
+    const handlers = createToolHandlers({ workspace: dir, client: fakeClient({ export_character: { base64: glb } }) });
     const out = path.join(dir, 'hero.glb');
     await handlers.morphora_export_character({ format: 'glb', outputPath: out });
     expect(fs.readFileSync(out).readUInt32LE(0)).toBe(0x46546c67);

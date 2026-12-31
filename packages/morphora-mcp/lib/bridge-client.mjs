@@ -1,5 +1,5 @@
 // HTTP client the MCP server uses to reach the studio bridge.
-import fs from 'node:fs';
+import { readLiveFile } from './read-live-file.mjs';
 import { isIPv4 } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,13 +53,14 @@ function bridgeEndpoint(url, route) {
 }
 
 export function discoverBridges(env = process.env) {
-  if (env.MORPHORA_URL && env.MORPHORA_TOKEN) {
+  if (env.MORPHORA_URL || env.MORPHORA_TOKEN) {
+    if (!env.MORPHORA_TOKEN || !isLoopback(env.MORPHORA_URL)) throw new BridgeUnavailableError('Check local bridge URL and token.');
     return [{ url: env.MORPHORA_URL.replace(/\/$/, ''), token: env.MORPHORA_TOKEN }];
   }
   const file = env.MORPHORA_BRIDGE_FILE || DEFAULT_STATE_FILE;
   let state;
   try {
-    state = JSON.parse(fs.readFileSync(file, 'utf8'));
+    state = JSON.parse(readLiveFile(file, 1024 * 1024).toString('utf8'));
   } catch {
     throw new BridgeUnavailableError(
       `The Morphora studio server is not running (no session file at ${file}). ` +
@@ -101,7 +102,7 @@ export function createBridgeClient({ env = process.env, fetchImpl = globalThis.f
     }
     for (const server of servers) {
       try {
-        const res = await fetchImpl(bridgeEndpoint(server.url, '/health'), { redirect: 'error', headers: { [TOKEN_HEADER]: server.token } });
+        const res = await fetchImpl(bridgeEndpoint(server.url, '/health'), { signal: AbortSignal.timeout(3000), redirect: 'error', headers: { [TOKEN_HEADER]: server.token } });
         if (res.ok && (await res.json())?.browserConnected) return server;
       } catch {
         // Not reachable: try the next one.
@@ -116,14 +117,14 @@ export function createBridgeClient({ env = process.env, fetchImpl = globalThis.f
     try {
       response = await fetchImpl(bridgeEndpoint(url, route), {
         ...init,
+        signal: AbortSignal.timeout(route === '/command' ? 295000 : 30000),
         redirect: 'error',
         headers: { ...(init.headers ?? {}), [TOKEN_HEADER]: token },
       });
-    } catch (error) {
+    } catch {
       preferred = null;
       throw new BridgeUnavailableError(
-        `Cannot reach the Morphora studio at ${url} (${error instanceof Error ? error.message : String(error)}). ` +
-          'Is `pnpm dev:creator` still running?',
+        'Cannot reach the local Morphora studio. Is pnpm dev:creator still running?',
       );
     }
     const text = await response.text();
@@ -131,11 +132,11 @@ export function createBridgeClient({ env = process.env, fetchImpl = globalThis.f
     try {
       body = text ? JSON.parse(text) : {};
     } catch {
-      body = { error: text.slice(0, 300) };
+      throw Error('Invalid studio response.');
     }
     if (!response.ok) {
       preferred = null;
-      throw new Error(body?.error ?? `Studio bridge returned HTTP ${response.status}.`);
+      throw new Error(String(body?.error ?? `Studio bridge returned HTTP ${response.status}.`).replaceAll(token, '[redacted]').slice(0, 1000));
     }
     if (route === '/health' ? body?.browserConnected : true) preferred = { url, token };
     return body;

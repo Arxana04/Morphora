@@ -11,6 +11,7 @@ export function sheetHandlers(options: {
   uploadImage(file: string): Promise<{ blobId: string }>;
   text(value: unknown): Content;
   tmpDir: string;
+  signal?: AbortSignal;
   /** How often to ask the studio whether to go on, in milliseconds. */
   every?: number;
   draw?: (options: DrawOptions) => Promise<{ file: string; seconds: number }>;

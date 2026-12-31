@@ -1,6 +1,8 @@
 // Morphora MCP server: a dependency-free implementation of the Model Context
 // Protocol (JSON-RPC 2.0 over newline-delimited stdio) exposing the studio as
 // tools. Works with Claude Code, Codex, Antigravity and any MCP client.
+import { validate, workspaceFile, decodeImage } from './boundaries.mjs';
+import { readLiveFile } from './read-live-file.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,15 +11,15 @@ import { SHEET_TOOLS, sheetHandlers } from './sheet-tools.mjs';
 import { TISSUE_COMMAND, TISSUE_TOOL } from './tissue-tool.mjs';
 
 export const SERVER_INFO = { name: 'morphora', title: 'Morphora Character Studio', version: '1.0.0' };
-export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
 export const SERVER_INSTRUCTIONS = `Morphora is a local 3D anime character studio. These tools drive the studio the user has open in their browser.
 
-Typical loop: morphora_get_character → morphora_update_character → morphora_screenshot to check the result visually → refine. Edits are undoable (morphora_history) and only persisted when you call morphora_save.
+Typical loop: morphora_get_character → morphora_update_character → morphora_screenshot to check the result visually → refine. Use morphora_history for character undo and morphora_save for library saves. Drafts and sheet changes can persist separately. File inputs and GLB outputs must be inside the configured workspace.
 
 Image → 3D (img2threejs): when the user wants an object from a photo added to their character, call morphora_get_reference_image (it returns the photo and saves it to a local path), build a self-contained GLB from it — for example with the img2threejs skill (https://github.com/img2threejs/img2threejs) or its img2glb plugin — then call morphora_import_model with the .glb path and a placement such as hand_r, back or ground. Compare morphora_screenshot with the reference and iterate.
 
-Photo → character: morphora_character_from_image reads skin, hair, eyes, face and clothing from a picture of one person or drawn character and applies the closest settings in one undo step. The picture stays on this computer. Ask the user which body to use; never infer it. Then compare the photo with fullBody and face screenshots and refine with morphora_design_hair and morphora_update_character. Tell the user what was only estimated and which clothing has no exact match.
+Photo → character: morphora_character_from_image reads skin, hair, eyes, face and clothing from a picture of one person or drawn character and applies the closest settings in one undo step. The studio may download analysis models. The assistant receives tool results. Ask the user which body to use; never infer it. Then compare the photo with fullBody and face screenshots and refine with morphora_design_hair and morphora_update_character. Tell the user what was only estimated and which clothing has no exact match.
 
 Description → character: when the user describes an original character and you can generate images, first settle its body, colors, hair, clothing and props in a short written sheet. Generate separate pictures of that one design on a plain light background: the face close up, the full body from the front, and the full body from the back, arms slightly away from the body, nothing cropped. Keep the sheet identical in every prompt. Save them as PNG and pass all paths together to morphora_character_from_image. Then compare every view with morphora_screenshot and fix hair, face, clothing and colors one group at a time. Build held or worn objects as separate GLB files and import them with a placement, rotation and offset. Model weapons and staffs upright (+Y towards the tip) and pass grip, so the hand closes around the handle. Finish with morphora_play_motion and check that nothing breaks while moving. Report what still differs.
 
@@ -98,30 +100,38 @@ const POSE_FIELDS = {
 
 export const TOOLS = [
   {
+    name: 'morphora_capabilities',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true },
+    title: 'Server capabilities',
+    description: 'Return supported protocol versions, tool names and file size limits without contacting the studio. No inputs.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
     name: 'morphora_status',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true },
     title: 'Studio status',
     description: 'Check whether the Morphora studio server is running and a browser tab is connected. Call this first if other tools fail.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    annotations: { readOnlyHint: true },
   },
   {
     name: 'morphora_get_character',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true },
     title: 'Get character',
     description: 'Return the current character configuration (body preset, height, morphs 0..1, proportions, skin tone, equipped clothing), supported morphs, imported props and whether there are unsaved changes.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    annotations: { readOnlyHint: true },
   },
   {
     name: 'morphora_list_assets',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true },
     title: 'List assets and options',
     description: 'List body presets, clothing asset ids per gender, morph and proportion ranges, skin tone swatches and camera views.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    annotations: { readOnlyHint: true },
   },
   {
     name: 'morphora_update_character',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false, idempotentHint: false },
     title: 'Update character',
-    description: 'Apply edits to the character in one undoable step. Only the fields you pass change. Values outside the allowed ranges are clamped; the response lists what was applied and any warnings.',
+    description: 'Apply edits to the character in one undoable step. Body changes can reset dependent settings. Schema bounds are enforced before dispatch. Returns applied changes, warnings and a character summary.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -141,8 +151,9 @@ export const TOOLS = [
   },
   {
     name: 'morphora_history',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false, idempotentHint: false },
     title: 'Undo / redo',
-    description: 'Undo or redo the last character edit.',
+    description: "Pass action undo or redo to move one edit through history. Returns done and the resulting character or a no-op message.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -152,25 +163,27 @@ export const TOOLS = [
   },
   {
     name: 'morphora_save',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false, idempotentHint: false },
     title: 'Save character',
-    description: "Save the current character to the user's local library in the studio.",
+    description: "Save or update the current character in the local library. No inputs. Returns record ID, name and update time.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'morphora_screenshot',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false, idempotentHint: false },
     title: 'Screenshot viewport',
-    description: 'Render the 3D viewport and return it as an image so you can check your edits visually. Optionally move the camera first.',
+    description: "Open the studio if needed, optionally change the camera to view, and return the viewport image and summary. The camera may remain changed.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: { view: { type: 'string', enum: VIEWS, description: 'left and right are the sides of the picture as you face the character: left shows their right side.' } },
     },
-    annotations: { readOnlyHint: true },
   },
   {
     name: 'morphora_set_reference_image',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false, idempotentHint: false },
     title: 'Set reference photo',
-    description: 'Show a local photo (png/jpg/webp, ≤15 MB) as the reference overlay in the studio, e.g. the image you are reconstructing.',
+    description: "Replace studio references with the workspace image at path (PNG, JPEG or WebP up to 15 MiB). Returns display status, name and picture count.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -180,16 +193,17 @@ export const TOOLS = [
   },
   {
     name: 'morphora_get_reference_image',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false, idempotentHint: false },
     title: 'Get reference photo',
-    description: 'Return the reference photo the user loaded under From pictures, and save a copy to a local file so tools such as img2threejs can read it.',
+    description: "With no inputs, return the current reference image and write a new private temporary copy. Returns its local path. Delete it when finished.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    annotations: { readOnlyHint: true },
   },
   {
     name: 'morphora_character_from_image',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true, idempotentHint: false },
     title: 'Make a character from a picture',
     description:
-      'Measure a picture of one person or drawn character and match the current character to it in one undoable step: skin tone, hair design, face, eye color and closest clothing. Any number of pictures of the same character can be given in any order; what each one shows is worked out from the picture and returned. One must show the face from the front. Then render the character like each picture, compare them and keep only changes that lower the difference. Returns every measurement with a confidence from 0 to 1, the applied settings, scores per view before and after fitting, and what this version cannot apply. Works on this computer only.',
+      "Analyze current references or workspace path or paths (include a front face). May download MediaPipe models from Google. Multiple paths replace references even in analysis mode. By default updates the character. Returns estimates and fitting results when available. Use apply=false for analysis or scoreOnly for comparison.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -200,7 +214,7 @@ export const TOOLS = [
         headBackPath: { type: 'string', description: 'Optional picture of the back of the same head. Shows a shaved nape and where the hair ends.' },
         bodyBackPath: { type: 'string', description: 'Optional picture of the whole figure from behind, down to the feet. The pose may differ from the front. Checks proportions a second time and shows a hanging hood.' },
         sidePath: { type: 'string', description: 'Optional picture of the whole figure straight from its left or right side, down to the feet. Measures how deep the torso and neck are, which no other view shows. Not a three-quarter view.' },
-        scoreOnly: { type: 'boolean', description: 'Only compare the current character with the pictures and return scores per view. Changes nothing.' },
+        scoreOnly: { type: 'boolean', description: 'Only compare the current character with the pictures and return scores per view. Supplied paths can still replace studio references.' },
         fitSeconds: { type: 'number', minimum: 0, maximum: 60, description: 'Time limit for comparing the character with the picture and refining it. Default 20 to 40, more with more pictures. 0 turns it off.' },
         rounds: { type: 'integer', minimum: 1, maximum: 3, description: 'Fit again from the last result, up to this many times, while rules are missed and it still gets closer. Each round takes one to two minutes, and a round that would not fit in the time of one call is not started. Default 1.' },
         body: { type: 'string', enum: ['male', 'female'], description: 'Body the user chose. Default: the current body. It is never guessed from the picture.' },
@@ -210,8 +224,9 @@ export const TOOLS = [
   },
   {
     name: 'morphora_import_model',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false, idempotentHint: false },
     title: 'Import 3D model',
-    description: 'Load a self-contained .glb (e.g. from img2threejs, TRELLIS, Tripo, Hyper3D or Blender) into the scene, attached to the character or placed beside it. Returns the prop id.',
+    description: "Upload a self-contained workspace GLB at path (up to 50 MiB) as a new scene prop. Returns the imported prop with its ID. Props are session-only.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -227,8 +242,9 @@ export const TOOLS = [
   },
   {
     name: 'morphora_update_prop',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false, idempotentHint: false },
     title: 'Move, resize or remove a prop',
-    description: 'Change the placement, size, rotation or offset of an imported prop, or remove it. Prop ids come from morphora_import_model or morphora_get_character.',
+    description: "Supply prop id to adjust placement, grip, rotation, offset or size, or set remove to delete it. Returns updated prop or removed ID.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -244,9 +260,10 @@ export const TOOLS = [
   },
   {
     name: 'morphora_design_hair',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false, idempotentHint: false },
     title: 'Design hair',
     description:
-      'Create or edit generated hair on the current character in one undoable step. Only the fields you pass change; "style" starts from that preset and keeps existing colors and locks. Numbers outside their range are clamped and reported. Ranges are in morphora_list_assets.',
+      'Create or edit generated hair on the current character in one undoable step. Only the fields you pass change; "style" starts from that preset and keeps existing colors and locks. Numbers outside their range are clamped and reported for settings. Schema limits apply to locks. Ranges are in morphora_list_assets. Returns the design and warnings or removal status.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -282,9 +299,10 @@ export const TOOLS = [
   },
   {
     name: 'morphora_shape_face',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false, idempotentHint: false },
     title: 'Shape face',
     description:
-      'Shape the face of the current Alex V2 or Anya V2 character in one undoable step. Only the settings you pass change. Values outside -1..1 are clamped and reported.',
+      'Shape the face of the current Alex V2 or Anya V2 character in one undoable step. Only the settings you pass change. Values outside -1..1 are clamped and reported. Returns face design and warnings.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -321,9 +339,10 @@ export const TOOLS = [
   TISSUE_TOOL,
   {
     name: 'morphora_pose',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false, idempotentHint: false },
     title: 'Pose and animate',
     description:
-      'Pose the current Alex V2 or Anya V2 character in one undoable step, or animate it with keys. Angles are degrees from standing straight with the arms hanging. Left and right share signs, so equal numbers are symmetrical. Values past a human range are clamped and reported. Fields apply in this order: reset, body, hands, expression, joints, face, move, reach, copySide, mirror.',
+      'Pose the current Alex V2 or Anya V2 character in one undoable step, or animate it with keys. Angles are degrees from standing straight with the arms hanging. Left and right share signs, so equal numbers are symmetrical. Values past a human range are clamped and reported. Fields apply in this order: reset, body, hands, expression, joints, face, move, reach, copySide, mirror. Returns pose results, a control list or check measurements.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -338,16 +357,17 @@ export const TOOLS = [
             keys: { type: 'array', minItems: 1, maxItems: 64, items: { type: 'object', additionalProperties: false, required: ['time'], properties: { time: { type: 'number', minimum: 0, description: 'Seconds from the start.' }, ...POSE_FIELDS } } },
           },
         },
-        check: { type: 'boolean', description: 'Moves every joint, finger and face control to both ends of its range and measures that the skin follows. Takes a few seconds. Changes nothing.' },
+        check: { type: 'boolean', description: 'Moves every joint, finger and face control to both ends of its range and measures that the skin follows. Takes a few seconds.' },
         list: { type: 'boolean', description: 'Returns every joint and face control with its directions and range.' },
       },
     },
   },
   {
     name: 'morphora_design_outfit',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false, idempotentHint: false },
     title: 'Design clothing',
     description:
-      'Create or edit generated clothing fitted to the current character, in one undoable step. Only the pieces and fields you pass change. A new "kind" starts from its preset and keeps existing colors. A designed piece replaces the wardrobe item in that slot, on screen and in exports, until you remove it. Values outside 0..1 are rejected.',
+      'Create or edit generated clothing fitted to the current character, in one undoable step. Only the pieces and fields you pass change. A new "kind" starts from its preset and keeps existing colors. A designed piece replaces the wardrobe item in that slot, on screen and in exports, until you remove it. Values outside 0..1 are rejected. Returns outfit design and any loading error.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -386,9 +406,10 @@ export const TOOLS = [
   },
   {
     name: 'morphora_play_motion',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false, idempotentHint: false },
     title: 'Play or generate motion',
     description:
-      'Animate the character. Pass exactly one of prompt (generate locally; can take a minute or more), path (a Kimodo .npz) or clip. With none of them, inPlace, loop and at change the current motion. The motion is included in GLB export.',
+      "Change playback or replace motion using one clip, workspace NPZ path or prompt. Prompts require local motion setup and may take minutes. Returns motion and playback settings. Motion can affect GLB exports.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -406,8 +427,9 @@ export const TOOLS = [
   },
   {
     name: 'morphora_export_character',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false, idempotentHint: false },
     title: 'Export character',
-    description: 'Export the character as validated JSON (returned inline) or as a rigged .glb written to outputPath.',
+    description: "Supply format json for inline project JSON or glb to write a rigged model to an absolute workspace outputPath. Only overwrite=true permits replacement. Returns path, size and any omissions for GLB.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -422,7 +444,7 @@ export const TOOLS = [
   ...SHEET_TOOLS,
 ];
 
-const text = (value) => ({ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) });
+const text = (value) => ({ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value ?? null, null, 2) });
 
 function readLocalFile(filePath, allowedExtensions, maxBytes, label) {
   if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) {
@@ -432,27 +454,13 @@ function readLocalFile(filePath, allowedExtensions, maxBytes, label) {
   if (!allowedExtensions.includes(ext)) {
     throw new Error(`${label} must be one of: ${allowedExtensions.join(', ')}.`);
   }
-  // Open once, then check and read that handle (no check-then-read gap).
-  let fd;
-  try {
-    fd = fs.openSync(filePath, 'r');
-  } catch {
-    throw new Error(`${label} not found: ${filePath}`);
-  }
-  try {
-    const stat = fs.fstatSync(fd);
-    if (!stat.isFile()) throw new Error(`${label} is not a file: ${filePath}`);
-    if (stat.size > maxBytes) throw new Error(`${label} is larger than ${Math.round(maxBytes / 1048576)} MB.`);
-    return { data: fs.readFileSync(fd), ext };
-  } finally {
-    fs.closeSync(fd);
-  }
+  return { data: readLiveFile(filePath, maxBytes), ext };
 }
 
 /** Identifies a file by its leading bytes, so a renamed file is caught before upload. */
 export function sniffType(data) {
   const b = data;
-  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') return 'image/png';
   if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
   if (b.length >= 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
   if (b.length >= 12 && b.readUInt32LE(0) === 0x46546c67) return 'model/gltf-binary';
@@ -460,22 +468,25 @@ export function sniffType(data) {
   return null;
 }
 
-function dataUrlToBuffer(dataUrl) {
-  const match = /^data:([^;]+);base64,(.*)$/s.exec(String(dataUrl ?? ''));
-  if (!match) throw new Error('The studio returned an invalid image.');
-  return { mimeType: match[1], data: match[2] };
-}
-
-export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.tmpdir() } = {}) {
-  const uploadImage = async (file) => {
+export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.tmpdir(), workspace = process.env.MORPHORA_WORKSPACE ?? process.cwd(), signal } = {}) {
+  const resolveFile = file => {
+    if (typeof file !== 'string' || !path.isAbsolute(file)) throw Error('File path must be absolute.');
+    return workspaceFile(workspace, file);
+  };
+  const uploadImage = async (file, generated = false) => {
+    if (!generated) file = resolveFile(file);
     const { data } = readLocalFile(file, Object.keys(IMAGE_TYPES), MAX_IMAGE_BYTES, 'Reference image');
     const type = sniffType(data);
     if (!type?.startsWith('image/')) throw new Error(`${file} is not a PNG, JPEG or WebP image.`);
-    const name = path.basename(file);
+    const name = path.basename(file).replaceAll('%', '%25');
     return { blobId: await client.upload(data, type, name), name };
   };
   return {
-    ...sheetHandlers({ client, uploadImage, text, tmpDir }),
+    ...sheetHandlers({ client, uploadImage, text, tmpDir, signal }),
+    async morphora_capabilities() {
+      return [text({ protocols: SUPPORTED_PROTOCOL_VERSIONS, tools: TOOLS.map(tool => tool.name),
+        imageBytes: MAX_IMAGE_BYTES, modelBytes: MAX_MODEL_BYTES })];
+    },
     async morphora_status() {
       const health = await client.health();
       return [
@@ -503,7 +514,7 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
     },
     async morphora_screenshot(args) {
       const result = await client.command('screenshot', { view: args.view });
-      const image = dataUrlToBuffer(result.dataUrl);
+      const image = decodeImage(result.dataUrl, MAX_MODEL_BYTES);
       return [{ type: 'image', data: image.data, mimeType: image.mimeType }, text(result.summary ?? 'Viewport screenshot.')];
     },
     async morphora_set_reference_image(args) {
@@ -522,7 +533,7 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
     },
     async morphora_get_reference_image() {
       const result = await client.command('get_reference_image');
-      const image = dataUrlToBuffer(result.dataUrl);
+      const image = decodeImage(result.dataUrl);
       const ext = Object.entries(IMAGE_TYPES).find(([, type]) => type === image.mimeType)?.[0] ?? '.png';
       // A fresh private (0700) folder per call: no predictable shared temp path to pre-plant.
       const dir = fs.mkdtempSync(path.join(tmpDir, 'morphora-'));
@@ -534,11 +545,11 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
       ];
     },
     async morphora_import_model(args) {
-      const { data } = readLocalFile(args.path, ['.glb'], MAX_MODEL_BYTES, 'Model');
+      const { data } = readLocalFile(resolveFile(args.path), ['.glb'], MAX_MODEL_BYTES, 'Model');
       if (sniffType(data) !== 'model/gltf-binary') {
         throw new Error(`${args.path} is not a binary glTF file. Export a self-contained .glb (not .gltf).`);
       }
-      const name = (args.name ?? path.basename(args.path, '.glb')).slice(0, 80);
+      const name = (args.name ?? path.basename(args.path, '.glb')).slice(0, 80).replaceAll('%', '%25');
       const blobId = await client.upload(data, 'model/gltf-binary', name);
       return [text(await client.command('import_model', { blobId, name, placement: args.placement, size: args.size, rotation: args.rotation, offset: args.offset, grip: args.grip }))];
     },
@@ -564,9 +575,9 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
       const { path: file, ...rest } = args;
       if ([file, args.prompt, args.clip].filter((v) => v !== undefined).length > 1) throw new Error('Pass only one of prompt, path or clip.');
       if (file === undefined) return [text(await client.command('play_motion', rest))];
-      const { data } = readLocalFile(file, ['.npz'], MAX_MODEL_BYTES, 'Motion');
+      const { data } = readLocalFile(resolveFile(file), ['.npz'], MAX_MODEL_BYTES, 'Motion');
       if (sniffType(data) !== 'application/x-npz') throw new Error(`${file} is not a .npz motion file.`);
-      const name = path.basename(file, '.npz').slice(0, 80);
+      const name = path.basename(file, '.npz').slice(0, 80).replaceAll('%', '%25');
       const blobId = await client.upload(data, 'application/x-npz', name);
       return [text(await client.command('play_motion', { ...rest, blobId, name }))];
     },
@@ -579,8 +590,10 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
       if (typeof out !== 'string' || !path.isAbsolute(out) || path.extname(out).toLowerCase() !== '.glb') {
         throw new Error('outputPath must be an absolute path ending in .glb.');
       }
+      resolveFile(out);
       const result = await client.command('export_character', { format: 'glb' });
       const encoded = typeof result.base64 === 'string' ? result.base64 : '';
+      if (encoded.length > 4 * Math.ceil(MAX_MODEL_BYTES / 3)) throw Error('GLB exceeds 50 MiB.');
       const bytes = Buffer.from(encoded, 'base64');
       // Validate binary glTF 2.0 header, size bounds, JSON chunk and optional BIN chunk before writing.
       if (
@@ -618,10 +631,10 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
       }
       // One open decides everything: O_EXCL refuses an existing file unless overwrite is set,
       // and O_NOFOLLOW refuses a symlink planted at the destination.
-      const { O_WRONLY, O_CREAT, O_TRUNC, O_EXCL, O_NOFOLLOW = 0 } = fs.constants;
+      const { O_WRONLY, O_CREAT, O_NONBLOCK, O_EXCL, O_NOFOLLOW = 0 } = fs.constants;
       let fd;
       try {
-        fd = fs.openSync(out, O_WRONLY | O_CREAT | O_NOFOLLOW | (args.overwrite ? O_TRUNC : O_EXCL), 0o644);
+        fd = fs.openSync(resolveFile(out), O_WRONLY | O_CREAT | O_NOFOLLOW | O_NONBLOCK | (args.overwrite ? 0 : O_EXCL), 0o600);
       } catch (error) {
         if (error?.code === 'EEXIST') throw new Error(`${out} exists. Pass overwrite: true to replace it.`);
         if (error?.code === 'ENOENT') throw new Error(`Folder does not exist: ${path.dirname(out)}`);
@@ -629,6 +642,9 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
         throw error;
       }
       try {
+        const stat = fs.fstatSync(fd);
+        if (!stat.isFile() || stat.nlink !== 1) throw Error('Unsafe export destination.');
+        fs.ftruncateSync(fd);
         fs.writeFileSync(fd, bytes);
       } finally {
         fs.closeSync(fd);
@@ -644,6 +660,14 @@ export function createToolHandlers({ client = createBridgeClient(), tmpDir = os.
  * null for notifications.
  */
 export function createMcpServer({ handlers = createToolHandlers(), onConnected, tools = TOOLS, info = SERVER_INFO, instructions = SERVER_INSTRUCTIONS } = {}) {
+  const registry = new Map();
+  for (const tool of tools) {
+    if (registry.has(tool.name) || !Object.hasOwn(handlers, tool.name) || typeof handlers[tool.name] !== 'function')
+      throw Error('Missing or duplicate MCP handler: ' + tool.name);
+    for (const key of ['readOnlyHint', 'destructiveHint', 'openWorldHint', 'idempotentHint'])
+      if (typeof tool.annotations?.[key] !== 'boolean') throw Error('Missing ' + key + ' on ' + tool.name);
+    registry.set(tool.name, { schema: tool.inputSchema, handler: handlers[tool.name] });
+  }
   let connected = false;
   let initialized = false;
 
@@ -656,6 +680,8 @@ export function createMcpServer({ handlers = createToolHandlers(), onConnected, 
       return { jsonrpc: '2.0', id: message?.id ?? null, error: { code: -32600, message: 'Invalid Request' } };
     }
 
+    if (isRequest && !['string', 'number'].includes(typeof message.id)) return { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid id' } };
+    if (!isRequest && !message.method.startsWith('notifications/')) return null;
     switch (message.method) {
       case 'initialize': {
         const requested = message.params?.protocolVersion;
@@ -682,13 +708,15 @@ export function createMcpServer({ handlers = createToolHandlers(), onConnected, 
       case 'tools/call': {
         if (!initialized) return fail(-32002, 'Server not initialized');
         const name = message.params?.name;
-        const handler = handlers[name];
-        if (!tools.some((tool) => tool.name === name) || !handler) return fail(-32602, `Unknown tool: ${String(name)}`);
+        const entry = registry.get(name);
+        if (!entry) return fail(-32602, 'Unknown tool');
         try {
-          const content = await handler(message.params?.arguments ?? {});
+          const { arguments: args = {} } = message.params;
+          validate(entry.schema, args);
+          const content = await entry.handler(args);
           return reply({ content, isError: false });
         } catch (error) {
-          return reply({ content: [text(error instanceof Error ? error.message : String(error))], isError: true });
+          return reply({ content: [text(error?.code ? 'Local operation failed. Check workspace and file permissions.' : error instanceof Error ? error.message : 'Tool failed.')], isError: true });
         }
       }
       default:
@@ -705,13 +733,21 @@ export function runStdioServer({ input = process.stdin, output = process.stdout,
     const client = createBridgeClient();
     const session = new AbortController();
     const stop = () => session.abort();
+    if (input === process.stdin) {
+      const shutdown = () => { stop(); input.destroy(); };
+      process.once('SIGTERM', shutdown);
+      process.once('SIGINT', shutdown);
+      output.once('error', shutdown);
+    }
     input.once('end', stop);
     input.once('close', stop);
     server = createMcpServer({
-      handlers: createToolHandlers({ client }),
+      handlers: createToolHandlers({ client, signal: session.signal }),
       onConnected: () => void client.maintainSession(session.signal),
     });
   }
+  const maxLine = 2 * 1024 * 1024;
+  let discarding = false;
   let buffer = '';
   const write = (message) => output.write(JSON.stringify(message) + '\n');
   input.setEncoding('utf8');
@@ -719,7 +755,9 @@ export function runStdioServer({ input = process.stdin, output = process.stdout,
     buffer += chunk;
     let newline;
     while ((newline = buffer.indexOf('\n')) >= 0) {
-      const line = buffer.slice(0, newline).trim();
+      const line = discarding || newline > maxLine ? '' : buffer.slice(0, newline).trim();
+      if (discarding || newline > maxLine) write({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Request too large' } });
+      discarding = false;
       buffer = buffer.slice(newline + 1);
       if (!line) continue;
       let message;
@@ -736,5 +774,6 @@ export function runStdioServer({ input = process.stdin, output = process.stdout,
         });
       }
     }
+    if (buffer.length > maxLine) { discarding = true; buffer = ''; }
   });
 }

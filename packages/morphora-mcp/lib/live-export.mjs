@@ -1,7 +1,7 @@
 // A file transfer to the user's independently installed PuppetLoom CLI.
 // The caller supplies the same bounded kit the studio can download. There is
 // no command string, input path, output path or executable in the request.
-import { spawn } from 'node:child_process';
+import { runCli, trustedFile } from './subprocess.mjs';
 import fs from 'node:fs';
 import { readLiveFile } from './read-live-file.mjs';
 import os from 'node:os';
@@ -14,42 +14,20 @@ const installed=()=>process.env.MORPHORA_PUPPETLOOM_CLI || path.join(os.homedir(
 const file=name=>fs.statSync(name,{throwIfNoEntry:false})?.isFile();
 
 export function puppetFormats(cli=installed()) {
-  const puppetloom=path.isAbsolute(cli) && file(cli)===true;
+  const puppetloom=!!trustedFile(cli) && /\.[cm]?js$/i.test(cli);
   return {puppetloom,cubism:puppetloom && !!file(path.resolve(path.dirname(cli),'../../../runtime/cubism-exporter/config.json'))};
 }
 
-function build(script,params,signal) {
-  return new Promise((resolve,reject)=>{
-    signal?.throwIfAborted();
-    const group=process.platform!=='win32';
-    const child=spawn(process.execPath,[script,...params],{detached:group,stdio:['ignore','pipe','pipe']});
-    let last='preparation',stderr='',timedOut=false;
-    child.stdout.on('data',chunk=>{
-      for (const match of chunk.toString().matchAll(/\[Morphora\] ([a-z-]+)/g)) last=match[1];
-    });
-    child.stderr.on('data',chunk=>{stderr=(stderr+chunk).slice(-1024);});
-    const stop=()=>{
-      try {if(group)process.kill(-child.pid,'SIGTERM'); else child.kill('SIGTERM');} catch { /* Already stopped. */ }
-    };
-    const timer=setTimeout(()=>{timedOut=true;stop();},5*60*1000);
-    signal?.addEventListener('abort',stop,{once:true});
-    child.on('error',reject);
-    child.on('close',code=>{
-      clearTimeout(timer); signal?.removeEventListener('abort',stop);
-      if(signal?.aborted)return reject(signal.reason);
-      if(timedOut)return reject(Error('PuppetLoom took longer than five minutes. Save the kit and retry locally.'));
-      if(code) {
-        console.error('[Morphora] PuppetLoom failed during '+last,stderr);
-        return reject(Error('PuppetLoom stopped during '+last+'. Your model is unchanged. Save the kit to inspect the source drawings.'));
-      }
-      resolve();
-    });
-  });
+async function build(script, params, signal) {
+  if (!trustedFile(script)) throw Error('Missing PuppetLoom build helper.');
+  const { code } = await runCli(process.execPath, [script, ...params], { signal, timeout: 300000 });
+  if (code !== 0) throw Error('PuppetLoom stopped. Save the kit to inspect the source drawings.');
 }
 
 export async function exportKit(bytes,{root,signal,cli=installed()}) {
   const { puppetloom,cubism }=puppetFormats(cli);
   if(!puppetloom) throw Error('Install PuppetLoom and build its CLI to export directly.');
+  cli = trustedFile(cli);
   if(bytes.length>MAX_KIT) throw Error('This kit is too large for direct export. Download the kit and run the CLI.');
   const {storedEntries,zip}=await import(/* @vite-ignore */ pathToFileURL(path.join(root,'packages/puppet/dist/archive.js')).href);
   const inputs=storedEntries(bytes);
@@ -74,6 +52,7 @@ export async function exportKit(bytes,{root,signal,cli=installed()}) {
     let total=0;
     function collect(dir) {
       signal?.throwIfAborted();
+      if (!fs.lstatSync(output).isDirectory() || !fs.lstatSync(path.join(output,dir)).isDirectory()) throw Error('Unexpected output directory.');
       for(const entry of fs.readdirSync(path.join(output,dir),{withFileTypes:true})) {
         const name=dir+'/'+entry.name;
         if (name==='Cubism/puppetloom-source')continue;
