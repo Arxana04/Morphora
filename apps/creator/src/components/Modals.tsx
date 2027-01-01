@@ -30,6 +30,11 @@ interface ModalWrapperProps {
   onClose: () => void;
   onCancel?: () => void;
   children: React.ReactNode;
+  dragOver?: boolean;
+  onDragEnter?: React.DragEventHandler<HTMLDialogElement>;
+  onDragOver?: React.DragEventHandler<HTMLDialogElement>;
+  onDragLeave?: React.DragEventHandler<HTMLDialogElement>;
+  onDrop?: React.DragEventHandler<HTMLDialogElement>;
 }
 
 function focusableInside(container: HTMLElement): HTMLElement[] {
@@ -41,7 +46,18 @@ function focusableInside(container: HTMLElement): HTMLElement[] {
   });
 }
 
-const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, onCancel, children }) => {
+const ModalWrapper: React.FC<ModalWrapperProps> = ({
+  title,
+  testId,
+  onClose,
+  onCancel,
+  children,
+  dragOver,
+  onDragEnter,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+}) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closingRef = useRef(false);
 
@@ -63,6 +79,11 @@ const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, onC
       ref={dialogRef}
       aria-label={title}
       data-testid={testId}
+      data-drag-over={dragOver ? 'true' : undefined}
+      onDragEnter={onDragEnter}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
       onClose={(e) => {
         if (!e.currentTarget.open && !closingRef.current) onClose();
       }}
@@ -87,7 +108,9 @@ const ModalWrapper: React.FC<ModalWrapperProps> = ({ title, testId, onClose, onC
           first.focus();
         }
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[85vh] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#110F18] p-0 text-[#F5F3FB] shadow-2xl shadow-black/60 backdrop:bg-black/65 backdrop:backdrop-blur-xs open:flex open:flex-col"
+      className={`m-auto w-[calc(100%-2rem)] max-w-lg max-h-[85vh] overflow-hidden rounded-2xl border bg-[#110F18] p-0 text-[#F5F3FB] shadow-2xl shadow-black/60 backdrop:bg-black/65 backdrop:backdrop-blur-xs open:flex open:flex-col ${
+        dragOver ? 'border-[#7C5CFF] ring-2 ring-[#7C5CFF]/40' : 'border-white/[0.08]'
+      }`}
     >
       <div className="px-4 py-2.5 border-b border-[#2A2638] flex items-center justify-between bg-[#1A1724]">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F5F3FB]">{title}</h2>
@@ -417,11 +440,37 @@ useEffect(() => {
   );
 }
 
+const hasDroppedFiles = (dt: DataTransfer | null) =>
+  Boolean(dt && (Array.from(dt.types).includes('Files') || dt.files.length > 0));
+
+const pointerInsideDialog = (e: React.DragEvent<HTMLDialogElement>) => {
+  const { left, top, right, bottom } = e.currentTarget.getBoundingClientRect();
+  return e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom;
+};
+
+// A modal backdrop dispatches drag events on the dialog itself, so only accept
+// events whose pointer is inside the dialog box.
+const isOverDialog = (e: React.DragEvent<HTMLDialogElement>) =>
+  e.target !== e.currentTarget || pointerInsideDialog(e);
+
 export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void }> = ({ onClose, onWorkshop }) => {
   const loadNewConfig = useCreatorStore((s) => s.loadNewConfig);
   const [jsonText, setJsonText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const dragDepth = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Never let the browser open a file dropped anywhere on the page while the dialog is open.
+  useEffect(() => {
+    const preventOpen = (e: DragEvent) => e.preventDefault();
+    window.addEventListener('dragover', preventOpen);
+    window.addEventListener('drop', preventOpen);
+    return () => {
+      window.removeEventListener('dragover', preventOpen);
+      window.removeEventListener('drop', preventOpen);
+    };
+  }, []);
 
   const handleImportText = () => {
     try {
@@ -434,11 +483,7 @@ export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void
     }
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    // Clear the value so picking the same file again fires a change event.
-    e.target.value = '';
-    if (!file) return;
+  const readFile = async (file: File) => {
     if (!file.name.toLowerCase().endsWith('.json')) {
       setError('Only .json character configuration files are supported for import.');
       return;
@@ -452,8 +497,57 @@ export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void
     }
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // Clear the value so picking the same file again fires a change event.
+    e.target.value = '';
+    if (file) void readFile(file);
+  };
+
+  const handleDragEnter = (e: React.DragEvent<HTMLDialogElement>) => {
+    if (!hasDroppedFiles(e.dataTransfer) || !isOverDialog(e)) return;
+    e.preventDefault();
+    dragDepth.current += 1;
+    setDragOver(true);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDialogElement>) => {
+    if (!hasDroppedFiles(e.dataTransfer) || !isOverDialog(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    setDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDialogElement>) => {
+    if (!pointerInsideDialog(e)) {
+      dragDepth.current = 0;
+      setDragOver(false);
+      return;
+    }
+    dragDepth.current = Math.max(0, dragDepth.current - 1);
+    if (dragDepth.current === 0) setDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDialogElement>) => {
+    e.preventDefault();
+    dragDepth.current = 0;
+    setDragOver(false);
+    if (!isOverDialog(e)) return;
+    const file = e.dataTransfer?.files[0];
+    if (file) void readFile(file);
+  };
+
   return (
-    <ModalWrapper title="Import Character JSON" testId="import-modal" onClose={onClose}>
+    <ModalWrapper
+      title="Import Character JSON"
+      testId="import-modal"
+      onClose={onClose}
+      dragOver={dragOver}
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       <div className="space-y-3">
         <button type="button" data-testid="import-workshop" className="w-full rounded-lg border border-[#7252ac] bg-[#7c5cff]/10 p-3 text-left text-xs text-[var(--ink)] cursor-pointer" onClick={onWorkshop}>
           <strong>Avatar workshop</strong><span className="block text-[var(--muted)]">Open a Charakuru VRM, PuppetLoom folder or layered PSD</span>
