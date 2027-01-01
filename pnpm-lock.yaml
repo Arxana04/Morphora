@@ -279,8 +279,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       '@fontsource-variable/source-serif-4':
-        specifier: ^5.3.2
-        version: 5.3.2
+        specifier: ^6.0.2
+        version: 6.0.2
       '@fontsource-variable/unbounded':
         specifier: ^6.0.1
         version: 6.0.1
@@ -726,8 +726,8 @@ packages:
   '@fontsource-variable/orbitron@6.0.0':
     resolution: {integrity: sha512-+UZRab4WcCS1KEVASOpaBU9czWyIfHEDYhV54Ny57rY6cCfKrg+Ko2m6ljJNN8MiHG8SKxoFKz6NAZQ5tv6aiQ==}
 
-  '@fontsource-variable/source-serif-4@5.3.2':
-    resolution: {integrity: sha512-Ln8jJcT7PsLnzDs2t3VdebJxi6VLGaRdHSpeuKq5rAj3i4hBLloJtC66t087eMi3SolETmmXKEh8XsmdmLopAg==}
+  '@fontsource-variable/source-serif-4@6.0.2':
+    resolution: {integrity: sha512-5sg7AUyv+h+nOM1vFmr1v/lq0Ud/8oAImPRlL1qVR3TclKjmrzzVEszwJE5h8dxaBdupsZ21+2ZoQLvtdOvbnA==}
 
   '@fontsource-variable/unbounded@6.0.1':
     resolution: {integrity: sha512-aaDZu2l9bA++xvcAwsgMe38dqDE7Zz6QT9dD4FinDJQQHIxJz6ZzHWJKb3YgB9MMWxa+H68blW2BkupmAdjvKw==}
@@ -1943,7 +1943,7 @@ snapshots:
 
   '@fontsource-variable/orbitron@6.0.0': {}
 
-  '@fontsource-variable/source-serif-4@5.3.2': {}
+  '@fontsource-variable/source-serif-4@6.0.2': {}
 
   '@fontsource-variable/unbounded@6.0.1': {}
 
