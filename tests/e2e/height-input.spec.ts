@@ -28,12 +28,15 @@ test('height number accepts decimals, replacement text, and commits once', async
   // Type one key at a time: fill() would hide the controlled-input bug.
   await retype(height, '1.75');
   await expect(height).toHaveValue('1.75');
+  await expect(page.getByTestId('height-slider')).toHaveValue(original);
+  await expect(undo).toBeDisabled();
   await height.press('Enter');
   await expect(height).toHaveValue('1.75');
   await expect(undo).toBeEnabled();
 
   await undo.click();
   await expect(height).toHaveValue(original);
+  await expect(undo).toBeDisabled();
 
   await retype(height, '1.82');
   await expect(height).toHaveValue('1.82');
@@ -51,6 +54,7 @@ test('height number accepts decimals, replacement text, and commits once', async
 
   await height.press('ArrowUp');
   await expect(height).toHaveValue('1.31');
+  await expect(page.getByTestId('height-slider')).toHaveValue('1.31');
   await height.press('Enter');
   await expect(height).toHaveValue('1.31');
 });
