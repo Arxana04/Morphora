@@ -87,6 +87,8 @@ test.describe('Phase 1 Acceptance Verification', () => {
     // Supported morph slider alters value and enables Undo
     const muscularSlider = page.getByTestId('morph-muscularity-number');
     await muscularSlider.fill('0.91');
+    // A typed number counts once Enter is pressed or the box loses focus.
+    await muscularSlider.press('Enter');
     await expect(page.getByTestId('btn-undo')).toBeEnabled();
 
     // On reload the inspector shows a placeholder until assembly completes.
