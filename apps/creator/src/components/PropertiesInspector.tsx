@@ -64,11 +64,15 @@ const SliderRow: React.FC<SliderRowProps> = ({
   // Null shows the saved value; an empty string is a draft the user can replace.
   const [draft, setDraft] = React.useState<string | null>(null);
   const draftRef = React.useRef<string | null>(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const commitRef = React.useRef<(next: string) => void>(() => {});
   const updateDraft = (next: string | null) => {
     draftRef.current = next;
     setDraft(next);
   };
-  const applyNumber = (next: string) => {
+  const commitDraft = (next: string) => {
+    // Enter is often followed by blur; commit the draft only once.
+    if (draftRef.current === null) return;
     updateDraft(null);
     if (next.trim() === '') return;
     const num = Number(next);
@@ -76,10 +80,17 @@ const SliderRow: React.FC<SliderRowProps> = ({
     const clamped = Math.min(max, Math.max(min, num));
     if (clamped !== value) onChange(clamped);
   };
-  const commitDraft = (next: string) => {
-    // Enter is often followed by blur; commit the draft only once.
-    if (draftRef.current !== null) applyNumber(next);
-  };
+  // Keep the native listener current without rebinding it on every render.
+  commitRef.current = commitDraft;
+
+  React.useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    // Native change fires immediately for arrows/spinners and on blur for typed text.
+    const handleChange = () => commitRef.current(input.value);
+    input.addEventListener('change', handleChange);
+    return () => input.removeEventListener('change', handleChange);
+  }, []);
 
   return (
     <div
@@ -101,6 +112,7 @@ const SliderRow: React.FC<SliderRowProps> = ({
 
         <div className="flex items-center gap-1 shrink-0">
           <input
+            ref={inputRef}
             aria-label={`${label} numeric value`}
             data-testid={`${testId}-number`}
             type="number"
@@ -109,16 +121,10 @@ const SliderRow: React.FC<SliderRowProps> = ({
             step={step}
             disabled={disabled}
             value={draft ?? Number(value.toFixed(2))}
-            onChange={(e) => {
-              // The arrows give a finished number, so use it at once. Their input event names no typing:
-              // the type is missing, or "insertReplacementText" in Firefox.
-              const { inputType } = e.nativeEvent as InputEvent;
-              if (!inputType || inputType === 'insertReplacementText') applyNumber(e.target.value);
-              else updateDraft(e.target.value);
-            }}
+            onChange={(e) => updateDraft(e.target.value)}
             onBlur={(e) => commitDraft(e.currentTarget.value)}
             onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing) return;
+              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
               if (e.key === 'Enter') {
                 e.preventDefault();
                 commitDraft(e.currentTarget.value);
