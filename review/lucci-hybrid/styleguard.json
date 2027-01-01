@@ -1,0 +1,2835 @@
+{
+  "profile": "beast_hybrid_v1",
+  "comparison": {
+    "before": {
+      "chest": {
+        "frontM": 0.2924201786518097,
+        "depthM": 0.530696451663971,
+        "widthM": 0.6940402984619141
+      },
+      "waist": {
+        "frontM": 0.1642146110534668,
+        "depthM": 0.32379236817359924,
+        "widthM": 0.4278082847595215
+      }
+    },
+    "after": {
+      "chest": {
+        "frontM": 0.37723827362060547,
+        "depthM": 0.6320749819278717,
+        "widthM": 0.6948022246360779
+      },
+      "waist": {
+        "frontM": 0.1642146110534668,
+        "depthM": 0.32379236817359924,
+        "widthM": 0.4278082847595215
+      }
+    }
+  },
+  "gripTravel": {
+    "RIndexClaw": 0.12827248216644527,
+    "RMiddleClaw": 0.13071883022694647,
+    "RRingClaw": 0.12943750665268774,
+    "RLittleClaw": 0.1262085363999358,
+    "RThumbClaw": 0.0909241263477045,
+    "LIndexClaw": 0.12835225999430663,
+    "LMiddleClaw": 0.13082761629076192,
+    "LRingClaw": 0.12946880664402502,
+    "LLittleClaw": 0.12620819422524202,
+    "LThumbClaw": 0.09036868639561477
+  },
+  "pendingReview": [
+    "shoulder transitions",
+    "pectoral continuity",
+    "trapezius",
+    "forearm shape",
+    "thumb opposition",
+    "pelvic support",
+    "forefoot balance",
+    "self intersection",
+    "garment clearance",
+    "motion stability",
+    "claw clearance"
+  ],
+  "sha256": "21727a3315d09263c8c874b579963334478fe3920db170f2c0e624b124303183",
+  "meshes": 39,
+  "vertices": 130104,
+  "clips": [
+    "Idle",
+    "Walk_Forward",
+    "Run_Forward",
+    "Crouch",
+    "Jump",
+    "Land",
+    "Sprint",
+    "Grip"
+  ],
+  "clothing": {
+    "jacket": {
+      "vertices": 3918,
+      "bound": 3918,
+      "unresolved": 0,
+      "reliableSign": true
+    },
+    "trousers": {
+      "vertices": 2856,
+      "bound": 2856,
+      "unresolved": 0,
+      "reliableSign": true
+    }
+  },
+  "ground": [
+    {
+      "clip": "Idle",
+      "phase": 0,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16119
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.020833333333333332,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.15792
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.041666666666666664,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.15377
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.0625,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.14977
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.08333333333333333,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.1461
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.10416666666666667,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.14235
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.125,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13854
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.14583333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13532
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.16666666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13271
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.1875,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13085
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.20833333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.12962
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.22916666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.12899
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.25,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.12892
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.2708333333333333,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.12973
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.2916666666666667,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13105
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.3125,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13287
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.3333333333333333,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13521
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.3541666666666667,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.1381
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.375,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.14143
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.3958333333333333,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.14516
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.4166666666666667,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.14863
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.4375,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.15184
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.4583333333333333,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.15524
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.4791666666666667,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.15866
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.5,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16119
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.5208333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16383
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.5416666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16653
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.5625,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.1688
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.5833333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17058
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.6041666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17237
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.625,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17413
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.6458333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17582
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.6666666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17739
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.6875,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17875
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.7083333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17976
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.7291666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.18049
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.75,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.18098
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.7708333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.18119
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.7916666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.18111
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.8125,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.18071
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.8333333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17983
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.8541666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17853
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.875,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17692
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.8958333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17506
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.9166666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17299
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.9375,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17075
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.9583333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16797
+    },
+    {
+      "clip": "Idle",
+      "phase": 0.9791666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16457
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0,
+      "claws": 0.00392,
+      "feet": 0.00095,
+      "tail": 0.17077
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.020833333333333332,
+      "claws": 0.0015,
+      "feet": 0.00067,
+      "tail": 0.17992
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.041666666666666664,
+      "claws": 0.00125,
+      "feet": 0.00256,
+      "tail": 0.18901
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.0625,
+      "claws": 0.0003,
+      "feet": 0.00347,
+      "tail": 0.19445
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.08333333333333333,
+      "claws": 0.00125,
+      "feet": 0.00606,
+      "tail": 0.19984
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.10416666666666667,
+      "claws": 0.00042,
+      "feet": 0.00662,
+      "tail": 0.20092
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.125,
+      "claws": 0.00101,
+      "feet": 0.00858,
+      "tail": 0.20197
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.14583333333333334,
+      "claws": 0.00045,
+      "feet": 0.00908,
+      "tail": 0.20039
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.16666666666666666,
+      "claws": 0.00072,
+      "feet": 0.0104,
+      "tail": 0.19878
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.1875,
+      "claws": 0.00044,
+      "feet": 0.01079,
+      "tail": 0.19637
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.20833333333333334,
+      "claws": 0.0005,
+      "feet": 0.01149,
+      "tail": 0.19394
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.22916666666666666,
+      "claws": 0.00048,
+      "feet": 0.0117,
+      "tail": 0.19216
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.25,
+      "claws": 0.0005,
+      "feet": 0.01194,
+      "tail": 0.19037
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.2708333333333333,
+      "claws": 0.00048,
+      "feet": 0.0117,
+      "tail": 0.1897
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.2916666666666667,
+      "claws": 0.0005,
+      "feet": 0.01149,
+      "tail": 0.18902
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.3125,
+      "claws": 0.00044,
+      "feet": 0.01079,
+      "tail": 0.18918
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.3333333333333333,
+      "claws": 0.00072,
+      "feet": 0.0104,
+      "tail": 0.18933
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.3541666666666667,
+      "claws": 0.00045,
+      "feet": 0.00908,
+      "tail": 0.18901
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.375,
+      "claws": 0.00101,
+      "feet": 0.00858,
+      "tail": 0.18842
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.3958333333333333,
+      "claws": 0.00042,
+      "feet": 0.00662,
+      "tail": 0.18574
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.4166666666666667,
+      "claws": 0.00125,
+      "feet": 0.00606,
+      "tail": 0.18304
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.4375,
+      "claws": 0.0003,
+      "feet": 0.00347,
+      "tail": 0.17669
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.4583333333333333,
+      "claws": 0.00125,
+      "feet": 0.00256,
+      "tail": 0.17031
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.4791666666666667,
+      "claws": 0.0015,
+      "feet": 0.00067,
+      "tail": 0.16097
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.5,
+      "claws": 0.00392,
+      "feet": 0.00095,
+      "tail": 0.15159
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.5208333333333334,
+      "claws": 0.0015,
+      "feet": 0.00045,
+      "tail": 0.15961
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.5416666666666666,
+      "claws": 0.00125,
+      "feet": 0.00207,
+      "tail": 0.16757
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.5625,
+      "claws": 0.0003,
+      "feet": 0.00284,
+      "tail": 0.17265
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.5833333333333334,
+      "claws": 0.00125,
+      "feet": 0.00552,
+      "tail": 0.17767
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.6041666666666666,
+      "claws": 0.00042,
+      "feet": 0.00617,
+      "tail": 0.1792
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.625,
+      "claws": 0.00101,
+      "feet": 0.00822,
+      "tail": 0.18067
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.6458333333333334,
+      "claws": 0.00045,
+      "feet": 0.00878,
+      "tail": 0.18029
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.6666666666666666,
+      "claws": 0.00072,
+      "feet": 0.01017,
+      "tail": 0.17986
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.6875,
+      "claws": 0.00044,
+      "feet": 0.01059,
+      "tail": 0.17932
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.7083333333333334,
+      "claws": 0.0005,
+      "feet": 0.01134,
+      "tail": 0.17849
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.7291666666666666,
+      "claws": 0.00048,
+      "feet": 0.01156,
+      "tail": 0.17883
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.75,
+      "claws": 0.0005,
+      "feet": 0.01182,
+      "tail": 0.17916
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.7708333333333334,
+      "claws": 0.00048,
+      "feet": 0.01156,
+      "tail": 0.181
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.7916666666666666,
+      "claws": 0.0005,
+      "feet": 0.01134,
+      "tail": 0.18282
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.8125,
+      "claws": 0.00044,
+      "feet": 0.01059,
+      "tail": 0.18569
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.8333333333333334,
+      "claws": 0.00072,
+      "feet": 0.01017,
+      "tail": 0.18856
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.8541666666666666,
+      "claws": 0.00045,
+      "feet": 0.00878,
+      "tail": 0.19101
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.875,
+      "claws": 0.00101,
+      "feet": 0.00822,
+      "tail": 0.19345
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.8958333333333334,
+      "claws": 0.00042,
+      "feet": 0.00617,
+      "tail": 0.1936
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.9166666666666666,
+      "claws": 0.00125,
+      "feet": 0.00552,
+      "tail": 0.19372
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.9375,
+      "claws": 0.0003,
+      "feet": 0.00284,
+      "tail": 0.18979
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.9583333333333334,
+      "claws": 0.00125,
+      "feet": 0.00207,
+      "tail": 0.18582
+    },
+    {
+      "clip": "Walk_Forward",
+      "phase": 0.9791666666666666,
+      "claws": 0.0015,
+      "feet": 0.00045,
+      "tail": 0.17832
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0,
+      "claws": 0.00513,
+      "feet": 0.00217,
+      "tail": 0.17199
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.020833333333333332,
+      "claws": 0.00083,
+      "feet": 0.0016,
+      "tail": 0.18603
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.041666666666666664,
+      "claws": 0.00323,
+      "feet": 0.0074,
+      "tail": 0.20001
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.0625,
+      "claws": 0.0003,
+      "feet": 0.0073,
+      "tail": 0.20147
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.08333333333333333,
+      "claws": 0.00323,
+      "feet": 0.01304,
+      "tail": 0.20287
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.10416666666666667,
+      "claws": 0.0007,
+      "feet": 0.01287,
+      "tail": 0.19399
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.125,
+      "claws": 0.00244,
+      "feet": 0.01693,
+      "tail": 0.18507
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.14583333333333334,
+      "claws": 0.00075,
+      "feet": 0.01699,
+      "tail": 0.17192
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.16666666666666666,
+      "claws": 0.00153,
+      "feet": 0.01947,
+      "tail": 0.15873
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.1875,
+      "claws": 0.00068,
+      "feet": 0.01967,
+      "tail": 0.14733
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.20833333333333334,
+      "claws": 0.00078,
+      "feet": 0.0208,
+      "tail": 0.1359
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.22916666666666666,
+      "claws": 0.00058,
+      "feet": 0.02096,
+      "tail": 0.13073
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.25,
+      "claws": 0.0005,
+      "feet": 0.02123,
+      "tail": 0.12554
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.2708333333333333,
+      "claws": 0.00058,
+      "feet": 0.02096,
+      "tail": 0.12827
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.2916666666666667,
+      "claws": 0.00078,
+      "feet": 0.0208,
+      "tail": 0.13099
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.3125,
+      "claws": 0.00068,
+      "feet": 0.01967,
+      "tail": 0.14014
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.3333333333333333,
+      "claws": 0.00153,
+      "feet": 0.01947,
+      "tail": 0.14929
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.3541666666666667,
+      "claws": 0.00075,
+      "feet": 0.01699,
+      "tail": 0.16054
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.375,
+      "claws": 0.00244,
+      "feet": 0.01693,
+      "tail": 0.17152
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.3958333333333333,
+      "claws": 0.0007,
+      "feet": 0.01287,
+      "tail": 0.17881
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.4166666666666667,
+      "claws": 0.00323,
+      "feet": 0.01304,
+      "tail": 0.18607
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.4375,
+      "claws": 0.0003,
+      "feet": 0.0073,
+      "tail": 0.18371
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.4583333333333333,
+      "claws": 0.00323,
+      "feet": 0.0074,
+      "tail": 0.18131
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.4791666666666667,
+      "claws": 0.00083,
+      "feet": 0.0016,
+      "tail": 0.16708
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.5,
+      "claws": 0.00513,
+      "feet": 0.00217,
+      "tail": 0.15281
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.5208333333333334,
+      "claws": 0.00083,
+      "feet": 0.00118,
+      "tail": 0.16571
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.5416666666666666,
+      "claws": 0.00323,
+      "feet": 0.00683,
+      "tail": 0.17856
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.5625,
+      "claws": 0.0003,
+      "feet": 0.0069,
+      "tail": 0.17966
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.5833333333333334,
+      "claws": 0.00323,
+      "feet": 0.01281,
+      "tail": 0.1807
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.6041666666666666,
+      "claws": 0.0007,
+      "feet": 0.01279,
+      "tail": 0.17226
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.625,
+      "claws": 0.00244,
+      "feet": 0.017,
+      "tail": 0.16377
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.6458333333333334,
+      "claws": 0.00075,
+      "feet": 0.01718,
+      "tail": 0.15182
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.6666666666666666,
+      "claws": 0.00153,
+      "feet": 0.01977,
+      "tail": 0.13982
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.6875,
+      "claws": 0.00068,
+      "feet": 0.02005,
+      "tail": 0.13028
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.7083333333333334,
+      "claws": 0.00078,
+      "feet": 0.02125,
+      "tail": 0.12045
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.7291666666666666,
+      "claws": 0.00058,
+      "feet": 0.02143,
+      "tail": 0.1174
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.75,
+      "claws": 0.0005,
+      "feet": 0.02172,
+      "tail": 0.11433
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.7708333333333334,
+      "claws": 0.00058,
+      "feet": 0.02143,
+      "tail": 0.11956
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.7916666666666666,
+      "claws": 0.00078,
+      "feet": 0.02125,
+      "tail": 0.12478
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.8125,
+      "claws": 0.00068,
+      "feet": 0.02005,
+      "tail": 0.13665
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.8333333333333334,
+      "claws": 0.00153,
+      "feet": 0.01977,
+      "tail": 0.14852
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.8541666666666666,
+      "claws": 0.00075,
+      "feet": 0.01718,
+      "tail": 0.16254
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.875,
+      "claws": 0.00244,
+      "feet": 0.017,
+      "tail": 0.17656
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.8958333333333334,
+      "claws": 0.0007,
+      "feet": 0.01279,
+      "tail": 0.18667
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.9166666666666666,
+      "claws": 0.00323,
+      "feet": 0.01281,
+      "tail": 0.19676
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.9375,
+      "claws": 0.0003,
+      "feet": 0.0069,
+      "tail": 0.1968
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.9583333333333334,
+      "claws": 0.00323,
+      "feet": 0.00683,
+      "tail": 0.19682
+    },
+    {
+      "clip": "Run_Forward",
+      "phase": 0.9791666666666666,
+      "claws": 0.00083,
+      "feet": 0.00118,
+      "tail": 0.18443
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0,
+      "claws": 0.00346,
+      "feet": 0.0005,
+      "tail": 0.17032
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.020833333333333332,
+      "claws": 0.00373,
+      "feet": 0.00049,
+      "tail": 0.171
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.041666666666666664,
+      "claws": 0.00401,
+      "feet": 0.0005,
+      "tail": 0.17162
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.0625,
+      "claws": 0.00475,
+      "feet": 0.00043,
+      "tail": 0.17175
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.08333333333333333,
+      "claws": 0.00561,
+      "feet": 0.0005,
+      "tail": 0.17182
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.10416666666666667,
+      "claws": 0.00676,
+      "feet": 0.00037,
+      "tail": 0.17099
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.125,
+      "claws": 0.00824,
+      "feet": 0.00058,
+      "tail": 0.17002
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.14583333333333334,
+      "claws": 0.00966,
+      "feet": 0.00034,
+      "tail": 0.16755
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.16666666666666666,
+      "claws": 0.01164,
+      "feet": 0.00066,
+      "tail": 0.16512
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.1875,
+      "claws": 0.01323,
+      "feet": 0.00032,
+      "tail": 0.16087
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.20833333333333334,
+      "claws": 0.01554,
+      "feet": 0.0007,
+      "tail": 0.15672
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.22916666666666666,
+      "claws": 0.01719,
+      "feet": 0.0003,
+      "tail": 0.15073
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.25,
+      "claws": 0.01964,
+      "feet": 0.0007,
+      "tail": 0.14488
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.2708333333333333,
+      "claws": 0.0213,
+      "feet": 0.00031,
+      "tail": 0.13758
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.2916666666666667,
+      "claws": 0.02372,
+      "feet": 0.00068,
+      "tail": 0.13044
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.3125,
+      "claws": 0.02528,
+      "feet": 0.00033,
+      "tail": 0.12257
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.3333333333333333,
+      "claws": 0.02746,
+      "feet": 0.00061,
+      "tail": 0.11465
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.3541666666666667,
+      "claws": 0.02884,
+      "feet": 0.00035,
+      "tail": 0.10701
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.375,
+      "claws": 0.03064,
+      "feet": 0.00051,
+      "tail": 0.09945
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.3958333333333333,
+      "claws": 0.03178,
+      "feet": 0.00039,
+      "tail": 0.09319
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.4166666666666667,
+      "claws": 0.03315,
+      "feet": 0.0005,
+      "tail": 0.08697
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.4375,
+      "claws": 0.0339,
+      "feet": 0.00046,
+      "tail": 0.08281
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.4583333333333333,
+      "claws": 0.03473,
+      "feet": 0.0005,
+      "tail": 0.07844
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.4791666666666667,
+      "claws": 0.035,
+      "feet": 0.00049,
+      "tail": 0.07673
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.5,
+      "claws": 0.03527,
+      "feet": 0.0005,
+      "tail": 0.07496
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.5208333333333334,
+      "claws": 0.035,
+      "feet": 0.00049,
+      "tail": 0.07607
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.5416666666666666,
+      "claws": 0.03473,
+      "feet": 0.0005,
+      "tail": 0.07711
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.5625,
+      "claws": 0.0339,
+      "feet": 0.00046,
+      "tail": 0.08085
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.5833333333333334,
+      "claws": 0.03315,
+      "feet": 0.0005,
+      "tail": 0.08454
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.6041666666666666,
+      "claws": 0.03178,
+      "feet": 0.00039,
+      "tail": 0.09038
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.625,
+      "claws": 0.03064,
+      "feet": 0.00051,
+      "tail": 0.09622
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.6458333333333334,
+      "claws": 0.02884,
+      "feet": 0.00035,
+      "tail": 0.10344
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.6666666666666666,
+      "claws": 0.02746,
+      "feet": 0.00061,
+      "tail": 0.11046
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.6875,
+      "claws": 0.02528,
+      "feet": 0.00033,
+      "tail": 0.11763
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.7083333333333334,
+      "claws": 0.02372,
+      "feet": 0.00068,
+      "tail": 0.12481
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.7291666666666666,
+      "claws": 0.0213,
+      "feet": 0.00031,
+      "tail": 0.13137
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.75,
+      "claws": 0.01964,
+      "feet": 0.0007,
+      "tail": 0.13805
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.7708333333333334,
+      "claws": 0.01719,
+      "feet": 0.0003,
+      "tail": 0.1435
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.7916666666666666,
+      "claws": 0.01554,
+      "feet": 0.0007,
+      "tail": 0.14909
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.8125,
+      "claws": 0.01323,
+      "feet": 0.00032,
+      "tail": 0.15316
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.8333333333333334,
+      "claws": 0.01164,
+      "feet": 0.00066,
+      "tail": 0.15736
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.8541666666666666,
+      "claws": 0.00966,
+      "feet": 0.00034,
+      "tail": 0.16003
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.875,
+      "claws": 0.00824,
+      "feet": 0.00058,
+      "tail": 0.16268
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.8958333333333334,
+      "claws": 0.00676,
+      "feet": 0.00037,
+      "tail": 0.16434
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.9166666666666666,
+      "claws": 0.00561,
+      "feet": 0.0005,
+      "tail": 0.16606
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.9375,
+      "claws": 0.00475,
+      "feet": 0.00043,
+      "tail": 0.16726
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.9583333333333334,
+      "claws": 0.00401,
+      "feet": 0.0005,
+      "tail": 0.16847
+    },
+    {
+      "clip": "Crouch",
+      "phase": 0.9791666666666666,
+      "claws": 0.00373,
+      "feet": 0.00049,
+      "tail": 0.16941
+    },
+    {
+      "clip": "Jump",
+      "phase": 0,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16982
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.020833333333333332,
+      "claws": 0.00565,
+      "feet": 0.00247,
+      "tail": 0.17209
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.041666666666666664,
+      "claws": 0.00834,
+      "feet": 0.00494,
+      "tail": 0.17431
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.0625,
+      "claws": 0.01618,
+      "feet": 0.01214,
+      "tail": 0.17919
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.08333333333333333,
+      "claws": 0.02411,
+      "feet": 0.01943,
+      "tail": 0.18402
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.10416666666666667,
+      "claws": 0.03655,
+      "feet": 0.03085,
+      "tail": 0.19088
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.125,
+      "claws": 0.0492,
+      "feet": 0.04248,
+      "tail": 0.1977
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.14583333333333334,
+      "claws": 0.06537,
+      "feet": 0.05732,
+      "tail": 0.20569
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.16666666666666666,
+      "claws": 0.08189,
+      "feet": 0.07252,
+      "tail": 0.21364
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.1875,
+      "claws": 0.1007,
+      "feet": 0.08977,
+      "tail": 0.22183
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.20833333333333334,
+      "claws": 0.11997,
+      "feet": 0.1075,
+      "tail": 0.23
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.22916666666666666,
+      "claws": 0.14014,
+      "feet": 0.12601,
+      "tail": 0.2376
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.25,
+      "claws": 0.16082,
+      "feet": 0.14505,
+      "tail": 0.24518
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.2708333333333333,
+      "claws": 0.18099,
+      "feet": 0.16358,
+      "tail": 0.25162
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.2916666666666667,
+      "claws": 0.20166,
+      "feet": 0.18261,
+      "tail": 0.25805
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.3125,
+      "claws": 0.22048,
+      "feet": 0.1999,
+      "tail": 0.26304
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.3333333333333333,
+      "claws": 0.23972,
+      "feet": 0.21761,
+      "tail": 0.26803
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.3541666666666667,
+      "claws": 0.25591,
+      "feet": 0.23249,
+      "tail": 0.27149
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.375,
+      "claws": 0.2724,
+      "feet": 0.24767,
+      "tail": 0.27468
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.3958333333333333,
+      "claws": 0.28485,
+      "feet": 0.25912,
+      "tail": 0.27656
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.4166666666666667,
+      "claws": 0.29748,
+      "feet": 0.27074,
+      "tail": 0.27842
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.4375,
+      "claws": 0.30533,
+      "feet": 0.27796,
+      "tail": 0.27917
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.4583333333333333,
+      "claws": 0.31324,
+      "feet": 0.28524,
+      "tail": 0.27988
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.4791666666666667,
+      "claws": 0.31592,
+      "feet": 0.28771,
+      "tail": 0.27967
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.5,
+      "claws": 0.31862,
+      "feet": 0.29018,
+      "tail": 0.2794
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.5208333333333334,
+      "claws": 0.31592,
+      "feet": 0.28771,
+      "tail": 0.2783
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.5416666666666666,
+      "claws": 0.31324,
+      "feet": 0.28524,
+      "tail": 0.27714
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.5625,
+      "claws": 0.30533,
+      "feet": 0.27796,
+      "tail": 0.27512
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.5833333333333334,
+      "claws": 0.29748,
+      "feet": 0.27074,
+      "tail": 0.27305
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.6041666666666666,
+      "claws": 0.28485,
+      "feet": 0.25912,
+      "tail": 0.27002
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.625,
+      "claws": 0.2724,
+      "feet": 0.24767,
+      "tail": 0.26694
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.6458333333333334,
+      "claws": 0.25591,
+      "feet": 0.23249,
+      "tail": 0.26277
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.6666666666666666,
+      "claws": 0.23972,
+      "feet": 0.21761,
+      "tail": 0.25856
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.6875,
+      "claws": 0.22048,
+      "feet": 0.1999,
+      "tail": 0.25318
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.7083333333333334,
+      "claws": 0.20166,
+      "feet": 0.18261,
+      "tail": 0.24752
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.7291666666666666,
+      "claws": 0.18099,
+      "feet": 0.16358,
+      "tail": 0.24075
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.75,
+      "claws": 0.16082,
+      "feet": 0.14505,
+      "tail": 0.23397
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.7708333333333334,
+      "claws": 0.14014,
+      "feet": 0.12601,
+      "tail": 0.22643
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.7916666666666666,
+      "claws": 0.11997,
+      "feet": 0.1075,
+      "tail": 0.21887
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.8125,
+      "claws": 0.1007,
+      "feet": 0.08977,
+      "tail": 0.21115
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.8333333333333334,
+      "claws": 0.08189,
+      "feet": 0.07252,
+      "tail": 0.20342
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.8541666666666666,
+      "claws": 0.06537,
+      "feet": 0.05732,
+      "tail": 0.19631
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.875,
+      "claws": 0.0492,
+      "feet": 0.04248,
+      "tail": 0.18919
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.8958333333333334,
+      "claws": 0.03655,
+      "feet": 0.03085,
+      "tail": 0.18356
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.9166666666666666,
+      "claws": 0.02411,
+      "feet": 0.01943,
+      "tail": 0.17791
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.9375,
+      "claws": 0.01618,
+      "feet": 0.01214,
+      "tail": 0.17453
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.9583333333333334,
+      "claws": 0.00834,
+      "feet": 0.00494,
+      "tail": 0.17111
+    },
+    {
+      "clip": "Jump",
+      "phase": 0.9791666666666666,
+      "claws": 0.00565,
+      "feet": 0.00247,
+      "tail": 0.17049
+    },
+    {
+      "clip": "Land",
+      "phase": 0,
+      "claws": 0.00346,
+      "feet": 0.0005,
+      "tail": 0.17032
+    },
+    {
+      "clip": "Land",
+      "phase": 0.020833333333333332,
+      "claws": 0.00365,
+      "feet": 0.0005,
+      "tail": 0.17073
+    },
+    {
+      "clip": "Land",
+      "phase": 0.041666666666666664,
+      "claws": 0.00385,
+      "feet": 0.0005,
+      "tail": 0.17108
+    },
+    {
+      "clip": "Land",
+      "phase": 0.0625,
+      "claws": 0.00437,
+      "feet": 0.00047,
+      "tail": 0.17052
+    },
+    {
+      "clip": "Land",
+      "phase": 0.08333333333333333,
+      "claws": 0.00497,
+      "feet": 0.0005,
+      "tail": 0.16989
+    },
+    {
+      "clip": "Land",
+      "phase": 0.10416666666666667,
+      "claws": 0.00578,
+      "feet": 0.00042,
+      "tail": 0.16815
+    },
+    {
+      "clip": "Land",
+      "phase": 0.125,
+      "claws": 0.00675,
+      "feet": 0.0005,
+      "tail": 0.16635
+    },
+    {
+      "clip": "Land",
+      "phase": 0.14583333333333334,
+      "claws": 0.00778,
+      "feet": 0.00036,
+      "tail": 0.16326
+    },
+    {
+      "clip": "Land",
+      "phase": 0.16666666666666666,
+      "claws": 0.00908,
+      "feet": 0.0005,
+      "tail": 0.16013
+    },
+    {
+      "clip": "Land",
+      "phase": 0.1875,
+      "claws": 0.01025,
+      "feet": 0.00032,
+      "tail": 0.15565
+    },
+    {
+      "clip": "Land",
+      "phase": 0.20833333333333334,
+      "claws": 0.01179,
+      "feet": 0.00051,
+      "tail": 0.15115
+    },
+    {
+      "clip": "Land",
+      "phase": 0.22916666666666666,
+      "claws": 0.01303,
+      "feet": 0.0003,
+      "tail": 0.14544
+    },
+    {
+      "clip": "Land",
+      "phase": 0.25,
+      "claws": 0.01469,
+      "feet": 0.00051,
+      "tail": 0.13973
+    },
+    {
+      "clip": "Land",
+      "phase": 0.2708333333333333,
+      "claws": 0.01592,
+      "feet": 0.0003,
+      "tail": 0.13316
+    },
+    {
+      "clip": "Land",
+      "phase": 0.2916666666666667,
+      "claws": 0.01756,
+      "feet": 0.0005,
+      "tail": 0.12662
+    },
+    {
+      "clip": "Land",
+      "phase": 0.3125,
+      "claws": 0.01873,
+      "feet": 0.00033,
+      "tail": 0.11979
+    },
+    {
+      "clip": "Land",
+      "phase": 0.3333333333333333,
+      "claws": 0.02023,
+      "feet": 0.0005,
+      "tail": 0.11298
+    },
+    {
+      "clip": "Land",
+      "phase": 0.3541666666666667,
+      "claws": 0.02126,
+      "feet": 0.00038,
+      "tail": 0.10658
+    },
+    {
+      "clip": "Land",
+      "phase": 0.375,
+      "claws": 0.02253,
+      "feet": 0.0005,
+      "tail": 0.10019
+    },
+    {
+      "clip": "Land",
+      "phase": 0.3958333333333333,
+      "claws": 0.02334,
+      "feet": 0.00043,
+      "tail": 0.09492
+    },
+    {
+      "clip": "Land",
+      "phase": 0.4166666666666667,
+      "claws": 0.02429,
+      "feet": 0.0005,
+      "tail": 0.08963
+    },
+    {
+      "clip": "Land",
+      "phase": 0.4375,
+      "claws": 0.02481,
+      "feet": 0.00047,
+      "tail": 0.08606
+    },
+    {
+      "clip": "Land",
+      "phase": 0.4583333333333333,
+      "claws": 0.02539,
+      "feet": 0.0005,
+      "tail": 0.08246
+    },
+    {
+      "clip": "Land",
+      "phase": 0.4791666666666667,
+      "claws": 0.02558,
+      "feet": 0.0005,
+      "tail": 0.08099
+    },
+    {
+      "clip": "Land",
+      "phase": 0.5,
+      "claws": 0.02577,
+      "feet": 0.0005,
+      "tail": 0.07945
+    },
+    {
+      "clip": "Land",
+      "phase": 0.5208333333333334,
+      "claws": 0.02558,
+      "feet": 0.0005,
+      "tail": 0.08019
+    },
+    {
+      "clip": "Land",
+      "phase": 0.5416666666666666,
+      "claws": 0.02539,
+      "feet": 0.0005,
+      "tail": 0.08085
+    },
+    {
+      "clip": "Land",
+      "phase": 0.5625,
+      "claws": 0.02481,
+      "feet": 0.00047,
+      "tail": 0.08365
+    },
+    {
+      "clip": "Land",
+      "phase": 0.5833333333333334,
+      "claws": 0.02429,
+      "feet": 0.0005,
+      "tail": 0.08639
+    },
+    {
+      "clip": "Land",
+      "phase": 0.6041666666666666,
+      "claws": 0.02334,
+      "feet": 0.00043,
+      "tail": 0.09087
+    },
+    {
+      "clip": "Land",
+      "phase": 0.625,
+      "claws": 0.02253,
+      "feet": 0.0005,
+      "tail": 0.09529
+    },
+    {
+      "clip": "Land",
+      "phase": 0.6458333333333334,
+      "claws": 0.02126,
+      "feet": 0.00038,
+      "tail": 0.10091
+    },
+    {
+      "clip": "Land",
+      "phase": 0.6666666666666666,
+      "claws": 0.02023,
+      "feet": 0.0005,
+      "tail": 0.10647
+    },
+    {
+      "clip": "Land",
+      "phase": 0.6875,
+      "claws": 0.01873,
+      "feet": 0.00033,
+      "tail": 0.11259
+    },
+    {
+      "clip": "Land",
+      "phase": 0.7083333333333334,
+      "claws": 0.01756,
+      "feet": 0.0005,
+      "tail": 0.11868
+    },
+    {
+      "clip": "Land",
+      "phase": 0.7291666666666666,
+      "claws": 0.01592,
+      "feet": 0.0003,
+      "tail": 0.1247
+    },
+    {
+      "clip": "Land",
+      "phase": 0.75,
+      "claws": 0.01469,
+      "feet": 0.00051,
+      "tail": 0.13072
+    },
+    {
+      "clip": "Land",
+      "phase": 0.7708333333333334,
+      "claws": 0.01303,
+      "feet": 0.0003,
+      "tail": 0.13618
+    },
+    {
+      "clip": "Land",
+      "phase": 0.7916666666666666,
+      "claws": 0.01179,
+      "feet": 0.00051,
+      "tail": 0.14165
+    },
+    {
+      "clip": "Land",
+      "phase": 0.8125,
+      "claws": 0.01025,
+      "feet": 0.00032,
+      "tail": 0.14628
+    },
+    {
+      "clip": "Land",
+      "phase": 0.8333333333333334,
+      "claws": 0.00908,
+      "feet": 0.0005,
+      "tail": 0.15092
+    },
+    {
+      "clip": "Land",
+      "phase": 0.8541666666666666,
+      "claws": 0.00778,
+      "feet": 0.00036,
+      "tail": 0.15462
+    },
+    {
+      "clip": "Land",
+      "phase": 0.875,
+      "claws": 0.00675,
+      "feet": 0.0005,
+      "tail": 0.15833
+    },
+    {
+      "clip": "Land",
+      "phase": 0.8958333333333334,
+      "claws": 0.00578,
+      "feet": 0.00042,
+      "tail": 0.16113
+    },
+    {
+      "clip": "Land",
+      "phase": 0.9166666666666666,
+      "claws": 0.00497,
+      "feet": 0.0005,
+      "tail": 0.16394
+    },
+    {
+      "clip": "Land",
+      "phase": 0.9375,
+      "claws": 0.00437,
+      "feet": 0.00047,
+      "tail": 0.16593
+    },
+    {
+      "clip": "Land",
+      "phase": 0.9583333333333334,
+      "claws": 0.00385,
+      "feet": 0.0005,
+      "tail": 0.16791
+    },
+    {
+      "clip": "Land",
+      "phase": 0.9791666666666666,
+      "claws": 0.00365,
+      "feet": 0.0005,
+      "tail": 0.16914
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0,
+      "claws": 0.00513,
+      "feet": 0.00217,
+      "tail": 0.17199
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.020833333333333332,
+      "claws": 0.00083,
+      "feet": 0.0016,
+      "tail": 0.18603
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.041666666666666664,
+      "claws": 0.00323,
+      "feet": 0.0074,
+      "tail": 0.20001
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.0625,
+      "claws": 0.0003,
+      "feet": 0.0073,
+      "tail": 0.20147
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.08333333333333333,
+      "claws": 0.00323,
+      "feet": 0.01304,
+      "tail": 0.20287
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.10416666666666667,
+      "claws": 0.0007,
+      "feet": 0.01287,
+      "tail": 0.19399
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.125,
+      "claws": 0.00244,
+      "feet": 0.01693,
+      "tail": 0.18507
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.14583333333333334,
+      "claws": 0.00075,
+      "feet": 0.01699,
+      "tail": 0.17192
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.16666666666666666,
+      "claws": 0.00153,
+      "feet": 0.01947,
+      "tail": 0.15873
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.1875,
+      "claws": 0.00068,
+      "feet": 0.01967,
+      "tail": 0.14733
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.20833333333333334,
+      "claws": 0.00078,
+      "feet": 0.0208,
+      "tail": 0.1359
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.22916666666666666,
+      "claws": 0.00058,
+      "feet": 0.02096,
+      "tail": 0.13073
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.25,
+      "claws": 0.0005,
+      "feet": 0.02123,
+      "tail": 0.12554
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.2708333333333333,
+      "claws": 0.00058,
+      "feet": 0.02096,
+      "tail": 0.12827
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.2916666666666667,
+      "claws": 0.00078,
+      "feet": 0.0208,
+      "tail": 0.13099
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.3125,
+      "claws": 0.00068,
+      "feet": 0.01967,
+      "tail": 0.14014
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.3333333333333333,
+      "claws": 0.00153,
+      "feet": 0.01947,
+      "tail": 0.14929
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.3541666666666667,
+      "claws": 0.00075,
+      "feet": 0.01699,
+      "tail": 0.16054
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.375,
+      "claws": 0.00244,
+      "feet": 0.01693,
+      "tail": 0.17152
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.3958333333333333,
+      "claws": 0.0007,
+      "feet": 0.01287,
+      "tail": 0.17881
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.4166666666666667,
+      "claws": 0.00323,
+      "feet": 0.01304,
+      "tail": 0.18607
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.4375,
+      "claws": 0.0003,
+      "feet": 0.0073,
+      "tail": 0.18371
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.4583333333333333,
+      "claws": 0.00323,
+      "feet": 0.0074,
+      "tail": 0.18131
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.4791666666666667,
+      "claws": 0.00083,
+      "feet": 0.0016,
+      "tail": 0.16708
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.5,
+      "claws": 0.00513,
+      "feet": 0.00217,
+      "tail": 0.15281
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.5208333333333334,
+      "claws": 0.00083,
+      "feet": 0.00118,
+      "tail": 0.16571
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.5416666666666666,
+      "claws": 0.00323,
+      "feet": 0.00683,
+      "tail": 0.17856
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.5625,
+      "claws": 0.0003,
+      "feet": 0.0069,
+      "tail": 0.17966
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.5833333333333334,
+      "claws": 0.00323,
+      "feet": 0.01281,
+      "tail": 0.1807
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.6041666666666666,
+      "claws": 0.0007,
+      "feet": 0.01279,
+      "tail": 0.17226
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.625,
+      "claws": 0.00244,
+      "feet": 0.017,
+      "tail": 0.16377
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.6458333333333334,
+      "claws": 0.00075,
+      "feet": 0.01718,
+      "tail": 0.15182
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.6666666666666666,
+      "claws": 0.00153,
+      "feet": 0.01977,
+      "tail": 0.13982
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.6875,
+      "claws": 0.00068,
+      "feet": 0.02005,
+      "tail": 0.13028
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.7083333333333334,
+      "claws": 0.00078,
+      "feet": 0.02125,
+      "tail": 0.12045
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.7291666666666666,
+      "claws": 0.00058,
+      "feet": 0.02143,
+      "tail": 0.1174
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.75,
+      "claws": 0.0005,
+      "feet": 0.02172,
+      "tail": 0.11433
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.7708333333333334,
+      "claws": 0.00058,
+      "feet": 0.02143,
+      "tail": 0.11956
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.7916666666666666,
+      "claws": 0.00078,
+      "feet": 0.02125,
+      "tail": 0.12478
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.8125,
+      "claws": 0.00068,
+      "feet": 0.02005,
+      "tail": 0.13665
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.8333333333333334,
+      "claws": 0.00153,
+      "feet": 0.01977,
+      "tail": 0.14852
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.8541666666666666,
+      "claws": 0.00075,
+      "feet": 0.01718,
+      "tail": 0.16254
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.875,
+      "claws": 0.00244,
+      "feet": 0.017,
+      "tail": 0.17656
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.8958333333333334,
+      "claws": 0.0007,
+      "feet": 0.01279,
+      "tail": 0.18667
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.9166666666666666,
+      "claws": 0.00323,
+      "feet": 0.01281,
+      "tail": 0.19676
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.9375,
+      "claws": 0.0003,
+      "feet": 0.0069,
+      "tail": 0.1968
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.9583333333333334,
+      "claws": 0.00323,
+      "feet": 0.00683,
+      "tail": 0.19682
+    },
+    {
+      "clip": "Sprint",
+      "phase": 0.9791666666666666,
+      "claws": 0.00083,
+      "feet": 0.00118,
+      "tail": 0.18443
+    },
+    {
+      "clip": "Grip",
+      "phase": 0,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16119
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.020833333333333332,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.15792
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.041666666666666664,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.15377
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.0625,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.14977
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.08333333333333333,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.1461
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.10416666666666667,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.14235
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.125,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13854
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.14583333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13532
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.16666666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13271
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.1875,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13085
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.20833333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.12962
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.22916666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.12899
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.25,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.12892
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.2708333333333333,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.12973
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.2916666666666667,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13105
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.3125,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13287
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.3333333333333333,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.13521
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.3541666666666667,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.1381
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.375,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.14143
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.3958333333333333,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.14516
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.4166666666666667,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.14863
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.4375,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.15184
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.4583333333333333,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.15524
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.4791666666666667,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.15866
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.5,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16119
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.5208333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16383
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.5416666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16653
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.5625,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.1688
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.5833333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17058
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.6041666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17237
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.625,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17413
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.6458333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17582
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.6666666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17739
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.6875,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17875
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.7083333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17976
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.7291666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.18049
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.75,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.18098
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.7708333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.18119
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.7916666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.18111
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.8125,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.18071
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.8333333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17983
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.8541666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17853
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.875,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17692
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.8958333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17506
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.9166666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17299
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.9375,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.17075
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.9583333333333334,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16797
+    },
+    {
+      "clip": "Grip",
+      "phase": 0.9791666666666666,
+      "claws": 0.00296,
+      "feet": 0,
+      "tail": 0.16457
+    }
+  ],
+  "articulation": {
+    "Head": {
+      "part": "muzzle",
+      "maxDisplacementM": 0.045363861093180864
+    },
+    "Jaw": {
+      "part": "jaw",
+      "maxDisplacementM": 0.05153160503444348
+    },
+    "LeftUpperArm": {
+      "part": "jacket",
+      "maxDisplacementM": 0.22462954302756852
+    },
+    "LIndex2": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.03113848458521458
+    },
+    "LThumbClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.031138501445439205
+    },
+    "LIndexClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.03113848458521458
+    },
+    "LMiddleClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.03113849062512065
+    },
+    "LRingClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.0311384906251207
+    },
+    "LLittleClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.031138484585214333
+    },
+    "RThumbClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.03113850144543922
+    },
+    "RIndexClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.031138484585214374
+    },
+    "RMiddleClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.03113849062512064
+    },
+    "RRingClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.03113849062512064
+    },
+    "RLittleClaw": {
+      "part": "handClaws",
+      "maxDisplacementM": 0.031138484585214368
+    },
+    "Tail00": {
+      "part": "tailTip",
+      "maxDisplacementM": 0.437264174717226
+    }
+  },
+  "status": "In review",
+  "chestDepthPreview": 0.95
+}

@@ -470,7 +470,10 @@ export class FacialAnimation {
         shader.uniforms.lidActivity = this.activity;
         shader.uniforms.blinkLR = this.uniform;
         shader.uniforms.eyeLook = { value: this.gaze };
-        Object.assign(shader.uniforms, this.shift);
+        Object.assign(shader.uniforms, this.shift, this.rig);
+        // A renderer may retain our earlier hook when wrapping the same material.
+        // Refresh the uniforms above, but install the atlas code only once.
+        if (shader.fragmentShader.includes('uniform vec2 blinkLR;')) return;
         shader.fragmentShader =
           'uniform float ashProfile; uniform vec2 ashRadii; uniform vec3 ashPlacement,ashUpper; uniform vec4 lidPoints[34]; uniform vec2 lidSpan; uniform float lidActivity; uniform float frRelax; uniform vec2 eyeLook; uniform vec2 blinkLR; uniform float faceShift; uniform vec4 faceEye,faceEyeAt,faceBrow,faceBrowAt; uniform vec2 faceBrowReach,faceLash,faceScar; uniform vec3 faceScarColor;\n' +
           (profile === 'alex' ? 'uniform sampler2D oceanInk; uniform float oceanProfile, oceanMoving;\n' : '') +
@@ -479,7 +482,6 @@ export class FacialAnimation {
             lids(profile, this.composed) + faceRigPaint,
           );
 
-        Object.assign(shader.uniforms, this.rig);
         shader.fragmentShader = shader.fragmentShader
           .replace(
             '#include <uv_pars_fragment>',

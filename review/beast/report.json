@@ -1,0 +1,671 @@
+{
+  "morphChecks": {
+    "chestWidth": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "chestDepth": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "pectoralVolume": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "shoulderWidth": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "deltoidVolume": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "trapeziusVolume": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "upperBackWidth": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "armVolume": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "forearmVolume": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "ribcageWidth": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "abdominalVolume": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "obliqueDefinition": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "waistWidth": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "lumbarDepth": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "pelvicWidth": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "hipVolume": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "thighVolume": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "kneeWidth": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "calfVolume": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "hockProportion": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "footSize": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "toeSpread": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "height": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "muscularity": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "bodyMass": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "proportion": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "stance": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    },
+    "combined": {
+      "nonPositive": 0,
+      "floorM": 0.0
+    }
+  },
+  "rig": {
+    "Root": null,
+    "Hips": "Root",
+    "Spine": "Hips",
+    "Chest": "Spine",
+    "UpperChest": "Chest",
+    "Neck": "UpperChest",
+    "Head": "Neck",
+    "Jaw": "Head",
+    "LeftEye": "Head",
+    "LeftShoulder": "UpperChest",
+    "LeftUpperArm": "LeftShoulder",
+    "LeftLowerArm": "LeftUpperArm",
+    "LeftHand": "LeftLowerArm",
+    "LIndex0": "LeftHand",
+    "LIndex1": "LIndex0",
+    "LIndex2": "LIndex1",
+    "LMiddle0": "LeftHand",
+    "LMiddle1": "LMiddle0",
+    "LMiddle2": "LMiddle1",
+    "LRing0": "LeftHand",
+    "LRing1": "LRing0",
+    "LRing2": "LRing1",
+    "LLittle0": "LeftHand",
+    "LLittle1": "LLittle0",
+    "LLittle2": "LLittle1",
+    "LThumb0": "LeftHand",
+    "LThumb1": "LThumb0",
+    "LThumb2": "LThumb1",
+    "LeftUpperLeg": "Hips",
+    "LeftLowerLeg": "LeftUpperLeg",
+    "LeftHock": "LeftLowerLeg",
+    "LeftMetatarsal": "LeftHock",
+    "LeftFoot": "LeftMetatarsal",
+    "LeftToes": "LeftFoot",
+    "LeftToe0": "LeftToes",
+    "LeftToe1": "LeftToes",
+    "LeftToe2": "LeftToes",
+    "LeftToe3": "LeftToes",
+    "RightEye": "Head",
+    "RightShoulder": "UpperChest",
+    "RightUpperArm": "RightShoulder",
+    "RightLowerArm": "RightUpperArm",
+    "RightHand": "RightLowerArm",
+    "RIndex0": "RightHand",
+    "RIndex1": "RIndex0",
+    "RIndex2": "RIndex1",
+    "RMiddle0": "RightHand",
+    "RMiddle1": "RMiddle0",
+    "RMiddle2": "RMiddle1",
+    "RRing0": "RightHand",
+    "RRing1": "RRing0",
+    "RRing2": "RRing1",
+    "RLittle0": "RightHand",
+    "RLittle1": "RLittle0",
+    "RLittle2": "RLittle1",
+    "RThumb0": "RightHand",
+    "RThumb1": "RThumb0",
+    "RThumb2": "RThumb1",
+    "RightUpperLeg": "Hips",
+    "RightLowerLeg": "RightUpperLeg",
+    "RightHock": "RightLowerLeg",
+    "RightMetatarsal": "RightHock",
+    "RightFoot": "RightMetatarsal",
+    "RightToes": "RightFoot",
+    "RightToe0": "RightToes",
+    "RightToe1": "RightToes",
+    "RightToe2": "RightToes",
+    "RightToe3": "RightToes"
+  },
+  "weightedVertices": {
+    "Root": 0,
+    "Hips": 2287,
+    "Spine": 2295,
+    "Chest": 2114,
+    "UpperChest": 2796,
+    "Neck": 1013,
+    "Head": 1447,
+    "Jaw": 337,
+    "LeftEye": 0,
+    "LeftShoulder": 1562,
+    "LeftUpperArm": 1175,
+    "LeftLowerArm": 904,
+    "LeftHand": 851,
+    "LIndex0": 163,
+    "LIndex1": 163,
+    "LIndex2": 120,
+    "LMiddle0": 127,
+    "LMiddle1": 225,
+    "LMiddle2": 184,
+    "LRing0": 170,
+    "LRing1": 204,
+    "LRing2": 204,
+    "LLittle0": 219,
+    "LLittle1": 146,
+    "LLittle2": 115,
+    "LThumb0": 471,
+    "LThumb1": 191,
+    "LThumb2": 196,
+    "LeftUpperLeg": 1560,
+    "LeftLowerLeg": 1218,
+    "LeftHock": 839,
+    "LeftMetatarsal": 893,
+    "LeftFoot": 836,
+    "LeftToes": 692,
+    "LeftToe0": 243,
+    "LeftToe1": 308,
+    "LeftToe2": 327,
+    "LeftToe3": 241,
+    "RightEye": 0,
+    "RightShoulder": 1446,
+    "RightUpperArm": 1037,
+    "RightLowerArm": 800,
+    "RightHand": 751,
+    "RIndex0": 139,
+    "RIndex1": 129,
+    "RIndex2": 97,
+    "RMiddle0": 110,
+    "RMiddle1": 176,
+    "RMiddle2": 139,
+    "RRing0": 134,
+    "RRing1": 164,
+    "RRing2": 151,
+    "RLittle0": 208,
+    "RLittle1": 125,
+    "RLittle2": 96,
+    "RThumb0": 404,
+    "RThumb1": 153,
+    "RThumb2": 156,
+    "RightUpperLeg": 1434,
+    "RightLowerLeg": 1084,
+    "RightHock": 729,
+    "RightMetatarsal": 770,
+    "RightFoot": 721,
+    "RightToes": 610,
+    "RightToe0": 222,
+    "RightToe1": 273,
+    "RightToe2": 289,
+    "RightToe3": 225
+  },
+  "sha256": "5eee4437c611904d79559fbaa65031dfe2551e6d6ea7f8ba8ff9647df218d0da",
+  "vertices": 9902,
+  "triangles": 19800,
+  "bounds": [
+    [
+      -0.7549684047698975,
+      0.0,
+      -0.23990055918693542
+    ],
+    [
+      0.7547571063041687,
+      2.3251454830169678,
+      0.27026885747909546
+    ]
+  ],
+  "landmarks": {
+    "Root": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "Hips": [
+      0.0,
+      1.0800000429153442,
+      0.0
+    ],
+    "Spine": [
+      0.0,
+      1.2599999904632568,
+      0.0
+    ],
+    "Chest": [
+      0.0,
+      1.5,
+      0.0
+    ],
+    "UpperChest": [
+      0.0,
+      1.7300000190734863,
+      0.0
+    ],
+    "Neck": [
+      0.0,
+      1.940000057220459,
+      0.0
+    ],
+    "Head": [
+      0.0,
+      2.0399999618530273,
+      0.009999999776482582
+    ],
+    "Jaw": [
+      0.0,
+      2.0999999046325684,
+      0.05000000074505806
+    ],
+    "LeftEye": [
+      0.03999999910593033,
+      2.1600000858306885,
+      0.10999999940395355
+    ],
+    "LeftShoulder": [
+      0.11999999731779099,
+      1.840000033378601,
+      0.0
+    ],
+    "LeftUpperArm": [
+      0.38999998569488525,
+      1.7799999713897705,
+      0.0
+    ],
+    "LeftLowerArm": [
+      0.5699999928474426,
+      1.4600000381469727,
+      0.009999999776482582
+    ],
+    "LeftHand": [
+      0.6800000071525574,
+      1.149999976158142,
+      0.05999999865889549
+    ],
+    "LIndex0": [
+      0.6899999976158142,
+      1.0099999904632568,
+      0.14000000059604645
+    ],
+    "LIndex1": [
+      0.6800000071525574,
+      0.9633333086967468,
+      0.14000000059604645
+    ],
+    "LIndex2": [
+      0.6499999761581421,
+      0.9166666865348816,
+      0.14000000059604645
+    ],
+    "LMiddle0": [
+      0.6899999976158142,
+      1.0099999904632568,
+      0.09300000220537186
+    ],
+    "LMiddle1": [
+      0.6800000071525574,
+      0.9566666483879089,
+      0.09300000220537186
+    ],
+    "LMiddle2": [
+      0.6499999761581421,
+      0.903333306312561,
+      0.09300000220537186
+    ],
+    "LRing0": [
+      0.6899999976158142,
+      1.0099999904632568,
+      0.04600000008940697
+    ],
+    "LRing1": [
+      0.6800000071525574,
+      0.9599999785423279,
+      0.04600000008940697
+    ],
+    "LRing2": [
+      0.6499999761581421,
+      0.9100000262260437,
+      0.04600000008940697
+    ],
+    "LLittle0": [
+      0.6899999976158142,
+      1.0099999904632568,
+      -0.0010000000474974513
+    ],
+    "LLittle1": [
+      0.6800000071525574,
+      0.9700000286102295,
+      -0.0010000000474974513
+    ],
+    "LLittle2": [
+      0.6499999761581421,
+      0.9300000071525574,
+      -0.0010000000474974513
+    ],
+    "LThumb0": [
+      0.6299999952316284,
+      1.090000033378601,
+      0.1599999964237213
+    ],
+    "LThumb1": [
+      0.5899999737739563,
+      1.059999942779541,
+      0.1599999964237213
+    ],
+    "LThumb2": [
+      0.550000011920929,
+      1.0299999713897705,
+      0.1599999964237213
+    ],
+    "LeftUpperLeg": [
+      0.14000000059604645,
+      1.0800000429153442,
+      0.0
+    ],
+    "LeftLowerLeg": [
+      0.30000001192092896,
+      0.6899999976158142,
+      0.09000000357627869
+    ],
+    "LeftHock": [
+      0.3400000035762787,
+      0.3199999928474426,
+      -0.10000000149011612
+    ],
+    "LeftMetatarsal": [
+      0.3499999940395355,
+      0.20999999344348907,
+      -0.05000000074505806
+    ],
+    "LeftFoot": [
+      0.3799999952316284,
+      0.09000000357627869,
+      0.05000000074505806
+    ],
+    "LeftToes": [
+      0.38999998569488525,
+      0.05000000074505806,
+      0.12999999523162842
+    ],
+    "LeftToe0": [
+      0.2849999964237213,
+      0.03999999910593033,
+      0.1599999964237213
+    ],
+    "LeftToe1": [
+      0.35499998927116394,
+      0.03999999910593033,
+      0.1599999964237213
+    ],
+    "LeftToe2": [
+      0.42500001192092896,
+      0.03999999910593033,
+      0.1599999964237213
+    ],
+    "LeftToe3": [
+      0.4950000047683716,
+      0.03999999910593033,
+      0.1599999964237213
+    ],
+    "RightEye": [
+      -0.03999999910593033,
+      2.1600000858306885,
+      0.10999999940395355
+    ],
+    "RightShoulder": [
+      -0.11999999731779099,
+      1.840000033378601,
+      0.0
+    ],
+    "RightUpperArm": [
+      -0.38999998569488525,
+      1.7799999713897705,
+      0.0
+    ],
+    "RightLowerArm": [
+      -0.5699999928474426,
+      1.4600000381469727,
+      0.009999999776482582
+    ],
+    "RightHand": [
+      -0.6800000071525574,
+      1.149999976158142,
+      0.05999999865889549
+    ],
+    "RIndex0": [
+      -0.6899999976158142,
+      1.0099999904632568,
+      0.14000000059604645
+    ],
+    "RIndex1": [
+      -0.6800000071525574,
+      0.9633333086967468,
+      0.14000000059604645
+    ],
+    "RIndex2": [
+      -0.6499999761581421,
+      0.9166666865348816,
+      0.14000000059604645
+    ],
+    "RMiddle0": [
+      -0.6899999976158142,
+      1.0099999904632568,
+      0.09300000220537186
+    ],
+    "RMiddle1": [
+      -0.6800000071525574,
+      0.9566666483879089,
+      0.09300000220537186
+    ],
+    "RMiddle2": [
+      -0.6499999761581421,
+      0.903333306312561,
+      0.09300000220537186
+    ],
+    "RRing0": [
+      -0.6899999976158142,
+      1.0099999904632568,
+      0.04600000008940697
+    ],
+    "RRing1": [
+      -0.6800000071525574,
+      0.9599999785423279,
+      0.04600000008940697
+    ],
+    "RRing2": [
+      -0.6499999761581421,
+      0.9100000262260437,
+      0.04600000008940697
+    ],
+    "RLittle0": [
+      -0.6899999976158142,
+      1.0099999904632568,
+      -0.0010000000474974513
+    ],
+    "RLittle1": [
+      -0.6800000071525574,
+      0.9700000286102295,
+      -0.0010000000474974513
+    ],
+    "RLittle2": [
+      -0.6499999761581421,
+      0.9300000071525574,
+      -0.0010000000474974513
+    ],
+    "RThumb0": [
+      -0.6299999952316284,
+      1.090000033378601,
+      0.1599999964237213
+    ],
+    "RThumb1": [
+      -0.5899999737739563,
+      1.059999942779541,
+      0.1599999964237213
+    ],
+    "RThumb2": [
+      -0.550000011920929,
+      1.0299999713897705,
+      0.1599999964237213
+    ],
+    "RightUpperLeg": [
+      -0.14000000059604645,
+      1.0800000429153442,
+      0.0
+    ],
+    "RightLowerLeg": [
+      -0.30000001192092896,
+      0.6899999976158142,
+      0.09000000357627869
+    ],
+    "RightHock": [
+      -0.3400000035762787,
+      0.3199999928474426,
+      -0.10000000149011612
+    ],
+    "RightMetatarsal": [
+      -0.3499999940395355,
+      0.20999999344348907,
+      -0.05000000074505806
+    ],
+    "RightFoot": [
+      -0.3799999952316284,
+      0.09000000357627869,
+      0.05000000074505806
+    ],
+    "RightToes": [
+      -0.38999998569488525,
+      0.05000000074505806,
+      0.12999999523162842
+    ],
+    "RightToe0": [
+      -0.2849999964237213,
+      0.03999999910593033,
+      0.1599999964237213
+    ],
+    "RightToe1": [
+      -0.35499998927116394,
+      0.03999999910593033,
+      0.1599999964237213
+    ],
+    "RightToe2": [
+      -0.42500001192092896,
+      0.03999999910593033,
+      0.1599999964237213
+    ],
+    "RightToe3": [
+      -0.4950000047683716,
+      0.03999999910593033,
+      0.1599999964237213
+    ]
+  },
+  "checks": {
+    "digest": true,
+    "singleSurface": true,
+    "closed": true,
+    "normals": true,
+    "weights": true,
+    "noTailChannels": true,
+    "nonDegenerate": true,
+    "triangleBudget": true,
+    "LeftLeg": true,
+    "LeftDigits": true,
+    "LeftContact": true,
+    "RightLeg": true,
+    "RightDigits": true,
+    "RightContact": true,
+    "morphs": true,
+    "taper": true,
+    "bind": true,
+    "orientedMorphs": true,
+    "controlNames": true,
+    "jointWeights": true,
+    "uvFinite": true
+  },
+  "motion": {
+    "Walk": {
+      "minFloorM": -5.837258689231608e-08,
+      "peakStretch": 1.933602002522639
+    },
+    "Run": {
+      "minFloorM": -5.4221462693087285e-08,
+      "peakStretch": 2.828010986394506
+    },
+    "Crouch": {
+      "minFloorM": -3.2462186684587224e-08,
+      "peakStretch": 2.515819067233098
+    },
+    "Jump": {
+      "minFloorM": 4.120458413876928e-08,
+      "peakStretch": 2.08471002424697
+    },
+    "Land": {
+      "minFloorM": -4.4195587727412114e-08,
+      "peakStretch": 1.9482836683166762
+    }
+  },
+  "unverified": [
+    "shoulder transitions",
+    "pectoral continuity",
+    "trapezius",
+    "forearm shape",
+    "thumb opposition",
+    "pelvic support",
+    "forefoot balance",
+    "self intersection",
+    "garment clearance",
+    "motion stability",
+    "claw clearance"
+  ]
+}

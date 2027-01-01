@@ -1,0 +1,10 @@
+{
+ "id":"beast_hybrid_v1","version":"1.0.0","archetype":"non_human_humanoid",
+ "foundation":"body_male_alex_v2","references":["anime-v2.standard.json","canonical-inheritance.standard.json","body.standard.json","rig.standard.json"],
+ "rig":"humanoid_v1","extension":"digitigrade_v1","tail":false,
+ "leg":["UpperLeg","LowerLeg","Hock","Metatarsal","Foot","Toes"],
+ "digits":["Thumb","Index","Middle","Ring","Little"],
+ "views":["Front","Left 3/4","Left","Rear","Right","Right 3/4"],
+ "angles":[0,-45,-90,180,90,45],
+ "requiresReview":["shoulder transitions","pectoral continuity","trapezius","forearm shape","thumb opposition","pelvic support","forefoot balance","self intersection","garment clearance","motion stability","claw clearance"]
+}

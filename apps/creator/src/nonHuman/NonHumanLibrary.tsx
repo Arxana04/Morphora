@@ -1,6 +1,7 @@
 import { StudioLights } from '../components/StudioLights'
 import { StudioEffects } from '../components/StudioEffects'
 import { OrbitEditor } from './OrbitEditor';
+import { enterBeastStudio } from './beast';
 import React from 'react';
 import { ThemeToggle } from '../components/StudioTheme';
 import { MorphoraWordmark } from '../brand/MorphoraLogo';
@@ -78,6 +79,24 @@ export default function NonHumanLibrary({ close }: { close: () => void }) {
   const [selected, select] = React.useState<NonHumanModel | null>(NON_HUMAN_MODELS[0] ?? null);
   const count = NON_HUMAN_MODELS.length;
   const [editing, setEditing] = React.useState(false);
+  // Leaving this page cancels a Beast that is still opening.
+  const controller = React.useRef(new AbortController());
+  React.useEffect(() => {
+    controller.current = new AbortController();
+    return () => controller.current.abort();
+  }, []);
+  const [opening, setOpening] = React.useState(false);
+  const [openError, setOpenError] = React.useState('');
+  async function openBeast() {
+    setOpening(true);
+    setOpenError('');
+    try {
+      await enterBeastStudio(controller.current.signal);
+    } catch (error) {
+      setOpenError(error instanceof Error ? error.message : String(error));
+      setOpening(false);
+    }
+  }
   if (editing && selected?.id === 'orbit') {
     return <ViewerBoundary><OrbitEditor model={selected} close={() => setEditing(false)} /></ViewerBoundary>;
   }
@@ -99,7 +118,19 @@ export default function NonHumanLibrary({ close }: { close: () => void }) {
         <span className="text-[12px] text-[#A19CB5]">
           {count} {count === 1 ? 'model' : 'models'}
         </span>
-        <div className="ml-auto"><ThemeToggle /></div>
+        <div className="ml-auto flex items-center gap-3">
+          {openError && <span role="alert" className="text-[12px]">{openError}</span>}
+          <button
+            type="button"
+            disabled={opening}
+            data-testid="choose-beast-hybrid"
+            onClick={() => void openBeast()}
+            className="btn-primary inline-flex h-9 items-center rounded-full px-4 text-[13px] font-medium text-white disabled:opacity-60 cursor-pointer"
+          >
+            {opening ? 'Opening…' : 'Beast Hybrid V1'} →
+          </button>
+          <ThemeToggle />
+        </div>
       </header>
 
       {count === 0 ? (
@@ -136,7 +167,7 @@ export default function NonHumanLibrary({ close }: { close: () => void }) {
               <div className="rounded-2xl border border-white/[0.06] bg-[#0F0D16] p-4 text-[13px]">
                 <p className="font-semibold">{selected.name}</p>
                 {selected.id === 'orbit' && (
-                  <button type="button" className="mt-3 rounded-xl border px-3 py-2" onClick={() => setEditing(true)}>
+                  <button type="button" disabled={opening} className="mt-3 rounded-xl border px-3 py-2 disabled:opacity-60" onClick={() => setEditing(true)}>
                     Edit Orbit
                   </button>
                 )}

@@ -460,6 +460,42 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
     );
   }
 
+  if (config.body.assetId === 'beast_hybrid_v1') {
+    const controls = capabilities?.assetId === config.body.assetId ? capabilities.supportedMorphs : [];
+    return (
+      <aside style={{width}} data-testid="beast-inspector" className="h-full shrink-0 overflow-y-auto rounded-2xl bg-[#0F0D16] p-4 text-[#F5F3FB]">
+        <p className="text-xs uppercase tracking-wide text-[#AB99F2]">Non-human · Body</p>
+        <h2 className="mt-1 mb-4 text-lg font-semibold">Beast Hybrid V1</h2>
+        {controls.length > 0 && capabilities?.assetQuality === 'temporary_dev' && (
+          <div data-testid="beast-notice" className="mb-4 flex items-start gap-1.5 rounded bg-amber-500/10 border border-amber-500/30 px-2 py-1.5 text-[10px] text-amber-200">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
+            <div>
+              <div className="font-medium">Temporary Development Asset</div>
+              {capabilities.limitations.map((limit) => <div key={limit} className="text-amber-200/80 mt-0.5">• {limit}</div>)}
+            </div>
+          </div>
+        )}
+        <label className="flex items-center justify-between text-sm">Skin tone
+          <input type="color" value={config.appearance.skinTone} onChange={e=>setSkinTone(e.target.value)} />
+        </label>
+        {!controls.length && <p role="status">Loading anatomy…</p>}
+        {controls.map((key,index) => (
+          <React.Fragment key={key}>
+            {[0,9,14,22].includes(index) && <h3 className="mt-5 mb-2 border-t border-white/10 pt-3 text-xs uppercase tracking-wide text-[#ABA5C4]">
+              {index===0?'Chest & arms':index===9?'Core':index===14?'Hips & legs':'Overall shape'}
+            </h3>}
+            {key === 'height' ? <SliderRow testId="beast-height" label={`Height (${Math.round(config.body.height * 100)} cm)`}
+              value={config.body.height} min={SECURITY_LIMITS.minHeightMeters} max={SECURITY_LIMITS.maxHeightMeters} step={0.01} unit="m"
+              onChange={setHeight} onReset={()=>setHeight(2.2)} />
+            : <SliderRow testId={'beast-'+key} label={key.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase())}
+              value={config.body.morphs[key] ?? 0} min={0} max={1} step={0.01}
+              onChange={v=>setMorph(key,v)} onReset={()=>setMorph(key,0)} />}
+          </React.Fragment>
+        ))}
+      </aside>
+    );
+  }
+
   if (
     (selectedCategory === 'accessories' || selectedCategory === 'upperClothing' || selectedCategory === 'lowerClothing' || (selectedCategory === 'footwear' && isRiggedBody(config.body.assetId))) &&
     (config.gender === 'male' || isRiggedBody(config.body.assetId)) && !isAdultTemplate(config.body.assetId)

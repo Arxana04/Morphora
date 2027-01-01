@@ -450,7 +450,9 @@ export class ModularCharacterAssembler implements CharacterAssembler {
       this.face.anatomy = anatomy;
       // Compute authentic asset capabilities from the actual loaded GLB
       const discoveredMorphs = acquiredBody.discoveredMorphs;
-      const morphDefinitions = bodyMorphDefinitions(bodyMeta.id);
+      const morphDefinitions = bodyMeta.id === 'beast_hybrid_v1'
+        ? bodyMeta.supportedMorphs.map(key => ({ key }))
+        : bodyMorphDefinitions(bodyMeta.id);
       const supportedMorphs = morphDefinitions.map((m) => m.key).filter((k) =>
         discoveredMorphs.includes(k),
       );

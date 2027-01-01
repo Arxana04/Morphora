@@ -283,7 +283,7 @@ interface CreatorState {
   setBodyPreset: (presetId: BodyPresetId, bodyAssetId?: string, bodyAssetVersion?: string, resetShirt?: boolean, reset?: { hair: boolean; pants: boolean }) => void;
   setBodyTemplate: (assetId: string, assetVersion: string) => void;
   setHeight: (height: number) => void;
-  setMorph: (key: BodyMorphKey, value: number) => void;
+  setMorph: (key: string, value: number) => void;
   resetMorph: (key: BodyMorphKey) => void;
   setProportion: (key: BodyProportionKey, value: number) => void;
   resetProportion: (key: BodyProportionKey) => void;

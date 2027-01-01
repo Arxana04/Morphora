@@ -28,10 +28,15 @@ export function mapBody(surface: Surface) {
       ['UpperArm', 'LowerArm', 'UpperArm'],
       ['LowerArm', 'Hand', 'Forearm'],
       ['UpperLeg', 'LowerLeg', 'Thigh'],
+
       ['LowerLeg', 'Foot', 'Calf'],
       ['Foot', 'Toes', 'Foot'],
     ] as const)
-      bone(side + a, side + b, side + id);
+      if (id === 'Calf' && j[side + 'Hock'] && j[side + 'Metatarsal']) {
+        bone(side + 'LowerLeg', side + 'Hock', side + 'Calf');
+        bone(side + 'Hock', side + 'Metatarsal', side + 'Hock');
+        bone(side + 'Metatarsal', side + 'Foot', side + 'Metatarsal');
+      } else bone(side + a, side + b, side + id);
   }
   const size = surface.bounds.getSize(new V()),
     blend = size.y * 0.02;

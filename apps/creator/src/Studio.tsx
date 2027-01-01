@@ -59,8 +59,9 @@ const Studio: React.FC = () => {
   const [modal, setModal] = useState<'library' | 'import' | 'export' | 'workshop' | 'live' | null>(() => location.hash === '#/studio/live' ? 'live' : null);
   const replaceFrom = (from: 'library' | 'import') => leaving(() => setModal(from));
   const [search, setSearch] = useState<'search' | 'keys' | null>(null);
+  const [directLucci] = useState(() => new URLSearchParams(location.search).get('character') === 'rob_lucci_hybrid_v2');
   const [entryView, setEntryView] = useState<'home' | 'create' | 'anime' | 'motion'>(() =>
-    import.meta.env.DEV && new URLSearchParams(location.search).get('model') === 'naruto-v2' ? 'anime' : 'home',
+    directLucci || import.meta.env.DEV && new URLSearchParams(location.search).get('model') === 'naruto-v2' ? 'anime' : 'home',
   );
   const [directNinja] = useState(() => {
     if (useCreatorStore.getState().hasEnteredStudio) return '';
@@ -84,7 +85,18 @@ const Studio: React.FC = () => {
     }).catch(error => useCreatorStore.getState().setErrorMessage(String(error)));
     return () => { cancelled = true; };
   }, [directNinja]);
-  const [showIntro, setShowIntro] = useState(() => !directNinja && !introSeen());
+  const [directBeast] = useState(() => new URLSearchParams(location.search).get('body') === 'beast_hybrid_v1' && !useCreatorStore.getState().hasEnteredStudio);
+  const [beastAttempt, setBeastAttempt] = useState(0);
+  const [beastError, setBeastError] = useState('');
+  useEffect(() => {
+    if (!directBeast) return;
+    const controller = new AbortController();
+    setBeastError('');
+    void import('./nonHuman/beast').then(({ enterBeastStudio }) => enterBeastStudio(controller.signal))
+      .catch((error) => { if (!controller.signal.aborted) setBeastError(error instanceof Error ? error.message : String(error)); });
+    return () => controller.abort();
+  }, [directBeast, beastAttempt]);
+  const [showIntro, setShowIntro] = useState(() => !directNinja && !directLucci && !directBeast && !introSeen());
 
   const draggingRef = useRef<{ side: 'left' | 'right'; pointerId: number } | null>(null);
 
@@ -374,6 +386,12 @@ const Studio: React.FC = () => {
 
   return (
     <StudioTheme>
+      {beastError && !hasEnteredStudio && (
+        <div role="alert" className="fixed inset-x-0 top-3 z-50 mx-auto flex w-fit max-w-[90vw] items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-4 py-2 text-sm text-[var(--ink)] shadow-xl">
+          <span>Beast Hybrid V1 could not open. {beastError}</span>
+          <button type="button" className="rounded-lg border border-[var(--line)] px-2.5 py-1 cursor-pointer" onClick={() => setBeastAttempt((n) => n + 1)}>Try again</button>
+        </div>
+      )}
       {(!hasEnteredStudio||holding)&&<div inert={holding} className={holding?'picker-out'+(phase==='STUDIO_TRANSITION'?' ready':''):''}>
       {
         entryView === 'home' ? (
