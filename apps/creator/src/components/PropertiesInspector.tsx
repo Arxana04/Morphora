@@ -68,15 +68,17 @@ const SliderRow: React.FC<SliderRowProps> = ({
     draftRef.current = next;
     setDraft(next);
   };
-  const commitDraft = (next: string) => {
-    // Enter is often followed by blur; commit the draft only once.
-    if (draftRef.current === null) return;
+  const applyNumber = (next: string) => {
     updateDraft(null);
     if (next.trim() === '') return;
     const num = Number(next);
     if (!Number.isFinite(num)) return;
     const clamped = Math.min(max, Math.max(min, num));
     if (clamped !== value) onChange(clamped);
+  };
+  const commitDraft = (next: string) => {
+    // Enter is often followed by blur; commit the draft only once.
+    if (draftRef.current !== null) applyNumber(next);
   };
 
   return (
@@ -107,9 +109,16 @@ const SliderRow: React.FC<SliderRowProps> = ({
             step={step}
             disabled={disabled}
             value={draft ?? Number(value.toFixed(2))}
-            onChange={(e) => updateDraft(e.target.value)}
+            onChange={(e) => {
+              // The arrows give a finished number, so use it at once. Their input event names no typing:
+              // the type is missing, or "insertReplacementText" in Firefox.
+              const { inputType } = e.nativeEvent as InputEvent;
+              if (!inputType || inputType === 'insertReplacementText') applyNumber(e.target.value);
+              else updateDraft(e.target.value);
+            }}
             onBlur={(e) => commitDraft(e.currentTarget.value)}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
               if (e.key === 'Enter') {
                 e.preventDefault();
                 commitDraft(e.currentTarget.value);

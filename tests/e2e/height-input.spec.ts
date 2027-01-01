@@ -51,6 +51,8 @@ test('height number accepts decimals, replacement text, and commits once', async
 
   await height.press('ArrowUp');
   await expect(height).toHaveValue('1.31');
+  // The arrows change the character at once, before Enter or leaving the box.
+  await expect(page.getByTestId('height-slider')).toHaveValue('1.31');
   await height.press('Enter');
   await expect(height).toHaveValue('1.31');
 });
