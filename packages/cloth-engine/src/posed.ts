@@ -215,8 +215,9 @@ function layer(body: SkinnedMesh, mesh: SkinnedMesh, slot: string, accessory = f
         stats.singular++;
         continue;
       }
-      // Use Three's morph evaluation before applying the blended skin matrix.
-      Mesh.prototype.getVertexPosition.call(mesh, i, point);
+      // Use Three's morph evaluation before applying the blended skin matrix. Since r188 Mesh's getVertexPosition
+      // calls back into SkinnedMesh and applies the bones too, so ask Mesh for the attribute itself.
+      Mesh.prototype.getVertexAttribute.call(mesh, 'position', i, point);
       const values = blend.elements;
       values.fill(0);
       for (let k = 0; k < 4; k++) {

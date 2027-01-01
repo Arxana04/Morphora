@@ -53,6 +53,27 @@ it('corrects moving skin without accumulating displacement or modifying source i
   expect(base.index!.array).toEqual(indices);
 });
 
+it('applies the bones of a garment once when it moves together with the skin', () => {
+  const root = new Group();
+  const bone = new Bone();
+  bone.name = 'chest';
+  root.add(bone);
+  const rig = new Skeleton([bone]);
+  for (const [slot, z] of [['body', 0], ['upperClothing', 0.008]] as const) {
+    const g = new PlaneGeometry(1, 1, 2, 2).translate(0, 0, z);
+    g.setAttribute('skinIndex', new Uint16BufferAttribute(new Array(36).fill(0), 4));
+    g.setAttribute('skinWeight', new Float32BufferAttribute(Array(9).fill([1, 0, 0, 0]).flat(), 4));
+    const m = new SkinnedMesh(g);
+    root.add(m);
+    m.bind(rig);
+    m.userData.morphoraSlot = slot;
+  }
+  const fit = posedClothing(root);
+  bone.position.z = 0.1;
+  expect(fit.update()[0]).toMatchObject({ samples: 9, corrected: 0, beforeMm: 0, penetrations: 0 });
+  fit.dispose();
+});
+
 it('AniGuard rejects missing, degenerate and penetrating samples', () => {
   const row = {
     slot: 'upperClothing',
