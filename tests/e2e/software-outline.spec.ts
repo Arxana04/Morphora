@@ -17,14 +17,19 @@ for (const gender of ['male', 'female'] as const) test(`software outline scores 
   const canvasHeight = () => page.evaluate(async (file) => (await import(/* @vite-ignore */ file)).getViewport().gl.domElement.height as number, '/src/agent/viewportHandle.ts');
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await expect.poll(canvasHeight).toBeGreaterThan(0);
-  const chrome = 900 - (await canvasHeight());
+  /** The canvas, and the space the page gives it. The space follows a resize at once; the canvas can follow seconds later on a slow machine. */
+  const heights = () => page.evaluate(async (file) => { const canvas: HTMLCanvasElement = (await import(/* @vite-ignore */ file)).getViewport().gl.domElement; return { actual: canvas.height, space: canvas.parentElement!.getBoundingClientRect().height, viewport: innerHeight }; }, '/src/agent/viewportHandle.ts');
   for (const size of [768, 384]) {
-    // The bars can settle taller than they were when chrome was measured, so keep
-    // correcting the viewport from the canvas height at each size until it lands
-    // exactly on the picture size. Wait for each resize to land in the canvas before correcting again, or a poll that samples the old height would apply the same correction repeatedly.
-    let viewportHeight = size + chrome;
-    await page.setViewportSize({ width: 1600, height: viewportHeight });
-    await expect.poll(async () => { const actual = await canvasHeight(); if (actual !== size) { await page.setViewportSize({ width: 1600, height: viewportHeight += size - actual }); await expect.poll(canvasHeight, { timeout: 2_000 }).not.toBe(actual).catch(() => undefined); } return actual; }).toBe(size);
+    // The bars can settle taller after a resize, so keep correcting the viewport from the canvas until it is exactly as high as the picture.
+    // Correct only once the canvas has caught up with the page, or an old height would be corrected twice.
+    await expect.poll(async () => {
+      const { actual, space, viewport } = await heights();
+      if (actual !== size && Math.abs(actual - space) < 2) {
+        await page.setViewportSize({ width: 1600, height: viewport + size - actual });
+        await expect.poll(canvasHeight, { timeout: 30_000 }).not.toBe(actual);
+      }
+      return actual;
+    }, { timeout: 60_000 }).toBe(size);
     const { rows, timing, coarse } = await page.evaluate(async ({ size, timed }) => {
       const load = (file: string) => import(/* @vite-ignore */ file);
       const [{ CharacterStage }, { SoftwareStage }, { getActiveCharacterInstance, getCreatorAssembler }, { holdMotion }, { board, boardOverlap, scoreView }, { hairGrid, overlap }, { useCreatorStore }, { getEngine }] = await Promise.all(
