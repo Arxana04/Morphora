@@ -61,6 +61,37 @@ const SliderRow: React.FC<SliderRowProps> = ({
   onChange,
   onReset,
 }) => {
+  // Null shows the saved value; an empty string is a draft the user can replace.
+  const [draft, setDraft] = React.useState<string | null>(null);
+  const draftRef = React.useRef<string | null>(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const commitRef = React.useRef<(next: string) => void>(() => {});
+  const updateDraft = (next: string | null) => {
+    draftRef.current = next;
+    setDraft(next);
+  };
+  const commitDraft = (next: string) => {
+    // Enter is often followed by blur; commit the draft only once.
+    if (draftRef.current === null) return;
+    updateDraft(null);
+    if (next.trim() === '') return;
+    const num = Number(next);
+    if (!Number.isFinite(num)) return;
+    const clamped = Math.min(max, Math.max(min, num));
+    if (clamped !== value) onChange(clamped);
+  };
+  // Keep the native listener current without rebinding it on every render.
+  commitRef.current = commitDraft;
+
+  React.useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    // Native change fires immediately for arrows/spinners and on blur for typed text.
+    const handleChange = () => commitRef.current(input.value);
+    input.addEventListener('change', handleChange);
+    return () => input.removeEventListener('change', handleChange);
+  }, []);
+
   return (
     <div
       className={`space-y-1 py-1 ${disabled ? 'opacity-55' : ''}`}
@@ -81,6 +112,7 @@ const SliderRow: React.FC<SliderRowProps> = ({
 
         <div className="flex items-center gap-1 shrink-0">
           <input
+            ref={inputRef}
             aria-label={`${label} numeric value`}
             data-testid={`${testId}-number`}
             type="number"
@@ -88,11 +120,17 @@ const SliderRow: React.FC<SliderRowProps> = ({
             max={max}
             step={step}
             disabled={disabled}
-            value={Number(value.toFixed(2))}
-            onChange={(e) => {
-              const num = parseFloat(e.target.value);
-              if (Number.isFinite(num)) {
-                onChange(Math.min(max, Math.max(min, num)));
+            value={draft ?? Number(value.toFixed(2))}
+            onChange={(e) => updateDraft(e.target.value)}
+            onBlur={(e) => commitDraft(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                commitDraft(e.currentTarget.value);
+              } else if (e.key === 'Escape') {
+                e.stopPropagation();
+                updateDraft(null);
               }
             }}
             className="w-14 bg-[#0A0910] border border-[#2A2638] rounded px-1.5 py-0.5 text-right font-mono text-[11px] text-[#F5F3FB] focus:outline-none focus:border-[#7C5CFF] disabled:cursor-not-allowed"
