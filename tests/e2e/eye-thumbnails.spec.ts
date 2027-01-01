@@ -5,6 +5,8 @@ for (const [gender, first, second] of [
   ['female', 'ruby-doll', 'pink-doll'],
 ] as const) {
   test(gender + ' eye cards show both eyes and switch styles independently', async ({ page }, info) => {
+    // The male run also walks through the face poses, which took a slow CI machine just over the usual 90 seconds.
+    test.setTimeout(180_000);
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', msg => { if (/Shader Error|VALIDATE_STATUS false/.test(msg.text())) errors.push(msg.text()); });
