@@ -101,7 +101,10 @@ export function deform(group: Object3D, include: (name: string) => boolean) {
       p = new Vector3()
     vertices(g, (_, i) => {
       ids.push(i)
-      Mesh.prototype.getVertexPosition.call(mesh, i, p).toArray(local, i * 3)
+      // Since r188 Mesh's getVertexPosition applies the bones of a SkinnedMesh too.
+      // Ask Mesh for the attribute itself to get morphs only.
+      Mesh.prototype.getVertexAttribute.call(mesh, 'position', i, p)
+      p.toArray(local, i * 3)
     })
     const skinned = mesh instanceof SkinnedMesh
     draws.push({ geometry, name: mesh.name, material: mesh.material.name, skinned })
