@@ -1105,7 +1105,12 @@ export const useCreatorStore = create<CreatorState>((set, get) => ({
   deleteSavedCharacter: async (id) => {
     await deleteCharacterRecord(id);
     // The refresh keeps the old list when it fails, so the deleted character has to go first.
-    set((state) => ({ savedCharacters: state.savedCharacters.filter((record) => record.id !== id) }));
+    // The open character's only saved copy is gone, so the studio holds the one left: keep it unsaved,
+    // with no saved text an undo could match.
+    set((state) => ({
+      savedCharacters: state.savedCharacters.filter((record) => record.id !== id),
+      ...(state.config.characterId === id ? { hasUnsavedChanges: true, savedText: null } : {}),
+    }));
     await get().refreshSavedCharacters();
   },
 }));
