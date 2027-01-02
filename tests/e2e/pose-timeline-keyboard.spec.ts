@@ -37,6 +37,8 @@ test('edits animation length as a draft and commits once', async ({ page }) => {
   test.setTimeout(180_000);
   const errors = await openPoseAlex(page);
   const duration = page.getByTestId('pose-duration');
+  // Two edits of the same box within 350 ms count as one undo step, so leave a gap between them.
+  const nextStep = () => page.waitForTimeout(400);
 
   await page.getByTestId('pose-body-guard').click();
   await page.getByTestId('pose-animate').click();
@@ -48,6 +50,7 @@ test('edits animation length as a draft and commits once', async ({ page }) => {
   await duration.press('Enter');
   await expect(duration).toHaveValue('0.5');
   await expect(page.getByTestId('pose-time')).toHaveText('0.00 / 0.5 s');
+  await nextStep();
 
   await duration.fill('12');
   await duration.press('Escape');
@@ -56,6 +59,7 @@ test('edits animation length as a draft and commits once', async ({ page }) => {
   await duration.fill('12');
   await duration.press('Tab');
   await expect(duration).toHaveValue('12');
+  await nextStep();
 
   await duration.fill('31');
   await duration.press('Enter');
@@ -71,6 +75,11 @@ test('edits animation length as a draft and commits once', async ({ page }) => {
   await expect(duration).toHaveValue('0.5');
   await page.getByTestId('btn-undo').click();
   await expect(duration).toHaveValue('1.5');
+
+  // The arrows still change the length at once.
+  await duration.press('ArrowUp');
+  await expect(duration).toHaveValue('1.6');
+  await expect(page.getByTestId('pose-time')).toHaveText('0.00 / 1.6 s');
 
   expect(errors).toEqual([]);
 });
