@@ -57,12 +57,27 @@ describe.each([
     await click(trigger);
     expect(container.textContent).toContain(`Delete “${item}”?`);
     expect(document.activeElement).toBe(button('Cancel'));
+    const questionId = button('Cancel').getAttribute('aria-describedby');
+    expect(questionId).toBeTruthy();
+    expect(document.getElementById(questionId!)?.textContent).toBe(`Delete “${item}”?`);
+    expect(button('Delete').getAttribute('aria-describedby')).toBe(questionId);
     expect(deletePose).not.toHaveBeenCalled();
     expect(JSON.parse(localStorage.getItem(storageKey)!)).toHaveLength(1);
 
     await click('Cancel');
     expect(document.activeElement).toBe(button(trigger));
     await click(trigger);
+    const dialog = document.createElement('dialog');
+    dialog.open = true;
+    const input = document.createElement('input');
+    dialog.appendChild(input);
+    document.body.appendChild(dialog);
+    input.focus();
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    await act(async () => { input.dispatchEvent(event); });
+    expect(event.defaultPrevented).toBe(false);
+    expect(container.textContent).toContain(`Delete “${item}”?`);
+    dialog.remove();
     await escape();
     expect(document.activeElement).toBe(button(trigger));
     expect(deletePose).not.toHaveBeenCalled();
