@@ -11,6 +11,7 @@ import { TextMotion } from './TextMotion';
 import { resolveAssetUrl, isAdultTemplate, isRiggedBody } from '@character-studio/shared-types';
 import { BodyTemplatePicker } from './BodyTemplatePicker';
 import { SoftTissuePanel } from './SoftTissuePanel';
+import { SkinTonePicker } from './SkinTonePicker';
 import React from 'react';
 import {
   type AssetMetadata,
@@ -19,7 +20,6 @@ import {
   getPresetById,
   getPresetsForGender,
   SECURITY_LIMITS,
-  SKIN_TONE_SWATCHES,
 } from '@character-studio/shared-types';
 import { AlertTriangle, CheckCircle2, Info, Lock, RotateCcw, Shirt } from 'lucide-react';
 import { Trousers } from './Trousers';
@@ -514,48 +514,7 @@ export const PropertiesInspector: React.FC<PropertiesInspectorProps> = ({ width 
 
   if (selectedCategory === 'skin') return (
     <aside style={{width}} className="shrink-0 h-full overflow-y-auto rounded-2xl bg-[#0F0D16] p-3 text-xs text-[#E7E2F6]">
-        {/* Skin Tone */}
-        <section className="space-y-2 pt-1">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#A19CB5]">
-              Skin Tone
-            </h3>
-            <span className="font-mono text-[10px] text-[#A19CB5]">
-              {config.appearance.skinTone}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {SKIN_TONE_SWATCHES.map((swatch) => {
-              const active =
-                config.appearance.skinTone.toLowerCase() === swatch.hex.toLowerCase();
-              return (
-                <button
-                  key={swatch.hex}
-                  type="button"
-                  data-testid={`skin-swatch-${swatch.hex.slice(1)}`}
-                  onClick={() => setSkinTone(swatch.hex)}
-                  title={swatch.name}
-                  className={`w-6 h-6 rounded border cursor-pointer transition-transform ${
-                    active
-                      ? 'border-[#7C5CFF] scale-110'
-                      : 'border-[#2A2638] hover:border-[#A19CB5]'
-                  }`}
-                  style={{ backgroundColor: swatch.hex }}
-                />
-              );
-            })}
-            <input
-              aria-label="Custom skin tone"
-              data-testid="skin-color-picker"
-              type="color"
-              value={config.appearance.skinTone}
-              onChange={(e) => setSkinTone(e.target.value.toUpperCase())}
-              className="w-7 h-6 bg-transparent border border-[#2A2638] rounded cursor-pointer"
-            />
-          </div>
-        </section>
-
+      <SkinTonePicker skinTone={config.appearance.skinTone} onChange={setSkinTone} />
     </aside>
   );
 
