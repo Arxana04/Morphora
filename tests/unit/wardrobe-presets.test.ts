@@ -78,6 +78,7 @@ async function renderPanel() {
 }
 
 const sampleDesign: NonNullable<CharacterConfig['appearance']['outfitDesign']> = {
+  version: 1,
   top: {
     kind: 'jacket',
     color: '#223344',
@@ -230,6 +231,17 @@ describe('WardrobePresets', () => {
     });
     expect(presetNames()).toEqual(['TopLook', 'Weekend', 'BottomLook']);
     expect(JSON.parse(localStorage.getItem(key)!)[0].design).toEqual(sampleDesign);
+
+    const equipTopLook = container.querySelector('button[title="Equip TopLook"]') as HTMLButtonElement;
+    await act(async () => equipTopLook.click());
+    expect(storeState.patchCharacter).toHaveBeenCalledWith(
+      'wardrobe:TopLook',
+      expect.objectContaining({
+        appearance: expect.objectContaining({
+          outfitDesign: sampleDesign,
+        }),
+      }),
+    );
 
     await typeName('BottomLook');
     await act(async () => {
