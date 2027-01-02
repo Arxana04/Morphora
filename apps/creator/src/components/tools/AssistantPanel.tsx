@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { useCreatorStore } from '../../store/useCreatorStore';
 import { formatShortcut } from '../../runtime/shortcuts';
 import { Card, CopyBlock, StatusDot, useCopy } from './ui';
+import { useTabList } from '../tabControls';
 
 type ClientId = 'claude' | 'antigravity' | 'opencode' | 'codex' | 'other';
 
@@ -92,6 +93,7 @@ export const AssistantPanel: React.FC = () => {
   const agentInfo = useCreatorStore((s) => s.agentInfo);
   const agentLog = useCreatorStore((s) => s.agentLog);
   const [client, setClient] = useState<ClientId>('claude');
+  const clientTabs = useTabList(CLIENTS.map((c) => c.id), client, setClient);
   const [now, setNow] = useState(() => Date.now());
   const [copied, copy] = useCopy();
 
@@ -133,8 +135,7 @@ export const AssistantPanel: React.FC = () => {
               <button
                 key={c.id}
                 type="button"
-                role="tab"
-                aria-selected={client === c.id}
+                {...clientTabs.tabProps(c.id)}
                 data-testid={`assistant-tab-${c.id}`}
                 onClick={() => setClient(c.id)}
                 className="grow rounded px-1.5 py-1 text-[10.5px] text-[#A19CB5] hover:text-[var(--ink)] aria-selected:bg-[#7C5CFF]/25 aria-selected:text-[#F5F3FB] cursor-pointer"
@@ -143,8 +144,10 @@ export const AssistantPanel: React.FC = () => {
               </button>
             ))}
           </div>
-          <ClientInstructions client={client} serverPath={serverPath} />
-          <p className="text-[10px] text-[#6C6782]">Restart the assistant after adding the server. Keep this studio tab open while it works.</p>
+          <div {...clientTabs.panelProps(client)} className="space-y-2">
+            <ClientInstructions client={client} serverPath={serverPath} />
+            <p className="text-[10px] text-[#6C6782]">Restart the assistant after adding the server. Keep this studio tab open while it works.</p>
+          </div>
         </Card>
 
         <Card title="Ask for something">

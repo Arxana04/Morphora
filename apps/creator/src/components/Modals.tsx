@@ -21,6 +21,7 @@ import { fileName } from '../runtime/capture';
 import { downloadGlb, downloadJson, projectJson, gameCodeSnippet, spawnCodeSnippet } from '../runtime/exporting';
 import { adoptSections, useDocument } from '../document/documentStore';
 import { CopyBlock } from './tools/ui';
+import { useTabList } from './tabControls';
 import { useCreatorStore } from '../store/useCreatorStore';
 import type { StudioRecord } from '../storage/characterDb';
 
@@ -641,6 +642,7 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   const [sidecar, setSidecar] = useState<string>();
   const [kind, setKind] = useState<'game' | 'runtime'>('game');
+  const codeTabs = useTabList(['game', 'runtime'] as const, kind, setKind);
   const handleDownloadGlb = async () => {
     setExportingGlb(true);
     setGlbError(null);
@@ -710,16 +712,18 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           </h3>
           <div role="tablist" aria-label="Kind of code" className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper)] p-1">
             {([['game', 'Any three.js project'], ['runtime', 'Morphora runtime']] as const).map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={kind === id} data-testid={'code-' + id} onClick={() => setKind(id)}
+              <button key={id} type="button" {...codeTabs.tabProps(id)} data-testid={'code-' + id} onClick={() => setKind(id)}
                 className="rounded-md px-2 py-1.5 text-[11px] text-[var(--muted)] hover:text-[var(--ink)] aria-selected:bg-[#7C5CFF]/25 aria-selected:text-[var(--ink)] cursor-pointer">{label}</button>
             ))}
           </div>
-          <p className="text-[11px] text-[#A19CB5]">
-            {kind === 'game'
-              ? 'Loads the GLB from step 1 and plays its animations. It needs only the three package. Materials are standard, so outlines and painted expressions stay in Morphora.'
-              : 'Keeps the character editable, with moving hair, blinking eyes and expressions. The packages are not on npm yet: use them from this repository and copy its assets folder into your game.'}
-          </p>
-          <div className="max-h-56 overflow-auto"><CopyBlock id={kind} testId="export-code-text" text={kind === 'game' ? gameCodeSnippet(fileName('glb')) : spawnCodeSnippet(runtimeJson)} /></div>
+          <div {...codeTabs.panelProps(kind)} className="space-y-2">
+            <p className="text-[11px] text-[#A19CB5]">
+              {kind === 'game'
+                ? 'Loads the GLB from step 1 and plays its animations. It needs only the three package. Materials are standard, so outlines and painted expressions stay in Morphora.'
+                : 'Keeps the character editable, with moving hair, blinking eyes and expressions. The packages are not on npm yet: use them from this repository and copy its assets folder into your game.'}
+            </p>
+            <div className="max-h-56 overflow-auto"><CopyBlock id={kind} testId="export-code-text" text={kind === 'game' ? gameCodeSnippet(fileName('glb')) : spawnCodeSnippet(runtimeJson)} /></div>
+          </div>
         </section>
 
         {/* Editable project file */}

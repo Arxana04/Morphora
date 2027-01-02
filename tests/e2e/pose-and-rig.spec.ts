@@ -141,6 +141,25 @@ test('shows expressions, keeps own poses, searches and saves pictures', async ({
   await page.getByRole('button', { name: 'Hello there', exact: true }).click();
   await expect(id('pose-reset')).toBeEnabled();
 
+  // The tabs move with the keyboard.
+  await id('pose-tab-body').press('ArrowRight');
+  await expect(id('pose-tab-hands')).toBeFocused();
+  await expect(id('pose-tab-hands')).toHaveAttribute('aria-selected', 'true');
+  await id('pose-tab-hands').press('Home');
+  await expect(id('pose-tab-body')).toBeFocused();
+
+  // Deleting a kept pose asks first, and Escape keeps it.
+  const panel = id('pose-panel'), bin = panel.getByRole('button', { name: 'Delete Hello there' });
+  await bin.click();
+  const cancel = panel.getByRole('button', { name: 'Cancel', exact: true });
+  await expect(cancel).toBeFocused();
+  await expect(cancel).toHaveAccessibleDescription('Delete “Hello there”?');
+  await page.keyboard.press('Escape');
+  await expect(bin).toBeFocused();
+  await bin.press('Enter');
+  await panel.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(panel.getByRole('button', { name: 'Hello there', exact: true })).toHaveCount(0);
+
   await id('pose-tab-face').click();
   await page.waitForTimeout(900);
   await id('auto-blink').uncheck();

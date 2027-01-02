@@ -10,6 +10,7 @@ import { deletePose, libraryPose, patchPose, posedCharacter, runMovementCheck, s
 import { useCreatorStore } from '../store/useCreatorStore';
 import { PanelHeader } from './tools/ui';
 import { ConfirmDelete } from './ConfirmDelete';
+import { useTabList } from './tabControls';
 
 const chip = 'min-w-0 truncate rounded-md border border-[var(--line)] bg-[var(--panel)] px-1.5 py-1.5 text-[11px] text-[var(--ink)] hover:border-[var(--accent)] aria-pressed:border-[var(--accent)] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer';
 const tool = 'flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] text-[var(--muted)] hover:text-[var(--ink)] aria-pressed:bg-[#7C5CFF]/25 aria-pressed:text-[var(--ink)] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed';
@@ -221,6 +222,12 @@ function MovementCheckCard() {
 
 export const PosePanel: React.FC = () => {
   const { tab, joint, tool: mode, symmetry } = usePosing();
+  const selectPoseTab = (id: 'body' | 'hands' | 'face') => {
+    usePosing.setState({ tab: id });
+    if (id === 'face') useCreatorStore.getState().triggerCameraPreset('face');
+    else if (tab === 'face') useCreatorStore.getState().triggerCameraPreset('fullBody');
+  };
+  const poseTabs = useTabList(['body', 'hands', 'face'] as const, tab, selectPoseTab);
   const config = useCreatorStore((s) => s.config), ready = useCreatorStore((s) => !!s.capabilities && !s.isLoadingCharacter);
   usePosing((s) => s.time);
   useEffect(() => {
@@ -248,11 +255,13 @@ export const PosePanel: React.FC = () => {
         {joint && <JointSliders id={joint} />}
         <div role="tablist" aria-label="What to pose" className="flex rounded-lg border border-[var(--line)] bg-[var(--paper)] p-0.5">
           {([['body', 'Body', PersonStanding], ['hands', 'Hands', Hand], ['face', 'Face', ScanFace]] as const).map(([id, label, Icon]) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} aria-pressed={tab === id} data-testid={'pose-tab-' + id} className={tool}
-              onClick={() => { usePosing.setState({ tab: id }); if (id === 'face') useCreatorStore.getState().triggerCameraPreset('face'); else if (tab === 'face') useCreatorStore.getState().triggerCameraPreset('fullBody'); }}><Icon className="size-3.5" /> {label}</button>
+            <button key={id} type="button" {...poseTabs.tabProps(id)} data-testid={'pose-tab-' + id} className={tool + ' aria-selected:bg-[#7C5CFF]/25 aria-selected:text-[var(--ink)]'}
+              onClick={() => selectPoseTab(id)}><Icon className="size-3.5" /> {label}</button>
           ))}
         </div>
-        {tab === 'body' ? <BodyTab /> : tab === 'hands' ? <HandsTab /> : <FaceTab />}
+        <div {...poseTabs.panelProps(tab)} className="space-y-3">
+          {tab === 'body' ? <BodyTab /> : tab === 'hands' ? <HandsTab /> : <FaceTab />}
+        </div>
         <MovementCheckCard />
       </div>
     </div>
