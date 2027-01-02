@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { fileName } from '../runtime/capture';
+import { COPY_ERROR_MESSAGE, copyText } from '../runtime/clipboard';
 import { downloadGlb, downloadJson, projectJson, gameCodeSnippet, spawnCodeSnippet } from '../runtime/exporting';
 import { adoptSections, useDocument } from '../document/documentStore';
 import { CopyBlock } from './tools/ui';
@@ -624,10 +625,16 @@ export const ImportModal: React.FC<{ onClose: () => void; onWorkshop: () => void
 export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const config = useCreatorStore((s) => s.config);
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [glbStatus, setGlbStatus] = useState<string | null>(null);
   const [glbError, setGlbError] = useState<string | null>(null);
   const [exportingGlb, setExportingGlb] = useState(false);
   const readyForGlb = useCreatorStore((s) => Boolean(s.capabilities) && !s.isLoadingCharacter);
+
+  useEffect(() => () => {
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+  }, []);
 
   // The game runtime reads version 1. The project file keeps everything.
   const runtimeJson = exportCharacterConfigJson(config);
@@ -635,9 +642,23 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const jsonString = projectJson(config);
 
   const handleCopyJson = async () => {
-    await navigator.clipboard.writeText(jsonString);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    setCopyError(null);
+    try {
+      await copyText(jsonString);
+      setCopied(true);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => {
+        setCopied(false);
+        copyTimer.current = null;
+      }, 1800);
+    } catch (err) {
+      if (copyTimer.current) {
+        clearTimeout(copyTimer.current);
+        copyTimer.current = null;
+      }
+      setCopied(false);
+      setCopyError(err instanceof Error ? err.message : COPY_ERROR_MESSAGE);
+    }
   };
 
   const [sidecar, setSidecar] = useState<string>();
@@ -761,6 +782,18 @@ export const ExportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               <Download className="w-3.5 h-3.5 text-[#7C5CFF]" /> Download .json
             </button>
           </div>
+          <span role="status" aria-live="polite" data-testid="copy-json-status" className="sr-only">
+            {copied ? 'Copied JSON' : ''}
+          </span>
+          {copyError && (
+            <div
+              role="alert"
+              data-testid="copy-json-error"
+              className="rounded border border-red-500/40 bg-red-950/30 px-2.5 py-1.5 text-[11px] text-red-200"
+            >
+              {copyError}
+            </div>
+          )}
         </section>
       </div>
     </ModalWrapper>

@@ -3,12 +3,14 @@ import { Search } from 'lucide-react';
 import { bodyPoseIds, bodyPoses, expressionIds, expressions, restPose, isRiggedBody } from '@character-studio/shared-types';
 import { copyGameCode, copyRuntimeCode, downloadGlb, downloadJson } from '../runtime/exporting';
 import { savePicture, saveTurntable } from '../runtime/capture';
+import { COPY_ERROR_MESSAGE } from '../runtime/clipboard';
+import { clearFeedbackTimer, showTransientFeedback } from '../runtime/saveFeedback';
 import { libraryPose, wearExpression, playPoses, setPose } from '../runtime/posing';
 import { useCreatorStore, type CameraViewPreset } from '../store/useCreatorStore';
 import { formatRedoShortcut, formatShiftChord, formatShortcut } from '../runtime/shortcuts';
 import { CUSTOMIZATION_CATEGORIES, TOOLS } from './CategorySidebar';
 
-interface Command { group: string; name: string; also?: string; keys?: string; run: () => unknown }
+interface Command { group: string; name: string; also?: string; keys?: string; done?: string; run: () => unknown }
 
 function shortcutList(): Array<[string, string]> {
   return [
@@ -35,8 +37,8 @@ function commands(actions: { save: () => void; openExport: () => void; openLibra
     { group: 'Character', name: 'Open a saved character', run: actions.openLibrary },
     { group: 'Character', name: 'Import a character', run: actions.openImport },
     { group: 'Export', name: 'Export GLB', also: 'game blender unity unreal godot download', run: downloadGlb },
-    { group: 'Export', name: 'Copy three.js game code', also: 'glb loader', run: copyGameCode },
-    { group: 'Export', name: 'Copy Morphora runtime code', also: 'spawnCharacter', run: copyRuntimeCode },
+    { group: 'Export', name: 'Copy three.js game code', also: 'glb loader', done: 'Copied', run: copyGameCode },
+    { group: 'Export', name: 'Copy Morphora runtime code', also: 'spawnCharacter', done: 'Copied', run: copyRuntimeCode },
     { group: 'Export', name: 'Download JSON', run: downloadJson },
     { group: 'Export', name: 'All export options', run: actions.openExport },
     { group: 'Export', name: 'Save picture', also: 'screenshot render png', run: () => savePicture() },
@@ -71,7 +73,25 @@ export const StudioSearch: React.FC<Parameters<typeof commands>[0] & { mode: 'se
   const run = async (command?: Command) => {
     if (!command) return;
     onClose();
-    try { await command.run(); } catch (e) { useCreatorStore.getState().setErrorMessage(e instanceof Error ? e.message : String(e)); }
+    const studio = useCreatorStore.getState();
+    if (command.done && studio.errorMessage === COPY_ERROR_MESSAGE) {
+      studio.setErrorMessage(null);
+    }
+    try {
+      await command.run();
+      if (command.done) {
+        showTransientFeedback(useCreatorStore.getState().setSaveFeedback, command.done);
+      }
+    } catch (e) {
+      if (command.done) {
+        const current = useCreatorStore.getState();
+        if (current.saveFeedback === command.done) {
+          clearFeedbackTimer();
+          current.setSaveFeedback(null);
+        }
+      }
+      useCreatorStore.getState().setErrorMessage(e instanceof Error ? e.message : String(e));
+    }
   };
   return (
     <dialog ref={dialog} data-testid="studio-search" aria-label={mode === 'keys' ? 'Keyboard shortcuts' : 'Search the studio'} onClose={onClose} onClick={(e) => { if (e.target === dialog.current) onClose(); }}
