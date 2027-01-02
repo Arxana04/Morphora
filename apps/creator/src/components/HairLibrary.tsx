@@ -95,7 +95,7 @@ export function HairLibrary(){
     } catch {setMessage('This saved hairstyle could not be deleted.');}
   }
   return <details className="col-span-2 space-y-2 rounded-md border border-[#39334b] p-2" onToggle={e=>{if(e.currentTarget.open) refresh();}}>
-    <summary ref={summary} tabIndex={-1} className="cursor-pointer">Hair Library</summary>
+    <summary ref={summary} className="cursor-pointer">Hair Library</summary>
     {design && <div className="flex gap-1">
       <input aria-label="Hairstyle name" className="min-w-0 flex-1 rounded bg-[#171421] p-1" placeholder="Hairstyle name" maxLength={maxNameLength} value={name} onChange={e=>setName(e.target.value)}/>
       <button type="button" disabled={!name.trim()} className="text-violet-300 disabled:opacity-40" onClick={save}>Save hair</button>
@@ -105,6 +105,7 @@ export function HairLibrary(){
           <input ref={renameInput} aria-label={'Rename '+label} className="min-w-0 flex-1 rounded bg-[#171421] p-1" maxLength={maxNameLength} value={renameDraft}
             onChange={e=>setRenameDraft(e.target.value)}
             onKeyDown={e=>{
+              if(e.nativeEvent.isComposing || e.keyCode===229) return;
               if(e.key==='Escape'){e.preventDefault(); e.stopPropagation(); cancelRename(key);}
               else if(e.key==='Enter'){e.preventDefault(); saveRename(key);}
             }}/>
