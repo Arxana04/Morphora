@@ -13,7 +13,38 @@ let nextKbdDeleteSeq = 0;
 /** Keys of a hand-made animation. Editing the pose sets a key at the playhead. */
 export const PoseTimeline: React.FC = () => {
   const clip = useCreatorStore((s) => s.config.poseClip), { time, playing } = usePosing();
+  const [durationDraft, setDurationDraft] = React.useState<string | null>(null);
+  const durationDraftRef = React.useRef<string | null>(null);
+  const durationInputRef = React.useRef<HTMLInputElement>(null);
+  const commitDurationRef = React.useRef<(next: string) => void>(() => {});
   const track = useRef<HTMLDivElement>(null), drag = useRef<{ from: number; at: number } | null>(null);
+  const updateDurationDraft = (next: string | null) => {
+    durationDraftRef.current = next;
+    setDurationDraft(next);
+  };
+  const commitDuration = (next: string) => {
+    // Enter is often followed by blur; commit the draft only once.
+    if (!clip || durationDraftRef.current === null) return;
+    updateDurationDraft(null);
+    if (next.trim() === '') return;
+    const num = Number(next);
+    if (!Number.isFinite(num)) return;
+    const duration = Math.min(30, Math.max(0.1, num));
+    if (duration !== clip.duration) setClip({ ...clip, duration }, 'duration');
+  };
+  commitDurationRef.current = commitDuration;
+  React.useEffect(() => {
+    if (!clip) {
+      updateDurationDraft(null);
+      return;
+    }
+    const input = durationInputRef.current;
+    if (!input) return;
+    // Native change fires immediately for arrows/spinners and on blur for typed text.
+    const handleChange = () => commitDurationRef.current(input.value);
+    input.addEventListener('change', handleChange);
+    return () => input.removeEventListener('change', handleChange);
+  }, [Boolean(clip)]);
   // Session-local stable IDs avoid changing persisted PoseKey schema while preventing key remounts during moves.
   const keyIdsRef = useRef<{ time: number; id: number }[]>([]);
   const nextKeyIdRef = useRef(1);
@@ -156,7 +187,20 @@ export const PoseTimeline: React.FC = () => {
       <button type="button" data-testid="pose-delete-key" disabled={here < 0 || clip.keys.length < 2} aria-label="Delete this key" title="Delete this key" className={icon} onClick={() => setClip({ ...clip, keys: clip.keys.filter((_, i) => i !== here) }, 'key:delete' + Date.now())}><Trash2 className="size-3.5" /></button>
       <button type="button" data-testid="pose-loop" aria-pressed={clip.loop} aria-label="Loop" title="Loop" className={icon} onClick={() => setClip({ ...clip, loop: !clip.loop }, 'loop')}><Repeat2 className="size-3.5" /></button>
       <label className="flex shrink-0 items-center gap-1">Length
-        <input type="number" data-testid="pose-duration" min={0.1} max={30} step={0.1} value={clip.duration} onChange={(e) => { const v = e.target.valueAsNumber; if (v >= 0.1 && v <= 30) setClip({ ...clip, duration: v }, 'duration'); }}
+        <input ref={durationInputRef} type="number" data-testid="pose-duration" min={0.1} max={30} step={0.1}
+          value={durationDraft ?? clip.duration}
+          onChange={(e) => updateDurationDraft(e.target.value)}
+          onBlur={(e) => commitDuration(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commitDuration(e.currentTarget.value);
+            } else if (e.key === 'Escape') {
+              e.stopPropagation();
+              updateDurationDraft(null);
+            }
+          }}
           className="w-14 rounded-md border border-[var(--line)] bg-[var(--paper)] px-1.5 py-1 text-[var(--ink)]" /> s
       </label>
       <button type="button" data-testid="pose-remove-animation" onClick={removeAnimation} className="shrink-0 text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer">Remove</button>
