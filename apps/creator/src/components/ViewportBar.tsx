@@ -1,7 +1,7 @@
 import { isAdultTemplate, isRiggedBody } from '@character-studio/shared-types';
 import React from 'react';
 import { Bone, Box, Camera, Download, Eye, Film, Grid3X3, Image as ImageIcon, ImageOff, Loader2, Maximize2, Minimize2, RotateCcw, Sun, ZoomIn, ZoomOut } from 'lucide-react';
-import { savePicture, saveTurntable, useCapture } from '../runtime/capture';
+import { savePicture, saveTurntable, stopTurntable, useCapture } from '../runtime/capture';
 import { inspectionModes, type FaceMode } from '../runtime/anime';
 import { useCreatorStore, type CameraViewPreset, type LightingPreset } from '../store/useCreatorStore';
 import { LIGHTING_PRESETS } from './StudioLights';
@@ -17,13 +17,21 @@ const icon = 'grid size-6 place-items-center rounded text-[var(--muted)] hover:b
 const Rule = () => <span aria-hidden className="mx-0.5 h-4 w-px bg-[var(--line)]" />;
 
 function PictureMenu() {
-  const busy = useCapture((s) => s.busy), menu = React.useRef<HTMLDivElement>(null);
+  const busy = useCapture((s) => s.busy), progress = useCapture((s) => s.progress), menu = React.useRef<HTMLDivElement>(null);
   const setError = useCreatorStore((s) => s.setErrorMessage);
   const run = async (job: () => Promise<void>) => {
     menu.current?.hidePopover();
     try { await job(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   };
   const item = 'flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[var(--ink)] hover:bg-[#7C5CFF]/20 cursor-pointer';
+  if (busy === 'Filming…') {
+    const pct = Math.round((progress ?? 0) * 100);
+    return (
+      <button type="button" data-testid="stop-turntable" title="Stop turntable video (Esc)" aria-label={`Stop turntable video (${pct}%)`} className={text + ' flex items-center gap-1'} onClick={stopTurntable}>
+        <Loader2 className="size-3.5 animate-spin" /> Stop ({pct}%)
+      </button>
+    );
+  }
   return (
     <>
       <button type="button" data-testid="picture-menu" popoverTarget="picture-menu" disabled={!!busy} title="Save a picture or video" aria-label="Save a picture or video" className={busy ? text + ' flex items-center gap-1' : icon}
