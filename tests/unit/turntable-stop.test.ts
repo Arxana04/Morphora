@@ -117,8 +117,7 @@ describe('turntable stop and tab visibility', () => {
 
     vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
     document.dispatchEvent(new Event('visibilitychange'));
-    await film(FRAME);
-    await caught;
+    await caught; // at once: a hidden tab draws no more frames
 
     expect(downloads).toEqual([]);
     expectAsBefore();

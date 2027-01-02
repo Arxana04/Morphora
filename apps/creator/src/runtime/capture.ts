@@ -128,8 +128,13 @@ async function filmTurntable(seconds = 6, progress: (share: number) => void = ()
   if (!type) throw new Error('This browser cannot record video.');
   const studio = useCreatorStore.getState(), orbit = controls(), { open } = usePosing.getState();
   let cancelled: string | null = null;
+  // A hidden tab draws no frames, so a stop must not wait for the next one.
+  let wake = () => {};
+  const woken = new Promise<void>((resolve) => { wake = resolve; });
+  const frameOrStop = () => Promise.race([frame(), woken]);
   const cancel = (reason = '') => {
     if (cancelled === null) cancelled = reason;
+    wake();
   };
   const onVisibility = () => {
     if (typeof document !== 'undefined' && document.hidden) {
@@ -156,7 +161,7 @@ async function filmTurntable(seconds = 6, progress: (share: number) => void = ()
   try {
     studio.setShowGrid(false, { persist: false });
     usePosing.setState({ open: false });
-    await frame();
+    await frameOrStop();
     if (cancelled !== null) {
       if (cancelled) throw new Error(cancelled);
       return;
@@ -173,7 +178,7 @@ async function filmTurntable(seconds = 6, progress: (share: number) => void = ()
     recorder.start();
     const start = performance.now(), offset = home.clone().sub(target), up = new THREE.Vector3(0, 1, 0);
     for (let share = 0; share < 1; ) {
-      await frame();
+      await frameOrStop();
       if (cancelled !== null) break;
       share = Math.min(1, (performance.now() - start) / (seconds * 1000));
       cam.position.copy(offset).applyAxisAngle(up, share * Math.PI * 2).add(target);

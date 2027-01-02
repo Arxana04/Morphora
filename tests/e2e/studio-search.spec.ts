@@ -67,6 +67,8 @@ test('a turntable started from search shows in the bar and cannot be started twi
   const stopBtn = page.getByTestId('stop-turntable');
   await expect(stopBtn).toContainText('Stop');
   await expect(stopBtn).toBeEnabled();
+  const menu = page.getByTestId('picture-menu');
+  await expect(menu).toHaveCount(0);
 
   await filmFromSearch();
   await expect(page.getByTestId('viewport-error')).toContainText('Wait until the current picture or video is done.');
