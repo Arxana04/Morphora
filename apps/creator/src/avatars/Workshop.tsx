@@ -3,10 +3,10 @@ import { Box, ScanFace, FileUp, Layers2, LockKeyhole, X, FolderOpen, Save } from
 import { PuppetPanel } from '../components/PuppetPanel';
 import { PuppetStage } from '../puppet/PuppetStage';
 import { puppetPerformance } from './retarget';
-import { expressions, savePuppet, readPuppet } from '@character-studio/puppet';
+import { savePuppet, readPuppet } from '@character-studio/puppet';
 import { Library } from './Library';
 import { openProject, saveProject, type Session3D, type Entry } from './projectStore';
-import { restorePuppet, usePuppet, isPuppetModified } from '../puppet/session';
+import { restorePuppet, usePuppet, isPuppetModified, poseValues } from '../puppet/session';
 import { useCreatorStore } from '../store/useCreatorStore';
 import type { Avatar } from './vrm';
 import './workshop.css';
@@ -84,8 +84,9 @@ export default function Workshop({ close,startLive }: { close: () => void; start
         setInitial(draft);
       } else if (tab === 'puppet' && puppet) {
         const s = usePuppet.getState();
-        await saveProject(puppet.header.name, { kind: 'puppet', buffer: savePuppet(puppet).buffer, values: { ...expressions[s.expression].values, ...s.values }, notes: s.notes, take: s.take, takeNotes: s.takeNotes, sourceArt:s.sourceArt });
-        if (usePuppet.getState().puppet === puppet) usePuppet.setState({ saved: puppet, savedTake: s.take });
+        const savedValues = poseValues(s);
+        await saveProject(puppet.header.name, { kind: 'puppet', buffer: savePuppet(puppet).buffer, values: savedValues, notes: s.notes, take: s.take, takeNotes: s.takeNotes, sourceArt:s.sourceArt });
+        if (usePuppet.getState().puppet === puppet) usePuppet.setState({ saved: puppet, savedTake: s.take, savedValues });
       } else return;
       setSaved('Copy saved in the local avatar library.');
     } catch (e) { setError('Local save failed. ' + String(e)); }
@@ -123,7 +124,7 @@ export default function Workshop({ close,startLive }: { close: () => void; start
       const original=usePuppet.getState().puppet;
       void saveProject(name,record).then(()=>{
         if(usePuppet.getState().generation!==generation)return;
-        usePuppet.setState({saved:original,savedTake:take});
+        usePuppet.setState({saved:original,savedTake:take,savedValues:{}});
         setSaved(name+' saved in your local avatar library.');
       }).catch(()=>setError('Could not save locally. Download the puppet file to keep this model.'));
     }

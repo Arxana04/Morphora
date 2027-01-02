@@ -64,7 +64,7 @@ export const PuppetPanel: React.FC<{ standalone?: boolean; active?: boolean }> =
         </div>
         <input ref={file} type="file" data-testid="puppet-open" accept=".mopuppet" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) guard(() => void openPuppet(f)); }} />
         {pending && <div role="alert" className="space-y-1 rounded border border-[#98555f] p-2 text-[11px] text-[#ffcabf]">
-          <p>Discard unsaved layer and timeline edits?</p>
+          <p>Discard unsaved pose, layer and timeline edits?</p>
           <button className={button} onClick={() => confirm(null)}>Keep puppet</button>{' '}
           <button className={button} onClick={() => { confirm(null); pending(); }}>Discard edits</button>
         </div>}

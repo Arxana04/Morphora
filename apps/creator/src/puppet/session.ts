@@ -22,6 +22,7 @@ interface PuppetState {
   busy: string; error: string; importing: boolean;
   past: Puppet[]; future: Puppet[];
   saved: Puppet | null;
+  savedValues: Values;
   take: Performance2D; savedTake: Performance2D;
   playhead: { offset: number; started: number | null; rate?:number } | null;
   takeNotes: string[];
@@ -34,14 +35,14 @@ interface PuppetState {
   gesture: { id: GestureId; count: number } | null;
 }
 export const usePuppet = create<PuppetState>(() => ({
-  puppet: null, saved: null, take: emptyPerformance(), savedTake: emptyPerformance(), playhead: null, takeNotes: [], edition: 0, generation: 0, importing: false, past: [], future: [], source: '', busy: '', error: '', values: {}, expression: 'neutral', drive: 'pointer', frame: 'bust', physics: true, seed: 1, microphone: false, findings: [], notes: [], gesture: null,
+  puppet: null, saved: null, savedValues: {}, take: emptyPerformance(), savedTake: emptyPerformance(), playhead: null, takeNotes: [], edition: 0, generation: 0, importing: false, past: [], future: [], source: '', busy: '', error: '', values: {}, expression: 'neutral', drive: 'pointer', frame: 'bust', physics: true, seed: 1, microphone: false, findings: [], notes: [], gesture: null,
 }));
 
 export const characterKey = () => JSON.stringify(useCreatorStore.getState().config);
 
 function show(puppet: Puppet, source: string, notes: string[] = []) {
   const take = emptyPerformance();
-  usePuppet.setState((s) => ({ puppet, sourceArt:undefined, saved: puppet, generation: s.generation + 1, source, take, savedTake: take, playhead: null, takeNotes: [], past: [], future: [], microphone: false, edition: s.edition + 1, findings: checkPuppet(puppet), values: {}, expression: 'neutral', busy: '', error: '', notes, gesture: null }));
+  usePuppet.setState((s) => ({ puppet, sourceArt:undefined, saved: puppet, savedValues: {}, generation: s.generation + 1, source, take, savedTake: take, playhead: null, takeNotes: [], past: [], future: [], microphone: false, edition: s.edition + 1, findings: checkPuppet(puppet), values: {}, expression: 'neutral', busy: '', error: '', notes, gesture: null }));
 }
 const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -111,11 +112,31 @@ export async function openPuppet(file: Blob): Promise<void> {
 export function restorePuppet(buffer: ArrayBuffer, values: Values, notes: string[], take = emptyPerformance(), takeNotes: string[] = [],sourceArt?:Blob) {
   if (usePuppet.getState().busy) throw Error('Finish opening the artwork first.');
   show(readPuppet(buffer), '', notes);
-  usePuppet.setState({ values, take, savedTake: take, takeNotes, sourceArt, frame: 'body', drive: 'sliders' });
+  const restored = { ...values };
+  usePuppet.setState({ values: restored, savedValues: { ...restored }, take, savedTake: take, takeNotes, sourceArt, frame: 'body', drive: 'sliders' });
+}
+
+/** The effective pose values saved with the puppet (expression merged with slider overrides). */
+export const poseValues = (state: Pick<PuppetState, 'expression' | 'values'>): Values => ({
+  ...expressions[state.expression].values,
+  ...state.values,
+});
+
+function samePose(a: Values, b: Values): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const key of keys) {
+    const id = key as keyof Values;
+    if ((a[id] ?? 0) !== (b[id] ?? 0)) return false;
+  }
+  return true;
 }
 
 export function isPuppetModified(state = usePuppet.getState()) {
-  return !!state.puppet && (state.puppet !== state.saved || state.take !== state.savedTake);
+  return !!state.puppet && (
+    state.puppet !== state.saved
+    || state.take !== state.savedTake
+    || !samePose(poseValues(state), state.savedValues)
+  );
 }
 
 export function playTime({ take, playhead }: PuppetState, now = performance.now()) {
@@ -141,7 +162,7 @@ export function inspectPose(values: Values) {
 
 export const closePuppet = () => {
   cancelLayerImport();
-  usePuppet.setState((s) => ({ puppet: null, sourceArt:undefined, saved: null, take: emptyPerformance(), savedTake: emptyPerformance(), playhead: null, takeNotes: [], edition: s.edition + 1, findings: [], past: [], future: [], microphone: false, error: '', notes: [] }));
+  usePuppet.setState((s) => ({ puppet: null, sourceArt:undefined, saved: null, savedValues: {}, take: emptyPerformance(), savedTake: emptyPerformance(), playhead: null, takeNotes: [], edition: s.edition + 1, findings: [], past: [], future: [], microphone: false, error: '', notes: [] }));
 };
 
 function commit(puppet: Puppet, past: Puppet[], future: Puppet[], geometry = false) {
