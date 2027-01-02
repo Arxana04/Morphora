@@ -208,12 +208,18 @@ describe('WardrobePresets', () => {
     expect(getSubmitButton().disabled).toBe(true);
     expect(getSubmitButton().textContent?.trim()).toBe('Save current outfit');
 
-    // Equipping the replaced preset applies its updated slots.
+    // Switch away first so equipping Weekend proves it restores the replaced slots and clears design.
+    storeState.config = makeConfig('alex_crew_tee_v2', 'alex_shorts_v2', sampleDesign);
+    await renderPanel();
+
     const equipWeekend = container.querySelector('button[title="Equip Weekend"]') as HTMLButtonElement;
     await act(async () => equipWeekend.click());
     expect(storeState.patchCharacter).toHaveBeenCalledWith(
       'wardrobe:Weekend',
       expect.objectContaining({
+        appearance: expect.objectContaining({
+          outfitDesign: undefined,
+        }),
         slots: expect.objectContaining({
           upperClothing: { assetId: 'alex_hoodie_v2', assetVersion: '2.0.0' },
           lowerClothing: { assetId: 'alex_trousers_v2', assetVersion: '2.0.0' },
@@ -232,6 +238,10 @@ describe('WardrobePresets', () => {
     expect(presetNames()).toEqual(['TopLook', 'Weekend', 'BottomLook']);
     expect(JSON.parse(localStorage.getItem(key)!)[0].design).toEqual(sampleDesign);
 
+    // Switch to a different outfit without a custom design so equipping TopLook proves design restoration.
+    storeState.config = makeConfig('alex_studio_hoodie', 'alex_trousers_v2');
+    await renderPanel();
+
     const equipTopLook = container.querySelector('button[title="Equip TopLook"]') as HTMLButtonElement;
     await act(async () => equipTopLook.click());
     expect(storeState.patchCharacter).toHaveBeenCalledWith(
@@ -239,6 +249,10 @@ describe('WardrobePresets', () => {
       expect.objectContaining({
         appearance: expect.objectContaining({
           outfitDesign: sampleDesign,
+        }),
+        slots: expect.objectContaining({
+          upperClothing: { assetId: 'alex_studio_hoodie', assetVersion: '2.0.0' },
+          lowerClothing: { assetId: 'alex_shorts_v2', assetVersion: '2.0.0' },
         }),
       }),
     );
