@@ -9,6 +9,7 @@ import { getViewport } from '../agent/viewportHandle';
 import { deletePose, libraryPose, patchPose, posedCharacter, runMovementCheck, savePoseAs, setPose, currentPose, wearExpression, stopCheck, usePoseLibrary, usePosing } from '../runtime/posing';
 import { useCreatorStore } from '../store/useCreatorStore';
 import { PanelHeader } from './tools/ui';
+import { ConfirmDelete } from './ConfirmDelete';
 import { useTabList } from './tabControls';
 
 const chip = 'min-w-0 truncate rounded-md border border-[var(--line)] bg-[var(--panel)] px-1.5 py-1.5 text-[11px] text-[var(--ink)] hover:border-[var(--accent)] aria-pressed:border-[var(--accent)] aria-pressed:bg-[#7C5CFF]/20 cursor-pointer';
@@ -74,9 +75,10 @@ const JointList: React.FC<{ groups: JointGroup[] }> = ({ groups }) => {
   );
 };
 
-function BodyTab() {
+export function BodyTab() {
   const { poses } = usePoseLibrary();
   const [name, setName] = useState('');
+  const [deleting, setDeleting] = useState<string | null>(null);
   const apply = (id: (typeof bodyPoseIds)[number]) => setPose(libraryPose(id), 'body:' + id);
   return (
     <>
@@ -85,10 +87,12 @@ function BodyTab() {
         <div className="grid grid-cols-3 gap-1">
           {bodyPoseIds.map((id) => <button key={id} type="button" data-testid={'pose-body-' + id} title={bodyPoses[id].label} className={chip} onClick={() => apply(id)}>{bodyPoses[id].label}</button>)}
           {poses.map((p) => (
-            <span key={p.id} className="relative">
+            <ConfirmDelete key={p.id} name={p.name} label={`Delete ${p.name}`} open={deleting === p.id}
+              onOpen={() => setDeleting(p.id)} onClose={() => setDeleting(null)} onDelete={() => deletePose(p.id)}
+              className="relative min-w-0" openClassName="col-span-3 flex flex-wrap items-center gap-2 rounded-md border border-[var(--line)] p-2 text-[11px] text-[var(--ink)]"
+              triggerClassName="absolute right-1 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer" trigger={<X className="size-3" />}>
               <button type="button" title={p.name} className={chip + ' w-full pr-5'} onClick={() => setPose(structuredClone(p.pose), 'mine:' + p.id)}>{p.name}</button>
-              <button type="button" aria-label={`Delete ${p.name}`} onClick={() => deletePose(p.id)} className="absolute right-1 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"><X className="size-3" /></button>
-            </span>
+            </ConfirmDelete>
           ))}
         </div>
         <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); savePoseAs(name); setName(''); }}>

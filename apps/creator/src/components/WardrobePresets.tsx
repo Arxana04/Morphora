@@ -1,6 +1,7 @@
 import React from 'react';
 import { CharacterConfigSchema, type CharacterConfig } from '@character-studio/shared-types';
 import { useCreatorStore } from '../store/useCreatorStore';
+import { ConfirmDelete } from './ConfirmDelete';
 
 type Look = {
   name: string;
@@ -16,9 +17,11 @@ export function WardrobePresets({width}: {width: number}) {
   const [name, setName] = React.useState('');
   const [looks, setLooks] = React.useState<Look[]>([]);
   const [error, setError] = React.useState('');
+  const [deleting, setDeleting] = React.useState<string | null>(null);
   React.useEffect(() => {
     setName('');
     setError('');
+    setDeleting(null);
     try {
       const saved = JSON.parse(localStorage.getItem(key) ?? '[]');
       setLooks(saved.filter((look: Look) => typeof look?.name === 'string' && look.slots));
@@ -63,9 +66,11 @@ export function WardrobePresets({width}: {width: number}) {
       <button className="rounded-lg bg-violet-600 p-2 text-white disabled:opacity-50" disabled={!name.trim() || looks.some(l => l.name === name.trim())}>Save current outfit</button>
     </form>
     {error && <p role="alert">{error}</p>}
-    {looks.map(look => <div key={look.name} className="flex items-center mb-2 rounded-lg border border-[#46395e]">
+    {looks.map(look => <ConfirmDelete key={look.name} name={look.name} label={'Remove ' + look.name} open={deleting === look.name}
+      onOpen={() => setDeleting(look.name)} onClose={() => setDeleting(null)} onDelete={() => save(looks.filter(l => l !== look))}
+      className="flex items-center mb-2 rounded-lg border border-[#46395e]" triggerClassName="p-2 text-[#AAA1BD] cursor-pointer" trigger="Remove"
+      openClassName="flex flex-wrap items-center gap-3 p-3 mb-2 rounded-lg border border-[#46395e]">
       <button className="flex-1 truncate text-left p-3 hover:text-violet-400" title={'Equip ' + look.name} onClick={() => equip(look)}>{look.name}</button>
-      <button className="p-2 text-[#AAA1BD]" aria-label={'Remove ' + look.name} onClick={() => save(looks.filter(l => l !== look))}>Remove</button>
-    </div>)}
+    </ConfirmDelete>)}
   </aside>;
 }
