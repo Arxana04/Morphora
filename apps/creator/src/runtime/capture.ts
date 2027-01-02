@@ -127,13 +127,6 @@ async function filmTurntable(seconds = 6, progress: (share: number) => void = ()
   const type = ['video/mp4;codecs=avc1.640028', 'video/webm;codecs=vp9', 'video/webm'].find((t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t));
   if (!type) throw new Error('This browser cannot record video.');
   const studio = useCreatorStore.getState(), orbit = controls(), { open } = usePosing.getState();
-  studio.setShowGrid(false, { persist: false });
-  usePosing.setState({ open: false });
-  await frame();
-  const show = hideTools(scene), cam = camera(), target = orbit?.target.clone() ?? new THREE.Vector3(0, 0.9, 0), home = cam.position.clone();
-  if (orbit) orbit.enabled = false;
-  const chunks: Blob[] = [];
-  let stream: MediaStream | undefined, recorder: MediaRecorder | undefined;
   let cancelled: string | null = null;
   const cancel = (reason = '') => {
     if (cancelled === null) cancelled = reason;
@@ -152,7 +145,27 @@ async function filmTurntable(seconds = 6, progress: (share: number) => void = ()
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
   if (typeof window !== 'undefined') window.addEventListener('keydown', onKeyDown);
   useCapture.setState({ progress: 0, stop: () => cancel('') });
+  if (typeof document !== 'undefined' && document.hidden) {
+    cancel('Turntable video stopped because you switched tabs.');
+  }
+  let show: (() => void) | undefined;
+  let cam: THREE.Camera | undefined;
+  let home: THREE.Vector3 | undefined;
+  const chunks: Blob[] = [];
+  let stream: MediaStream | undefined, recorder: MediaRecorder | undefined;
   try {
+    studio.setShowGrid(false, { persist: false });
+    usePosing.setState({ open: false });
+    await frame();
+    if (cancelled !== null) {
+      if (cancelled) throw new Error(cancelled);
+      return;
+    }
+    show = hideTools(scene);
+    cam = camera();
+    const target = orbit?.target.clone() ?? new THREE.Vector3(0, 0.9, 0);
+    home = cam.position.clone();
+    if (orbit) orbit.enabled = false;
     stream = gl.domElement.captureStream(60);
     recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 16_000_000 });
     recorder.ondataavailable = ({ data }) => { if (data.size) chunks.push(data); };
@@ -179,8 +192,8 @@ async function filmTurntable(seconds = 6, progress: (share: number) => void = ()
     if (typeof window !== 'undefined') window.removeEventListener('keydown', onKeyDown);
     if (recorder && recorder.state !== 'inactive') recorder.stop();
     for (const track of stream?.getTracks() ?? []) track.stop();
-    show();
-    cam.position.copy(home);
+    show?.();
+    if (cam && home) cam.position.copy(home);
     if (orbit) { orbit.enabled = true; orbit.update(); }
     studio.restoreGridPreference();
     usePosing.setState({ open });
