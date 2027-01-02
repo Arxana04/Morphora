@@ -12,6 +12,7 @@ import { SheetsPanel } from './SheetsPanel';
 import { VideoTo4D } from './VideoTo4D';
 import { AssistantPanel } from './AssistantPanel';
 import { Card, CopyBlock, DropZone, Folding, PanelHeader, StatusDot } from './ui';
+import { useTabList } from '../tabControls';
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
@@ -79,6 +80,11 @@ export const CreatePanel: React.FC = () => {
   const editable = usePictureModel((s) => s.mode === 'editable');
   const building = usePictureModel((s) => !!s.busy);
   const assisted = useCreatorStore((s) => s.selectedCategory === 'assistant');
+  const createTabs = useTabList(
+    ['here', 'assistant'] as const,
+    assisted ? 'assistant' : 'here',
+    (id) => setSelectedCategory(id === 'assistant' ? 'assistant' : 'imageTo3d'),
+  );
 
   return (
     <div data-testid="image-to-3d-panel" className="pb-4">
@@ -189,7 +195,7 @@ export const CreatePanel: React.FC = () => {
 
         <div role="tablist" aria-label="Who builds the character" className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper)] p-1">
           {([['here', 'On this computer', Cpu], ['assistant', 'AI assistant', BotMessageSquare]] as const).map(([id, label, Icon]) => (
-            <button key={id} type="button" role="tab" aria-selected={assisted === (id === 'assistant')} data-testid={'create-with-' + id}
+            <button key={id} type="button" {...createTabs.tabProps(id)} data-testid={'create-with-' + id}
               onClick={() => setSelectedCategory(id === 'assistant' ? 'assistant' : 'imageTo3d')}
               className="flex items-center justify-center gap-1.5 rounded-md px-1.5 py-1.5 text-[11px] text-[var(--muted)] hover:text-[var(--ink)] aria-selected:bg-[#7C5CFF]/25 aria-selected:text-[var(--ink)] cursor-pointer">
               <Icon className="size-3.5 shrink-0" /> {label}{id === 'assistant' && assistantReady && <StatusDot tone="ok" />}
@@ -197,8 +203,8 @@ export const CreatePanel: React.FC = () => {
           ))}
         </div>
         {/* Stays mounted, so a review in progress survives a look at the assistant. */}
-        <div hidden={assisted || !editable}><PhotoToCharacter /></div>
-        {assisted && <AssistantPanel />}
+        <div {...(!assisted ? createTabs.panelProps('here') : {})} hidden={assisted || !editable}><PhotoToCharacter /></div>
+        {assisted && <div {...createTabs.panelProps('assistant')}><AssistantPanel /></div>}
 
         <Folding step={4} title="Props and video" open={props.length > 0}>
         <Card title="Turn an object into a 3D prop">
