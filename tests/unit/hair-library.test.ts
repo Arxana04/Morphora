@@ -101,6 +101,19 @@ describe('hair library rename and delete', () => {
     expect(document.activeElement).toBe(button('Rename Weekend waves'));
   });
 
+  it('does not save or cancel a rename while an IME composition is active', async () => {
+    await openLibrary();
+    await click('Rename Weekend waves');
+    await typeRename('Composed name');
+    for (const eventKey of ['Enter', 'Escape']) {
+      await act(async () => {
+        renameInput().dispatchEvent(new KeyboardEvent('keydown', { key: eventKey, bubbles: true, cancelable: true, isComposing: true }));
+      });
+      expect(JSON.parse(localStorage.getItem(key)!).label).toBe('Weekend waves');
+      expect(renameInput().value).toBe('Composed name');
+    }
+  });
+
   it('asks by name before deleting and does not change the hair on the character', async () => {
     await openLibrary();
     button('Delete Weekend waves').focus();
@@ -118,6 +131,9 @@ describe('hair library rename and delete', () => {
     expect(localStorage.getItem(key)).toBeNull();
     expect(container.textContent).not.toContain('Use Weekend waves');
     expect(container.textContent).toContain('Deleted Weekend waves.');
+    const summary = container.querySelector('summary')!;
+    expect(summary.tabIndex).toBe(0);
+    expect(document.activeElement).toBe(summary);
     expect(store.setUniversalHairDesign).not.toHaveBeenCalled();
   });
 });
