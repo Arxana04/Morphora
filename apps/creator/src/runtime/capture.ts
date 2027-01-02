@@ -36,13 +36,22 @@ function viewport() {
 }
 
 /** The picture or video being made, whichever button or command started it. */
-export const useCapture = create<{ busy: 'Saving…' | 'Filming…' | null }>(() => ({ busy: null }));
+export const useCapture = create<{
+  busy: 'Saving…' | 'Filming…' | null;
+  progress: number | null;
+  stop: (() => void) | null;
+}>(() => ({ busy: null, progress: null, stop: null }));
+
+/** Stops an in-progress turntable video without saving a file. */
+export const stopTurntable = (): void => {
+  useCapture.getState().stop?.();
+};
 
 /** A capture moves the camera and hides tools, so a second one would put back the wrong view. */
 async function oneAtATime(busy: 'Saving…' | 'Filming…', job: () => Promise<void>): Promise<void> {
   if (useCapture.getState().busy) throw new Error('Wait until the current picture or video is done.');
-  useCapture.setState({ busy });
-  try { await job(); } finally { useCapture.setState({ busy: null }); }
+  useCapture.setState({ busy, progress: null, stop: null });
+  try { await job(); } finally { useCapture.setState({ busy: null, progress: null, stop: null }); }
 }
 
 export const savePicture = (options: { transparent?: boolean } = {}): Promise<void> => oneAtATime('Saving…', () => takePicture(options));
@@ -118,14 +127,50 @@ async function filmTurntable(seconds = 6, progress: (share: number) => void = ()
   const type = ['video/mp4;codecs=avc1.640028', 'video/webm;codecs=vp9', 'video/webm'].find((t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t));
   if (!type) throw new Error('This browser cannot record video.');
   const studio = useCreatorStore.getState(), orbit = controls(), { open } = usePosing.getState();
-  studio.setShowGrid(false, { persist: false });
-  usePosing.setState({ open: false });
-  await frame();
-  const show = hideTools(scene), cam = camera(), target = orbit?.target.clone() ?? new THREE.Vector3(0, 0.9, 0), home = cam.position.clone();
-  if (orbit) orbit.enabled = false;
+  let cancelled: string | null = null;
+  // A hidden tab draws no frames, so a stop must not wait for the next one.
+  let wake = () => {};
+  const woken = new Promise<void>((resolve) => { wake = resolve; });
+  const frameOrStop = () => Promise.race([frame(), woken]);
+  const cancel = (reason = '') => {
+    if (cancelled === null) cancelled = reason;
+    wake();
+  };
+  const onVisibility = () => {
+    if (typeof document !== 'undefined' && document.hidden) {
+      cancel('Turntable video stopped because you switched tabs.');
+    }
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      cancel('');
+    }
+  };
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
+  if (typeof window !== 'undefined') window.addEventListener('keydown', onKeyDown);
+  useCapture.setState({ progress: 0, stop: () => cancel('') });
+  if (typeof document !== 'undefined' && document.hidden) {
+    cancel('Turntable video stopped because you switched tabs.');
+  }
+  let show: (() => void) | undefined;
+  let cam: THREE.Camera | undefined;
+  let home: THREE.Vector3 | undefined;
   const chunks: Blob[] = [];
   let stream: MediaStream | undefined, recorder: MediaRecorder | undefined;
   try {
+    studio.setShowGrid(false, { persist: false });
+    usePosing.setState({ open: false });
+    await frameOrStop();
+    if (cancelled !== null) {
+      if (cancelled) throw new Error(cancelled);
+      return;
+    }
+    show = hideTools(scene);
+    cam = camera();
+    const target = orbit?.target.clone() ?? new THREE.Vector3(0, 0.9, 0);
+    home = cam.position.clone();
+    if (orbit) orbit.enabled = false;
     stream = gl.domElement.captureStream(60);
     recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 16_000_000 });
     recorder.ondataavailable = ({ data }) => { if (data.size) chunks.push(data); };
@@ -133,19 +178,27 @@ async function filmTurntable(seconds = 6, progress: (share: number) => void = ()
     recorder.start();
     const start = performance.now(), offset = home.clone().sub(target), up = new THREE.Vector3(0, 1, 0);
     for (let share = 0; share < 1; ) {
-      await frame();
+      await frameOrStop();
+      if (cancelled !== null) break;
       share = Math.min(1, (performance.now() - start) / (seconds * 1000));
       cam.position.copy(offset).applyAxisAngle(up, share * Math.PI * 2).add(target);
       cam.lookAt(target);
+      useCapture.setState({ progress: share });
       progress(share);
     }
     recorder.stop();
     await stopped;
+    if (cancelled !== null) {
+      if (cancelled) throw new Error(cancelled);
+      return;
+    }
   } finally {
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility);
+    if (typeof window !== 'undefined') window.removeEventListener('keydown', onKeyDown);
     if (recorder && recorder.state !== 'inactive') recorder.stop();
     for (const track of stream?.getTracks() ?? []) track.stop();
-    show();
-    cam.position.copy(home);
+    show?.();
+    if (cam && home) cam.position.copy(home);
     if (orbit) { orbit.enabled = true; orbit.update(); }
     studio.restoreGridPreference();
     usePosing.setState({ open });

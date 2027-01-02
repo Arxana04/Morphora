@@ -64,14 +64,16 @@ test('a turntable started from search shows in the bar and cannot be started twi
   page.on('download', (file) => videos.push(file.suggestedFilename()));
 
   await filmFromSearch();
+  const stopBtn = page.getByTestId('stop-turntable');
+  await expect(stopBtn).toContainText('Stop');
+  await expect(stopBtn).toBeEnabled();
   const menu = page.getByTestId('picture-menu');
-  await expect(menu).toHaveText('Filming…');
-  await expect(menu).toBeDisabled();
+  await expect(menu).toHaveCount(0);
 
   await filmFromSearch();
   await expect(page.getByTestId('viewport-error')).toContainText('Wait until the current picture or video is done.');
 
-  await expect(menu).toHaveText('Filming…');
+  await expect(stopBtn).toContainText('Stop');
   await page.waitForFunction(() => 'endFilm' in window, undefined, { timeout: 60_000 });
   await page.evaluate(() => (window as unknown as { endFilm: () => void }).endFilm());
   await expect(menu).toBeEnabled();
