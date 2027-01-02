@@ -4,6 +4,7 @@ import { sectionsFor } from '../document/documentStore';
 import { exportCharacterConfigJson, validateExportedGlb } from '@character-studio/character-exporter';
 import type { CharacterConfig } from '@character-studio/shared-types';
 import { download, fileName } from './capture';
+import { copyText } from './clipboard';
 import { exportCurrentCharacterGlb } from './runtimeBridge';
 import { useCreatorStore } from '../store/useCreatorStore';
 
@@ -68,6 +69,5 @@ export async function downloadGlb() {
   return { ...result, report };
 }
 
-const copy = (code: string) => navigator.clipboard.writeText(code);
-export const copyRuntimeCode = () => copy(spawnCodeSnippet(characterJson(useCreatorStore.getState().config)));
-export const copyGameCode = () => copy(gameCodeSnippet(fileName('glb')));
+export const copyRuntimeCode = () => copyText(spawnCodeSnippet(characterJson(useCreatorStore.getState().config)));
+export const copyGameCode = () => copyText(gameCodeSnippet(fileName('glb')));

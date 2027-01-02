@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Copy, UploadCloud } from 'lucide-react';
+import { copyText } from '../../runtime/clipboard';
 
 export const PanelHeader: React.FC<{ icon: React.ReactNode; title: string; subtitle: string; badge?: string }> = ({
   icon,
@@ -64,30 +65,16 @@ export function useCopy(): [string | null, (key: string, text: string) => void] 
   const [copied, setCopied] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const copy = useCallback((key: string, text: string) => {
-    const done = () => {
-      setCopied(key);
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setCopied(null), 1600);
-    };
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text) && done());
-    } else if (fallbackCopy(text)) {
-      done();
-    }
+    void copyText(text).then(
+      () => {
+        setCopied(key);
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => setCopied(null), 1600);
+      },
+      () => undefined,
+    );
   }, []);
   return [copied, copy];
-}
-
-function fallbackCopy(text: string): boolean {
-  const area = document.createElement('textarea');
-  area.value = text;
-  area.style.position = 'fixed';
-  area.style.opacity = '0';
-  document.body.appendChild(area);
-  area.select();
-  const ok = document.execCommand('copy');
-  area.remove();
-  return ok;
 }
 
 export const CopyBlock: React.FC<{ id: string; text: string; label?: string; wrap?: boolean; testId?: string }> = ({
