@@ -33,6 +33,8 @@ export function useTabList<T extends string>(
     'aria-controls': panelId(id),
     tabIndex: activeId === id ? 0 : -1,
     onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => {
+      // Alt or Cmd with an arrow key is the browser's Back and Forward.
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       const next = nextTabId(ids, activeId, event.key);
       if (!next) return;
       event.preventDefault();

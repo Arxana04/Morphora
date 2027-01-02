@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef } from 'react';
 
 type Props = {
   name: string;
@@ -18,6 +18,7 @@ export function ConfirmDelete({ name, label, open, onOpen, onClose, onDelete, cl
   const button = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
+  const question = useId();
 
   useLayoutEffect(() => {
     if (open) cancel.current?.focus();
@@ -42,9 +43,9 @@ export function ConfirmDelete({ name, label, open, onOpen, onClose, onDelete, cl
 
   return <div className={open ? (openClassName ?? className) : className}>
     {open ? <>
-      <span className="min-w-0 break-words">Delete “{name}”?</span>
-      <button ref={cancel} type="button" className="cursor-pointer" onClick={() => { restoreFocus.current = true; onClose(); }}>Cancel</button>
-      <button type="button" className="cursor-pointer text-red-400" onClick={() => { onClose(); onDelete(); }}>Delete</button>
+      <span id={question} className="min-w-0 break-words">Delete “{name}”?</span>
+      <button ref={cancel} type="button" aria-describedby={question} className="cursor-pointer" onClick={() => { restoreFocus.current = true; onClose(); }}>Cancel</button>
+      <button type="button" aria-describedby={question} className="cursor-pointer text-red-400" onClick={() => { onClose(); onDelete(); }}>Delete</button>
     </> : <>
       {children}
       <button ref={button} type="button" aria-label={label} className={triggerClassName} onClick={onOpen}>{trigger}</button>

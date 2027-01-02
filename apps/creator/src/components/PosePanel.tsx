@@ -259,7 +259,7 @@ export const PosePanel: React.FC = () => {
               onClick={() => selectPoseTab(id)}><Icon className="size-3.5" /> {label}</button>
           ))}
         </div>
-        <div {...poseTabs.panelProps(tab)}>
+        <div {...poseTabs.panelProps(tab)} className="space-y-3">
           {tab === 'body' ? <BodyTab /> : tab === 'hands' ? <HandsTab /> : <FaceTab />}
         </div>
         <MovementCheckCard />
