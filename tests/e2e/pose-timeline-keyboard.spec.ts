@@ -33,6 +33,48 @@ async function expectVisibleFocus(locator: Locator) {
   expect(focusRing.outlineWidth).toBeGreaterThanOrEqual(2);
 }
 
+test('edits animation length as a draft and commits once', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = await openPoseAlex(page);
+  const duration = page.getByTestId('pose-duration');
+
+  await page.getByTestId('pose-body-guard').click();
+  await page.getByTestId('pose-animate').click();
+  await expect(duration).toHaveValue('1.5');
+
+  await duration.fill('');
+  await duration.pressSequentially('0.5');
+  await expect(duration).toHaveValue('0.5');
+  await duration.press('Enter');
+  await expect(duration).toHaveValue('0.5');
+  await expect(page.getByTestId('pose-time')).toHaveText('0.00 / 0.5 s');
+
+  await duration.fill('12');
+  await duration.press('Escape');
+  await expect(duration).toHaveValue('0.5');
+
+  await duration.fill('12');
+  await duration.press('Tab');
+  await expect(duration).toHaveValue('12');
+
+  await duration.fill('31');
+  await duration.press('Enter');
+  await expect(duration).toHaveValue('30');
+
+  await duration.fill('');
+  await duration.press('Enter');
+  await expect(duration).toHaveValue('30');
+
+  await page.getByTestId('btn-undo').click();
+  await expect(duration).toHaveValue('12');
+  await page.getByTestId('btn-undo').click();
+  await expect(duration).toHaveValue('0.5');
+  await page.getByTestId('btn-undo').click();
+  await expect(duration).toHaveValue('1.5');
+
+  expect(errors).toEqual([]);
+});
+
 test('moves and deletes pose timeline keys with the keyboard', async ({ page }) => {
   test.setTimeout(180_000);
   const errors = await openPoseAlex(page);
