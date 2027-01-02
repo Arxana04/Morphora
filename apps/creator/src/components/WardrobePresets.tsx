@@ -18,6 +18,10 @@ export function WardrobePresets({width}: {width: number}) {
   const [looks, setLooks] = React.useState<Look[]>([]);
   const [error, setError] = React.useState('');
   const [deleting, setDeleting] = React.useState<string | null>(null);
+  const replaceNoteId = React.useId();
+  const trimmed = name.trim();
+  const existingIndex = trimmed ? looks.findIndex(look => look.name === trimmed) : -1;
+  const replacing = existingIndex >= 0;
   React.useEffect(() => {
     setName('');
     setError('');
@@ -37,6 +41,7 @@ export function WardrobePresets({width}: {width: number}) {
       setLooks(next);
       setName('');
       setError('');
+      setDeleting(null);
     } catch {
       setError('Could not save presets on this device.');
     }
@@ -59,11 +64,35 @@ export function WardrobePresets({width}: {width: number}) {
     <p className="mb-3 text-[#AAA1BD]">Save the current outfit and accessories for this body on this device.</p>
     <form className="grid gap-2 mb-4" onSubmit={event => {
       event.preventDefault();
+      if (!trimmed) return;
       const {upperClothing, lowerClothing, footwear, accessories} = slots;
-      save([{name: name.trim(), slots: {upperClothing, lowerClothing, footwear, accessories}, design: appearance.outfitDesign}, ...looks]);
+      const entry: Look = {
+        name: trimmed,
+        slots: structuredClone({upperClothing, lowerClothing, footwear, accessories}),
+        design: structuredClone(appearance.outfitDesign),
+      };
+      const next = replacing
+        ? looks.map((look, index) => (index === existingIndex ? entry : look))
+        : [entry, ...looks];
+      save(next);
     }}>
-      <input className="rounded-lg border border-[#46395e] p-2" aria-label="Preset name" placeholder="Preset name" maxLength={40} value={name} onChange={event => setName(event.target.value)} />
-      <button className="rounded-lg bg-violet-600 p-2 text-white disabled:opacity-50" disabled={!name.trim() || looks.some(l => l.name === name.trim())}>Save current outfit</button>
+      <input
+        className="rounded-lg border border-[#46395e] p-2"
+        aria-label="Preset name"
+        aria-describedby={replacing ? replaceNoteId : undefined}
+        placeholder="Preset name"
+        maxLength={40}
+        value={name}
+        onChange={event => setName(event.target.value)}
+      />
+      {replacing && <p id={replaceNoteId} role="status" className="min-w-0 break-words text-[#AAA1BD]">A preset named “{trimmed}” already exists.</p>}
+      <button
+        type="submit"
+        className="min-w-0 break-words rounded-lg bg-violet-600 p-2 text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4A2FF]"
+        disabled={!trimmed}
+      >
+        {replacing ? 'Replace ' + trimmed : 'Save current outfit'}
+      </button>
     </form>
     {error && <p role="alert">{error}</p>}
     {looks.map(look => <ConfirmDelete key={look.name} name={look.name} label={'Remove ' + look.name} open={deleting === look.name}
